@@ -611,7 +611,7 @@ export function construirWorkbookRelatorioXlsx(XLSX: any, rel: RelatorioMensalNo
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRowsForExport(resumoRows)), 'Resumo');
 
-  const oficiosPortariasRows = [
+  const oficiosPortariasRows: Record<string, unknown>[] = [
     { Tipo: 'OFICIO', Subcategoria: 'GERAL', Quantidade: rel.oficiosTotal },
     ...rel.portariasPorSubcategoria.map((p) => ({
       Tipo: 'PORTARIA',
@@ -631,12 +631,16 @@ export function construirWorkbookRelatorioXlsx(XLSX: any, rel: RelatorioMensalNo
   XLSX.utils.book_append_sheet(
     wb,
     XLSX.utils.json_to_sheet(
-      sanitizeRowsForExport(oficiosPortariasRows.length ? oficiosPortariasRows : [{ Info: 'Sem documentos no período' }])
+      sanitizeRowsForExport(
+        oficiosPortariasRows.length
+          ? oficiosPortariasRows
+          : [{ Info: 'Sem documentos no período' } as Record<string, unknown>]
+      )
     ),
     'Oficios_Portarias'
   );
 
-  const pendenciasSlaRows = rel.pendenciasPorSetor.length
+  const pendenciasSlaRows: Record<string, unknown>[] = rel.pendenciasPorSetor.length
     ? rel.pendenciasPorSetor.map((s) => ({
         Setor: s.setor,
         Recebidas: s.recebidas,
@@ -657,7 +661,7 @@ export function construirWorkbookRelatorioXlsx(XLSX: any, rel: RelatorioMensalNo
       ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRowsForExport(pendenciasSlaRows)), 'Pendencias_SLA');
 
-  const femurnRows =
+  const femurnRows: Record<string, unknown>[] =
     rel.femurnLista.length > 0
       ? rel.femurnLista.map((f) => ({
           Data: String(f.data_publicacao || ''),

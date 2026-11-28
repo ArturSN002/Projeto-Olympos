@@ -107,7 +107,107 @@ function renderBar(label: string, badge: string, info: QuotaModelInfo): string {
   `;
 }
 
-function renderPanel(root: HTMLElement, st: IaStatusPayload): void {
+interface WebhookSecurityStatus {
+  available: boolean;
+  primaryConfigured?: boolean;
+  primaryStrong?: boolean;
+  primaryLength?: number;
+  dualKeyRotationActive?: boolean;
+  previousExpiresAt?: string | null;
+  boletimDestinatariosCount?: number;
+  supabaseConfigured?: boolean;
+}
+
+async function fetchStatusWebhooks(): Promise<WebhookSecurityStatus> {
+  const api = (window as any).OlymposApi;
+  if (!api || typeof api.chamar !== 'function') {
+    return { available: false };
+  }
+  return await new Promise<WebhookSecurityStatus>((resolve) => {
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve({ available: false });
+      }
+    }, 6000);
+    try {
+      api.chamar(
+        'seguranca_status_webhooks',
+        {},
+        (resp: any) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          if (resp && resp.ok) {
+            resolve({
+              available: true,
+              primaryConfigured: Boolean(resp.primaryConfigured),
+              primaryStrong: Boolean(resp.primaryStrong),
+              primaryLength: Number(resp.primaryLength || 0),
+              dualKeyRotationActive: Boolean(resp.dualKeyRotationActive),
+              previousExpiresAt: resp.previousExpiresAt || null,
+              boletimDestinatariosCount: Number(resp.boletimDestinatariosCount || 0),
+              supabaseConfigured: Boolean(resp.supabaseConfigured),
+            });
+          } else {
+            resolve({ available: false });
+          }
+        },
+        () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve({ available: false });
+        },
+      );
+    } catch {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve({ available: false });
+      }
+    }
+  });
+}
+
+function renderWebhooksHealthCard(wh: WebhookSecurityStatus): string {
+  if (!wh.available) {
+    return `
+      <div id="iaGovWebhooksHealth" class="ia-quota-card" style="margin-top:12px;">
+        <div style="font-size:0.78rem; color:var(--text-muted);">
+          <strong>Saúde de Webhooks &amp; Boletim (Onda 13):</strong> telemetria GAS indisponível neste momento.
+        </div>
+      </div>
+    `;
+  }
+  const tokenBadge = wh.primaryStrong
+    ? '<span class="badge badge-success">Forte (&gt;=32 chars)</span>'
+    : wh.primaryConfigured
+      ? `<span class="badge badge-warning">Curto (${wh.primaryLength || 0} chars)</span>`
+      : '<span class="badge badge-danger">Ausente</span>';
+  const rotLabel = wh.dualKeyRotationActive
+    ? `Janela Dual-Key ativa até ${esc(wh.previousExpiresAt || '')}`
+    : 'Chave única ativa';
+  const boletimCount = Number(wh.boletimDestinatariosCount || 0);
+  const boletimAviso = boletimCount === 0
+    ? '<span class="badge badge-warning">0 destinatários</span>'
+    : `<span class="badge badge-info">${boletimCount} destinatário(s)</span>`;
+
+  return `
+    <div id="iaGovWebhooksHealth" class="ia-quota-card" style="margin-top:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <strong style="font-size:0.84rem;">Saúde de Webhooks &amp; Boletim (Onda 13)</strong>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">${tokenBadge} ${boletimAviso}</div>
+      </div>
+      <div style="font-size:0.76rem; color:var(--text-muted);">
+        Rotação: ${esc(rotLabel)} • Supabase GAS Sync: ${wh.supabaseConfigured ? 'Configurado' : 'Pendente'}
+      </div>
+    </div>
+  `;
+}
+
+function renderPanel(root: HTMLElement, st: IaStatusPayload, wh: WebhookSecurityStatus): void {
   const aviso = st.schemaReady
     ? ''
     : `<div class="output-panel output-warning" style="margin-bottom:12px; font-size:0.82rem;">
@@ -152,6 +252,7 @@ function renderPanel(root: HTMLElement, st: IaStatusPayload): void {
         <button type="button" id="btnIaRecatalogarRecentes" class="btn btn-primary btn-sm">Recatalogar Publicações Recentes com Gemma 4 31B</button>
         <span id="iaGovStatusMsg" style="font-size:0.8rem; color:var(--text-muted);"></span>
       </div>
+      ${renderWebhooksHealthCard(wh)}
     </div>
   `;
 
@@ -234,8 +335,11 @@ export async function mountIaGovernancaAdmin(containerId = 'iaGovernancaPanelRoo
   }
 
   root.innerHTML = '<div style="padding:14px; font-size:0.84rem; color:var(--text-muted);">Carregando cotas de IA e feature flags...</div>';
-  const status = await fetchStatusCotas();
-  renderPanel(root, status);
+  const [status, webhooksHealth] = await Promise.all([
+    fetchStatusCotas(),
+    fetchStatusWebhooks(),
+  ]);
+  renderPanel(root, status, webhooksHealth);
 }
 
 export default mountIaGovernancaAdmin;

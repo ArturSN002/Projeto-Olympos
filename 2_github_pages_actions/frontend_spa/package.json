@@ -5,6 +5,7 @@
   "description": "Hub Olympos V3.0 — Single Page Application da Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)",
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc --noEmit",
     "build": "vite build",
     "preview": "vite preview"
   },

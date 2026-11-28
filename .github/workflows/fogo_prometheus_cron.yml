@@ -34,7 +34,7 @@ on:
 jobs:
   monitorar-femurn:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: "2_github_pages_actions/engines/fogo_de_prometheus"
