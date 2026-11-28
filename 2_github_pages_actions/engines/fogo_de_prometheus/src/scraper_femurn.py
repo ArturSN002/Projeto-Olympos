@@ -60,12 +60,13 @@ except ImportError:
 FEMURN_SEARCH_URL = "https://www.diariomunicipal.com.br/femurn/pesquisar"
 MAX_PDFS_POR_LOTE_WEBHOOK = 10
 
+FOLDER_PUBLICACOES_DIARIO = "17h2eWxeZqXReWO397KeEd8UlZ2VOqVol"
 FOLDER_PORTARIAS_2026 = "1QEewN0R3bCksLxLhmOSFq20EQYI3g64Q"
-FOLDER_PORTARIAS_PUBLICADAS_SMEB = "17Dq3ST3Vv5soKFpvol9jL_gtixdxXqLp"
-FOLDER_ATOS_OUTRAS_SECRETARIAS = "1XpO4UjGT5DhCwl1KrPiNy0p0em9HFFFN"
+FOLDER_PORTARIAS_PUBLICADAS_SMEB = FOLDER_PUBLICACOES_DIARIO
+FOLDER_ATOS_OUTRAS_SECRETARIAS = FOLDER_PUBLICACOES_DIARIO
 FOLDER_GABINETE_2026 = "16YaFjfO6DRPVzJtRzLsynrOI0llNXQ8L"
 FOLDER_JURIDICO_2026 = "1N6UgdyGTVdIP4PW02dDBstsi4LIhgmRJ"
-FOLDER_PLANILHAS_DIARIO = "1aj514v29gytXH9j5LY_V76ap9XIblwHS"
+FOLDER_PLANILHAS_DIARIO = FOLDER_PUBLICACOES_DIARIO
 
 
 def obter_pasta_drive_destino(
@@ -74,23 +75,9 @@ def obter_pasta_drive_destino(
     orgao: str = "",
     relevancia_smeb: bool | None = None,
 ) -> str:
-    """Determina a pasta oficial de 2026 no Google Drive conforme relevância SMEB, entidade e categoria do ato."""
-    entidade_upper = str(entidade or "").upper()
-    orgao_upper = str(orgao or "").upper()
-    cat_upper = str(categoria or "").upper()
-
-    if relevancia_smeb is False:
-        return FOLDER_ATOS_OUTRAS_SECRETARIAS
-    if relevancia_smeb is None and orgao_upper:
-        is_smeb_org = ("EDUCAC" in orgao_upper or "EDUCAÇ" in orgao_upper or "SMEB" in orgao_upper)
-        if not is_smeb_org and "CÂMARA" not in entidade_upper and "CAMARA" not in entidade_upper:
-            return FOLDER_ATOS_OUTRAS_SECRETARIAS
-
-    if "CÂMARA" in entidade_upper or "CAMARA" in entidade_upper:
-        return FOLDER_JURIDICO_2026
-    if cat_upper in ("PORTARIA", "NOMEACAO_DIRETOR", "REPUBLICACAO"):
-        return FOLDER_PORTARIAS_PUBLICADAS_SMEB
-    return FOLDER_GABINETE_2026
+    """Determina a pasta oficial unificada do Diário Oficial no Google Drive (PDFs e planilhas)."""
+    _ = (categoria, entidade, orgao, relevancia_smeb)
+    return FOLDER_PUBLICACOES_DIARIO
 
 
 def _carregar_sa_info():
@@ -185,7 +172,7 @@ def upload_pdf_direto_drive(pdf_bytes: bytes, nome_arquivo: str, folder_id: str)
 def upload_planilha_diaria_drive(caminho_csv: str, dt_referencia: str, folder_id: str = FOLDER_PLANILHAS_DIARIO):
     """
     Envia a planilha diária CSV do FEMURN diretamente para FOLDER_PLANILHAS_DIARIO
-    (1aj514v29gytXH9j5LY_V76ap9XIblwHS) como Google Planilha, evitando criação na raiz do Drive.
+    (17h2eWxeZqXReWO397KeEd8UlZ2VOqVol) como Google Planilha, evitando criação na raiz do Drive.
     """
     if not caminho_csv or not os.path.isfile(caminho_csv):
         return None
@@ -1250,7 +1237,7 @@ def executar_ciclo_pesquisa(
                 if ia_meta and ia_meta.get("titulo_canonico"):
                     tit_oficial = ia_meta["titulo_canonico"]
 
-            # Upload de PDFs no Drive: SMEB para pastas da Educação; Portarias/Atos normativos de outras secretarias para 1XpO4...
+            # Upload de PDFs no Drive: todas as publicações do Diário Oficial unificadas em 17h2eW...
             url_drive_sa = ""
             eh_portaria_ou_normativo = categoria in ("PORTARIA", "NOMEACAO_DIRETOR", "REPUBLICACAO", "NORMATIVO_JURIDICO")
             if pdf_bytes and (relevancia_smeb or eh_portaria_ou_normativo):
@@ -1620,7 +1607,7 @@ def registrar_notificacoes_femurn(
 def gerar_planilha_diaria_csv(publicacoes: list, dt_referencia: str, output_dir: str = ".") -> str:
     """
     Gera o arquivo de planilha diária com nome padronizado 'Publicações de dd-mm-yyyy.csv'.
-    Exporta todas as colunas canônicas para arquivamento na pasta FOLDER_PLANILHAS_DIARIO (1aj514v29gytXH9j5LY_V76ap9XIblwHS).
+    Exporta todas as colunas canônicas para arquivamento na pasta FOLDER_PLANILHAS_DIARIO (17h2eWxeZqXReWO397KeEd8UlZ2VOqVol).
     """
     import csv
 
