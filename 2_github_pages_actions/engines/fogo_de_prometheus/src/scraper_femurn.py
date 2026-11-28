@@ -312,7 +312,7 @@ def resolver_datas_tentativa_autonoma(agora_brt: datetime | None = None) -> tupl
 def obter_intervalo_datas():
     hoje = datetime.now(TZ_FORTALEZA).strftime("%d/%m/%Y")
     dt_ini = os.getenv("DATA_INICIO_CUSTOM", "").strip() or hoje
-    dt_fim = os.getenv("DATA_FIM_CUSTOM", "").strip() or dt_ini
+    dt_fim = os.getenv("DATA_FIM_CUSTOM", "").strip() or hoje
     return dt_ini, dt_fim
 
 
@@ -1912,7 +1912,8 @@ def main():
     secao_custom = os.getenv("SECAO_DIARIO_OFICIAL", "").strip()
     codigos_catalogados = carregar_codigos_ja_catalogados_ia()
     has_custom_dates = bool(os.getenv("DATA_INICIO_CUSTOM", "").strip() or os.getenv("DATA_FIM_CUSTOM", "").strip())
-    dt_referencia_efetiva, _ = obter_intervalo_datas()
+    dt_ini_cfg, dt_fim_cfg = obter_intervalo_datas()
+    dt_referencia_efetiva = dt_fim_cfg or dt_ini_cfg
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -1991,7 +1992,7 @@ def main():
 
     # Opção A: Planilha e webhook GAS focam nos atos relevantes à SMEB; Supabase guarda 100% do município
     caminho_csv = gerar_planilha_diaria_csv(lista_smeb, dt_ini)
-    if caminho_csv:
+    if caminho_csv and lista_final:
         upload_planilha_diaria_drive(caminho_csv, dt_ini, FOLDER_PLANILHAS_DIARIO)
 
     supa_ok = sincronizar_supabase_publicacoes(lista_final, dt_ini)
