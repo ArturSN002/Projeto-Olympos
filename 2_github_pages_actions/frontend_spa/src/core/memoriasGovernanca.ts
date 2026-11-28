@@ -447,12 +447,15 @@ export async function restaurarSnapshotDedalo(): Promise<void> {
   const info = extrairInfoMemoriaDoModal();
 
   if (!snapshotFileId) return;
-  if (
-    typeof window.confirm === 'function' &&
-    !window.confirm(
-      `Confirmar restauração in-place de ${info.arquivo || info.slug} a partir do snapshot selecionado? Esta ação sobrescreve o Google Docs e será auditada.`
-    )
-  ) {
+  const confirmarRestauracao = window.OlymposDialog?.confirmarAcao
+    ? await window.OlymposDialog.confirmarAcao({
+        title: 'Restaurar Snapshot de Memória',
+        message: `Confirmar restauração de ${info.arquivo || info.slug} a partir da versão selecionada? Esta ação atualiza o documento e fica registrada na auditoria.`,
+        confirmLabel: 'Restaurar',
+        danger: true,
+      })
+    : false;
+  if (!confirmarRestauracao) {
     return;
   }
 
@@ -506,12 +509,14 @@ export async function compactarMemoriaAtiva(): Promise<void> {
   }
 
   const info = extrairInfoMemoriaDoModal();
-  if (
-    typeof window.confirm === 'function' &&
-    !window.confirm(
-      `Compactar ${info.arquivo || info.nome} para <= 60 linhas? As entradas antigas do Rolling Log serão movidas para Arquivos_Mortos no Drive sem perda de histórico.`
-    )
-  ) {
+  const confirmarCompactacao = window.OlymposDialog?.confirmarAcao
+    ? await window.OlymposDialog.confirmarAcao({
+        title: 'Compactar Memória Operacional',
+        message: `Compactar ${info.arquivo || info.nome} para no máximo 60 linhas? Os registros antigos serão movidos para o histórico arquivado no Drive.`,
+        confirmLabel: 'Compactar',
+      })
+    : false;
+  if (!confirmarCompactacao) {
     return;
   }
 

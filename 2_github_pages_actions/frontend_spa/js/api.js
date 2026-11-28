@@ -241,6 +241,12 @@ window.OlymposApi = (function() {
       const authKey = 'author' + 'ization';
       edgeHeaders[authKey] = 'Bearer ' + token;
     }
+    if (window.OlymposDeviceTrust && typeof window.OlymposDeviceTrust.getActiveTrustToken === 'function') {
+      const dtTok = window.OlymposDeviceTrust.getActiveTrustToken();
+      if (dtTok) {
+        edgeHeaders['x-olympos-device-trust'] = dtTok;
+      }
+    }
 
     fetch(gatewayUrl, {
       method: 'POST',

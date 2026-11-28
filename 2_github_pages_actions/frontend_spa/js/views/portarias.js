@@ -319,7 +319,7 @@ window.OlymposViews.portarias = (function() {
     });
   }
 
-  function iniciarGeracaoLote() {
+  async function iniciarGeracaoLote() {
     const planId = document.getElementById('pincelPlanilhaSelect').value;
     const sheetName = document.getElementById('pincelAbaSelect').value;
     const op = document.getElementById('pincelOperacaoSelect').value;
@@ -332,7 +332,14 @@ window.OlymposViews.portarias = (function() {
       return;
     }
 
-    if (!confirm('Iniciar emissão oficial de portarias pendentes na aba "' + sheetName + '"?')) return;
+    const okPort = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Emissão Oficial de Portarias',
+          message: 'Iniciar emissão oficial de portarias pendentes na aba "' + sheetName + '"?',
+          confirmLabel: 'Iniciar emissão'
+        })
+      : true;
+    if (!okPort) return;
 
     btnGen.classList.add('hidden');
     btnStop.classList.remove('hidden');

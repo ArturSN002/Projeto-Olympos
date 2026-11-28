@@ -373,6 +373,19 @@ function openNovaPublicacaoModal(prefill?: { titulo?: string; resumo?: string; c
     kioskCheck.disabled = escopoEl.value !== 'GERAL_SMEB';
   }
 
+  if (!prefill?.titulo && !prefill?.resumo && !prefill?.conteudo_md) {
+    window.OlymposDraftGuard?.bindFormDraft?.({
+      key: 'mural_pub',
+      fields: [
+        { id: 'muralInputTitulo' },
+        { id: 'muralInputResumo' },
+        { id: 'muralInputConteudoMd' }
+      ],
+      bannerHostId: 'formNovaPublicacaoMural',
+      label: 'Rascunho de publicação restaurado automaticamente nesta sessão.'
+    });
+  }
+
   window.OlymposModalManager?.openModal?.(modal);
 }
 
@@ -458,6 +471,7 @@ async function handleSubmitPublicacao(ev: Event): Promise<void> {
     }
 
     if (anexoInput) anexoInput.value = '';
+    window.OlymposDraftGuard?.clearDraft?.('mural_pub');
     const modal = document.getElementById('modalNovaPublicacaoMural');
     if (modal) window.OlymposModalManager?.closeModal?.(modal);
     showToast('Publicação registrada no Mural Compartilhado.');

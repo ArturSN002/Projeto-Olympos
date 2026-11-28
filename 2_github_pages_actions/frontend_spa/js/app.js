@@ -126,7 +126,12 @@ window.OlymposApp = (function() {
         if (sessionObj && sessionObj.perfil && cachedRole !== 'VISITANTE') {
           const cachedToken = sessionObj.access_token || sessionObj.token || '';
           const requiresMfa = (cachedRole === 'MODERADOR' || cachedRole === 'ADMIN_GABINETE' || cachedRole === 'JURIDICO');
-          if (requiresMfa && decodificarAalJwt_(cachedToken) !== 'aal2') {
+          const dtTrustedUntil = Number(sessionObj.deviceTrustedUntil || 0);
+          const hasValidDeviceTrust = Boolean(sessionObj.deviceTrustToken && Number.isFinite(dtTrustedUntil) && dtTrustedUntil > Date.now());
+          if (hasValidDeviceTrust && window.OlymposDeviceTrust && typeof window.OlymposDeviceTrust.setActiveTrustToken === 'function') {
+            window.OlymposDeviceTrust.setActiveTrustToken(sessionObj.deviceTrustToken);
+          }
+          if (requiresMfa && decodificarAalJwt_(cachedToken) !== 'aal2' && !hasValidDeviceTrust) {
             sessionStorage.removeItem('olympos_session_rbac');
           } else {
             currentUserSession = sessionObj;
@@ -212,18 +217,24 @@ window.OlymposApp = (function() {
             ? ctxRbacInit.paginasPermitidas
             : (RBAC_TAB_PERMISSIONS[role] || RBAC_TAB_PERMISSIONS.PEDAGOGICO_EVENTOS);
 
-          const finishHydration = function(finalAccessToken) {
+          const finishHydration = function(finalAccessToken, deviceTrustResult) {
             const tok = finalAccessToken || sbSession.access_token;
+            const dtToken = (deviceTrustResult && deviceTrustResult.deviceTrustToken) || '';
+            const dtUntilMs = (deviceTrustResult && deviceTrustResult.trustedUntil)
+              ? Date.parse(deviceTrustResult.trustedUntil)
+              : 0;
             currentUserSession = {
               ok: true,
               token: tok,
               access_token: tok,
+              deviceTrustToken: dtToken,
+              deviceTrustedUntil: Number.isFinite(dtUntilMs) ? dtUntilMs : 0,
               usuario: sbSession.user.email,
               nome: profile.full_name || sbSession.user.email,
               department: profile.department || '',
               user: { id: sbSession.user.id, email: sbSession.user.email },
               profile: profile,
-              perfil: { id: role, nome: obterLabelPerfilOrganico(role), abasPermitidas: abas }
+              perfil: { id: role, nome: obterLabelPerfilOrganico(role, profile), abasPermitidas: abas }
             };
             if (window.OlymposRbac && typeof window.OlymposRbac.hidratarContextoLocal === 'function') {
               window.OlymposRbac.hidratarContextoLocal(profile);
@@ -264,6 +275,14 @@ window.OlymposApp = (function() {
             : (role === 'MODERADOR' || role === 'ADMIN_GABINETE' || role === 'JURIDICO');
 
           if (isMfaMandatory && decodificarAalJwt_(sbSession.access_token) !== 'aal2' && typeof window.OlymposSupabase.checkMfaStatus === 'function') {
+            let dtHydration = null;
+            if (window.OlymposDeviceTrust && typeof window.OlymposDeviceTrust.tentarValidarAparelhoConfiavel === 'function') {
+              dtHydration = await window.OlymposDeviceTrust.tentarValidarAparelhoConfiavel(sbSession.access_token, sbSession.user.id);
+            }
+            if (dtHydration && dtHydration.ok && dtHydration.deviceTrustToken) {
+              finishHydration(sbSession.access_token, dtHydration);
+              return;
+            }
             const mfaSt = await window.OlymposSupabase.checkMfaStatus();
             const curAal = mfaSt && (mfaSt.currentAal || mfaSt.currentLevel);
             if (mfaSt && mfaSt.supported && curAal !== 'aal2') {
@@ -362,12 +381,25 @@ window.OlymposApp = (function() {
   };
 
   const ROLE_LABELS = {
-    MODERADOR: 'Moderador',
-    ADMIN_GABINETE: 'Gabinete Executivo',
+    MODERADOR: 'Moderador do Sistema',
+    ADMIN_GABINETE: 'Gabinete da Secretaria',
     RH_COMISSAO: 'Recursos Humanos e Portarias',
     PEDAGOGICO_EVENTOS: 'Pedagógico e Eventos',
     JURIDICO: 'Assessoria Jurídica',
-    VISITANTE: 'Visitante'
+    VISITANTE: 'Visitante (Acesso Público)'
+  };
+
+  const SETOR_ORGANICO_LABELS = {
+    MODERADOR: 'Moderador do Sistema',
+    GABINETE: 'Gabinete da Secretaria',
+    PEDAGOGICO: 'Pedagógico',
+    ADMINISTRATIVO: 'Administrativo',
+    JURIDICO: 'Assessoria Jurídica',
+    NUTRICAO: 'Nutrição & Alimentação Escolar',
+    RECURSOS_HUMANOS: 'Recursos Humanos',
+    TRANSPORTE_ESCOLAR: 'Transporte Escolar',
+    FINANCEIRO_TESOURARIA: 'Financeiro & Tesouraria',
+    ENGENHARIA: 'Engenharia e Infraestrutura'
   };
 
   function decodificarAalJwt_(token) {
@@ -482,8 +514,10 @@ window.OlymposApp = (function() {
     const btnConfirm = document.getElementById('btnConfirmarMfaDesafio');
     const btnCancel = document.getElementById('btnCancelarMfaDesafio');
     const btnClose = document.getElementById('closeModalMfaDesafioBtn');
+    const chkTrustDevice = document.getElementById('mfaTrustDeviceCheckbox');
 
     if (inputCode) inputCode.value = '';
+    if (chkTrustDevice) chkTrustDevice.checked = false;
     if (btnConfirm) btnConfirm.disabled = false;
     if (feedback) {
       feedback.textContent = '';
@@ -536,6 +570,23 @@ window.OlymposApp = (function() {
           const verifyData = await window.OlymposSupabase.challengeAndVerifyMfa(factorId, code);
           const verifiedSess = (verifyData && verifyData.session) ||
             (verifyData && verifyData.access_token ? { access_token: verifyData.access_token } : null);
+          const trustChecked = Boolean(chkTrustDevice && chkTrustDevice.checked);
+          if (trustChecked && window.OlymposDeviceTrust && typeof window.OlymposDeviceTrust.registrarAparelhoConfiavel === 'function') {
+            try {
+              const aal2Jwt = (verifiedSess && verifiedSess.access_token) ||
+                (window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function' ? await window.OlymposSupabase.getJwtToken() : '');
+              const sbSess = window.OlymposSupabase && typeof window.OlymposSupabase.getSession === 'function'
+                ? await window.OlymposSupabase.getSession()
+                : null;
+              const uid = (sbSess && sbSess.user && sbSess.user.id) || (verifiedSess && verifiedSess.user && verifiedSess.user.id) || '';
+              if (aal2Jwt && uid) {
+                await window.OlymposDeviceTrust.registrarAparelhoConfiavel(aal2Jwt, uid);
+                showToast('Aparelho registrado na lista de confiança (15 min pós-logout).');
+              }
+            } catch (eDtReg) {
+              console.warn('[DeviceTrust] Falha opcional ao registrar aparelho:', eDtReg);
+            }
+          }
           fechar(false);
           if (typeof onSucesso === 'function') onSucesso(verifiedSess);
         } catch (err) {
@@ -771,7 +822,7 @@ window.OlymposApp = (function() {
           ? ctxLogin.paginasPermitidas
           : (RBAC_TAB_PERMISSIONS[role] || RBAC_TAB_PERMISSIONS.RH_COMISSAO);
 
-        async function concluirSessaoLogin(tokenAal, aalLevel) {
+        async function concluirSessaoLogin(tokenAal, aalLevel, deviceTrustResult) {
           let finalToken = tokenAal;
           if (!finalToken && window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function') {
             try {
@@ -780,11 +831,17 @@ window.OlymposApp = (function() {
           }
           finalToken = finalToken || (authResult.session && authResult.session.access_token) || '';
 
-          const organicRoleLabel = obterLabelPerfilOrganico(role);
+          const organicRoleLabel = obterLabelPerfilOrganico(role, profile);
+          const dtToken = (deviceTrustResult && deviceTrustResult.deviceTrustToken) || '';
+          const dtUntilMs = (deviceTrustResult && deviceTrustResult.trustedUntil)
+            ? Date.parse(deviceTrustResult.trustedUntil)
+            : 0;
           currentUserSession = {
             ok: true,
             token: finalToken,
             access_token: finalToken,
+            deviceTrustToken: dtToken,
+            deviceTrustedUntil: Number.isFinite(dtUntilMs) ? dtUntilMs : 0,
             usuario: authResult.user.email,
             nome: profile.full_name || authResult.user.email,
             department: profile.department || '',
@@ -869,6 +926,16 @@ window.OlymposApp = (function() {
         if (mfaStatus && mfaStatus.supported) {
           const currentAal = mfaStatus.currentAal || mfaStatus.currentLevel;
           if (mfaStatus.hasEnrolled && currentAal !== 'aal2') {
+            let dtLogin = null;
+            if (window.OlymposDeviceTrust && typeof window.OlymposDeviceTrust.tentarValidarAparelhoConfiavel === 'function') {
+              const baseJwt = (authResult.session && authResult.session.access_token) || '';
+              dtLogin = await window.OlymposDeviceTrust.tentarValidarAparelhoConfiavel(baseJwt, authResult.user.id);
+            }
+            if (dtLogin && dtLogin.ok && dtLogin.deviceTrustToken) {
+              await concluirSessaoLogin(authResult.session && authResult.session.access_token, 'aal1', dtLogin);
+              showToast('Aparelho confiável validado (janela curta pós-logout). Ações críticas ainda exigem 2FA.');
+              return;
+            }
             const factorId = mfaStatus.verifiedFactors && mfaStatus.verifiedFactors[0] ? mfaStatus.verifiedFactors[0].id : (mfaStatus.factors[0] && mfaStatus.factors[0].id);
             abrirModalMfaDesafio(factorId, function(verifiedSession) {
               const aal2Tok = verifiedSession && verifiedSession.access_token ? verifiedSession.access_token : null;
@@ -946,9 +1013,30 @@ window.OlymposApp = (function() {
     });
   }
 
-  async function fazerLogout() {
+  async function fazerLogout(opcoes) {
+    const opts = opcoes || {};
+    const motivo = String(opts.motivo || 'voluntario').toLowerCase();
     if (window.OlymposSessionGuard && typeof window.OlymposSessionGuard.stopIdleMonitor === 'function') {
       window.OlymposSessionGuard.stopIdleMonitor();
+    }
+    if (window.OlymposDraftGuard && typeof window.OlymposDraftGuard.clearAllDrafts === 'function') {
+      window.OlymposDraftGuard.clearAllDrafts();
+    }
+    if (window.OlymposDeviceTrust) {
+      try {
+        const curJwt = (currentUserSession && (currentUserSession.access_token || currentUserSession.token)) ||
+          (window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function' ? await window.OlymposSupabase.getJwtToken() : '');
+        const curUid = (currentUserSession && currentUserSession.user && currentUserSession.user.id) || '';
+        if (motivo === 'inatividade' || motivo === 'revogacao_global') {
+          if (typeof window.OlymposDeviceTrust.revogarAparelho === 'function') {
+            await window.OlymposDeviceTrust.revogarAparelho(curJwt, { userId: curUid });
+          }
+        } else if (curJwt && curUid && typeof window.OlymposDeviceTrust.marcarJanelaCurtaPosLogout === 'function') {
+          await window.OlymposDeviceTrust.marcarJanelaCurtaPosLogout(curJwt, curUid);
+        } else if (typeof window.OlymposDeviceTrust.clearActiveTrustToken === 'function') {
+          window.OlymposDeviceTrust.clearActiveTrustToken();
+        }
+      } catch (eDtOut) {}
     }
     if (window.OlymposSupabase && typeof window.OlymposSupabase.logout === 'function') {
       try {
@@ -1087,17 +1175,27 @@ window.OlymposApp = (function() {
     return Array.from(set);
   }
 
-  function obterLabelPerfilOrganico(roleId) {
+  function obterLabelPerfilOrganico(roleId, profileOpt) {
     const r = normalizarTextoSemAcentos_(roleId);
+    const prof = profileOpt && typeof profileOpt === 'object' ? profileOpt : null;
+    const setorCod = prof && prof.setor_codigo ? String(prof.setor_codigo).trim().toUpperCase() : '';
+    const cargoSet = prof && prof.cargo_setor ? String(prof.cargo_setor).trim().toUpperCase() : '';
+
+    if (r === 'MODERADOR' || r.indexOf('MODERADOR') !== -1) return ROLE_LABELS.MODERADOR;
+    if (setorCod === 'GABINETE' || r === 'ADMIN_GABINETE' || r.indexOf('ADMIN') !== -1 || r.indexOf('GABINETE') !== -1) {
+      return ROLE_LABELS.ADMIN_GABINETE;
+    }
+    if (setorCod && SETOR_ORGANICO_LABELS[setorCod]) {
+      const cargoPrefix = cargoSet === 'ENCARREGADO' ? 'Encarregado' : 'Membro';
+      return cargoPrefix + ' • ' + SETOR_ORGANICO_LABELS[setorCod];
+    }
     if (!r) return ROLE_LABELS.VISITANTE;
     if (ROLE_LABELS[r]) return ROLE_LABELS[r];
-    if (r.indexOf('MODERADOR') !== -1) return ROLE_LABELS.MODERADOR;
-    if (r.indexOf('ADMIN') !== -1 || r.indexOf('GABINETE') !== -1) return ROLE_LABELS.ADMIN_GABINETE;
     if (r.indexOf('RH') !== -1 || r.indexOf('COMISSAO') !== -1 || r.indexOf('RECURSOS HUMANOS') !== -1) return ROLE_LABELS.RH_COMISSAO;
     if (r.indexOf('PEDAGOG') !== -1 || r.indexOf('EVENTO') !== -1) return ROLE_LABELS.PEDAGOGICO_EVENTOS;
     if (r.indexOf('JURID') !== -1) return ROLE_LABELS.JURIDICO;
     if (r.indexOf('VISITANTE') !== -1 || r.indexOf('PUBLICO') !== -1) return ROLE_LABELS.VISITANTE;
-    return 'Operador';
+    return 'Operador Setorial';
   }
 
   function obterRoleIdSessao(sessao) {
@@ -1293,7 +1391,7 @@ window.OlymposApp = (function() {
     }
 
     const roleId = obterRoleIdSessao(sessao);
-    const nomeExibicao = sessao.nome || sessao.usuario || obterLabelPerfilOrganico(roleId);
+    const nomeExibicao = sessao.nome || sessao.usuario || obterLabelPerfilOrganico(roleId, sessao.profile);
     const userSessionBtn = document.getElementById('userSessionBtn');
     const userBadgeName = document.getElementById('userBadgeName');
     const userBadgeRole = document.getElementById('userBadgeRole');
@@ -1309,7 +1407,7 @@ window.OlymposApp = (function() {
       const cargoSet = sessao.profile && sessao.profile.cargo_setor;
       userBadgeRole.textContent = (window.OlymposRbac && typeof window.OlymposRbac.formatarCargoSetorBadge === 'function')
         ? window.OlymposRbac.formatarCargoSetorBadge(setorCod, cargoSet, roleId)
-        : obterLabelPerfilOrganico(roleId);
+        : obterLabelPerfilOrganico(roleId, sessao.profile);
     }
     if (avatarInitials) {
       const partes = nomeExibicao.split(/\s+/).filter(Boolean);
@@ -1696,17 +1794,22 @@ window.OlymposApp = (function() {
 
     const btnMobileReset = document.getElementById('mobileResetSiteBtn');
     if (btnMobileReset) {
-      btnMobileReset.addEventListener('click', function(e) {
+      btnMobileReset.addEventListener('click', async function(e) {
         e.preventDefault();
-        const conf = confirm(
-          'Deseja resetar o aplicativo móvel?\n\n' +
+        const msgReset =
           'Esta ação irá:\n' +
-          '1. Limpar todo o cache PWA offline;\n' +
-          '2. Desregistrar versões anteriores do Service Worker;\n' +
-          '3. Forçar o download da versão mais recente;\n' +
-          '4. Recarregar o sistema limpo.\n\n' +
-          'Deseja continuar?'
-        );
+          '1. Limpar todo o cache offline do aplicativo;\n' +
+          '2. Desregistrar versões anteriores em segundo plano;\n' +
+          '3. Baixar a versão mais recente do portal;\n' +
+          '4. Recarregar o sistema limpo.\n\nDeseja continuar?';
+        const conf = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+          ? await window.OlymposDialog.confirmarAcao({
+              title: 'Reiniciar Aplicativo Móvel',
+              message: msgReset,
+              confirmLabel: 'Resetar aplicativo',
+              danger: true
+            })
+          : false;
         if (conf) {
           resetMobileApp();
         }
@@ -2119,16 +2222,21 @@ window.OlymposApp = (function() {
     });
   }
 
-  function limparPendenciasMemoriaModal() {
+  async function limparPendenciasMemoriaModal() {
     if (!activeMemoriaEditando) return;
     if (!podeEditarMemorias()) {
       showToast('Seu perfil possui acesso somente leitura às memórias institucionais.', true);
       return;
     }
     const nome = activeMemoriaEditando.deus || activeMemoriaEditando.nome || activeMemoriaEditando.arquivo;
-    const confirma = typeof window.confirm === 'function'
-      ? window.confirm('Deseja limpar a Caixa de Entrada e Pendências Concluídas de ' + nome + ' no Google Docs?')
-      : true;
+    const confirma = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Higienizar Caixa de Entrada',
+          message: 'Deseja limpar a Caixa de Entrada e Pendências Concluídas de ' + nome + ' no Google Docs?',
+          confirmLabel: 'Limpar pendências',
+          danger: true
+        })
+      : false;
     if (!confirma) return;
 
     if (!window.OlymposApi || typeof window.OlymposApi.limparMemoria !== 'function') {
@@ -2468,7 +2576,7 @@ window.OlymposApp = (function() {
     if (!modal) return;
 
     const roleId = obterRoleIdSessao(currentUserSession);
-    const roleLabel = obterLabelPerfilOrganico(roleId);
+    const roleLabel = obterLabelPerfilOrganico(roleId, currentUserSession.profile);
     const nomeAtual = currentUserSession.nome || (currentUserSession.profile && currentUserSession.profile.full_name) || currentUserSession.usuario || 'Operador';
     const emailAtual = currentUserSession.usuario || (currentUserSession.user && currentUserSession.user.email) || (currentUserSession.profile && currentUserSession.profile.email) || '--';
     const deptAtual = currentUserSession.department || (currentUserSession.profile && currentUserSession.profile.department) || '';

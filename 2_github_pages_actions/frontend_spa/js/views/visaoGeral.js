@@ -740,7 +740,15 @@ window.OlymposViews.visaoGeral = (function() {
   }
 
   async function reservarNumero(tipo) {
-    const desc = prompt('Informe a finalidade/destinatário para reservar o próximo ' + tipo + ':', 'Emissão pelo Setor SMEB');
+    const desc = window.OlymposDialog && typeof window.OlymposDialog.solicitarTexto === 'function'
+      ? await window.OlymposDialog.solicitarTexto({
+          title: 'Reservar Próximo Nº — ' + tipo,
+          message: 'Informe a finalidade ou o destinatário para reservar o próximo número:',
+          defaultValue: 'Emissão pelo Setor SMEB',
+          placeholder: 'Ex.: Ofício para Secretaria Municipal de Infraestrutura',
+          confirmLabel: 'Reservar número'
+        })
+      : null;
     if (!desc) return;
 
     const rbac = window.OlymposRbac;

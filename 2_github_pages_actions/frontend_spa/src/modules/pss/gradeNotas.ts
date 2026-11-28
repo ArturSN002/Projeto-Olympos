@@ -285,7 +285,14 @@ export function renderGradeNotasPanel(
       notifyPss('Nenhuma nota correspondente encontrada na planilha enviada.', true);
       return;
     }
-    if (!window.confirm(`Confirmar importação de ${payloads.length} lançamento(s) de notas da planilha "${file.name}"?`)) {
+    const okImportNotas = window.OlymposDialog?.confirmarAcao
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Importar Notas em Lote',
+          message: `Confirmar importação de ${payloads.length} lançamento(s) de notas da planilha "${file.name}"?`,
+          confirmLabel: 'Importar notas',
+        })
+      : false;
+    if (!okImportNotas) {
       return;
     }
 

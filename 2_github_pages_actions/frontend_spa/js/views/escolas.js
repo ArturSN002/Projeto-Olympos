@@ -1516,11 +1516,15 @@ window.OlymposViews.escolas = (function() {
     var lng = parseFloat(inLng ? inLng.value : '');
 
     if (!nome) {
-      alert('O nome da unidade escolar é obrigatório.');
+      if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
+        window.OlymposApp.showToast('O nome da unidade escolar é obrigatório.', true);
+      }
       return;
     }
     if (isNaN(lat) || isNaN(lng)) {
-      alert('Latitude e longitude devem ser números válidos.');
+      if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
+        window.OlymposApp.showToast('Latitude e longitude devem ser números válidos.', true);
+      }
       return;
     }
 
@@ -1606,7 +1610,7 @@ window.OlymposViews.escolas = (function() {
   /**
    * Exclui uma unidade escolar com confirmação amigável e sincroniza com Supabase
    */
-  function excluirEscola(id) {
+  async function excluirEscola(id) {
     if (!podeEditar()) {
       if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
         window.OlymposApp.showToast('Edição do mapa restrita ao Gabinete Executivo e Moderador.', true);
@@ -1617,7 +1621,15 @@ window.OlymposViews.escolas = (function() {
     var escola = escolas.find(function(e) { return e.id === id; });
     var nome = escola ? escola.nome : 'esta unidade';
 
-    if (!confirm('Deseja realmente remover "' + nome + '" do mapa municipal?')) {
+    var okDelEsc = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Remover Unidade Escolar',
+          message: 'Deseja realmente remover "' + nome + '" do mapa municipal?',
+          confirmLabel: 'Remover unidade',
+          danger: true
+        })
+      : false;
+    if (!okDelEsc) {
       return;
     }
 
@@ -1685,8 +1697,8 @@ window.OlymposViews.escolas = (function() {
           window.OlymposApp.showToast('Coordenadas copiadas: ' + texto);
         }
       });
-    } else {
-      prompt('Copie as coordenadas:', texto);
+    } else if (window.OlymposDialog && typeof window.OlymposDialog.notificarAviso === 'function') {
+      void window.OlymposDialog.notificarAviso('Coordenadas da Unidade', 'Copie as coordenadas:\n' + texto);
     }
   }
 
@@ -1724,11 +1736,13 @@ window.OlymposViews.escolas = (function() {
     if (!file) return;
 
     var reader = new FileReader();
-    reader.onload = function(evt) {
+    reader.onload = async function(evt) {
       try {
         var dados = JSON.parse(evt.target.result);
         if (!Array.isArray(dados)) {
-          alert('O arquivo deve conter uma lista JSON de unidades escolares.');
+          if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
+            window.OlymposApp.showToast('O arquivo deve conter uma lista JSON de unidades escolares.', true);
+          }
           return;
         }
 
@@ -1737,11 +1751,21 @@ window.OlymposViews.escolas = (function() {
         }).map(sanitizarRegistroEscola);
 
         if (validas.length === 0) {
-          alert('Nenhuma unidade escolar válida localizada no arquivo JSON.');
+          if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
+            window.OlymposApp.showToast('Nenhuma unidade escolar válida localizada no arquivo JSON.', true);
+          }
           return;
         }
 
-        if (confirm('Foram identificadas ' + validas.length + ' escolas válidas. Deseja substituir a base atual?')) {
+        var okImport = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+          ? await window.OlymposDialog.confirmarAcao({
+              title: 'Importar Catálogo de Escolas',
+              message: 'Foram identificadas ' + validas.length + ' escolas válidas. Deseja substituir a base atual?',
+              confirmLabel: 'Substituir base',
+              danger: true
+            })
+          : false;
+        if (okImport) {
           salvarEscolas(validas);
           renderizarInterface();
 
@@ -1762,7 +1786,9 @@ window.OlymposViews.escolas = (function() {
         }
       } catch (err) {
         console.error('[EscolasView] Erro ao ler JSON:', err);
-        alert('Erro ao interpretar o arquivo JSON: ' + err.message);
+        if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
+          window.OlymposApp.showToast('Erro ao interpretar o arquivo JSON: ' + err.message, true);
+        }
       }
     };
     reader.readAsText(file, 'utf-8');
@@ -1771,14 +1797,22 @@ window.OlymposViews.escolas = (function() {
   /**
    * Restaura o catálogo semente oficial de 25 unidades
    */
-  function restaurarPadroes() {
+  async function restaurarPadroes() {
     if (!podeEditar()) {
       if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
         window.OlymposApp.showToast('Restauração restrita ao Gabinete Executivo e Moderador.', true);
       }
       return;
     }
-    if (confirm('Deseja restaurar o catálogo oficial de unidades de Ceará-Mirim? Modificações manuais serão redefinidas.')) {
+    var okRestore = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Restaurar Catálogo Oficial',
+          message: 'Deseja restaurar o catálogo oficial de unidades de Ceará-Mirim? Modificações manuais serão redefinidas.',
+          confirmLabel: 'Restaurar catálogo',
+          danger: true
+        })
+      : false;
+    if (okRestore) {
       if (typeof window.BANCO_SEMENTE_ESCOLAS !== 'undefined' && Array.isArray(window.BANCO_SEMENTE_ESCOLAS)) {
         var padrao = window.BANCO_SEMENTE_ESCOLAS.map(sanitizarRegistroEscola);
         salvarEscolas(padrao);

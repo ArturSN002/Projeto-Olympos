@@ -96,14 +96,37 @@ function formatarDataHoraCurta(iso: string | null | undefined): string {
 function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
   const tipo = st.config.tipo;
   const prefix = `acervo-${tipo.toLowerCase()}`;
+  const filterStorageKey = `olympos_acervo_filters_${tipo}`;
   const isPortaria = tipo === 'PORTARIA';
   const rbac = (window as any).OlymposRbac;
   const canViewAllSectors = Boolean(
     rbac && (rbac.isModerador?.() || rbac.temPermissao?.('oficios.ver_todos_setores'))
   );
   const meuSetor = (rbac && rbac.getSetorAtual?.()) || 'GABINETE';
+  const defaultSetor = !isPortaria && !canViewAllSectors
+    ? (meuSetor === 'MODERADOR' ? 'TODOS' : meuSetor)
+    : 'TODOS';
+
+  try {
+    const rawSaved = sessionStorage.getItem(filterStorageKey);
+    if (rawSaved) {
+      const saved = JSON.parse(rawSaved);
+      if (typeof saved.searchTerm === 'string') st.searchTerm = saved.searchTerm;
+      if (typeof saved.mesFiltro === 'string') st.mesFiltro = saved.mesFiltro;
+      if (typeof saved.sortBy === 'string') st.sortBy = saved.sortBy as AcervoSortKey;
+      if (Number(saved.pageSize) > 0) st.pageSize = Number(saved.pageSize);
+      if (st.config.showSubcategoriaFilter && typeof saved.subcategoria === 'string') {
+        st.subcategoria = saved.subcategoria;
+      }
+      if (!isPortaria && canViewAllSectors && typeof saved.setorFiltro === 'string') {
+        st.setorFiltro = saved.setorFiltro;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
   if (!isPortaria && !canViewAllSectors) {
-    st.setorFiltro = meuSetor === 'MODERADOR' ? 'TODOS' : meuSetor;
+    st.setorFiltro = defaultSetor;
   }
 
   root.innerHTML =
@@ -152,6 +175,7 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
         '</select>' +
       '</div>' +
       '<div class="acervo-actions-bar">' +
+        `<button type="button" id="${prefix}-clear-btn" class="btn btn-ghost btn-sm hidden">Limpar filtros</button>` +
         `<button type="button" id="${prefix}-refresh-btn" class="btn btn-ghost btn-sm">Atualizar</button>` +
         `<button type="button" id="${prefix}-sync-btn" class="btn btn-secondary btn-sm">Sincronizar Drive agora</button>` +
       '</div>' +
@@ -170,20 +194,52 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
   const subcatEl = document.getElementById(`${prefix}-subcat`) as HTMLSelectElement | null;
   const monthEl = document.getElementById(`${prefix}-month`) as HTMLInputElement | null;
   const sortEl = document.getElementById(`${prefix}-sort`) as HTMLSelectElement | null;
+  const clearBtn = document.getElementById(`${prefix}-clear-btn`);
   const refreshBtn = document.getElementById(`${prefix}-refresh-btn`);
   const syncBtn = document.getElementById(`${prefix}-sync-btn`);
   const tableWrap = document.getElementById(`${prefix}-table-wrap`);
+  const pageSizeEl = document.getElementById(`${prefix}-pagesize`) as HTMLSelectElement | null;
+
+  const syncClearAndSession = () => {
+    const hasFilter =
+      Boolean(st.searchTerm) ||
+      Boolean(st.mesFiltro) ||
+      (!isPortaria && canViewAllSectors && st.setorFiltro !== 'TODOS') ||
+      (Boolean(st.config.showSubcategoriaFilter) && st.subcategoria !== 'TODAS') ||
+      st.sortBy !== 'data_desc' ||
+      st.pageSize !== 100;
+    if (clearBtn) clearBtn.classList.toggle('hidden', !hasFilter);
+    try {
+      if (hasFilter) {
+        sessionStorage.setItem(
+          filterStorageKey,
+          JSON.stringify({
+            searchTerm: st.searchTerm,
+            setorFiltro: st.setorFiltro,
+            subcategoria: st.subcategoria,
+            mesFiltro: st.mesFiltro,
+            sortBy: st.sortBy,
+            pageSize: st.pageSize,
+          })
+        );
+      } else {
+        sessionStorage.removeItem(filterStorageKey);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   if (setorEl) {
     setorEl.value = st.setorFiltro || 'TODOS';
     setorEl.addEventListener('change', () => {
       st.setorFiltro = setorEl.value || 'TODOS';
       st.page = 1;
+      syncClearAndSession();
       void consultarDocumentos(st);
     });
   }
 
-  const pageSizeEl = document.getElementById(`${prefix}-pagesize`) as HTMLSelectElement | null;
   if (pageSizeEl) {
     pageSizeEl.value = String(st.pageSize);
     pageSizeEl.addEventListener('change', () => {
@@ -191,6 +247,7 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
       if (nextSize > 0) {
         st.pageSize = nextSize;
         st.page = 1;
+        syncClearAndSession();
         void consultarDocumentos(st);
       }
     });
@@ -203,6 +260,7 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
       st.debounceTimer = setTimeout(() => {
         st.searchTerm = searchEl.value.trim();
         st.page = 1;
+        syncClearAndSession();
         void consultarDocumentos(st);
       }, 250);
     });
@@ -213,6 +271,7 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
     subcatEl.addEventListener('change', () => {
       st.subcategoria = subcatEl.value || 'TODAS';
       st.page = 1;
+      syncClearAndSession();
       void consultarDocumentos(st);
     });
   }
@@ -222,6 +281,7 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
     monthEl.addEventListener('change', () => {
       st.mesFiltro = monthEl.value || '';
       st.page = 1;
+      syncClearAndSession();
       void consultarDocumentos(st);
     });
   }
@@ -231,9 +291,32 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
     sortEl.addEventListener('change', () => {
       st.sortBy = (sortEl.value as AcervoSortKey) || 'data_desc';
       st.page = 1;
+      syncClearAndSession();
       void consultarDocumentos(st);
     });
   }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      st.searchTerm = '';
+      st.mesFiltro = '';
+      st.subcategoria = 'TODAS';
+      st.setorFiltro = defaultSetor;
+      st.sortBy = 'data_desc';
+      st.pageSize = 100;
+      st.page = 1;
+      if (searchEl) searchEl.value = '';
+      if (monthEl) monthEl.value = '';
+      if (subcatEl) subcatEl.value = 'TODAS';
+      if (setorEl) setorEl.value = defaultSetor;
+      if (sortEl) sortEl.value = 'data_desc';
+      if (pageSizeEl) pageSizeEl.value = '100';
+      syncClearAndSession();
+      void consultarDocumentos(st);
+    });
+  }
+
+  syncClearAndSession();
 
   if (refreshBtn) {
     refreshBtn.addEventListener('click', () => {

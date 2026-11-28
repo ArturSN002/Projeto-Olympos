@@ -7,9 +7,9 @@ window.OlymposRouter = (function() {
 
   const PAGES = {
     'visao-geral': {
-      eyebrow: 'GOVERNANÇA EXECUTIVA • SMEB 2026',
-      title: 'Inteligência documental e governança pública.',
-      subtitle: 'Painel central da Secretaria Municipal de Educação Básica de Ceará-Mirim: numeração sequencial oficial, atalhos operacionais e constelação das 22 memórias operacionais Olympos.',
+      eyebrow: 'PAINEL CENTRAL • SMEB CEARÁ-MIRIM',
+      title: 'Inteligência documental e gestão pública.',
+      subtitle: 'Painel central da Secretaria Municipal de Educação Básica de Ceará-Mirim: numeração sequencial, atalhos setoriais e indicadores operacionais.',
       category: 'gabinete'
     },
     'oficios': {
@@ -19,7 +19,7 @@ window.OlymposRouter = (function() {
       category: 'atos'
     },
     'portarias': {
-      eyebrow: 'O PINCEL DE HOMERO • PROCESSAMENTO EM LOTE',
+      eyebrow: 'PORTARIAS & ATOS NORMATIVOS • PINCEL DE HOMERO',
       title: 'Portarias de Licenças e Readaptações.',
       subtitle: 'Verificação prévia de dados funcionais, numeração sequencial e emissão em lote de portarias no Google Docs.',
       category: 'atos'
@@ -31,7 +31,7 @@ window.OlymposRouter = (function() {
       category: 'atos'
     },
     'certificados': {
-      eyebrow: 'A LIRA DE ORFEU • FORMAÇÃO & EVENTOS',
+      eyebrow: 'CERTIFICADOS & EVENTOS • LIRA DE ORFEU',
       title: 'Certificados e Declarações Autenticáveis.',
       subtitle: 'Padronização de listas de participantes, QR Code de verificação de autenticidade, geração de PDFs e envio institucional.',
       category: 'atos'
@@ -67,7 +67,7 @@ window.OlymposRouter = (function() {
       category: 'gestao'
     },
     'inventario': {
-      eyebrow: 'A FORJA DE HEFESTO • PATRIMÔNIO & ALMOXARIFADO',
+      eyebrow: 'PATRIMÔNIO & ALMOXARIFADO • FORJA DE HEFESTO',
       title: 'Inventário Patrimonial e Controle de Estoque.',
       subtitle: 'Controle de bens tombados com código único e QR Code, insumos consumíveis, lotações por escola e termos de entrega no Google Drive.',
       category: 'gestao'
@@ -97,7 +97,7 @@ window.OlymposRouter = (function() {
       category: 'inteligencia'
     },
     'processos-seletivos': {
-      eyebrow: 'MOTOR NIKÉ • SELEÇÃO PÚBLICA & FILA VIVA',
+      eyebrow: 'PROCESSOS SELETIVOS SIMPLIFICADOS • MOTOR NIKÉ',
       title: 'Processos Seletivos Simplificados (PSS).',
       subtitle: 'Mapeamento condicional de formulários, desduplicação pela última inscrição, avaliação multi-fase, recursos e fila viva de convocações.',
       category: 'gestao'
@@ -109,9 +109,9 @@ window.OlymposRouter = (function() {
       category: 'atendimento'
     },
     'auditoria': {
-      eyebrow: 'GOVERNANÇA & LGPD • SOMENTE MODERADOR',
-      title: 'Trilha de Auditoria Imutável (audit_logs).',
-      subtitle: 'Consulta auditada e imutável de acessos a dados pessoais, edições nas 22 memórias Google Docs, numeração Apolo e alterações de papéis RBAC.',
+      eyebrow: 'GOVERNANÇA & LGPD • EXCLUSIVO MODERADOR',
+      title: 'Trilha de Auditoria e Segurança.',
+      subtitle: 'Consulta auditada e imutável de acessos a dados pessoais, registros operacionais, numeração de documentos e alterações de permissões por setor.',
       category: 'sistema'
     },
     'kiosk': {
@@ -218,6 +218,12 @@ window.OlymposRouter = (function() {
       pageId = 'configuracoes';
       targetSubtab = 'auditoria';
     }
+    if (pageId === 'configuracoes' && !targetSubtab && preservedQuery) {
+      try {
+        const tabQuery = new URLSearchParams(preservedQuery.replace(/^\?/, '')).get('tab');
+        if (tabQuery) targetSubtab = tabQuery.trim();
+      } catch (_eTabQ) {}
+    }
 
     const isPublicQrLookup =
       (pageId === 'inventario' && /[?&](?:item|codigo|lote)=/i.test(preservedQuery)) ||
@@ -247,7 +253,12 @@ window.OlymposRouter = (function() {
     if (document.body) {
       document.body.setAttribute('data-active-page', pageId);
     }
-    const nextHash = '#' + pageId + ((pageId === 'certificados' || pageId === 'inventario') ? preservedQuery : '');
+    let nextHash = '#' + pageId;
+    if (pageId === 'certificados' || pageId === 'inventario') {
+      nextHash += preservedQuery;
+    } else if (pageId === 'configuracoes' && targetSubtab && targetSubtab !== 'conexao') {
+      nextHash += '?tab=' + encodeURIComponent(targetSubtab);
+    }
     if (window.location.hash !== nextHash) {
       if (replaceState) {
         window.history.replaceState(null, '', nextHash);
@@ -315,7 +326,27 @@ window.OlymposRouter = (function() {
     if (pageId === 'visao-geral' && !isAuth) {
       if (eyebrowElem) eyebrowElem.textContent = 'SECRETARIA MUNICIPAL DE EDUCAÇÃO BÁSICA • CEARÁ-MIRIM/RN';
       if (titleElem) titleElem.textContent = 'Bem-vindo ao Portal Olympos da Educação.';
-      if (subtitleElem) subtitleElem.textContent = 'Acompanhe o Diário Oficial do município, localize escolas da rede municipal no mapa, consulte o calendário letivo e leia as notícias oficiais de Ceará-Mirim.';
+      if (subtitleElem) subtitleElem.textContent = 'Acompanhe o Diário Oficial do município, localize escolas da rede municipal no mapa, consulte o calendário letivo e leia os informes oficiais.';
+    } else if (pageId === 'visao-geral' && isAuth) {
+      const appMod = window.OlymposApp;
+      const roleId = appMod && typeof appMod.obterRoleIdSessao === 'function' ? appMod.obterRoleIdSessao(sessaoAtual) : '';
+      const setorCod = (sessaoAtual.profile && sessaoAtual.profile.setor_codigo) || '';
+      const roleLabel = appMod && typeof appMod.obterLabelPerfilOrganico === 'function'
+        ? appMod.obterLabelPerfilOrganico(roleId, sessaoAtual.profile)
+        : (sessaoAtual.perfil && sessaoAtual.perfil.nome) || 'Operador Setorial';
+      if (roleId === 'MODERADOR') {
+        if (eyebrowElem) eyebrowElem.textContent = 'PAINEL DO MODERADOR • GOVERNANÇA DO SISTEMA';
+        if (titleElem) titleElem.textContent = 'Administração Geral & Conformidade.';
+        if (subtitleElem) subtitleElem.textContent = 'Supervisão completa de usuários, permissões por setor, auditoria de dados, automações e parâmetros de operação da SMEB.';
+      } else if (setorCod === 'GABINETE' || roleId === 'ADMIN_GABINETE') {
+        if (eyebrowElem) eyebrowElem.textContent = 'GABINETE DA SECRETARIA • SMEB CEARÁ-MIRIM';
+        if (titleElem) titleElem.textContent = 'Direção Executiva & Atos Oficiais.';
+        if (subtitleElem) subtitleElem.textContent = 'Painel executivo do Gabinete: expedição e controle de ofícios, portarias, demandas prioritárias e indicadores da rede municipal.';
+      } else {
+        if (eyebrowElem) eyebrowElem.textContent = 'AMBIENTE SETORIAL • ' + String(roleLabel).toUpperCase();
+        if (titleElem) titleElem.textContent = 'Painel Operacional do Setor.';
+        if (subtitleElem) subtitleElem.textContent = 'Acesso direto ao expediente do seu setor, tramitação de pendências, consultas funcionais e comunicação interna da SMEB.';
+      }
     } else {
       if (eyebrowElem) eyebrowElem.textContent = meta.eyebrow;
       if (titleElem) titleElem.textContent = meta.title;

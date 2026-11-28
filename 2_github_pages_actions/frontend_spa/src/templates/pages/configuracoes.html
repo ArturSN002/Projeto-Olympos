@@ -88,9 +88,9 @@
                 <div>
                   <h3 style="font-size: 1.05rem; margin-bottom: 12px;">Sessão de Usuário &amp; Tema Visual</h3>
                   <div class="output-panel" style="margin-bottom: 16px;">
-                    <div style="margin-bottom: 6px;">Operador Autenticado: <strong id="configUserLabel">Gabinete SMEB</strong></div>
-                    <div style="margin-bottom: 6px;">Perfil de Acesso: <strong id="configUserRole">Governança Total</strong></div>
-                    <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted);">Páginas Habilitadas: <span id="configUserTabs">Todas</span></div>
+                    <div style="margin-bottom: 6px;">Operador Autenticado: <strong id="configUserLabel">Visitante (não autenticado)</strong></div>
+                    <div style="margin-bottom: 6px;">Perfil de Acesso: <strong id="configUserRole">Acesso Público</strong></div>
+                    <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted);">Páginas Habilitadas: <span id="configUserTabs">Páginas públicas</span></div>
                     <button id="configLogoutBtn" class="btn btn-secondary btn-sm">Trocar Usuário / Encerrar Sessão</button>
                   </div>
 
@@ -120,14 +120,6 @@
                     </label>
                   </div>
 
-                  <!-- Widget de Inspeção Cromática 60-30-10 -->
-                  <div id="inspectorWidget" class="fixed bottom-4 right-4 inspector-settings-embedded" style="margin-top: 14px;">
-                    <div class="inspect-60" title="60% Base Dominante (Obsidian Void / Scientific Daylight)">60% Base</div>
-                    <div class="inspect-30" title="30% Superfícies &amp; Tipografia (Surface Hairline)">30% Surface</div>
-                    <div class="inspect-10" title="10% Acento &amp; Foco (Azul Elétrico DeepMind)">10% Accent</div>
-                    <button id="themeToggleBtnInspector" type="button" class="btn-theme-toggle" onclick="window.OlymposApp &amp;&amp; window.OlymposApp.alternarTema()" aria-label="Alternar Tema">Alternar Tema</button>
-                  </div>
-
                   <div class="surface-card" style="margin-top: 16px; border: 1px solid var(--border-hairline); padding: 14px 16px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                       <div>
@@ -142,17 +134,17 @@
                   </div>
                 </div>
 
-                <!-- Painel Segurança, MFA aal2 & Gestão de Sessões Ativas -->
+                <!-- Painel Segurança, Verificação em Duas Etapas & Gestão de Sessões Ativas -->
                 <div class="surface-card" id="cardSegurancaMfaSessoes" style="border: 1px solid var(--border-hairline);">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
                     <div>
-                      <span class="section-eyebrow" style="font-size: 10px;">ZERO-TRUST • MFA &amp; SESSÕES</span>
+                      <span class="section-eyebrow" style="font-size: 10px;">SEGURANÇA DA CONTA • 2FA &amp; SESSÕES</span>
                       <h3 style="font-size: 1.05rem; margin: 0;">Segurança da Conta e Dispositivos</h3>
                     </div>
-                    <span id="configMfaAalBadge" class="pill-badge pill-gold">AAL1</span>
+                    <span id="configMfaAalBadge" class="pill-badge pill-gold">2FA Padrão</span>
                   </div>
                   <p class="section-desc" style="font-size: 12.5px; margin-bottom: 12px;">
-                    Perfis críticos (Moderador e Gabinete) exigem autenticação em dois fatores (<code>aal2</code>) e timeout por inatividade.
+                    Perfis de governança (Moderador, Gabinete e Encarregados de áreas sensíveis) exigem verificação em duas etapas (2FA) e encerramento automático por inatividade.
                   </p>
                   <div class="button-group" style="margin-bottom: 14px; flex-wrap: wrap;">
                     <button type="button" id="btnAtivarMfaConfig" class="btn btn-secondary btn-sm">Configurar 2FA (TOTP)</button>
@@ -161,6 +153,15 @@
                   </div>
                   <div id="listaSessoesAtivasConfig" class="output-panel" style="font-size: 12px; max-height: 190px; overflow-y: auto;">
                     Faça login para consultar sessões ativas registradas.
+                  </div>
+                  <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hairline);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                      <strong style="font-size: 0.9rem;">Aparelhos Confiáveis (Janela de 15 min pós-logout)</strong>
+                      <button type="button" id="btnRevogarTodosDispositivosConfig" class="btn btn-ghost btn-sm">Revogar todos</button>
+                    </div>
+                    <div id="listaDispositivosConfiaveisConfig" class="output-panel" style="font-size: 12px;">
+                      Autentique-se para visualizar ou revogar aparelhos confiáveis.
+                    </div>
                   </div>
                   <div style="margin-top: 12px;" data-access-roles="MODERADOR">
                     <a href="#auditoria" class="btn btn-primary btn-sm" data-page="auditoria" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -177,8 +178,8 @@
               <!-- Aviso para operadores que não possuem perfil MODERADOR -->
               <div id="avisoAcessoUsuariosRestrito" class="surface-card hidden" style="border: 1px solid var(--border-hairline); padding: 32px 24px; text-align: center; margin-bottom: 16px;">
                 <div class="svg-icon-inline" data-icon="lock" style="width: 36px; height: 36px; margin-bottom: 12px; color: var(--text-muted); display: inline-flex;"></div>
-                <h4 style="margin: 0 0 8px; font-size: 1.1rem; color: var(--text-primary);">Acesso Restrito ao Moderador</h4>
-                <p class="section-desc" style="max-width: 480px; margin: 0 auto; color: var(--text-secondary);">Apenas usuários com perfil Moderador possuem permissão para gerenciar operadores e perfis de acesso do Hub Olympos.</p>
+                <h4 style="margin: 0 0 8px; font-size: 1.1rem; color: var(--text-primary);">Gestão de Usuários Restrita ao Moderador</h4>
+                <p class="section-desc" style="max-width: 480px; margin: 0 auto; color: var(--text-secondary);">A criação e alteração de contas de acesso e permissões por setor são centralizadas no Moderador do Sistema. Caso precise de novos acessos ou ajustes na sua equipe, solicite ao Moderador.</p>
               </div>
 
               <div id="blocoGestaoUsuarios" class="surface-card" style="border: 1px solid var(--border-hairline); background: var(--bg-surface);">
@@ -250,9 +251,9 @@
                 <button type="button" class="memoria-filter-pill active" data-filter="TODAS">Todas (26)</button>
                 <button type="button" class="memoria-filter-pill" data-filter="GOOGLE_DOCS">Google Docs (22)</button>
                 <button type="button" class="memoria-filter-pill" data-filter="ADMIN_GABINETE">Gabinete</button>
-                <button type="button" class="memoria-filter-pill" data-filter="RH_COMISSAO">RH &amp; Comissão</button>
+                <button type="button" class="memoria-filter-pill" data-filter="RH_COMISSAO">Recursos Humanos</button>
                 <button type="button" class="memoria-filter-pill" data-filter="PEDAGOGICO_EVENTOS">Pedagógico</button>
-                <button type="button" class="memoria-filter-pill" data-filter="JURIDICO">Jurídico</button>
+                <button type="button" class="memoria-filter-pill" data-filter="JURIDICO">Assessoria Jurídica</button>
                 <button type="button" class="memoria-filter-pill" data-filter="ANFITRIAS">Anfitriãs (4)</button>
               </div>
 

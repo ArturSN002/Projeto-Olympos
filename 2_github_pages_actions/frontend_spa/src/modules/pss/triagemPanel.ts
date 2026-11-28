@@ -201,7 +201,14 @@ export function renderTriagemPanel(
     const piiBtn = target.closest<HTMLElement>('.pss-revelar-pii-btn');
     if (piiBtn) {
       const candId = piiBtn.dataset.candId || '';
-      const justificativa = window.prompt('Informe a justificativa formal (mín. 5 caracteres) para auditoria LGPD:', 'Conferência documental de quarentena PSS');
+      const justificativa = window.OlymposDialog?.solicitarTexto
+        ? await window.OlymposDialog.solicitarTexto({
+            title: 'Auditoria LGPD — Visualizar Dados Sensíveis',
+            message: 'Informe a justificativa formal (mínimo 5 caracteres) para registrar este acesso na trilha de auditoria:',
+            defaultValue: 'Conferência documental de quarentena PSS',
+            confirmLabel: 'Consultar dados',
+          })
+        : null;
       if (!justificativa || justificativa.trim().length < 5) return;
       try {
         const resp = await callGasGatewayPss('pss_revelar_pii_candidato', {
@@ -209,7 +216,7 @@ export function renderTriagemPanel(
           justificativa: justificativa.trim()
         });
         if (!resp || resp.ok === false) {
-          notifyPss(resp?.mensagem || 'Acesso negado ao revelar PII (verifique MFA aal2).', true);
+          notifyPss(resp?.mensagem || 'Acesso negado ao revelar dados pessoais (verifique sua verificação em 2 etapas).', true);
           return;
         }
         const d = resp.dados || {};

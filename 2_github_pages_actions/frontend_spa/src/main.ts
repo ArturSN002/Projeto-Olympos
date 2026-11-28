@@ -1,4 +1,5 @@
 import '../styles.css';
+import './styles/onda16.css';
 
 // Injeta chave CARTO vinda do build env do Vite (GitHub Secrets -> VITE_CARTO_API_KEY)
 if (typeof window !== 'undefined' && import.meta.env.VITE_CARTO_API_KEY) {
@@ -28,6 +29,9 @@ import { initNotifications } from './core/notifications';
 import { initChatBadge } from './core/chatBadge';
 import { bindNavPrefetch } from './core/routeLoader';
 import { initTableStandard } from './core/tableStandard';
+import './core/dialogService';
+import './core/draftGuard';
+import './core/deviceTrust';
 
 // 3. Controlador central e roteador (carregam módulos de página sob demanda)
 import '../js/router.js';

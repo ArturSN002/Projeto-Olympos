@@ -46,6 +46,10 @@ interface Window {
   OlymposMural?: any;
   OlymposChat?: any;
   OlymposInventario?: any;
+  OlymposDialog?: any;
+  OlymposCommandPalette?: any;
+  OlymposDraftGuard?: any;
+  OlymposDeviceTrust?: any;
   OLYMPOS_MEMORIAS_CATALOGO?: any;
   BANCO_SEMENTE_ESCOLAS?: any[];
   DADOS_PERMUTAS_VIGENTES?: any;

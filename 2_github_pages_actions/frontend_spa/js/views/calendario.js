@@ -1531,9 +1531,18 @@ window.OlymposViews.calendario = (function() {
     // Botão Excluir Evento da Agenda
     var btnExcluirAgenda = document.getElementById('btnExcluirEventoAgenda');
     if (btnExcluirAgenda) {
-      btnExcluirAgenda.addEventListener('click', function() {
+      btnExcluirAgenda.addEventListener('click', async function() {
         var idIn = document.getElementById('agendaEventoId');
-        if (idIn && idIn.value && confirm('Deseja realmente excluir este evento da agenda intersetorial?')) {
+        if (!idIn || !idIn.value) return;
+        var ok = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+          ? await window.OlymposDialog.confirmarAcao({
+              title: 'Excluir Evento da Agenda',
+              message: 'Deseja realmente excluir este evento da agenda intersetorial?',
+              confirmLabel: 'Excluir evento',
+              danger: true
+            })
+          : true;
+        if (ok) {
           excluirEventoAgenda(idIn.value);
         }
       });

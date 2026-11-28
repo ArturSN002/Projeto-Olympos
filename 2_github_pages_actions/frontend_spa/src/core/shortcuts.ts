@@ -102,12 +102,13 @@ export function openHelpModal(): void {
           '<table class="clean-table" style="font-size: 13px;">' +
             '<thead><tr><th>Atalho</th><th>Ação no Sistema</th></tr></thead>' +
             '<tbody>' +
+              '<tr><td><code>Ctrl + K</code> / <code>Cmd + K</code></td><td>Paleta rápida de navegação e comandos</td></tr>' +
               '<tr><td><code>/</code></td><td>Focar pesquisa ativa ou abrir o Oráculo Semântico</td></tr>' +
-              '<tr><td><code>Alt + 0</code> / <code>Alt + 1</code></td><td>Oráculo Vetorial / Visão Geral do Gabinete</td></tr>' +
+              '<tr><td><code>Alt + 0</code> / <code>Alt + 1</code></td><td>Oráculo Vetorial / Visão Geral</td></tr>' +
               '<tr><td><code>Alt + 2</code> / <code>Alt + 3</code></td><td>Ofícios / Portarias e Acervo 2026</td></tr>' +
               '<tr><td><code>Alt + 4</code> / <code>Alt + 5</code></td><td>Certificados / Diário Oficial FEMURN</td></tr>' +
               '<tr><td><code>Alt + 6</code> / <code>Alt + 7</code></td><td>Permutas / Consulta de Servidores</td></tr>' +
-              '<tr><td><code>Alt + 8</code> / <code>Alt + 9</code></td><td>Pendências / Ajustes &amp; Memórias</td></tr>' +
+              '<tr><td><code>Alt + 8</code> / <code>Alt + 9</code></td><td>Pendências / Configurações &amp; Segurança</td></tr>' +
               '<tr><td><code>?</code></td><td>Abrir este mapa de atalhos</td></tr>' +
               '<tr><td><code>Esc</code></td><td>Fechar modal ou central de notificações ativa</td></tr>' +
             '</tbody>' +
@@ -116,15 +117,24 @@ export function openHelpModal(): void {
       '</div>';
 
     root.appendChild(modal);
+    const closeHelp = () => {
+      if (window.OlymposModalManager && typeof window.OlymposModalManager.closeModal === 'function') {
+        window.OlymposModalManager.closeModal(modal!);
+      } else {
+        modal!.classList.add('hidden');
+      }
+    };
     modal.addEventListener('click', (ev) => {
-      if (ev.target === modal) modal!.classList.add('hidden');
+      if (ev.target === modal) closeHelp();
     });
-    document.getElementById('btnFecharModalAtalhos')?.addEventListener('click', () => {
-      modal!.classList.add('hidden');
-    });
+    document.getElementById('btnFecharModalAtalhos')?.addEventListener('click', closeHelp);
   }
 
-  modal.classList.remove('hidden');
+  if (window.OlymposModalManager && typeof window.OlymposModalManager.openModal === 'function') {
+    window.OlymposModalManager.openModal(modal);
+  } else {
+    modal.classList.remove('hidden');
+  }
 }
 
 function isEditableElement(target: EventTarget | null): boolean {
@@ -159,6 +169,19 @@ function focarCampoBusca(): void {
 }
 
 function handleGlobalKeyDown(ev: KeyboardEvent): void {
+  const activeModal = window.OlymposModalManager?.getActiveModal?.();
+
+  if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === 'k' || ev.key === 'K')) {
+    ev.preventDefault();
+    if (activeModal && activeModal.id === 'olymposCommandPaletteModal') {
+      import('./commandPalette').then((m) => m.closeCommandPalette());
+      return;
+    }
+    if (activeModal) return;
+    import('./commandPalette').then((m) => m.openCommandPalette());
+    return;
+  }
+
   if (ev.ctrlKey || ev.metaKey) return;
 
   if (ev.key === 'Escape') {
@@ -170,6 +193,8 @@ function handleGlobalKeyDown(ev: KeyboardEvent): void {
     return;
   }
 
+  if (activeModal) return;
+
   if (ev.altKey && ALT_ROUTE_MAP[ev.key]) {
     ev.preventDefault();
     const rota = ALT_ROUTE_MAP[ev.key];
@@ -179,9 +204,6 @@ function handleGlobalKeyDown(ev: KeyboardEvent): void {
   }
 
   if (isEditableElement(ev.target)) return;
-
-  const activeModal = window.OlymposModalManager?.getActiveModal?.();
-  if (activeModal) return;
 
   if (ev.key === '/') {
     ev.preventDefault();

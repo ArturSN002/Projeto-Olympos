@@ -1,0 +1,199 @@
+/* ============================================================================
+   Onda 16 (V5.6) — Produtividade (Paleta Ctrl+K, OlymposDialog, DraftGuard, Device Trust)
+   ============================================================================ */
+
+.olympos-dialog-backdrop,
+.olympos-cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.olympos-dialog-backdrop.hidden,
+.olympos-cmdk-backdrop.hidden {
+  display: none;
+}
+
+.olympos-dialog-card {
+  width: min(100%, 460px);
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-hairline, rgba(15, 23, 42, 0.14));
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.olympos-dialog-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+
+.olympos-dialog-msg {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-secondary, #475569);
+  white-space: pre-line;
+}
+
+.olympos-dialog-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.18));
+  background: var(--bg-base, #f8fafc);
+  color: var(--text-primary, #0f172a);
+  font-size: 0.94rem;
+}
+
+.olympos-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* Command Palette (Ctrl+K / Cmd+K) */
+.olympos-cmdk-backdrop {
+  align-items: flex-start;
+  padding-top: min(12vh, 88px);
+}
+
+.olympos-cmdk-card {
+  width: min(100%, 620px);
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--border-hairline, rgba(15, 23, 42, 0.16));
+  border-radius: 16px;
+  box-shadow: 0 28px 64px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.olympos-cmdk-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-hairline, rgba(15, 23, 42, 0.1));
+}
+
+.olympos-cmdk-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary, #0f172a);
+  font-size: 0.98rem;
+}
+
+.olympos-cmdk-kbd {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline, rgba(15, 23, 42, 0.16));
+  color: var(--text-muted, #64748b);
+}
+
+.olympos-cmdk-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  max-height: min(56vh, 380px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.olympos-cmdk-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary, #0f172a);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.olympos-cmdk-item:hover,
+.olympos-cmdk-item.is-active {
+  background: var(--bg-subtle, rgba(148, 163, 184, 0.14));
+  border-color: var(--accent-primary, #c99738);
+}
+
+.olympos-cmdk-item-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+  display: block;
+}
+
+.olympos-cmdk-item-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted, #64748b);
+  display: block;
+}
+
+.olympos-cmdk-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-muted, #64748b);
+}
+
+/* Draft Guard Banner */
+.olympos-draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--bg-subtle, rgba(148, 163, 184, 0.12));
+  border: 1px dashed var(--accent-primary, #c99738);
+  font-size: 0.82rem;
+  color: var(--text-secondary, #334155);
+}
+
+.olympos-draft-banner.hidden {
+  display: none;
+}
+
+/* Trusted Devices List inside Configurações > Segurança */
+.olympos-device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.olympos-device-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle, rgba(148, 163, 184, 0.08));
+  border: 1px solid var(--border-hairline, rgba(15, 23, 42, 0.1));
+}

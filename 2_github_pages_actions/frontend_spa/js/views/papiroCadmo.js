@@ -1611,7 +1611,7 @@ window.OlymposViews.papiroCadmo = (function() {
     }
   }
 
-  function excluirSecretariaSelecionada() {
+  async function excluirSecretariaSelecionada() {
     if (!podeEditar()) {
       if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
         window.OlymposApp.showToast('Edição do mapa restrita ao Gabinete Executivo e Moderador.', true);
@@ -1629,7 +1629,15 @@ window.OlymposViews.papiroCadmo = (function() {
       return;
     }
 
-    if (!confirm('Deseja realmente excluir este município parceiro?')) return;
+    const okDelSec = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Excluir Ente Conveniado',
+          message: 'Deseja realmente excluir este município parceiro da rede de cooperação?',
+          confirmLabel: 'Excluir parceiro',
+          danger: true
+        })
+      : false;
+    if (!okDelSec) return;
 
     const secretarias = obterPontosSecretarias();
     const novaLista = secretarias.filter(function(p) { return p.id !== pontoId; });
@@ -3153,10 +3161,12 @@ window.OlymposViews.papiroCadmo = (function() {
           window.OlymposApp.showToast('Ficha de ' + s.nome + ' copiada para a área de transferência!');
         }
       }).catch(function() {
-        prompt('Copie a ficha da permuta:', texto);
+        if (window.OlymposDialog && typeof window.OlymposDialog.notificarAviso === 'function') {
+          void window.OlymposDialog.notificarAviso('Ficha da Permuta', texto);
+        }
       });
-    } else {
-      prompt('Copie a ficha da permuta:', texto);
+    } else if (window.OlymposDialog && typeof window.OlymposDialog.notificarAviso === 'function') {
+      void window.OlymposDialog.notificarAviso('Ficha da Permuta', texto);
     }
   }
 
@@ -3658,8 +3668,16 @@ window.OlymposViews.papiroCadmo = (function() {
     });
   }
 
-  function dispararColetaMensal() {
-    const comp = prompt('Competência opcional (AAAA-MM, ex: 2026-09). Deixe vazio para coletar o mês anterior completo:', '');
+  async function dispararColetaMensal() {
+    const comp = window.OlymposDialog && typeof window.OlymposDialog.solicitarTexto === 'function'
+      ? await window.OlymposDialog.solicitarTexto({
+          title: 'Atualizar Quadro de Permutas',
+          message: 'Informe a competência opcional (AAAA-MM, ex: 2026-09) ou deixe em branco para o mês anterior completo:',
+          defaultValue: '',
+          placeholder: 'AAAA-MM (opcional)',
+          confirmLabel: 'Iniciar coleta'
+        })
+      : null;
     if (comp === null) return;
 
     window.OlymposApp.showToast('Iniciando atualização do quadro de servidores...');

@@ -461,7 +461,14 @@ async function executarTriagemAssistiva(): Promise<void> {
 
 async function aplicarSetorSugeridoTriagem(setorSug: string): Promise<void> {
   if (!activeTicket || !setorSug) return;
-  if (typeof window.confirm === 'function' && !window.confirm(`Confirmar alteração do setor da pendência para "${setorSug}"?`)) {
+  const confirmed = window.OlymposDialog?.confirmarAcao
+    ? await window.OlymposDialog.confirmarAcao({
+        title: 'Confirmar Redirecionamento de Setor',
+        message: `Confirmar alteração do setor responsável desta pendência para "${setorSug}"?`,
+        confirmLabel: 'Confirmar alteração',
+      })
+    : false;
+  if (!confirmed) {
     return;
   }
   const client = getSupabaseClient();

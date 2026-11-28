@@ -38,22 +38,69 @@ async function atualizarPainelSegurancaMfaSessoes(): Promise<void> {
     const sessao = window.OlymposApp?.getSession?.();
     if (!sessao || !sessao.perfil) {
       listaEl.textContent = 'Faça login para consultar sessões ativas registradas.';
+    } else {
+      const rows = await guard.listarSessoesAtivas();
+      if (!rows || rows.length === 0) {
+        listaEl.textContent = 'Nenhuma sessão adicional registrada nesta competência.';
+      } else {
+        const esc = window.OlymposApp?.escapeHtml || ((s: string) => String(s || ''));
+        listaEl.innerHTML = rows
+          .map((r: any) => {
+            const dt = r.last_seen_at ? new Date(r.last_seen_at).toLocaleString('pt-BR') : '--';
+            const ua = esc(String(r.user_agent || 'Navegador').slice(0, 75));
+            const aal = esc(String(r.aal || 'aal1').toUpperCase());
+            return `<div style="padding:6px 0; border-bottom:1px solid var(--border-hairline); display:flex; justify-content:space-between; gap:8px;"><span>${ua}</span><strong>${aal} • ${esc(dt)}</strong></div>`;
+          })
+          .join('');
+      }
+    }
+  }
+
+  const devEl = document.getElementById('listaDispositivosConfiaveisConfig');
+  if (devEl && window.OlymposDeviceTrust) {
+    const jwt = supa && typeof supa.getJwtToken === 'function' ? await supa.getJwtToken() : '';
+    if (!jwt) {
+      devEl.textContent = 'Autentique-se para visualizar ou revogar aparelhos confiáveis.';
       return;
     }
-    const rows = await guard.listarSessoesAtivas();
-    if (!rows || rows.length === 0) {
-      listaEl.textContent = 'Nenhuma sessão adicional registrada nesta competência.';
-      return;
+    try {
+      const devices = await window.OlymposDeviceTrust.listarAparelhosConfiaveis(jwt);
+      const ativos = (devices || []).filter((d: any) => !d.revoked_at);
+      if (ativos.length === 0) {
+        devEl.textContent = 'Nenhum aparelho confiável ativo registrado no momento.';
+        return;
+      }
+      const esc = window.OlymposApp?.escapeHtml || ((s: string) => String(s || ''));
+      devEl.innerHTML =
+        '<div class="olympos-device-list">' +
+        ativos
+          .map((d: any) => {
+            const ate = d.trusted_until ? new Date(d.trusted_until).toLocaleString('pt-BR') : 'Janela inativa';
+            return `<div class="olympos-device-item"><div><strong>${esc(d.device_label || 'Navegador')}</strong><div style="font-size:0.75rem; color:var(--text-muted);">Janela curta até: ${esc(ate)}</div></div><button type="button" class="btn btn-ghost btn-sm btn-revogar-device-trust" data-device-id="${esc(d.id)}">Revogar</button></div>`;
+          })
+          .join('') +
+        '</div>';
+      devEl.querySelectorAll('.btn-revogar-device-trust').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-device-id') || '';
+          const ok = window.OlymposDialog?.confirmarAcao
+            ? await window.OlymposDialog.confirmarAcao({
+                title: 'Revogar Aparelho Confiável',
+                message: 'Este navegador voltará a exigir o código 2FA imediatamente após o próximo login.',
+                confirmLabel: 'Revogar aparelho',
+                danger: true,
+              })
+            : true;
+          if (!ok) return;
+          const uid = window.OlymposApp?.getSession?.()?.user?.id || '';
+          await window.OlymposDeviceTrust.revogarAparelho(jwt, { userId: uid, deviceId: id });
+          window.OlymposApp?.showToast?.('Aparelho removido da lista de confiança.');
+          void atualizarPainelSegurancaMfaSessoes();
+        });
+      });
+    } catch {
+      devEl.textContent = 'Não foi possível consultar os aparelhos confiáveis.';
     }
-    const esc = window.OlymposApp?.escapeHtml || ((s: string) => String(s || ''));
-    listaEl.innerHTML = rows
-      .map((r: any) => {
-        const dt = r.last_seen_at ? new Date(r.last_seen_at).toLocaleString('pt-BR') : '--';
-        const ua = esc(String(r.user_agent || 'Navegador').slice(0, 75));
-        const aal = esc(String(r.aal || 'aal1').toUpperCase());
-        return `<div style="padding:6px 0; border-bottom:1px solid var(--border-hairline); display:flex; justify-content:space-between; gap:8px;"><span>${ua}</span><strong>${aal} • ${esc(dt)}</strong></div>`;
-      })
-      .join('');
   }
 }
 
@@ -226,12 +273,39 @@ function bindSecurityPanelEvents(): void {
   });
 
   bindOnce('btnEncerrarTodasSessoesConfig', async () => {
-    if (window.confirm && !window.confirm('Encerrar todas as sessões ativas deste usuário em todos os dispositivos?')) {
+    const confirmed = window.OlymposDialog?.confirmarAcao
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Encerrar Sessões Ativas',
+          message: 'Encerrar todas as sessões e revogar os aparelhos confiáveis deste usuário em todos os dispositivos?',
+          confirmLabel: 'Encerrar tudo',
+          danger: true,
+        })
+      : false;
+    if (!confirmed) {
       return;
     }
     if (window.OlymposSessionGuard && typeof window.OlymposSessionGuard.encerrarEmTodosDispositivos === 'function') {
       await window.OlymposSessionGuard.encerrarEmTodosDispositivos();
     }
+  });
+
+  bindOnce('btnRevogarTodosDispositivosConfig', async () => {
+    const confirmed = window.OlymposDialog?.confirmarAcao
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Revogar Aparelhos Confiáveis',
+          message: 'Todos os navegadores confiáveis serão revogados e voltarão a solicitar 2FA no próximo acesso.',
+          confirmLabel: 'Revogar todos',
+          danger: true,
+        })
+      : false;
+    if (!confirmed) return;
+    const jwt = window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function'
+      ? await window.OlymposSupabase.getJwtToken()
+      : '';
+    const uid = window.OlymposApp?.getSession?.()?.user?.id || '';
+    await window.OlymposDeviceTrust?.revogarAparelho?.(jwt, { userId: uid, allDevices: true });
+    window.OlymposApp?.showToast?.('Todos os aparelhos confiáveis foram revogados.');
+    void atualizarPainelSegurancaMfaSessoes();
   });
 
   bindOnce('btnReverTourGuiadoConfig', () => {
@@ -275,6 +349,19 @@ export async function mount(): Promise<void> {
   setHighContrast(isHighContrastEnabled(), false);
   window.OlymposApp?.bindDynamicControls?.();
   window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
+
+  try {
+    const rawHash = window.location.hash || '';
+    const qIdx = rawHash.indexOf('?');
+    if (qIdx !== -1) {
+      const tabParam = new URLSearchParams(rawHash.slice(qIdx + 1)).get('tab');
+      if (tabParam) {
+        window.OlymposViews?.configuracoes?.alternarSubtab?.(tabParam);
+      }
+    }
+  } catch {
+    // ignore
+  }
 
   if (!authListenerBound && typeof window !== 'undefined') {
     authListenerBound = true;

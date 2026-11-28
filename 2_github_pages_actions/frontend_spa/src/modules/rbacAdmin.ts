@@ -329,7 +329,7 @@ function renderOperadoresHierarquia(): string {
   return `
     <div class="rbac-toolbar" style="flex-direction:column; align-items:stretch; gap:8px;">
       <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:0.84rem; color:var(--text-secondary);">
-        <span>Cobertura Multi-Setor (Onda 14): <strong>${comEncarregadoCount} / ${setoresOp.length}</strong> com Encarregado ativo • <strong>${comOperadoresCount} / ${setoresOp.length}</strong> com operadores.</span>
+        <span>Cobertura Multi-Setor da Rede SMEB: <strong>${comEncarregadoCount} / ${setoresOp.length}</strong> com Encarregado ativo • <strong>${comOperadoresCount} / ${setoresOp.length}</strong> com operadores.</span>
         <span style="font-size:0.76rem; color:var(--text-muted);">Máx. 1 Encarregado ativo por setor; ao promover, o anterior retorna a Membro.</span>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">${coverageChips}</div>
@@ -381,7 +381,7 @@ function renderMatrizDinamica(): string {
         );
       }
       if (perm.requerAal2) {
-        badges.push('<span class="pill-badge pill-purple" style="font-size:0.66rem;">MFA aal2</span>');
+        badges.push('<span class="pill-badge pill-purple" style="font-size:0.66rem;">Requer 2FA</span>');
       }
 
       rowsHtml += `
@@ -677,7 +677,15 @@ function bindEvents(root: HTMLElement): void {
   if (btnRestore) {
     btnRestore.addEventListener('click', async () => {
       if (!supa || typeof supa.restaurarPadraoSetor !== 'function') return;
-      if (!confirm(`Restaurar todas as permissões de ${selectedSetorMatriz} ao padrão Onda 7?`)) return;
+      const confirmed = window.OlymposDialog?.confirmarAcao
+        ? await window.OlymposDialog.confirmarAcao({
+            title: 'Restaurar Permissões do Setor',
+            message: `Restaurar todas as permissões de ${selectedSetorMatriz} ao padrão institucional inicial?`,
+            confirmLabel: 'Restaurar padrão',
+            danger: true,
+          })
+        : false;
+      if (!confirmed) return;
       btnRestore.disabled = true;
       try {
         await supa.restaurarPadraoSetor(selectedSetorMatriz);
@@ -797,7 +805,7 @@ function bindEvents(root: HTMLElement): void {
       if (!supa || typeof supa.ajustarContadorDocumento !== 'function') return;
       btn.disabled = true;
       try {
-        await supa.ajustarContadorDocumento(tipo, setor, val, 2026, 'Ajuste painel Moderador Onda 7');
+        await supa.ajustarContadorDocumento(tipo, setor, val, 2026, 'Ajuste no painel do Moderador');
         toast(`Contador ${tipo} (${setor}) ajustado para ${String(val).padStart(3, '0')}/2026.`);
         await carregarDadosCompletos();
         render(root);
@@ -814,7 +822,7 @@ function render(root: HTMLElement): void {
     ? ''
     : `<div class="rbac-status-banner is-warning">
          <div>
-           <strong>Migrations Onda 7 pendentes no Supabase remoto:</strong> execute os scripts SQL <code>038</code> a <code>041</code> no SQL Editor para habilitar edição ao vivo da matriz, overrides e numeração setorial.
+           <strong>Sincronização de permissões em modo local:</strong> a base remota ainda não possui a estrutura avançada ativa; alterações definitivas serão habilitadas após sincronização institucional.
          </div>
          <span class="pill-badge pill-amber" style="font-size:0.72rem;">Prévia Local</span>
        </div>`;
@@ -828,11 +836,11 @@ function render(root: HTMLElement): void {
   root.innerHTML = `
     <div class="rbac-admin-panel">
       <div style="margin-bottom:14px;">
-        <span class="section-eyebrow">ONDA 7 • GOVERNANÇA GRANULAR</span>
+        <span class="section-eyebrow">GOVERNANÇA DE ACESSOS • MATRIZ POR SETOR</span>
         <h4 style="margin:2px 0 4px; font-size:1.08rem;">Hierarquia dos 10 Setores, Matriz de Permissões &amp; Numeração Setorial</h4>
       </div>
       ${banner}
-      <div class="rbac-subtabs" role="tablist" aria-label="Governança RBAC Onda 7">
+      <div class="rbac-subtabs" role="tablist" aria-label="Governança de Permissões por Setor">
         <button type="button" class="rbac-subtab-btn${activeSubtab === 'matriz' ? ' active' : ''}" data-rbac-tab="matriz">Matriz de Permissões (9×45)</button>
         <button type="button" class="rbac-subtab-btn${activeSubtab === 'operadores' ? ' active' : ''}" data-rbac-tab="operadores">Setores &amp; Encarregados</button>
         <button type="button" class="rbac-subtab-btn${activeSubtab === 'overrides' ? ' active' : ''}" data-rbac-tab="overrides">Exceções Individuais (${overridesLista.length})</button>

@@ -197,7 +197,7 @@ function renderTelemetria(
     <div id="pipelineTelemetriaPanel" class="surface-card" style="margin-top:16px; border:1px solid var(--border-hairline);">
       <div class="card-header-row" style="margin-bottom:12px;">
         <div>
-          <span class="section-eyebrow">ONDA 15 • OBSERVABILIDADE &amp; TELEMETRIA DE PIPELINES</span>
+          <span class="section-eyebrow">MONITORAMENTO OPERACIONAL • DESEMPENHO DOS FLUXOS AUTOMATIZADOS</span>
           <h3 class="section-title" style="font-size:1.1rem;">Telemetria de Execuções (Fogo de Prometheus &amp; Sync Drive)</h3>
           <p class="section-desc" style="margin-bottom:0;">Monitoramento de SLA de publicação (&le; 08:00 BRT), falhas HTTP 402/429 de IA e método Drive REST v3 vs fallback.</p>
         </div>

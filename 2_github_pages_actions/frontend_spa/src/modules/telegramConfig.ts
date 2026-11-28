@@ -398,7 +398,15 @@ export function mountTelegramConfig(containerId: string): void {
 
   async function desvincularConta(): Promise<void> {
     if (!currentVinculo) return;
-    if (typeof window.confirm === 'function' && !window.confirm('Deseja desvincular sua conta Telegram do Hub Olympos?')) {
+    const confirmed = window.OlymposDialog?.confirmarAcao
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Desvincular Conta Telegram',
+          message: 'Deseja desvincular sua conta do Telegram deste acesso institucional?',
+          confirmLabel: 'Desvincular',
+          danger: true,
+        })
+      : false;
+    if (!confirmed) {
       return;
     }
 

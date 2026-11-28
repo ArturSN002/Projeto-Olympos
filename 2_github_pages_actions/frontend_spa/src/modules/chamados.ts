@@ -112,6 +112,18 @@ function abrirModalNovaPendencia(prefill?: ChatPrefillPendencia): void {
     }
   }
 
+  if (!prefill?.titulo && !prefill?.justificativa) {
+    window.OlymposDraftGuard?.bindFormDraft?.({
+      key: 'chamado_novo',
+      fields: [
+        { id: 'novaPendenciaAssunto' },
+        { id: 'novaPendenciaJustificativa' }
+      ],
+      bannerHostId: 'formNovaPendenciaInterna',
+      label: 'Rascunho de solicitação restaurado automaticamente nesta sessão.'
+    });
+  }
+
   window.OlymposModalManager?.openModal?.(modal);
 }
 
@@ -191,6 +203,7 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
     const modal = document.getElementById('modalNovaPendenciaInterna');
     if (modal) window.OlymposModalManager?.closeModal?.(modal);
     (document.getElementById('formNovaPendenciaInterna') as HTMLFormElement | null)?.reset();
+    window.OlymposDraftGuard?.clearDraft?.('chamado_novo');
     activeChatRef = null;
     document.getElementById('novaPendenciaChatRefBanner')?.classList.add('hidden');
     showChamadosToast(`Pendência ${protocolo} registrada na fila (sem envio de e-mail).`);

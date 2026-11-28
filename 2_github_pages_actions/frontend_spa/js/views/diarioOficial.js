@@ -9,10 +9,68 @@ window.OlymposViews.diarioOficial = (function() {
   let paginaAtual = 1;
   const ITENS_POR_PAGINA = 20;
 
+  const DIARIO_FILTER_STORAGE_KEY = 'olympos_diario_filters_v1';
+  let secretariaRestauradaPendente = '';
+
+  function restaurarFiltrosDiario() {
+    try {
+      const raw = sessionStorage.getItem(DIARIO_FILTER_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      const setVal = function(id, v) {
+        const el = document.getElementById(id);
+        if (el && typeof v === 'string') el.value = v;
+      };
+      if (saved.period) setVal('prometheusPeriodFilter', saved.period);
+      if (saved.sector) setVal('prometheusSectorFilter', saved.sector);
+      if (saved.escopo) setVal('prometheusEscopoFilter', saved.escopo);
+      if (saved.sort) setVal('prometheusSortFilter', saved.sort);
+      if (typeof saved.search === 'string') setVal('prometheusSearchInput', saved.search);
+      if (saved.secretaria && saved.secretaria !== 'TODAS') {
+        secretariaRestauradaPendente = saved.secretaria;
+      }
+    } catch (_e) {}
+  }
+
+  function salvarEAtualizarBotaoLimparFiltros() {
+    const period = (document.getElementById('prometheusPeriodFilter') || {}).value || 'SEMANA';
+    const sector = (document.getElementById('prometheusSectorFilter') || {}).value || 'TODOS';
+    const escopo = (document.getElementById('prometheusEscopoFilter') || {}).value || 'SMEB';
+    const secretaria = (document.getElementById('prometheusSecretariaFilter') || {}).value || 'TODAS';
+    const sort = (document.getElementById('prometheusSortFilter') || {}).value || 'DATA_DESC';
+    const search = ((document.getElementById('prometheusSearchInput') || {}).value || '').trim();
+
+    const hasCustom =
+      period !== 'SEMANA' ||
+      sector !== 'TODOS' ||
+      escopo !== 'SMEB' ||
+      secretaria !== 'TODAS' ||
+      sort !== 'DATA_DESC' ||
+      search.length > 0;
+
+    const btnClear = document.getElementById('prometheusClearFiltersBtn');
+    if (btnClear) btnClear.classList.toggle('hidden', !hasCustom);
+
+    try {
+      if (hasCustom) {
+        sessionStorage.setItem(
+          DIARIO_FILTER_STORAGE_KEY,
+          JSON.stringify({ period: period, sector: sector, escopo: escopo, secretaria: secretaria, sort: sort, search: search })
+        );
+      } else {
+        sessionStorage.removeItem(DIARIO_FILTER_STORAGE_KEY);
+      }
+    } catch (_e) {}
+  }
+
   function init() {
+    restaurarFiltrosDiario();
     bindEvents();
+    salvarEAtualizarBotaoLimparFiltros();
     if (!isLoaded) {
       carregarPainel();
+    } else {
+      renderizarTabela();
     }
   }
 
@@ -27,6 +85,7 @@ window.OlymposViews.diarioOficial = (function() {
 
     const filtrarERenderizar = function() {
       paginaAtual = 1;
+      salvarEAtualizarBotaoLimparFiltros();
       renderizarTabela();
     };
 
@@ -39,6 +98,22 @@ window.OlymposViews.diarioOficial = (function() {
     bind('prometheusSecretariaFilter', 'change', filtrarERenderizar);
     bind('prometheusSortFilter', 'change', filtrarERenderizar);
     bind('prometheusSearchInput', 'input', filtrarERenderizar);
+    bind('prometheusClearFiltersBtn', 'click', function() {
+      const setDef = function(id, v) {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      };
+      setDef('prometheusPeriodFilter', 'SEMANA');
+      setDef('prometheusSectorFilter', 'TODOS');
+      setDef('prometheusEscopoFilter', 'SMEB');
+      setDef('prometheusSecretariaFilter', 'TODAS');
+      setDef('prometheusSortFilter', 'DATA_DESC');
+      setDef('prometheusSearchInput', '');
+      secretariaRestauradaPendente = '';
+      paginaAtual = 1;
+      salvarEAtualizarBotaoLimparFiltros();
+      renderizarTabela();
+    });
 
     // Ordenação por clique nos cabeçalhos da tabela
     const thData = document.getElementById('thDiarioData');
@@ -76,7 +151,8 @@ window.OlymposViews.diarioOficial = (function() {
   function atualizarOpcoesSecretaria() {
     const sel = document.getElementById('prometheusSecretariaFilter');
     if (!sel) return;
-    const prev = sel.value || 'TODAS';
+    const prev = secretariaRestauradaPendente || sel.value || 'TODAS';
+    secretariaRestauradaPendente = '';
     const secs = new Set();
     publicacoesUnificadas.forEach(function(p) {
       const s = String(p.secretariaOrigem || '').trim();
@@ -601,8 +677,16 @@ window.OlymposViews.diarioOficial = (function() {
     });
   }
 
-  function dispararColetaGitHubActions() {
-    const dt = prompt('Data opcional para varredura na FEMURN (DD/MM/AAAA). Deixe vazio para coletar a edição de hoje:', '');
+  async function dispararColetaGitHubActions() {
+    const dt = window.OlymposDialog && typeof window.OlymposDialog.solicitarTexto === 'function'
+      ? await window.OlymposDialog.solicitarTexto({
+          title: 'Atualizar Publicações do Diário Oficial',
+          message: 'Informe uma data opcional (DD/MM/AAAA) para varredura ou deixe em branco para a edição de hoje:',
+          defaultValue: '',
+          placeholder: 'DD/MM/AAAA (opcional)',
+          confirmLabel: 'Iniciar coleta'
+        })
+      : null;
     if (dt === null) return;
 
     window.OlymposApp.showToast('Solicitando atualização diária das publicações...');

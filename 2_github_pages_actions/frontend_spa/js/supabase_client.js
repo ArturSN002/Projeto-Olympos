@@ -562,7 +562,6 @@ window.OlymposSupabase = (function() {
           .select('*')
           .order('id');
         if (!error && Array.isArray(data) && data.length > 0) {
-          console.log('[Olympos Supabase] Conteúdo recebido da tabela [escolas] (' + data.length + ' unidades):', data);
           const adaptadas = data.map(normalizarEscola);
           try {
             localStorage.setItem('olympos_escolas_municipais', JSON.stringify(adaptadas));

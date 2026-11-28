@@ -221,7 +221,15 @@ function bindEditaisTabHandlers(container: HTMLElement): void {
   });
 
   container.querySelector('#btnPssRetencaoLgpd')?.addEventListener('click', async () => {
-    if (!window.confirm(`Confirmar verificação de retenção LGPD (anonimização pós-vigência) para o Edital ${edital.numero_edital}?`)) return;
+    const confirmed = window.OlymposDialog?.confirmarAcao
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Verificação de Retenção LGPD',
+          message: `Confirmar verificação de retenção e anonimização pós-vigência para o Edital ${edital.numero_edital}?`,
+          confirmLabel: 'Executar verificação',
+          danger: true,
+        })
+      : false;
+    if (!confirmed) return;
     const client = getSupabaseClientPss();
     const { data, error } = await client.rpc('rpc_pss_aplicar_retencao_lgpd', { p_edital_id: edital.id, p_dias_apos_vigencia: 365 });
     if (error) {

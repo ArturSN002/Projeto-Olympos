@@ -870,7 +870,7 @@ window.OlymposViews.certificados = (function() {
   }
 
   // --- Gatilho 2: Somente Gerar PDFs ---
-  function executarGerarPdfs() {
+  async function executarGerarPdfs() {
     const planId = document.getElementById('liraPlanilhaSelect') ? document.getElementById('liraPlanilhaSelect').value : '';
     const sheetName = document.getElementById('liraAbaSelect') ? document.getElementById('liraAbaSelect').value : '';
     const modalidade = document.getElementById('liraModalidadeSelect') ? document.getElementById('liraModalidadeSelect').value : 'CERTIFICADO';
@@ -885,7 +885,14 @@ window.OlymposViews.certificados = (function() {
       return;
     }
 
-    if (!confirm('Iniciar a geração dos certificados em PDF para a aba "' + sheetName + '"? (Esta etapa gera apenas os documentos, sem envio de e-mails)')) return;
+    const okPdf = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Gerar Certificados em PDF',
+          message: 'Iniciar a geração dos certificados em PDF para a aba "' + sheetName + '"? (Esta etapa gera apenas os documentos, sem envio de e-mails.)',
+          confirmLabel: 'Gerar PDFs'
+        })
+      : true;
+    if (!okPdf) return;
 
     if (btn) {
       btn.disabled = true;
@@ -965,7 +972,7 @@ window.OlymposViews.certificados = (function() {
   }
 
   // --- Gatilho 3: Somente Enviar E-mails ---
-  function executarEnviarEmails() {
+  async function executarEnviarEmails() {
     const planId = document.getElementById('liraPlanilhaSelect') ? document.getElementById('liraPlanilhaSelect').value : '';
     const sheetName = document.getElementById('liraAbaSelect') ? document.getElementById('liraAbaSelect').value : '';
     const modalidade = document.getElementById('liraModalidadeSelect') ? document.getElementById('liraModalidadeSelect').value : 'CERTIFICADO';
@@ -980,7 +987,14 @@ window.OlymposViews.certificados = (function() {
       return;
     }
 
-    if (!confirm('Iniciar envio de e-mails para participantes com PDF gerado na aba "' + sheetName + '"? (Não recria PDFs)')) return;
+    const okEmail = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Enviar Certificados por E-mail',
+          message: 'Iniciar envio de e-mails para participantes com PDF gerado na aba "' + sheetName + '"? (Não recria PDFs.)',
+          confirmLabel: 'Enviar e-mails'
+        })
+      : true;
+    if (!okEmail) return;
 
     if (btn) {
       btn.disabled = true;
@@ -1041,7 +1055,7 @@ window.OlymposViews.certificados = (function() {
   }
 
   // --- Atalho Composto: Executar Ambos (Gerar + Enviar) ---
-  function executarLoteLira() {
+  async function executarLoteLira() {
     const planId = document.getElementById('liraPlanilhaSelect') ? document.getElementById('liraPlanilhaSelect').value : '';
     const sheetName = document.getElementById('liraAbaSelect') ? document.getElementById('liraAbaSelect').value : '';
     const modalidade = document.getElementById('liraModalidadeSelect') ? document.getElementById('liraModalidadeSelect').value : 'CERTIFICADO';
@@ -1056,7 +1070,14 @@ window.OlymposViews.certificados = (function() {
       return;
     }
 
-    if (!confirm('Iniciar geração de PDFs com QR Code e envio por e-mail para a aba "' + sheetName + '"?')) return;
+    const okLote = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Gerar PDFs e Enviar E-mails',
+          message: 'Iniciar geração de PDFs com QR Code e envio por e-mail para a aba "' + sheetName + '"?',
+          confirmLabel: 'Iniciar lote'
+        })
+      : true;
+    if (!okLote) return;
 
     if (btn) {
       btn.disabled = true;

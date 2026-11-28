@@ -42,7 +42,7 @@ function executarLogoutPorInatividade(): void {
     app.showToast('Sessão encerrada automaticamente após período de inatividade.', true);
   }
   if (app && typeof app.fazerLogout === 'function') {
-    app.fazerLogout();
+    app.fazerLogout({ motivo: 'inatividade' });
   }
 }
 
@@ -223,6 +223,14 @@ export async function encerrarEmTodosDispositivos(): Promise<void> {
           .eq('user_id', userData.user.id)
           .is('revoked_at', null);
       }
+      const supaMod = (window as any).OlymposSupabase;
+      const jwt = supaMod && typeof supaMod.getJwtToken === 'function' ? await supaMod.getJwtToken() : '';
+      if ((window as any).OlymposDeviceTrust && typeof (window as any).OlymposDeviceTrust.revogarAparelho === 'function') {
+        await (window as any).OlymposDeviceTrust.revogarAparelho(jwt, {
+          userId: userData?.user?.id,
+          allDevices: true,
+        });
+      }
       await client.auth.signOut({ scope: 'global' });
     } catch (e) {
       console.warn('[SessionGuard] Erro ao revogar sessões globalmente:', e);
@@ -230,7 +238,7 @@ export async function encerrarEmTodosDispositivos(): Promise<void> {
   }
   stopIdleMonitor();
   if ((window as any).OlymposApp && typeof (window as any).OlymposApp.fazerLogout === 'function') {
-    await (window as any).OlymposApp.fazerLogout();
+    await (window as any).OlymposApp.fazerLogout({ motivo: 'revogacao_global' });
   }
 }
 

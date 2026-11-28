@@ -176,7 +176,7 @@ function renderWebhooksHealthCard(wh: WebhookSecurityStatus): string {
     return `
       <div id="iaGovWebhooksHealth" class="ia-quota-card" style="margin-top:12px;">
         <div style="font-size:0.78rem; color:var(--text-muted);">
-          <strong>Saúde de Webhooks &amp; Boletim (Onda 13):</strong> telemetria GAS indisponível neste momento.
+          <strong>Saúde de Integrações &amp; Boletim Diário:</strong> telemetria do serviço indisponível neste momento.
         </div>
       </div>
     `;
@@ -197,7 +197,7 @@ function renderWebhooksHealthCard(wh: WebhookSecurityStatus): string {
   return `
     <div id="iaGovWebhooksHealth" class="ia-quota-card" style="margin-top:12px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-        <strong style="font-size:0.84rem;">Saúde de Webhooks &amp; Boletim (Onda 13)</strong>
+        <strong style="font-size:0.84rem;">Saúde de Integrações &amp; Boletim Diário</strong>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">${tokenBadge} ${boletimAviso}</div>
       </div>
       <div style="font-size:0.76rem; color:var(--text-muted);">
@@ -211,14 +211,14 @@ function renderPanel(root: HTMLElement, st: IaStatusPayload, wh: WebhookSecurity
   const aviso = st.schemaReady
     ? ''
     : `<div class="output-panel output-warning" style="margin-bottom:12px; font-size:0.82rem;">
-         Migrations <code>042</code> e <code>043</code> ainda não aplicadas no Supabase remoto. Exibindo leitura padrão (toggles serão habilitados após executar os scripts SQL).
+         Controles avançados de IA em modo de leitura padrão enquanto a configuração remota é sincronizada.
        </div>`;
 
   root.innerHTML = `
     <div class="ia-gov-panel">
       <div class="card-header-row" style="margin-bottom:10px;">
         <div>
-          <span class="section-eyebrow">ONDA 12 • GOVERNANÇA DE IA HÍBRIDA (MODO MODERADOR)</span>
+          <span class="section-eyebrow">GOVERNANÇA DE INTELIGÊNCIA ARTIFICIAL • PAINEL DO MODERADOR</span>
           <h3 class="section-title" style="font-size:1.12rem;">Cotas Diárias RPD / RPM / TPM &amp; Controles de IA</h3>
           <p class="section-desc" style="margin-bottom:0;">Limites oficiais: Gemma 4 31B (25 RPM • 14k TPM • 12k RPD), Gemini 3.5 Flash Lite (10 RPM • 200k TPM • 400 RPD) e Gemini Embedding 2 (75 RPM • 25k TPM • 800 RPD).</p>
         </div>

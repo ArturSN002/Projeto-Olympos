@@ -921,8 +921,6 @@ window.OlymposViews.servidores = (function() {
       navigator.clipboard.writeText(texto).then(function() {
         if (window.OlymposApp && window.OlymposApp.showToast) {
           window.OlymposApp.showToast('Ficha do servidor copiada para a área de transferência!');
-        } else {
-          alert('Ficha do servidor copiada com sucesso!');
         }
       });
     }
@@ -933,7 +931,9 @@ window.OlymposViews.servidores = (function() {
    */
   function exportarCsv() {
     if (!listaFiltradaCache || listaFiltradaCache.length === 0) {
-      alert('Nenhum registro para exportar.');
+      if (window.OlymposApp && window.OlymposApp.showToast) {
+        window.OlymposApp.showToast('Nenhum registro para exportar.', true);
+      }
       return;
     }
 
@@ -978,7 +978,9 @@ window.OlymposViews.servidores = (function() {
    */
   function exportarJson() {
     if (!listaFiltradaCache || listaFiltradaCache.length === 0) {
-      alert('Nenhum registro para exportar.');
+      if (window.OlymposApp && window.OlymposApp.showToast) {
+        window.OlymposApp.showToast('Nenhum registro para exportar.', true);
+      }
       return;
     }
 

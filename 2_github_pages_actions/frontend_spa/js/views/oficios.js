@@ -303,6 +303,9 @@ window.OlymposViews.oficios = (function() {
         document.getElementById('oficioDestinatarioInput').value = '';
         document.getElementById('oficioAssuntoInput').value = '';
         document.getElementById('oficioCorpoInput').value = '';
+        if (window.OlymposDraftGuard && typeof window.OlymposDraftGuard.clearDraft === 'function') {
+          window.OlymposDraftGuard.clearDraft('oficio_novo');
+        }
         if (richEditor && typeof richEditor.clear === 'function') {
           richEditor.clear();
         }

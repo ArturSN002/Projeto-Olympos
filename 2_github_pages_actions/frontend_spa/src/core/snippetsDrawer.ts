@@ -590,7 +590,15 @@ async function handleExcluirSnippet(id: string): Promise<void> {
   if (!podeGerenciarSnippets()) return;
   const target = snippetsCache.find((s) => String(s.id) === String(id));
   if (!target) return;
-  if (typeof window.confirm === 'function' && !window.confirm(`Excluir o modelo "${target.titulo}"?`)) {
+  const confirmed = window.OlymposDialog?.confirmarAcao
+    ? await window.OlymposDialog.confirmarAcao({
+        title: 'Excluir Modelo de Despacho',
+        message: `Deseja excluir o modelo "${target.titulo}" da biblioteca compartilhada?`,
+        confirmLabel: 'Excluir',
+        danger: true,
+      })
+    : false;
+  if (!confirmed) {
     return;
   }
   const client = getSupabaseClient();

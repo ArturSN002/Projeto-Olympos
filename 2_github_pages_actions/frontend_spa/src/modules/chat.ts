@@ -686,9 +686,13 @@ async function handleExportDriveIncremental(): Promise<void> {
 
   const modo = room.tipo === 'DIRETA' ? 'PRIVADO_SOB_DEMANDA' : 'GRUPO_INCREMENTAL';
   if (room.tipo === 'DIRETA') {
-    const ok = window.confirm(
-      'Conversas diretas 1-a-1 NÃO vão para a pasta coletiva. Deseja gerar uma cópia privada sob demanda no Drive de Exports?'
-    );
+    const ok = window.OlymposDialog?.confirmarAcao
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Exportar Conversa Direta',
+          message: 'Conversas diretas individuais não são enviadas para a pasta coletiva. Deseja gerar uma cópia privada sob demanda na sua pasta de exportação no Drive?',
+          confirmLabel: 'Gerar cópia privada',
+        })
+      : false;
     if (!ok) return;
   }
 

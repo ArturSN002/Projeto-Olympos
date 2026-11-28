@@ -622,7 +622,15 @@ window.OlymposViews.configuracoes = (function() {
 
     const nome = user ? (user.full_name || user.email) : id;
 
-    if (!confirm('Deseja realmente revogar os acessos e excluir o operador "' + nome + '"?')) {
+    const okDel = window.OlymposDialog && typeof window.OlymposDialog.confirmarAcao === 'function'
+      ? await window.OlymposDialog.confirmarAcao({
+          title: 'Revogar Acessos e Excluir Operador',
+          message: 'Deseja realmente revogar os acessos e excluir o operador "' + nome + '"?',
+          confirmLabel: 'Excluir operador',
+          danger: true
+        })
+      : false;
+    if (!okDel) {
       return;
     }
 

@@ -164,6 +164,16 @@ export async function mount(): Promise<void> {
   mountOficioRichEditor();
   bindOficioOnda2Controls();
   aplicarPendingDispatchContextOficio();
+  window.OlymposDraftGuard?.bindFormDraft?.({
+    key: 'oficio_novo',
+    fields: [
+      { id: 'oficioDestinatarioInput' },
+      { id: 'oficioAssuntoInput' },
+      { id: 'oficioCorpoInput' }
+    ],
+    bannerHostId: 'oficioFormDraftHost',
+    label: 'Rascunho de ofício restaurado automaticamente nesta sessão.'
+  });
   mountDocumentosAcervo({
     containerId: 'oficiosAcervoRoot',
     tipo: 'OFICIO',
