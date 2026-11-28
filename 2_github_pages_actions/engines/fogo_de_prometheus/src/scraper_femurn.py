@@ -1800,9 +1800,114 @@ def _executar_rodada_coleta(
     return coletadas
 
 
+def calcular_sla_publicacao_brt(data_ref_str: str, dt_exec_utc: datetime | None = None) -> dict:
+    """
+    Calcula o horário efetivo de execução em America/Fortaleza e se a entrega atendeu ao SLA <= 08:00 BRT.
+    Em coletas noturnas (ex.: 23:00 BRT visando a edição do dia seguinte), data_referencia > data_brt => SLA atendido.
+    """
+    dt_base_utc = dt_exec_utc or datetime.now(timezone.utc)
+    if dt_base_utc.tzinfo is None:
+        dt_base_utc = dt_base_utc.replace(tzinfo=timezone.utc)
+    dt_brt = dt_base_utc.astimezone(TZ_FORTALEZA)
+    horario_brt = dt_brt.strftime("%H:%M")
+
+    raw = str(data_ref_str or "").strip()
+    data_ref_date = dt_brt.date()
+    try:
+        if "/" in raw:
+            d, m, y = raw.split("/")[:3]
+            data_ref_date = datetime(int(y), int(m), int(d)).date()
+        elif "-" in raw:
+            partes = raw.split("-")[:3]
+            if len(partes[0]) == 4:
+                data_ref_date = datetime(int(partes[0]), int(partes[1]), int(partes[2])).date()
+            else:
+                data_ref_date = datetime(int(partes[2]), int(partes[1]), int(partes[0])).date()
+    except Exception:
+        pass
+
+    if data_ref_date > dt_brt.date():
+        dentro_sla = True
+    elif data_ref_date == dt_brt.date():
+        dentro_sla = (dt_brt.hour < 8) or (dt_brt.hour == 8 and dt_brt.minute == 0)
+    else:
+        dentro_sla = False
+
+    return {
+        "data_referencia": data_ref_date.strftime("%Y-%m-%d"),
+        "horario_brt": horario_brt,
+        "dentro_sla_08h": dentro_sla,
+    }
+
+
+def registrar_execucao_diario_supabase(
+    exec_data: dict,
+    supabase_url: str | None = None,
+    service_role_key: str | None = None,
+) -> bool:
+    """Registra execução consolidada do pipeline Fogo de Prometheus em public.diario_execucoes (não-bloqueante)."""
+    url_base = _normalize_supabase_url(supabase_url or os.getenv("SUPABASE_URL"))
+    srv_key = service_role_key or os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+    if not url_base or not srv_key:
+        return False
+
+    try:
+        payload = {
+            "data_referencia": exec_data.get("data_referencia"),
+            "modo_coleta": str(exec_data.get("modo_coleta") or "INTEGRAL").upper()[:20],
+            "usou_fallback_data": bool(exec_data.get("usou_fallback_data", False)),
+            "status": str(exec_data.get("status") or "OK").upper()[:20],
+            "duracao_ms": max(0, int(exec_data.get("duracao_ms") or 0)),
+            "horario_brt": str(exec_data.get("horario_brt") or "")[:16],
+            "dentro_sla_08h": bool(exec_data.get("dentro_sla_08h", True)),
+            "total_publicacoes": max(0, int(exec_data.get("total_publicacoes") or 0)),
+            "total_smeb": max(0, int(exec_data.get("total_smeb") or 0)),
+            "ia_tentativas": max(0, int(exec_data.get("ia_tentativas") or 0)),
+            "ia_sucessos": max(0, int(exec_data.get("ia_sucessos") or 0)),
+            "ia_falhas_402": max(0, int(exec_data.get("ia_falhas_402") or 0)),
+            "ia_falhas_429": max(0, int(exec_data.get("ia_falhas_429") or 0)),
+            "ia_outras_falhas": max(0, int(exec_data.get("ia_outras_falhas") or 0)),
+            "taxa_falha_ia": round(float(exec_data.get("taxa_falha_ia") or 0.0), 2),
+            "metodo_upload_drive": str(exec_data.get("metodo_upload_drive") or "NONE")[:32],
+            "github_run_id": str(exec_data.get("github_run_id") or "")[:64] or None,
+            "detalhes_json": exec_data.get("detalhes_json") if isinstance(exec_data.get("detalhes_json"), dict) else {},
+        }
+        resp = requests.post(
+            f"{url_base.rstrip('/')}/rest/v1/diario_execucoes",
+            json=payload,
+            headers={
+                "apikey": srv_key,
+                "Authorization": f"Bearer {srv_key}",
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal",
+            },
+            timeout=15,
+        )
+        ok = 200 <= resp.status_code < 300
+        if not ok:
+            print(f"[TELEMETRIA DIARIO AVISO] HTTP {resp.status_code} ao registrar diario_execucoes.")
+        return ok
+    except Exception as err:
+        print(f"[TELEMETRIA DIARIO AVISO] Falha não-bloqueante ao registrar diario_execucoes: {err}")
+        return False
+
+
 def main():
+    t0_exec = time.monotonic()
+    _gemma_mod = None
+    try:
+        try:
+            import gemma_cataloger as _gemma_mod  # type: ignore
+        except ImportError:
+            from . import gemma_cataloger as _gemma_mod  # type: ignore
+        if hasattr(_gemma_mod, "resetar_metricas_execucao_ia"):
+            _gemma_mod.resetar_metricas_execucao_ia()
+    except Exception:
+        _gemma_mod = None
+
     todas_publicacoes = []
     urls_ja_processadas = set()
+    usou_fallback_data = False
     modo_coleta = os.getenv("PROMETHEUS_MODO_COLETA", "INTEGRAL").strip().upper()
     secao_custom = os.getenv("SECAO_DIARIO_OFICIAL", "").strip()
     codigos_catalogados = carregar_codigos_ja_catalogados_ia()
@@ -1833,6 +1938,7 @@ def main():
             dt_referencia_efetiva = dt_amanha
 
             if not todas_publicacoes:
+                usou_fallback_data = True
                 print(
                     f"[PROMETHEUS FALLBACK] Nenhuma matéria encontrada para o dia seguinte ({dt_amanha}). "
                     f"Executando Tentativa 2 com a data atual ({dt_hoje})."
@@ -1861,6 +1967,7 @@ def main():
     webhook_url = os.getenv("GAS_WEBHOOK_URL")
     token = os.getenv("OLYMPOS_SECRET_TOKEN")
     chat_webhook_url = os.getenv("GOOGLE_CHAT_WEBHOOK_URL", "").strip()
+    urls_gas = {}
 
     # Envia primeiro ao Webhook GAS para obter URLs reais do Google Drive antes de persistir no CSV/Supabase
     if webhook_url:
@@ -1887,7 +1994,8 @@ def main():
     if caminho_csv:
         upload_planilha_diaria_drive(caminho_csv, dt_ini, FOLDER_PLANILHAS_DIARIO)
 
-    if sincronizar_supabase_publicacoes(lista_final, dt_ini):
+    supa_ok = sincronizar_supabase_publicacoes(lista_final, dt_ini)
+    if supa_ok:
         registrar_notificacoes_femurn(lista_smeb or lista_final[:5], dt_ini)
 
     # Radar Preditivo FEMURN (Custo $0: Camada 1 Determinística + Camada 2 Embedding opcional)
@@ -1912,6 +2020,51 @@ def main():
         enviar_resumo_espaco_google_chat(
             chat_webhook_url, dt_ini, lista_smeb, total_outros_municipais=total_outros_municipais
         )
+
+    # Onda 15 — Telemetria consolidada em public.diario_execucoes
+    ia_metrics = (
+        _gemma_mod.obter_metricas_execucao_ia()
+        if (_gemma_mod and hasattr(_gemma_mod, "obter_metricas_execucao_ia"))
+        else {"tentativas": 0, "sucessos": 0, "falhas_402": 0, "falhas_429": 0, "outras_falhas": 0, "taxa_falha_ia": 0.0}
+    )
+    sla_info = calcular_sla_publicacao_brt(dt_ini)
+    qtd_com_drive = sum(1 for p in lista_final if p.get("url_drive"))
+    if urls_gas:
+        metodo_drive = "MISTO" if qtd_com_drive > len(urls_gas) else "GAS_WEBHOOK"
+    elif qtd_com_drive > 0:
+        metodo_drive = "DRIVE_SA"
+    else:
+        metodo_drive = "NONE"
+
+    duracao_ms = max(0, int((time.monotonic() - t0_exec) * 1000))
+    tem_falha_ia = ia_metrics["tentativas"] > 0 and ia_metrics["sucessos"] == 0 and (
+        ia_metrics["falhas_402"] > 0 or ia_metrics["falhas_429"] > 0 or ia_metrics["outras_falhas"] > 0
+    )
+    status_exec = "PARCIAL" if (lista_final and (not supa_ok or tem_falha_ia)) else "OK"
+    registrar_execucao_diario_supabase({
+        "data_referencia": sla_info["data_referencia"],
+        "modo_coleta": modo_coleta if modo_coleta in ("INTEGRAL", "SMEB_ONLY") else "INTEGRAL",
+        "usou_fallback_data": usou_fallback_data,
+        "status": status_exec,
+        "duracao_ms": duracao_ms,
+        "horario_brt": sla_info["horario_brt"],
+        "dentro_sla_08h": sla_info["dentro_sla_08h"],
+        "total_publicacoes": len(lista_final),
+        "total_smeb": len(lista_smeb),
+        "ia_tentativas": ia_metrics["tentativas"],
+        "ia_sucessos": ia_metrics["sucessos"],
+        "ia_falhas_402": ia_metrics["falhas_402"],
+        "ia_falhas_429": ia_metrics["falhas_429"],
+        "ia_outras_falhas": ia_metrics["outras_falhas"],
+        "taxa_falha_ia": ia_metrics["taxa_falha_ia"],
+        "metodo_upload_drive": metodo_drive,
+        "github_run_id": os.getenv("GITHUB_RUN_ID", "").strip(),
+        "detalhes_json": {
+            "dt_referencia_br": dt_ini,
+            "has_custom_dates": has_custom_dates,
+            "urls_gas_retornadas": len(urls_gas),
+        },
+    })
 
 
 if __name__ == "__main__":

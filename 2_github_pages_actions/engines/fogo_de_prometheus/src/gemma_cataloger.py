@@ -53,6 +53,39 @@ _LOCAL_QUOTA_MEM: dict[str, int] = {
     MODEL_GEMINI_EMBEDDING: 0,
 }
 
+_RUN_IA_METRICS: dict[str, int] = {
+    "tentativas": 0,
+    "sucessos": 0,
+    "falhas_402": 0,
+    "falhas_429": 0,
+    "outras_falhas": 0,
+}
+
+
+def resetar_metricas_execucao_ia() -> None:
+    """Reinicia contadores de telemetria IA por execução do pipeline."""
+    for k in _RUN_IA_METRICS:
+        _RUN_IA_METRICS[k] = 0
+
+
+def obter_metricas_execucao_ia() -> dict[str, Any]:
+    """Retorna os contadores da execução atual e a taxa percentual de falhas IA."""
+    tentativas = int(_RUN_IA_METRICS.get("tentativas", 0))
+    sucessos = int(_RUN_IA_METRICS.get("sucessos", 0))
+    falhas_402 = int(_RUN_IA_METRICS.get("falhas_402", 0))
+    falhas_429 = int(_RUN_IA_METRICS.get("falhas_429", 0))
+    outras_falhas = int(_RUN_IA_METRICS.get("outras_falhas", 0))
+    total_falhas = falhas_402 + falhas_429 + outras_falhas
+    taxa_falha_ia = round((total_falhas / tentativas) * 100.0, 2) if tentativas > 0 else 0.0
+    return {
+        "tentativas": tentativas,
+        "sucessos": sucessos,
+        "falhas_402": falhas_402,
+        "falhas_429": falhas_429,
+        "outras_falhas": outras_falhas,
+        "taxa_falha_ia": taxa_falha_ia,
+    }
+
 # Janela deslizante de 60s para controle de RPM e TPM por modelo: list[(timestamp, tokens_estimados)]
 _RATE_WINDOW_LOG: dict[str, list[tuple[float, int]]] = {}
 
@@ -294,9 +327,20 @@ def chamar_modelo_google_ai(
         if http_post_fn is None or sleep_fn is not time.sleep:
             _aguardar_janela_rpm_tpm(modelo, tokens_in_est + 450, sleep_fn=sleep_fn)
 
-        st, data = post(endpoint, payload, headers, 35)
+        _RUN_IA_METRICS["tentativas"] += 1
+        try:
+            st, data = post(endpoint, payload, headers, 35)
+        except Exception as err_post:
+            _RUN_IA_METRICS["outras_falhas"] += 1
+            print(f"[IA-CATALOGER] Exceção ao consultar {modelo}: {err_post}")
+            if tentativa == 0:
+                sleep_fn(1.0)
+                continue
+            return last_status, "", {"in": 0, "out": 0}
+
         last_status = st
         if 200 <= st < 300 and isinstance(data, dict):
+            _RUN_IA_METRICS["sucessos"] += 1
             cands = data.get("candidates") or []
             parts = (((cands[0] or {}).get("content") or {}).get("parts") or []) if cands else []
             txt = "".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
@@ -307,11 +351,14 @@ def chamar_modelo_google_ai(
             }
             return st, txt, tokens
         if st == 402:
+            _RUN_IA_METRICS["falhas_402"] += 1
             print(f"[IA-CATALOGER] HTTP 402 (créditos/faturamento Gemini API) em {modelo} — interrompendo sem retry.")
             return 402, "", {"in": 0, "out": 0}
         if st == 429:
+            _RUN_IA_METRICS["falhas_429"] += 1
             print(f"[IA-CATALOGER] Modelo {modelo} retornou HTTP 429 (rate limit).")
             return 429, "", {"in": 0, "out": 0}
+        _RUN_IA_METRICS["outras_falhas"] += 1
         err_snippet = ""
         try:
             err_snippet = json.dumps(data, ensure_ascii=False) if isinstance(data, dict) else str(data or "")

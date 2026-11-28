@@ -61,6 +61,22 @@ let oraculoLoadPromise: Promise<void> | null = null;
 let auditoriaLoadPromise: Promise<void> | null = null;
 let rbacLoadPromise: Promise<void> | null = null;
 let iaGovLoadPromise: Promise<void> | null = null;
+let telemetriaLoadPromise: Promise<void> | null = null;
+
+async function mountPipelineTelemetriaEmAjustes(): Promise<void> {
+  const root = document.getElementById('pipelineTelemetriaPanelRoot');
+  if (!root) return;
+  if (telemetriaLoadPromise) return telemetriaLoadPromise;
+  telemetriaLoadPromise = (async () => {
+    const mod = await import('./pipelineTelemetria');
+    await mod.mountPipelineTelemetria('pipelineTelemetriaPanelRoot');
+  })();
+  try {
+    await telemetriaLoadPromise;
+  } finally {
+    telemetriaLoadPromise = null;
+  }
+}
 
 async function mountIaGovernancaEmAjustes(): Promise<void> {
   const root = document.getElementById('iaGovernancaPanelRoot');
@@ -181,6 +197,9 @@ if (typeof window !== 'undefined') {
   (window as any).OlymposConfigIaGovMount = () => {
     void mountIaGovernancaEmAjustes();
   };
+  (window as any).OlymposConfigTelemetriaMount = () => {
+    void mountPipelineTelemetriaEmAjustes();
+  };
 }
 
 function bindSecurityPanelEvents(): void {
@@ -230,6 +249,7 @@ function bindSecurityPanelEvents(): void {
   bindOnce('subtabBtnAjustesAutomacoes', () => {
     mountTelegramConfig('configTelegramRoot');
     void mountIaGovernancaEmAjustes();
+    void mountPipelineTelemetriaEmAjustes();
   });
 
   bindOnce('subtabBtnAjustesAuditoria', () => {
@@ -249,6 +269,7 @@ export async function mount(): Promise<void> {
   mountMemoriasGovernanca();
   mountTelegramConfig('configTelegramRoot');
   void mountIaGovernancaEmAjustes();
+  void mountPipelineTelemetriaEmAjustes();
   const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
   window.OlymposApp?.definirTema?.(currentTheme);
   setHighContrast(isHighContrastEnabled(), false);
@@ -260,6 +281,7 @@ export async function mount(): Promise<void> {
     window.addEventListener('olympos:auth-changed', () => {
       atualizarPainelSegurancaMfaSessoes();
       mountTelegramConfig('configTelegramRoot');
+      void mountPipelineTelemetriaEmAjustes();
       window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
     });
   }

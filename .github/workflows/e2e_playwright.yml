@@ -1,0 +1,55 @@
+name: "Olympos — Testes E2E Playwright (SPA)"
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "2_github_pages_actions/frontend_spa/**"
+      - ".github/workflows/e2e_playwright.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "olympos-e2e-playwright"
+  cancel-in-progress: true
+
+jobs:
+  e2e-playwright:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: "2_github_pages_actions/frontend_spa"
+
+    steps:
+      - name: 1. Checkout do Monorepo Olympos
+        uses: actions/checkout@v6
+
+      - name: 2. Configurar Node.js 22 e Cache NPM
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "2_github_pages_actions/frontend_spa/package.json"
+
+      - name: 3. Instalar Dependências, Validar TypeScript e Gerar Build Vite
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npx tsc --noEmit
+          npm run build
+
+      - name: 4. Instalar Navegador Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: 5. Executar Suíte E2E Real contra Vite Preview
+        run: npm run test:e2e
+
+      - name: 6. Arquivar Relatório Playwright em Caso de Falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-onda15
+          path: 2_github_pages_actions/frontend_spa/playwright-report
+          retention-days: 7
