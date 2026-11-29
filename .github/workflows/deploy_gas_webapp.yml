@@ -43,17 +43,27 @@ jobs:
           chmod 600 "$HOME/.clasprc.json"
 
           STAGE_DIR=$(mktemp -d)
-          for f in hub-olympos-webapp/*.gs hub-olympos-webapp/*.js hub-olympos-webapp/*.html hub-olympos-webapp/appsscript.json; do
-            [ -e "$f" ] || continue
-            base=$(basename "$f")
-            if [ "$base" = "04_module_prometheus.gs" ]; then
-              cp "$f" "$STAGE_DIR/04_modules_prometheus.js"
-            elif [[ "$base" == *.gs ]]; then
-              cp "$f" "$STAGE_DIR/${base%.gs}.js"
-            else
-              cp "$f" "$STAGE_DIR/$base"
-            fi
+          FOUND_GS=0
+          for src_dir in 1_google_apps_script/hub_webapp hub-olympos-webapp; do
+            [ -d "$src_dir" ] || continue
+            for f in "$src_dir"/*.gs "$src_dir"/*.js "$src_dir"/*.html "$src_dir"/appsscript.json; do
+              [ -e "$f" ] || continue
+              base=$(basename "$f")
+              if [ "$base" = "04_module_prometheus.gs" ]; then
+                cp "$f" "$STAGE_DIR/04_modules_prometheus.js"
+              elif [[ "$base" == *.gs ]]; then
+                cp "$f" "$STAGE_DIR/${base%.gs}.js"
+              else
+                cp "$f" "$STAGE_DIR/$base"
+              fi
+              FOUND_GS=1
+            done
           done
+          if [ "$FOUND_GS" -eq 0 ]; then
+            echo "::error::Nenhum arquivo GAS (.gs/.js) encontrado no checkout (1_google_apps_script/ protegido no .gitignore). Use scripts/deploy_gas_clasp.ps1 localmente."
+            rm -rf "$STAGE_DIR"
+            exit 1
+          fi
           printf '{"scriptId":"%s","rootDir":"."}\n' "$SCRIPT_ID" > "$STAGE_DIR/.clasp.json"
 
           cd "$STAGE_DIR"

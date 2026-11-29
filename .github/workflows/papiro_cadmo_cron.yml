@@ -30,10 +30,10 @@ jobs:
       - name: 1. Checkout do Monorepo Olympos
         uses: actions/checkout@v6
 
-      - name: 2. Configurar Python 3.11 com Cache
+      - name: 2. Configurar Python 3.12 com Cache
         uses: actions/setup-python@v6
         with:
-          python-version: '3.11'
+          python-version: '3.12'
           cache: 'pip'
           cache-dependency-path: '2_github_pages_actions/engines/papiro_de_cadmo/requirements.txt'
 

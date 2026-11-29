@@ -102,16 +102,44 @@ def _obter_email_sa():
     return ""
 
 
-def _diagnosticar_erro_drive_sa(err: Exception, folder_id: str, contexto: str):
-    """Emite diagnóstico claro caso uma pasta do Drive não esteja compartilhada com a SA."""
+_SA_QUOTA_EXCEEDED_FOLDERS: set[str] = set()
+
+
+def resetar_cache_quota_drive_sa():
+    """Limpa o cache em memória de pastas cujo Drive pessoal retornou storageQuotaExceeded."""
+    _SA_QUOTA_EXCEEDED_FOLDERS.clear()
+
+
+def _diagnosticar_erro_drive_sa(err: Exception, folder_id: str, contexto: str) -> str:
+    """
+    Classifica falhas da Service Account no Google Drive:
+    - 'QUOTA_EXCEEDED' para HTTP 403 storageQuotaExceeded (Drive pessoal -> fallback GAS);
+    - 'PERMISSION_OR_NOT_FOUND' para HTTP 404/403 real de compartilhamento;
+    - 'OTHER' nos demais casos.
+    """
     msg = str(err or "")
     msg_low = msg.lower()
+    is_quota_error = (
+        ("storagequotaexceeded" in msg_low)
+        or ("do not have storage quota" in msg_low)
+        or ("403" in msg_low and "quota" in msg_low)
+    )
+    if is_quota_error:
+        if folder_id not in _SA_QUOTA_EXCEEDED_FOLDERS:
+            _SA_QUOTA_EXCEEDED_FOLDERS.add(folder_id)
+            print(
+                f"[DRIVE SA QUOTA] ({contexto}) Pasta {folder_id} em Drive pessoal (@gmail.com): "
+                "Service Account possui cota 0 (storageQuotaExceeded); delegando upload ao WebApp GAS (cota do proprietário)."
+            )
+        return "QUOTA_EXCEEDED"
     if "404" in msg_low or "notfound" in msg_low or "file not found" in msg_low or "insufficientpermissions" in msg_low or "403" in msg_low:
         sa_email = _obter_email_sa() or "Service Account GCP_SA_KEY"
         print(
             f"[DRIVE SA DIAGNÓSTICO] ({contexto}) Pasta {folder_id} inacessível para a Service Account "
             f"({sa_email}) — compartilhe a pasta no Google Drive como Editor com esse e-mail."
         )
+        return "PERMISSION_OR_NOT_FOUND"
+    return "OTHER"
 
 
 def _criar_cliente_drive_sa():
@@ -132,9 +160,9 @@ def _criar_cliente_drive_sa():
 def upload_pdf_direto_drive(pdf_bytes: bytes, nome_arquivo: str, folder_id: str):
     """
     Realiza upload direto do PDF no Google Drive via Google Cloud Service Account (GCP_SA_KEY).
-    Elimina a necessidade de tráfego pesado de pdf_base64 no webhook do GAS.
+    Elimina a necessidade de tráfego pesado de pdf_base64 no webhook do GAS quando a pasta suportar cota (Shared Drive).
     """
-    if not pdf_bytes:
+    if not pdf_bytes or folder_id in _SA_QUOTA_EXCEEDED_FOLDERS:
         return None
 
     try:
@@ -143,29 +171,45 @@ def upload_pdf_direto_drive(pdf_bytes: bytes, nome_arquivo: str, folder_id: str)
             return None
         from googleapiclient.http import MediaInMemoryUpload
 
-        # Checa existência prévia para idempotência
+        # Checa existência prévia para idempotência (compatível com Shared Drives)
         query = f"'{folder_id}' in parents and name = '{nome_arquivo}' and trashed = false"
-        res = service.files().list(q=query, fields="files(id, name, webViewLink)").execute()
+        res = service.files().list(
+            q=query,
+            fields="files(id, name, webViewLink)",
+            supportsAllDrives=True,
+            includeItemsFromAllDrives=True,
+        ).execute()
         existentes = res.get("files", [])
 
         media = MediaInMemoryUpload(pdf_bytes, mimetype="application/pdf", resumable=True)
 
         if existentes:
             file_id = existentes[0]["id"]
-            updated = service.files().update(fileId=file_id, media_body=media, fields="id, webViewLink").execute()
+            updated = service.files().update(
+                fileId=file_id,
+                media_body=media,
+                fields="id, webViewLink",
+                supportsAllDrives=True,
+            ).execute()
             link = updated.get("webViewLink") or f"https://drive.google.com/file/d/{file_id}/view"
             print(f"[DRIVE SA OK] Arquivo existente atualizado: {nome_arquivo} (ID: {file_id})")
             return {"file_id": file_id, "url": link}
         else:
             meta = {"name": nome_arquivo, "parents": [folder_id]}
-            created = service.files().create(body=meta, media_body=media, fields="id, webViewLink").execute()
+            created = service.files().create(
+                body=meta,
+                media_body=media,
+                fields="id, webViewLink",
+                supportsAllDrives=True,
+            ).execute()
             file_id = created.get("id")
             link = created.get("webViewLink") or f"https://drive.google.com/file/d/{file_id}/view"
             print(f"[DRIVE SA OK] Novo PDF criado no Drive: {nome_arquivo} (ID: {file_id})")
             return {"file_id": file_id, "url": link}
     except Exception as err:
-        _diagnosticar_erro_drive_sa(err, folder_id, "PDF")
-        print(f"[AVISO] Upload direto via Service Account falhou (fallback para Base64/GAS): {err}")
+        kind = _diagnosticar_erro_drive_sa(err, folder_id, "PDF")
+        if kind != "QUOTA_EXCEEDED":
+            print(f"[AVISO] Upload direto via Service Account falhou (fallback para Base64/GAS): {err}")
         return None
 
 
@@ -174,7 +218,7 @@ def upload_planilha_diaria_drive(caminho_csv: str, dt_referencia: str, folder_id
     Envia a planilha diária CSV do FEMURN diretamente para FOLDER_PLANILHAS_DIARIO
     (17h2eWxeZqXReWO397KeEd8UlZ2VOqVol) como Google Planilha, evitando criação na raiz do Drive.
     """
-    if not caminho_csv or not os.path.isfile(caminho_csv):
+    if not caminho_csv or not os.path.isfile(caminho_csv) or folder_id in _SA_QUOTA_EXCEEDED_FOLDERS:
         return None
 
     try:
@@ -198,12 +242,22 @@ def upload_planilha_diaria_drive(caminho_csv: str, dt_referencia: str, folder_id
             f"'{folder_id}' in parents and name = '{nome_escapado}' "
             f"and mimeType = '{sheet_mime}' and trashed = false"
         )
-        res_pasta = service.files().list(q=q_pasta, fields="files(id, name, webViewLink)").execute()
+        res_pasta = service.files().list(
+            q=q_pasta,
+            fields="files(id, name, webViewLink)",
+            supportsAllDrives=True,
+            includeItemsFromAllDrives=True,
+        ).execute()
         existentes = res_pasta.get("files", [])
 
         if existentes:
             file_id = existentes[0]["id"]
-            updated = service.files().update(fileId=file_id, media_body=media, fields="id, webViewLink").execute()
+            updated = service.files().update(
+                fileId=file_id,
+                media_body=media,
+                fields="id, webViewLink",
+                supportsAllDrives=True,
+            ).execute()
             link = updated.get("webViewLink") or f"https://docs.google.com/spreadsheets/d/{file_id}/edit"
             print(f"[DRIVE SA PLANILHA] Planilha diária atualizada na pasta {folder_id}: {nome_sheet} (ID: {file_id})")
             return {"file_id": file_id, "url": link, "folder_id": folder_id}
@@ -213,7 +267,12 @@ def upload_planilha_diaria_drive(caminho_csv: str, dt_referencia: str, folder_id
             f"'root' in parents and name = '{nome_escapado}' "
             f"and mimeType = '{sheet_mime}' and trashed = false"
         )
-        res_raiz = service.files().list(q=q_raiz, fields="files(id, parents, webViewLink)").execute()
+        res_raiz = service.files().list(
+            q=q_raiz,
+            fields="files(id, parents, webViewLink)",
+            supportsAllDrives=True,
+            includeItemsFromAllDrives=True,
+        ).execute()
         na_raiz = res_raiz.get("files", [])
         if na_raiz:
             file_id = na_raiz[0]["id"]
@@ -223,7 +282,8 @@ def upload_planilha_diaria_drive(caminho_csv: str, dt_referencia: str, folder_id
                 addParents=folder_id,
                 removeParents=prev_parents,
                 media_body=media,
-                fields="id, webViewLink"
+                fields="id, webViewLink",
+                supportsAllDrives=True,
             ).execute()
             link = moved.get("webViewLink") or f"https://docs.google.com/spreadsheets/d/{file_id}/edit"
             print(f"[DRIVE SA PLANILHA] Planilha movida da raiz para pasta {folder_id}: {nome_sheet} (ID: {file_id})")
@@ -235,14 +295,20 @@ def upload_planilha_diaria_drive(caminho_csv: str, dt_referencia: str, folder_id
             "parents": [folder_id],
             "mimeType": sheet_mime,
         }
-        created = service.files().create(body=meta, media_body=media, fields="id, webViewLink").execute()
+        created = service.files().create(
+            body=meta,
+            media_body=media,
+            fields="id, webViewLink",
+            supportsAllDrives=True,
+        ).execute()
         file_id = created.get("id")
         link = created.get("webViewLink") or f"https://docs.google.com/spreadsheets/d/{file_id}/edit"
         print(f"[DRIVE SA PLANILHA] Nova planilha criada em {folder_id}: {nome_sheet} (ID: {file_id})")
         return {"file_id": file_id, "url": link, "folder_id": folder_id}
     except Exception as err:
-        _diagnosticar_erro_drive_sa(err, folder_id, "PLANILHA")
-        print(f"[AVISO] Upload da planilha diária para pasta {folder_id} falhou: {err}")
+        kind = _diagnosticar_erro_drive_sa(err, folder_id, "PLANILHA")
+        if kind != "QUOTA_EXCEEDED":
+            print(f"[AVISO] Upload da planilha diária para pasta {folder_id} falhou: {err}")
         return None
 
 KEYWORDS_EDUCACAO = [
@@ -301,6 +367,30 @@ def obter_intervalo_datas():
     dt_ini = os.getenv("DATA_INICIO_CUSTOM", "").strip() or hoje
     dt_fim = os.getenv("DATA_FIM_CUSTOM", "").strip() or hoje
     return dt_ini, dt_fim
+
+
+def dividir_intervalo_em_blocos(dt_ini_str: str, dt_fim_str: str, max_dias: int = 7) -> list[tuple[str, str]]:
+    """
+    Divide um intervalo DD/MM/AAAA em fatias consecutivas de no máximo `max_dias` dias inclusivos.
+    Evita perda por timeout de 30 min no GitHub Actions em backfills extensos.
+    """
+    try:
+        d_ini = datetime.strptime(str(dt_ini_str or "").strip(), "%d/%m/%Y").date()
+        d_fim = datetime.strptime(str(dt_fim_str or "").strip(), "%d/%m/%Y").date()
+    except ValueError:
+        return [(dt_ini_str, dt_fim_str)]
+
+    if d_fim < d_ini:
+        d_ini, d_fim = d_fim, d_ini
+
+    passo = max(1, int(max_dias or 7))
+    blocos: list[tuple[str, str]] = []
+    atual = d_ini
+    while atual <= d_fim:
+        fim_bloco = min(d_fim, atual + timedelta(days=passo - 1))
+        blocos.append((atual.strftime("%d/%m/%Y"), fim_bloco.strftime("%d/%m/%Y")))
+        atual = fim_bloco + timedelta(days=1)
+    return blocos
 
 
 def contem_palavra_chave(texto, lista_termos):
@@ -949,24 +1039,49 @@ def listar_orgaos_entidade(page, entidade_alvo: str) -> list[str]:
         return []
 
 
-def carregar_codigos_ja_catalogados_ia(supabase_url: str | None = None, service_key: str | None = None) -> set[str]:
-    """Consulta no Supabase quais codigo_femurn já possuem catalogado_por_ia=true para evitar reuso de cota."""
+def buscar_codigos_ja_catalogados_supabase(
+    supabase_url: str | None = None,
+    service_key: str | None = None,
+) -> dict[str, dict]:
+    """
+    Consulta no Supabase os códigos FEMURN já persistidos com metadados completos
+    (catalogado_por_ia, url_drive e relevancia_smeb) para skip idempotente pré-download/pré-IA.
+    """
     url_base = _normalize_supabase_url(supabase_url or os.getenv("SUPABASE_URL"))
     key = (service_key or os.getenv("SUPABASE_SERVICE_ROLE_KEY") or "").strip()
     if not url_base or not key or not hasattr(requests, "get"):
-        return set()
+        return {}
     try:
         resp = requests.get(
-            f"{url_base}/rest/v1/publicacoes_diario?select=codigo_femurn&catalogado_por_ia=eq.true&order=data_publicacao.desc&limit=1000",
+            f"{url_base}/rest/v1/publicacoes_diario"
+            "?select=codigo_femurn,catalogado_por_ia,url_drive,relevancia_smeb"
+            "&order=data_publicacao.desc&limit=2000",
             headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"},
             timeout=20,
         )
         if 200 <= resp.status_code < 300:
             rows = resp.json() or []
-            return {str(r.get("codigo_femurn") or "").strip().upper() for r in rows if isinstance(r, dict) and r.get("codigo_femurn")}
+            out: dict[str, dict] = {}
+            for r in rows:
+                if not isinstance(r, dict):
+                    continue
+                cod = str(r.get("codigo_femurn") or "").strip().upper()
+                if cod:
+                    out[cod] = {
+                        "catalogado_por_ia": bool(r.get("catalogado_por_ia")),
+                        "url_drive": str(r.get("url_drive") or "").strip(),
+                        "relevancia_smeb": bool(r.get("relevancia_smeb", True)),
+                    }
+            return out
     except Exception:
         pass
-    return set()
+    return {}
+
+
+def carregar_codigos_ja_catalogados_ia(supabase_url: str | None = None, service_key: str | None = None) -> set[str]:
+    """Consulta no Supabase quais codigo_femurn já possuem catalogado_por_ia=true para evitar reuso de cota."""
+    mapa = buscar_codigos_ja_catalogados_supabase(supabase_url=supabase_url, service_key=service_key)
+    return {cod for cod, meta in mapa.items() if meta.get("catalogado_por_ia")}
 
 
 def executar_ciclo_pesquisa(
@@ -979,6 +1094,7 @@ def executar_ciclo_pesquisa(
     codigos_ja_catalogados=None,
     dt_ini_override: str | None = None,
     dt_fim_override: str | None = None,
+    codigos_skip_download: set[str] | None = None,
 ):
     publicacoes_coletadas = []
     if dt_ini_override:
@@ -1064,9 +1180,20 @@ def executar_ciclo_pesquisa(
 
     print(f"[CICLO] {entidade_alvo} | {orgao_alvo or 'Todos'}: {len(itens_materias)} matérias novas listadas.")
 
+    recatalogar_forca_total = os.getenv("RECATALOGAR_IA", "false").strip().lower() == "true"
+    skip_download_set = codigos_skip_download if codigos_skip_download is not None else set()
+
     # 6. Baixar/extrair cada matéria via page.request.get (imune a net::ERR_ABORTED em links /download/materia/)
     for chave_dedup, url_mat, texto_contexto in itens_materias:
         try:
+            if (
+                not recatalogar_forca_total
+                and chave_dedup in skip_download_set
+            ):
+                urls_ja_processadas.add(chave_dedup)
+                print(f"[SKIP IDEMPOTENTE] {chave_dedup} já catalogado e sincronizado; pulando download/IA.")
+                continue
+
             urls_ja_processadas.add(chave_dedup)
             urls_ja_processadas.add(url_mat)
 
@@ -1699,15 +1826,26 @@ def _executar_rodada_coleta(
     codigos_catalogados: set,
     dt_ini_override: str | None = None,
     dt_fim_override: str | None = None,
+    codigos_skip_download: set[str] | None = None,
+    checkpoint_supabase: bool = False,
+    dt_referencia_checkpoint: str = "",
 ) -> list:
-    """Executa uma rodada completa (INTEGRAL ou SMEB_ONLY) para um intervalo de datas."""
+    """Executa uma rodada completa (INTEGRAL ou SMEB_ONLY) com checkpoint incremental por órgão no Supabase."""
     coletadas = []
+    dt_ckpt = dt_referencia_checkpoint or dt_fim_override or dt_ini_override or ""
+
+    def _persistir_checkpoint(lote_orgao: list, label_orgao: str) -> None:
+        coletadas.extend(lote_orgao)
+        if checkpoint_supabase and lote_orgao:
+            sincronizar_supabase_publicacoes(lote_orgao, dt_ckpt)
+            print(f"[CHECKPOINT SUPABASE] {len(lote_orgao)} matéria(s) persistida(s) após '{label_orgao}'.")
+
     if modo_coleta == "INTEGRAL" and not secao_custom:
         orgaos_prefeitura = listar_orgaos_entidade(page, "Prefeitura Municipal de Ceará-Mirim")
         if orgaos_prefeitura:
             print(f"[PROMETHEUS INTEGRAL] {len(orgaos_prefeitura)} órgão(s) detectado(s) na Prefeitura Municipal de Ceará-Mirim.")
             for org_nome in orgaos_prefeitura:
-                coletadas.extend(executar_ciclo_pesquisa(
+                lote_org = executar_ciclo_pesquisa(
                     page,
                     entidade_alvo="Prefeitura Municipal de Ceará-Mirim",
                     orgao_alvo=org_nome,
@@ -1716,9 +1854,11 @@ def _executar_rodada_coleta(
                     codigos_ja_catalogados=codigos_catalogados,
                     dt_ini_override=dt_ini_override,
                     dt_fim_override=dt_fim_override,
-                ))
+                    codigos_skip_download=codigos_skip_download,
+                )
+                _persistir_checkpoint(lote_org, org_nome)
         else:
-            coletadas.extend(executar_ciclo_pesquisa(
+            lote_pref = executar_ciclo_pesquisa(
                 page,
                 entidade_alvo="Prefeitura Municipal de Ceará-Mirim",
                 orgao_alvo=None,
@@ -1727,9 +1867,11 @@ def _executar_rodada_coleta(
                 codigos_ja_catalogados=codigos_catalogados,
                 dt_ini_override=dt_ini_override,
                 dt_fim_override=dt_fim_override,
-            ))
+                codigos_skip_download=codigos_skip_download,
+            )
+            _persistir_checkpoint(lote_pref, "Prefeitura Municipal (Geral)")
 
-        coletadas.extend(executar_ciclo_pesquisa(
+        lote_cam = executar_ciclo_pesquisa(
             page,
             entidade_alvo="Câmara Municipal de Ceará-Mirim",
             orgao_alvo=None,
@@ -1738,9 +1880,11 @@ def _executar_rodada_coleta(
             codigos_ja_catalogados=codigos_catalogados,
             dt_ini_override=dt_ini_override,
             dt_fim_override=dt_fim_override,
-        ))
+            codigos_skip_download=codigos_skip_download,
+        )
+        _persistir_checkpoint(lote_cam, "Câmara Municipal de Ceará-Mirim")
     else:
-        coletadas.extend(executar_ciclo_pesquisa(
+        lote_smeb = executar_ciclo_pesquisa(
             page,
             entidade_alvo="Prefeitura Municipal de Ceará-Mirim",
             orgao_alvo="Secretaria Municipal de Educação Básica",
@@ -1749,8 +1893,10 @@ def _executar_rodada_coleta(
             codigos_ja_catalogados=codigos_catalogados,
             dt_ini_override=dt_ini_override,
             dt_fim_override=dt_fim_override,
-        ))
-        coletadas.extend(executar_ciclo_pesquisa(
+            codigos_skip_download=codigos_skip_download,
+        )
+        _persistir_checkpoint(lote_smeb, "SMEB")
+        lote_gab = executar_ciclo_pesquisa(
             page,
             entidade_alvo="Prefeitura Municipal de Ceará-Mirim",
             orgao_alvo="Gabinete do Prefeito",
@@ -1760,8 +1906,10 @@ def _executar_rodada_coleta(
             codigos_ja_catalogados=codigos_catalogados,
             dt_ini_override=dt_ini_override,
             dt_fim_override=dt_fim_override,
-        ))
-        coletadas.extend(executar_ciclo_pesquisa(
+            codigos_skip_download=codigos_skip_download,
+        )
+        _persistir_checkpoint(lote_gab, "Gabinete do Prefeito")
+        lote_cam_edu = executar_ciclo_pesquisa(
             page,
             entidade_alvo="Câmara Municipal de Ceará-Mirim",
             orgao_alvo=None,
@@ -1771,10 +1919,12 @@ def _executar_rodada_coleta(
             codigos_ja_catalogados=codigos_catalogados,
             dt_ini_override=dt_ini_override,
             dt_fim_override=dt_fim_override,
-        ))
+            codigos_skip_download=codigos_skip_download,
+        )
+        _persistir_checkpoint(lote_cam_edu, "Câmara Municipal (Legislativo)")
         if secao_custom:
             print(f"[PROMETHEUS] Executando ciclo para seção solicitada via SECAO_DIARIO_OFICIAL: {secao_custom}")
-            coletadas.extend(executar_ciclo_pesquisa(
+            lote_custom = executar_ciclo_pesquisa(
                 page,
                 entidade_alvo="Prefeitura Municipal de Ceará-Mirim",
                 orgao_alvo=secao_custom,
@@ -1783,7 +1933,9 @@ def _executar_rodada_coleta(
                 codigos_ja_catalogados=codigos_catalogados,
                 dt_ini_override=dt_ini_override,
                 dt_fim_override=dt_fim_override,
-            ))
+                codigos_skip_download=codigos_skip_download,
+            )
+            _persistir_checkpoint(lote_custom, secao_custom)
     return coletadas
 
 
@@ -1897,7 +2049,18 @@ def main():
     usou_fallback_data = False
     modo_coleta = os.getenv("PROMETHEUS_MODO_COLETA", "INTEGRAL").strip().upper()
     secao_custom = os.getenv("SECAO_DIARIO_OFICIAL", "").strip()
-    codigos_catalogados = carregar_codigos_ja_catalogados_ia()
+    mapa_catalogados = buscar_codigos_ja_catalogados_supabase()
+    codigos_catalogados = {cod for cod, meta in mapa_catalogados.items() if meta.get("catalogado_por_ia")}
+    recatalogar_ia = os.getenv("RECATALOGAR_IA", "false").strip().lower() == "true"
+    codigos_skip_download = (
+        set()
+        if recatalogar_ia
+        else {
+            cod
+            for cod, meta in mapa_catalogados.items()
+            if meta.get("catalogado_por_ia") and (meta.get("url_drive") or not meta.get("relevancia_smeb"))
+        }
+    )
     has_custom_dates = bool(os.getenv("DATA_INICIO_CUSTOM", "").strip() or os.getenv("DATA_FIM_CUSTOM", "").strip())
     dt_ini_cfg, dt_fim_cfg = obter_intervalo_datas()
     dt_referencia_efetiva = dt_fim_cfg or dt_ini_cfg
@@ -1908,9 +2071,25 @@ def main():
         page = context.new_page()
 
         if has_custom_dates:
-            todas_publicacoes = _executar_rodada_coleta(
-                page, modo_coleta, secao_custom, urls_ja_processadas, codigos_catalogados
-            )
+            blocos_datas = dividir_intervalo_em_blocos(dt_ini_cfg, dt_fim_cfg, max_dias=7)
+            if len(blocos_datas) > 1:
+                print(f"[PROMETHEUS CHUNKS] Intervalo {dt_ini_cfg}..{dt_fim_cfg} dividido em {len(blocos_datas)} blocos de até 7 dias.")
+            for idx_blk, (blk_ini, blk_fim) in enumerate(blocos_datas, 1):
+                if len(blocos_datas) > 1:
+                    print(f"[PROMETHEUS BLOCO {idx_blk}/{len(blocos_datas)}] Coletando {blk_ini} até {blk_fim}...")
+                lote_blk = _executar_rodada_coleta(
+                    page,
+                    modo_coleta,
+                    secao_custom,
+                    urls_ja_processadas,
+                    codigos_catalogados,
+                    dt_ini_override=blk_ini,
+                    dt_fim_override=blk_fim,
+                    codigos_skip_download=codigos_skip_download,
+                    checkpoint_supabase=True,
+                    dt_referencia_checkpoint=blk_fim,
+                )
+                todas_publicacoes.extend(lote_blk)
         else:
             dt_amanha, dt_hoje = resolver_datas_tentativa_autonoma()
             print(f"[PROMETHEUS AGENDA 23h] Tentativa 1 (dia seguinte): {dt_amanha}")
@@ -1922,6 +2101,9 @@ def main():
                 codigos_catalogados,
                 dt_ini_override=dt_amanha,
                 dt_fim_override=dt_amanha,
+                codigos_skip_download=codigos_skip_download,
+                checkpoint_supabase=True,
+                dt_referencia_checkpoint=dt_amanha,
             )
             dt_referencia_efetiva = dt_amanha
 
@@ -1939,6 +2121,9 @@ def main():
                     codigos_catalogados,
                     dt_ini_override=dt_hoje,
                     dt_fim_override=dt_hoje,
+                    codigos_skip_download=codigos_skip_download,
+                    checkpoint_supabase=True,
+                    dt_referencia_checkpoint=dt_hoje,
                 )
                 dt_referencia_efetiva = dt_hoje
 
