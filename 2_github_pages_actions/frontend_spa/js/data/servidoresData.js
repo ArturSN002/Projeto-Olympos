@@ -1297,16 +1297,28 @@
             return cachedList;
           }
 
-          var fetchPromise = (perf && typeof perf.fetchCompressedOrJson === 'function')
-            ? perf.fetchCompressedOrJson('data/servidores_consolidados.json.gz', 'data/servidores_consolidados.json')
-            : fetch('data/servidores_consolidados.json').then(function(resp) {
-                if (!resp.ok) throw new Error('HTTP ' + resp.status);
-                return resp.json();
-              });
+          var ssotPromise = (typeof root !== 'undefined' && root.OlymposLazyData && typeof root.OlymposLazyData.buscarServidoresSSOT === 'function')
+            ? root.OlymposLazyData.buscarServidoresSSOT({ page: 1, pageSize: 200 }).then(function(res) {
+                if (res && res.fonte === 'supabase_ssot' && Array.isArray(res.items) && res.items.length > 0) {
+                  return res.items;
+                }
+                return null;
+              }).catch(function() { return null; })
+            : Promise.resolve(null);
+
+          var fetchPromise = ssotPromise.then(function(ssotItems) {
+            if (Array.isArray(ssotItems) && ssotItems.length > 0) {
+              return ssotItems;
+            }
+            if (perf && typeof perf.fetchCompressedOrJson === 'function') {
+              return perf.fetchCompressedOrJson('data/servidores_consolidados.json.gz', 'data/resumo_kpis.json');
+            }
+            return [];
+          });
 
           return fetchPromise.then(function(lista) {
             if (!Array.isArray(lista) || lista.length === 0) {
-              throw new Error('Formato inválido de servidores_consolidados.json');
+              return OlymposServidores.obterTodos();
             }
             var formatados = lista.map(function(item) {
               var nome = String(item.n || item.nome || '').trim();

@@ -290,13 +290,19 @@ async function carregarBaseServidoresPublicos(): Promise<ServidorSnippetContext[
     };
 
     try {
-      const resp = await fetch('./data/servidores_consolidados.json', { cache: 'default' });
-      if (resp.ok) {
-        const json = await resp.json();
-        if (Array.isArray(json)) {
-          for (const item of json) {
-            pushItem(item);
-          }
+      const { buscarServidoresSSOT } = await import('./lazyData');
+      const ssot = await buscarServidoresSSOT({ page: 1, pageSize: 200 });
+      if (Array.isArray(ssot.items) && ssot.items.length > 0) {
+        for (const item of ssot.items) {
+          pushItem(item);
+        }
+      } else {
+        const perf = (window as any).OlymposPerfEngine;
+        const gz = perf && typeof perf.fetchCompressedOrJson === 'function'
+          ? await perf.fetchCompressedOrJson('./data/servidores_consolidados.json.gz', './data/resumo_kpis.json')
+          : null;
+        if (Array.isArray(gz)) {
+          for (const item of gz) pushItem(item);
         }
       }
     } catch {

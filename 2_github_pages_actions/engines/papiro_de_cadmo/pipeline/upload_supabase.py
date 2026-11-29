@@ -5,8 +5,10 @@ public.folha_intermunicipal utilizando SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.
 Versão 2.0.0 — Projeto Olympos
 """
 import os
+import hashlib
 import json
 import logging
+import unicodedata
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Union
 from datetime import datetime, timezone
@@ -219,6 +221,87 @@ def sincronizar_folha_supabase(
     return resultado
 
 
+def _normalizar_nome_ascii(val: Any) -> str:
+    nfkd = unicodedata.normalize("NFKD", str(val or "").strip())
+    return "".join(c for c in nfkd if not unicodedata.combining(c)).lower()
+
+
+def sincronizar_servidores_ssot_supabase(
+    caminho_csv: Path,
+    tamanho_lote: int = 200,
+) -> ResultadoSincronizacao:
+    """
+    Popula public.servidores (Zero-PII + matricula_hash SHA-256) com o acervo deduplicado do Papiro de Cadmo.
+    """
+    supabase_url = os.environ.get("SUPABASE_URL")
+    service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    if not supabase_url or not service_key:
+        return ResultadoSincronizacao(sucesso=False, total=0, enviados=0, motivo="SUPABASE_URL ou SUPABASE_SERVICE_ROLE_KEY ausentes")
+
+    caminho = Path(caminho_csv)
+    if not caminho.exists():
+        return ResultadoSincronizacao(sucesso=False, total=0, enviados=0, motivo=f"Arquivo CSV não encontrado: {caminho}")
+
+    try:
+        df = pd.read_csv(caminho, dtype=str).fillna("")
+    except Exception as err:
+        return ResultadoSincronizacao(sucesso=False, total=0, enviados=0, motivo=f"Falha ao ler CSV: {err}")
+
+    por_hash: Dict[str, Dict[str, Any]] = {}
+    for _, row in df.iterrows():
+        nome = str(row.get("nome_completo", "")).strip()
+        if not nome:
+            continue
+        ente = str(row.get("ente_origem", "")).strip() or "Prefeitura Municipal de Ceará-Mirim"
+        mat = str(row.get("matricula", "")).strip()
+        cargo = str(row.get("cargo_funcao", "")).strip() or "Não informado"
+        lotacao = str(row.get("lotacao_orgao", "")).strip()
+        comp = str(row.get("competencia", "")).strip() or "2026-11"
+        chave_bruta = f"{ente.lower()}|{mat or _normalizar_nome_ascii(nome)}|{cargo.lower()}"
+        mat_hash = hashlib.sha256(chave_bruta.encode("utf-8")).hexdigest()
+        por_hash[mat_hash] = {
+            "nome": nome,
+            "nome_norm": _normalizar_nome_ascii(nome),
+            "matricula_hash": mat_hash,
+            "cargo": cargo,
+            "funcao": cargo,
+            "lotacao": lotacao,
+            "ente_origem": ente,
+            "competencia": comp,
+            "status": str(row.get("situacao_vinculo", "")).strip() or "ATIVO",
+        }
+
+    registros = list(por_hash.values())
+    endpoint = normalizar_postgrest_endpoint(supabase_url, "servidores") + "?on_conflict=matricula_hash"
+    headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Content-Type": "application/json",
+        "Prefer": "resolution=merge-duplicates,return=minimal",
+        "Content-Profile": "public",
+    }
+
+    enviados = 0
+    erros: List[str] = []
+    for idx in range(0, len(registros), tamanho_lote):
+        fatia = registros[idx:idx + tamanho_lote]
+        try:
+            resp = requests.post(endpoint, json=fatia, headers=headers, timeout=60)
+            if 200 <= resp.status_code < 300:
+                enviados += len(fatia)
+            else:
+                erros.append(f"HTTP {resp.status_code}: {resp.text}")
+        except Exception as err:
+            erros.append(str(err))
+
+    return ResultadoSincronizacao(
+        sucesso=(len(registros) == 0) or (enviados > 0 and len(erros) == 0),
+        total=len(registros),
+        enviados=enviados,
+        erros=erros,
+    )
+
+
 def main():
     raiz = Path(__file__).resolve().parent.parent
     processed_dir = raiz / "data" / "processed"
@@ -230,6 +313,7 @@ def main():
 
     csv_alvo = arquivos[0]
     sincronizar_folha_supabase(csv_alvo)
+    sincronizar_servidores_ssot_supabase(csv_alvo)
 
 
 if __name__ == "__main__":

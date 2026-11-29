@@ -1204,12 +1204,27 @@ window.OlymposViews.servidores = (function() {
     zerarKpis();
     exibirCarregando();
 
-    // Carrega a base consolidada completa dos entes (47k+ servidores) e popula os valores reais
+    // Carrega a base consolidada via Supabase SSOT (rpc_buscar_servidores_paginado) ou fallback compactado
     if (window.OlymposServidores && typeof window.OlymposServidores.carregarBaseConsolidadaAsync === 'function') {
       window.OlymposServidores.carregarBaseConsolidadaAsync().then(function() {
         atualizarConsultaCompleta();
-      }).catch(function() {
-        atualizarConsultaCompleta();
+      }).catch(function(err) {
+        var tbody = document.getElementById('tabelaServidoresGeralBody');
+        var todos = carregarTodosDossies();
+        if (todos && todos.length > 0) {
+          atualizarConsultaCompleta();
+          return;
+        }
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding: 24px;">' +
+            '<div style="color: var(--danger); margin-bottom: 8px;">Falha ao consultar servidores (' + escapeHtml(err && err.message ? err.message : 'erro de rede') + ').</div>' +
+            '<button type="button" class="btn btn-secondary btn-sm" id="btnRetryServidoresSSOT">Tentar novamente</button>' +
+          '</td></tr>';
+          var btnRetry = document.getElementById('btnRetryServidoresSSOT');
+          if (btnRetry) {
+            btnRetry.addEventListener('click', function() { init(); });
+          }
+        }
       });
     } else {
       atualizarConsultaCompleta();

@@ -25,7 +25,7 @@ def sanitizar_matricula(val: Any) -> str:
     return s
 
 
-def gerar_catalogos_frontend(csv_path: Optional[Path] = None) -> Dict[str, Any]:
+def gerar_catalogos_frontend(csv_path: Optional[Path] = None, include_raw_spa: bool = False) -> Dict[str, Any]:
     raiz = Path(__file__).resolve().parent.parent
     processed_dir = raiz / "data" / "processed"
 
@@ -109,10 +109,11 @@ def gerar_catalogos_frontend(csv_path: Optional[Path] = None) -> Dict[str, Any]:
             json.dump(resumo_kpis, f, ensure_ascii=False, indent=2)
         logger.info(f"Resumo KPIs salvo em: {json_kpis_path}")
 
-        json_servidores_path = d / "servidores_consolidados.json"
-        with open(json_servidores_path, "wb") as f:
-            f.write(payload_bytes)
-        logger.info(f"Base consolidada ({len(registros)} servidores) salva em: {json_servidores_path}")
+        if d == processed_dir or include_raw_spa:
+            json_servidores_path = d / "servidores_consolidados.json"
+            with open(json_servidores_path, "wb") as f:
+                f.write(payload_bytes)
+            logger.info(f"Base consolidada ({len(registros)} servidores) salva em: {json_servidores_path}")
 
         gz_servidores_path = d / "servidores_consolidados.json.gz"
         with gzip.open(gz_servidores_path, "wb", compresslevel=9) as f_gz:

@@ -7,7 +7,7 @@
  * - Bypass absoluto para APIs dinâmicas (Supabase, GAS, Google APIs, HIBP).
  */
 
-const CACHE_NAME = 'olympos-shell-v4.0.0';
+const CACHE_NAME = 'olympos-shell-v5.8.0';
 
 const SHELL_ASSETS = [
   './',

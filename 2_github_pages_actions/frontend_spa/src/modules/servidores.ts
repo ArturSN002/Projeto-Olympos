@@ -1,6 +1,7 @@
 import servidoresHtml from '../templates/pages/servidores.html?raw';
 import servidoresModalHtml from '../templates/modals/servidoresModal.html?raw';
 import { loadSearchEngineStack } from '../core/lazyLibs';
+import '../core/lazyData';
 
 export const routeId = 'servidores';
 export const htmlTemplate = servidoresHtml;

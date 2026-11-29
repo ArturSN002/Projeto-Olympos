@@ -24,17 +24,30 @@ function copyStaticAssetsPlugin(): Plugin {
         const src = path.resolve(__dirname, dirName);
         const dst = path.resolve(outDir, dirName);
         if (fs.existsSync(src)) {
-          fs.cpSync(src, dst, { recursive: true, force: true });
+          fs.cpSync(src, dst, {
+            recursive: true,
+            force: true,
+            filter: (itemSrc: string) => path.basename(itemSrc) !== 'servidores_consolidados.json',
+          });
         }
       }
 
-      const copyFiles = ['sw.js', 'manifest.json', 'favicon.ico'];
+      const copyFiles = ['manifest.json', 'favicon.ico'];
       for (const fileName of copyFiles) {
         const src = path.resolve(__dirname, fileName);
         const dst = path.resolve(outDir, fileName);
         if (fs.existsSync(src)) {
           fs.copyFileSync(src, dst);
         }
+      }
+
+      const swSrc = path.resolve(__dirname, 'sw.js');
+      const swDst = path.resolve(outDir, 'sw.js');
+      if (fs.existsSync(swSrc)) {
+        const buildStamp = Date.now().toString(36);
+        const swContent = fs.readFileSync(swSrc, 'utf8')
+          .replace(/olympos-shell-v(\d+\.\d+\.\d+)/g, `olympos-shell-v$1-${buildStamp}`);
+        fs.writeFileSync(swDst, swContent, 'utf8');
       }
 
       const distIndexPath = path.resolve(outDir, 'index.html');
