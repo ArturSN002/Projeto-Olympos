@@ -133,15 +133,17 @@ export async function abrirImpressaoEtiquetasQr(items: EtiquetaQrItem[]): Promis
   );
   const docHtml = gerarEtiquetasHtml(items, svgs);
 
-  const win = typeof window !== 'undefined' ? window.open('', '_blank', 'width=940,height=720') : null;
-  if (win && win.document) {
-    win.document.open();
-    win.document.write(docHtml);
-    win.document.close();
-    return;
+  if (typeof window !== 'undefined' && typeof URL !== 'undefined' && typeof Blob !== 'undefined') {
+    const blobUrl = URL.createObjectURL(new Blob([docHtml], { type: 'text/html;charset=utf-8' }));
+    const win = window.open(blobUrl, '_blank', 'width=940,height=720');
+    if (win) {
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+      return;
+    }
+    URL.revokeObjectURL(blobUrl);
   }
 
-  // Fallback sem popup via iframe oculto
+  // Fallback sem popup via iframe oculto (srcdoc sem document.write)
   if (typeof document !== 'undefined') {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -150,22 +152,17 @@ export async function abrirImpressaoEtiquetasQr(items: EtiquetaQrItem[]): Promis
     iframe.style.width = '0';
     iframe.style.height = '0';
     iframe.style.border = '0';
+    iframe.srcdoc = docHtml;
     document.body.appendChild(iframe);
-    const iDoc = iframe.contentWindow?.document;
-    if (iDoc) {
-      iDoc.open();
-      iDoc.write(docHtml);
-      iDoc.close();
-      setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-        } catch {
-          // ignore print cancel
-        }
-        setTimeout(() => iframe.remove(), 3000);
-      }, 300);
-    }
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        // ignore print cancel
+      }
+      setTimeout(() => iframe.remove(), 3000);
+    }, 300);
   }
 }
 

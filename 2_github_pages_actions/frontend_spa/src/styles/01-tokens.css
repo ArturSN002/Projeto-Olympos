@@ -1,0 +1,266 @@
+/* ==========================================================================
+   HUB OLYMPOS V2.03 — EDITORIAL RESEARCH INTELLIGENCE DESIGN SYSTEM
+   Referências Visuais: https://deepmind.google/ & https://blog.google/
+   Regra Cromática Estrita: Proporção 60-30-10 (Claro & Escuro)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+:root {
+  /* 60% Dominant Base (Obsidian Void — Google DeepMind 60-30-10) */
+  --bg-base: #0B0D12;
+  --bg-ambient: rgba(78, 141, 245, 0.085);
+  --nav-glass: rgba(11, 13, 18, 0.74);
+
+  /* 30% Secondary Surfaces & Typography */
+  --bg-surface: #131720;
+  --bg-surface-hover: #181D29;
+  --bg-tonal: #1F2533;
+  --bg-elevated: #181D29;
+  --bg-glass: rgba(11, 13, 18, 0.74);
+  --border-hairline: #1F2533;
+  --border-strong: #2A3245;
+  --text-primary: #F1F3F5;
+  --text-secondary: #9AA0A6;
+  --text-muted: #6E7681;
+  --cta-primary-bg: #F1F3F5;
+  --cta-primary-text: #0B0D12;
+  --cta-primary-hover: #E2E8F0;
+
+  /* 10% Accent & Focus */
+  --accent-primary: #4E8DF5;
+  --accent-hover: #6BA1F8;
+  --accent-contrast: #06090F;
+  --aurora-start: #8AB4F8;
+  --aurora-end: #A78BFA;
+  --spotlight-color: rgba(138, 180, 248, 0.11);
+  --spotlight-border: rgba(138, 180, 248, 0.35);
+  --ease-deepmind: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Ponte de Compatibilidade Legada (Backward Compatibility Bridge) */
+  --bg-canvas: var(--bg-base);
+  --text-main: var(--text-primary);
+  --accent-gold: var(--accent-primary);
+  --accent-gold-bright: var(--accent-hover);
+  --accent-gold-soft: rgba(78, 141, 245, 0.12);
+  --accent-gold-border: rgba(78, 141, 245, 0.30);
+  --accent-link: var(--accent-primary);
+  --accent-link-soft: rgba(78, 141, 245, 0.12);
+
+  /* Estados Semânticos */
+  --success: #34D399;
+  --success-soft: rgba(52, 211, 153, 0.12);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.12);
+  --warning: #FBBF24;
+
+  /* Atmosfera DeepMind Sutil */
+  --hero-mesh: radial-gradient(720px circle at 12% 0%, rgba(78, 141, 245, 0.09), transparent 62%),
+               radial-gradient(640px circle at 88% 8%, rgba(167, 139, 250, 0.07), transparent 58%);
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
+
+  /* Tipografia & Geometria */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-body);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Tokens Estendidos de Superfície, Marca & Estado */
+  --bg-surface-tint: rgba(255, 255, 255, 0.04);
+  --brand-gold: #D4AF37;
+  --brand-gold-glow: rgba(212, 175, 55, 0.16);
+  --bg-main: var(--bg-base);
+  --surface-secondary: var(--bg-elevated);
+  --accent-red: var(--danger);
+  --accent: var(--accent-primary);
+  --border-focus: var(--accent-primary);
+  --shadow-sm: var(--shadow-subtle);
+
+  --radius-card: 24px;
+  --radius-lg: 16px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --radius-pill: 9999px;
+  --container-max: 1260px;
+}
+
+[data-theme="dark"] {
+  /* 60% Dominant Base (Obsidian Void) */
+  --bg-base: #0B0D12;
+  --bg-ambient: rgba(78, 141, 245, 0.085);
+  --nav-glass: rgba(11, 13, 18, 0.74);
+
+  /* 30% Secondary Surfaces & Typography */
+  --bg-surface: #131720;
+  --bg-surface-hover: #181D29;
+  --bg-tonal: #1F2533;
+  --bg-elevated: #181D29;
+  --bg-glass: rgba(11, 13, 18, 0.74);
+  --border-hairline: #1F2533;
+  --border-strong: #2A3245;
+  --text-primary: #F1F3F5;
+  --text-secondary: #9AA0A6;
+  --text-muted: #6E7681;
+  --cta-primary-bg: #F1F3F5;
+  --cta-primary-text: #0B0D12;
+  --cta-primary-hover: #E2E8F0;
+
+  /* 10% Accent & Focus */
+  --accent-primary: #4E8DF5;
+  --accent-hover: #6BA1F8;
+  --accent-contrast: #06090F;
+  --aurora-start: #8AB4F8;
+  --aurora-end: #A78BFA;
+  --spotlight-color: rgba(138, 180, 248, 0.11);
+  --spotlight-border: rgba(138, 180, 248, 0.35);
+
+  /* Ponte de Compatibilidade Legada */
+  --bg-canvas: #0B0D12;
+  --text-main: #F1F3F5;
+  --accent-gold: var(--accent-primary);
+  --accent-gold-bright: var(--accent-hover);
+  --accent-gold-soft: rgba(78, 141, 245, 0.12);
+  --accent-gold-border: rgba(78, 141, 245, 0.30);
+  --accent-link: #60A5FA;
+  --accent-link-soft: rgba(96, 165, 250, 0.13);
+
+  --success: #34D399;
+  --success-soft: rgba(52, 211, 153, 0.13);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --warning: #FBBF24;
+
+  --hero-mesh: radial-gradient(760px circle at 14% 0%, rgba(78, 141, 245, 0.12), transparent 60%),
+               radial-gradient(680px circle at 86% 5%, rgba(167, 139, 250, 0.10), transparent 58%);
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 16px 38px -14px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 28px 70px -12px rgba(0, 0, 0, 0.75);
+  --font-sans: var(--font-body);
+  --bg-surface-tint: rgba(255, 255, 255, 0.04);
+  --brand-gold: #D4AF37;
+  --brand-gold-glow: rgba(212, 175, 55, 0.16);
+  --bg-main: var(--bg-base);
+  --surface-secondary: var(--bg-elevated);
+  --accent-red: var(--danger);
+  --accent: var(--accent-primary);
+  --border-focus: var(--accent-primary);
+  --shadow-sm: var(--shadow-subtle);
+}
+
+html.dark {
+  --bg-base: #0B0D12;
+  --bg-ambient: rgba(78, 141, 245, 0.085);
+  --nav-glass: rgba(11, 13, 18, 0.74);
+  --bg-surface: #131720;
+  --bg-surface-hover: #181D29;
+  --bg-tonal: #1F2533;
+  --bg-elevated: #181D29;
+  --bg-glass: rgba(11, 13, 18, 0.74);
+  --border-hairline: #1F2533;
+  --border-strong: #2A3245;
+  --text-primary: #F1F3F5;
+  --text-secondary: #9AA0A6;
+  --text-muted: #6E7681;
+  --cta-primary-bg: #F1F3F5;
+  --cta-primary-text: #0B0D12;
+  --cta-primary-hover: #E2E8F0;
+  --accent-primary: #4E8DF5;
+  --accent-hover: #6BA1F8;
+  --accent-contrast: #06090F;
+  --aurora-start: #8AB4F8;
+  --aurora-end: #A78BFA;
+  --spotlight-color: rgba(138, 180, 248, 0.11);
+  --spotlight-border: rgba(138, 180, 248, 0.35);
+  --bg-canvas: #0B0D12;
+  --text-main: #F1F3F5;
+  --accent-gold: var(--accent-primary);
+  --accent-gold-bright: var(--accent-hover);
+  --accent-gold-soft: rgba(78, 141, 245, 0.12);
+  --accent-gold-border: rgba(78, 141, 245, 0.30);
+  --accent-link: #60A5FA;
+  --accent-link-soft: rgba(96, 165, 250, 0.13);
+  --success: #34D399;
+  --success-soft: rgba(52, 211, 153, 0.13);
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --warning: #FBBF24;
+  --font-sans: var(--font-body);
+  --bg-surface-tint: rgba(255, 255, 255, 0.04);
+  --brand-gold: #D4AF37;
+  --brand-gold-glow: rgba(212, 175, 55, 0.16);
+  --bg-main: var(--bg-base);
+  --surface-secondary: var(--bg-elevated);
+  --accent-red: var(--danger);
+  --accent: var(--accent-primary);
+  --border-focus: var(--accent-primary);
+  --shadow-sm: var(--shadow-subtle);
+}
+
+html.light-theme,
+html[data-theme="light"],
+[data-theme="light"] {
+  /* 60% Dominant Base (Scientific Daylight) */
+  --bg-base: #F8F9FA;
+  --bg-ambient: rgba(26, 115, 232, 0.065);
+  --nav-glass: rgba(248, 249, 250, 0.80);
+
+  /* 30% Secondary Surfaces & Typography */
+  --bg-surface: #FFFFFF;
+  --bg-surface-hover: #F1F3F4;
+  --bg-tonal: #F1F5F9;
+  --bg-elevated: #FFFFFF;
+  --bg-glass: rgba(255, 255, 255, 0.82);
+  --border-hairline: #DADCE0;
+  --border-strong: #CBD5E1;
+  --text-primary: #111318;
+  --text-secondary: #5F6368;
+  --text-muted: #80868B;
+  --cta-primary-bg: #111318;
+  --cta-primary-text: #FFFFFF;
+  --cta-primary-hover: #1E293B;
+
+  /* 10% Accent & Focus */
+  --accent-primary: #1A73E8;
+  --accent-hover: #1557B0;
+  --accent-contrast: #FFFFFF;
+  --aurora-start: #1A73E8;
+  --aurora-end: #7C3AED;
+  --spotlight-color: rgba(26, 115, 232, 0.07);
+  --spotlight-border: rgba(26, 115, 232, 0.30);
+
+  /* Ponte de Compatibilidade Legada */
+  --bg-canvas: #F8F9FA;
+  --text-main: #111318;
+  --accent-gold: var(--accent-primary);
+  --accent-gold-bright: var(--accent-hover);
+  --accent-gold-soft: rgba(26, 115, 232, 0.10);
+  --accent-gold-border: rgba(26, 115, 232, 0.28);
+  --accent-link: #1A73E8;
+  --accent-link-soft: rgba(26, 115, 232, 0.09);
+
+  /* Estados Semânticos */
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.10);
+  --danger: #DC2626;
+  --danger-soft: rgba(220, 38, 38, 0.10);
+  --warning: #D97706;
+
+  --hero-mesh: radial-gradient(720px circle at 12% 0%, rgba(26, 115, 232, 0.09), transparent 62%),
+               radial-gradient(640px circle at 88% 8%, rgba(124, 58, 237, 0.07), transparent 58%);
+  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+  --shadow-modal: 0 24px 64px -12px rgba(15, 23, 42, 0.22);
+  --font-sans: var(--font-body);
+  --bg-surface-tint: rgba(15, 23, 42, 0.04);
+  --brand-gold: #B45309;
+  --brand-gold-glow: rgba(180, 83, 9, 0.12);
+  --bg-main: var(--bg-base);
+  --surface-secondary: var(--bg-tonal);
+  --accent-red: var(--danger);
+  --accent: var(--accent-primary);
+  --border-focus: var(--accent-primary);
+  --shadow-sm: var(--shadow-subtle);
+}
+

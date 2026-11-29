@@ -5,10 +5,10 @@ import { mountMemoriasGovernanca } from '../core/memoriasGovernanca';
 import { mountTelegramConfig } from './telegramConfig';
 import { reverTourGuiado } from '../core/onboardingTour';
 import { isHighContrastEnabled, setHighContrast } from '../core/shortcuts';
-import '../../js/memorias_catalogo.js';
-import '../../js/views/personas.js';
-import '../../js/views/configuracoes.js';
-import '../../js/views/ajustes.js';
+import '../data/memoriasCatalogo';
+import './personasView';
+import './configuracoesView';
+import './ajustesView';
 
 export const routeId = 'configuracoes';
 export const htmlTemplate = configuracoesHtml;

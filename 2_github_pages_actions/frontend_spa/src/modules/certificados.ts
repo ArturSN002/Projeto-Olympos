@@ -2,9 +2,9 @@ import certificadosHtml from '../templates/pages/certificados.html?raw';
 import certificadosModalsHtml from '../templates/modals/certificadosModals.html?raw';
 import { mountBatchImporter } from '../core/batchImporter';
 import { renderBundleExportBar, updateBundleExportBar, type BundleDocumentItem } from '../core/pdfBundler';
-import '../../js/certificados_crypto.js';
-import '../../js/views/certificados.js';
-import '../../js/views/liraOrfeu.js';
+import '../core/certificadosCrypto';
+import './certificadosView';
+import './liraOrfeuView';
 
 export const routeId = 'certificados';
 export const htmlTemplate = certificadosHtml;

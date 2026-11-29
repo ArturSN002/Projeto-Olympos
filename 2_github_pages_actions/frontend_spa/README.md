@@ -1,6 +1,6 @@
-# Hub Olympos V2 — Frontend Desacoplado (GitHub Pages)
+# Hub Olympos V5.9 — Frontend SPA (TypeScript Estrito + GitHub Pages)
 
-Interface web moderna, responsiva e modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, projetada para hospedagem estática no **GitHub Pages** e integração direta com o backend em **Google Apps Script (GAS)** e **GitHub Actions (GHA)**.
+Interface web moderna, responsiva e modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, escrita em **TypeScript 100% estrito** (`allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`) e empacotada com **Vite + Code Splitting**, com folha de estilos modularizada em **13 parciais CSS (`src/styles/`)** e PWA **v5.9.0**.
 
 ---
 
@@ -9,7 +9,7 @@ Interface web moderna, responsiva e modular do **Hub Olympos** da Secretaria Mun
 ```
                    ┌────────────────────────────────────────┐
                    │    Frontend Estático (GitHub Pages)    │
-                   │   HTML5 + CSS Modular + Vanilla JS     │
+                   │ HTML5 + CSS Modular + TypeScript Strict│
                    └──────────────────┬─────────────────────┘
                                       │
                    Requisições JSON   │ (POST via text/plain
@@ -91,30 +91,25 @@ A autenticação é gerenciada nativamente pelo **Supabase Auth** com controle d
 
 ---
 
-## 📁 Estrutura de Arquivos Modular
+## 📁 Estrutura de Arquivos Modular (`V5.9`)
 
 ```
 hub-olympos-frontend/
-├── .github/
-│   └── workflows/
-│       └── deploy-pages.yml  # Deploy automático para GitHub Pages
-├── index.html                # Aplicação SPA modular com navegação por páginas
-├── styles.css                # Folha de estilo (Paleta 60-30-10 + Dark Mode)
-├── js/
-│   ├── api.js                # Comunicação JSON (doPost) com o Google Apps Script
-│   ├── icons.js              # Dicionário de ícones SVG únicos por persona
-│   ├── router.js             # Roteador SPA baseado em Hash (#oficios, #licencas, etc.)
-│   ├── app.js                # Controlador principal, autenticação e sessão
-│   └── views/                # Módulos e páginas individuais isoladas
-│       ├── visaoGeral.js     # Página: Visão Geral e KPIs do Gabinete
-│       ├── oficios.js        # Página: Emissão Rápida de Ofícios PR/2018
-│       ├── portarias.js      # Página: Pincel de Homero (Lotes e links gerados)
-│       ├── licencas.js       # Página: Cadastro Direto de Licenças no Hub
-│       ├── certificados.js   # Página: A Lira de Orfeu (Certificados/Declarações)
-│       ├── diarioOficial.js  # Página: Fogo de Prometheus (Diário Oficial FEMURN)
-│       ├── papiroCadmo.js    # Página: O Papiro de Cadmo (Permutas RN)
-│       ├── personas.js       # Página: Personas & Memórias Operacionais (.md)
-│       ├── busca.js          # Página: Busca Global Multi-Ano no Acervo
-│       └── configuracoes.js  # Página: Conexão com API GAS e ajustes do tema
-└── README.md                 # Documentação e instruções de implantação
+├── index.html                    # Shell SPA leve (<= 25.6 kB) + PWA v5.9.0
+├── styles.css                    # Manifesto @import para os 13 parciais CSS
+├── tsconfig.json                 # strict: true, allowJs: false, noUnusedLocals/Parameters: true
+├── vite.config.ts                # Empacotamento Vite com code splitting
+├── playwright.config.ts          # Configuração E2E Chromium
+├── sw.js / manifest.json         # Service Worker (olympos-shell-v5.9.0) & Web Manifest
+├── e2e/                          # Suíte Playwright real (onda15.spec.ts, onda16.spec.ts)
+├── src/
+│   ├── main.ts                   # Bootstrap TypeScript da SPA
+│   ├── services/                 # gasApi.ts, supabaseClient.ts
+│   ├── core/                     # appController, authBootstrap, navigationShell, router, icons, dialogService, deviceTrust, draftGuard, commandPalette, sessionGuard, slaEngine
+│   ├── data/                     # Catalogação de escolas, memórias Docs, permutas vigentes e fallback Zero-PII
+│   ├── modules/                  # Módulos lazy por rota e subpacotes (escolas/, calendario/, papiro/, pss/, inventario/, diarios, oficios, portarias, certificados, ...)
+│   ├── styles/                   # 01-tokens.css .. 13-responsive-modules.css + estilos de onda
+│   ├── templates/                # Páginas HTML (pages/) e modais sob demanda (modals/)
+│   └── types/                    # database.types.ts, global.d.ts, olympos.ts
+└── README.md                     # Documentação e instruções de implantação
 ```

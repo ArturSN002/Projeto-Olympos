@@ -89,7 +89,6 @@ let searchTerm: string = '';
 let selectedEscolaIdx: string = '';
 let selectedServidorIdx: string = '';
 let filteredServidores: ServidorSnippetContext[] = [];
-let activeTab: 'biblioteca' | 'crud' = 'biblioteca';
 let editingSnippetId: string | null = null;
 
 function esc(val: unknown): string {
@@ -519,7 +518,6 @@ function preencherFormCrud(snippet: SnippetModel | null): void {
 }
 
 function alternarAbaDrawer(tab: 'biblioteca' | 'crud'): void {
-  activeTab = tab;
   const libBtn = document.getElementById('snippetsTabLibBtn');
   const crudBtn = document.getElementById('snippetsTabCrudBtn');
   const libPane = document.getElementById('snippetsLibPane');
@@ -829,7 +827,6 @@ function ensureSnippetsDrawerDom(): HTMLElement {
 export async function openSnippetsDrawer(options: OpenSnippetsDrawerOptions = {}): Promise<void> {
   activeOptions = options;
   selectedCategoriaFiltro = options.categoriaInicial || 'TODAS';
-  activeTab = 'biblioteca';
 
   const backdrop = ensureSnippetsDrawerDom();
   const canCrud = options.allowCrud !== false && podeGerenciarSnippets();

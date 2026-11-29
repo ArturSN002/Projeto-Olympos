@@ -1,4 +1,4 @@
-# Hub Olympos V5.6 🏛️
+# Hub Olympos V5.9 🏛️
 
 **Plataforma Integrada de Gestão Educacional, Governança Documental, Automação Serverless e Inteligência de Dados Públicos**  
 *Secretaria Municipal de Educação Básica (SMEB) — Ceará-Mirim / RN*
@@ -8,20 +8,21 @@
 
 ---
 
-## 1. Visão Geral & Evolução Arquitetural (`V3.0` → `V5.6 / Onda 16`)
+## 1. Visão Geral & Evolução Arquitetural (`V3.0` → `V5.9 / Onda 19`)
 
-Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continuamente até a **V5.6 (Onda 16)**, o sistema unifica a operação administrativa, documental, comunicacional e analítica da Secretaria Municipal de Educação Básica de Ceará-Mirim/RN sob arquitetura **Zero-Trust** e custo zero de infraestrutura:
+Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continuamente até a **V5.9 (Onda 19)**, o sistema unifica a operação administrativa, documental, comunicacional e analítica da Secretaria Municipal de Educação Básica de Ceará-Mirim/RN sob arquitetura **Zero-Trust** e custo zero de infraestrutura:
 
-- **Fonte Única da Verdade (SSOT) no Supabase PostgreSQL:** Repositório relacional e vetorial (`pgvector` + `pgcrypto`) com `56` migrations canônicas (`001–056`), índices otimizados e Row Level Security (RLS) granular sem dependência de leituras síncronas lentas em planilhas.
+- **Fonte Única da Verdade (SSOT) no Supabase PostgreSQL:** Repositório relacional e vetorial (`pgvector` + `pgcrypto`) com `58` migrations canônicas (`001–058`), incluindo SSOT paginada Zero-PII de Servidores & Permutas (`Onda 18`, eliminando `servidores_consolidados.json` do bundle `dist/data/`) e Row Level Security (RLS) granular.
+- **TypeScript 100% Estrito & CSS Modular (`Onda 19 / V5.9`):** Migração integral de todo o código legado de `frontend_spa/js/` para `src/` sob `tsconfig.json` estrito (`strict: true`, `allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`), decomposição de módulos grandes (`core/`, `escolas/`, `calendario/`, `papiro/`), divisão da folha de estilos em **13 parciais modulares (`src/styles/01-tokens.css` .. `13-responsive-modules.css`)**, substituição de `document.write()` por Blob URL + `iframe.srcdoc` em `qrPatrimonio.ts` e PWA **v5.9.0**.
 - **Hierarquia Organizacional & RBAC Dinâmico (10 Setores · 5 Níveis):** Matriz dinâmica de permissões para **Visitante**, **Membro Setorial**, **Encarregado de Setor**, **Gabinete da Secretaria** e **Moderador do Sistema**, com séries numéricas independentes por setor.
 - **Segurança Zero-Trust & Device Trust (Onda 16):** Gateway Edge assinado por HMAC-SHA256 com rotação Dual-Key (`gas-gateway`), verificação em duas etapas (2FA TOTP), timeout de sessão de 6 horas, trilha imutável de auditoria (`audit_logs`) e prova de posse **WebCrypto ECDSA P-256 (`extractable: false` em `IndexedDB`)** via Edge Function `device-trust` para janela curta pós-logout voluntário (`15 min`), preservando **Step-Up 2FA obrigatório** em operações críticas/LGPD/RBAC.
 - **Produtividade da Interface (Onda 16):** Paleta de Comandos global (`Ctrl+K` / `Cmd+K`, *lazy-loaded*), substituição integral de diálogos nativos por `OlymposDialog` acessível (`role="alertdialog"` / WCAG 2.2 AA), autosave de rascunhos em sessão (`OlymposDraftGuard` para Ofícios, Mural e Chamados) e memória de filtros com botão *"Limpar filtros"* em Ofícios, Portarias e Diário Oficial.
 - **Módulos Operacionais Integrados:**
   - **Atos & Expediente:** Ofícios (Editor híbrido TipTap PR/2018 + acervo Drive/Supabase), Portarias & Licenças (*Pincel de Homero*), Certificados autenticáveis com QR Code ECDSA P-256 (*Lira de Orfeu*) e Relatórios Executivos (PDF/XLSX).
   - **Comunicação & Atendimento:** Mural Institucional e Chat Interno em tempo real (Supabase Realtime + anexos privados), Central de Chamados & Pendências (Kanban + SLA útil de 420 min/dia) e Calendário Escolar/Agenda Intersetorial.
-  - **Inteligência & Transparência:** Diário Oficial FEMURN (*Fogo de Prometheus* com agenda noturna às 23:00 BRT, fallback de data e IA híbrida), Oráculo Semântico Vetorial (`$0`), Consulta Integrada de Servidores (Zero-PII + decifragem auditada), Processos Seletivos Simplificados (*Motor Niké*), Inventário Patrimonial & Almoxarifado (*Forja de Hefesto* com QR Code), Mapa Georreferenciado da Rede Escolar e Permutas (*Papiro de Cadmo*).
-- **Observabilidade & Qualidade Contínua:** Painel de telemetria de pipelines (`public.diario_execucoes` e `public.sync_jobs`), suíte **Playwright E2E** em navegador real e bateria automatizada de **33 módulos (`M1–M33`, 307 testes)**.
-- **Governança Estrita & Eliminação de Código Legado:** Exclusão física definitiva dos módulos standalone obsoletos (`modulos_standalone/`) e proteção permanente via `.gitignore`.
+  - **Inteligência & Transparência:** Diário Oficial FEMURN (*Fogo de Prometheus* às 23:00 BRT, com timeout estendido para `60 min`, conversão PDF fora do loop de URLs e checkpoint incremental GAS Drive -> Supabase na pasta `17h2eWxeZqXReWO397KeEd8UlZ2VOqVol`), Oráculo Semântico Vetorial (`$0`), Consulta Integrada de Servidores (SSOT Zero-PII + decifragem auditada), Processos Seletivos Simplificados (*Motor Niké*), Inventário Patrimonial & Almoxarifado (*Forja de Hefesto* com QR Code sem `document.write()`), Mapa Georreferenciado da Rede Escolar e Permutas (*Papiro de Cadmo*).
+- **Observabilidade & Qualidade Contínua:** Painel de telemetria de pipelines (`public.diario_execucoes` e `public.sync_jobs`), suíte **Playwright E2E** em navegador real e bateria automatizada de **36 módulos (`M1–M36`, 324 testes)**.
+- **Governança Estrita & Eliminação de Código Legado:** Exclusão física definitiva dos módulos standalone obsoletos (`modulos_standalone/`) e da pasta legada `frontend_spa/js/`, com proteção permanente via `.gitignore` e testes automatizados.
 
 ---
 
@@ -70,7 +71,7 @@ Localizada em `2_github_pages_actions/frontend_spa/`:
 
 ### 2.2. Camada de Dados, SSOT & Edge Functions (Supabase)
 Localizada em `2_github_pages_actions/supabase/`:
-- **Migrations (`migrations/`, `001` a `056`):**
+- **Migrations (`migrations/`, `001` a `058`):**
   * **`public.publicacoes_diario`:** colunas canônicas (`codigo_femurn`, `orgao`, `numero_ato`, `matriculas`, `url_drive`, `url_planilha_backup`) com índice único `uq_publicacoes_diario_codigo_femurn` e RLS de leitura pública.
   * **`public.pendencias_chamados` & `vw_pendencias_chamados_ativas`:** gestão de chamados com auto-promoção de urgência por SLA de 24h.
   * **Governança, Comunicação & Observabilidade:** matriz RBAC de 10 setores, cotas de IA (`RPM`/`TPM`/`RPD`), Mural & Chat Realtime com anexos privados, Inventário Patrimonial, PSS (*Motor Niké*), telemetria (`public.diario_execucoes`, `public.sync_jobs`) e **Aparelhos Confiáveis** (`public.trusted_devices` + `public.trusted_device_challenges`, Migration `056`).
@@ -117,18 +118,19 @@ Olympos/
 │   ├── 07_module_pendencias_chamados.gs  # Motor de SLA (420 min/dia) & Chamados
 │   └── 08_service_supabase.gs            # Cliente REST Supabase & telemetria sync_jobs
 ├── 2_github_pages_actions/
-│   ├── frontend_spa/                     # SPA (TypeScript + Vite + Preact Signals)
-│   │   ├── index.html / styles.css / package.json / vite.config.ts / playwright.config.ts
-│   │   ├── src/core/                     # commandPalette, dialogService, draftGuard, deviceTrust, rbacEngine, sessionGuard, modalManager, shortcuts
-│   │   ├── src/modules/                  # Módulos lazy por rota (oficios, mural, chat, configuracoes, inventario, processos-seletivos, pipelineTelemetria, ...)
+│   ├── frontend_spa/                     # SPA (TypeScript 100% Estrito + Vite + Preact Signals)
+│   │   ├── index.html / styles.css / package.json / tsconfig.json / vite.config.ts / playwright.config.ts
+│   │   ├── src/core/                     # appController, authBootstrap, navigationShell, commandPalette, dialogService, draftGuard, deviceTrust, rbacEngine, sessionGuard, modalManager, shortcuts
+│   │   ├── src/modules/                  # Módulos lazy por rota e pacotes decompostos (escolas/, calendario/, papiro/, pss/, inventario/, pipelineTelemetria, ...)
+│   │   ├── src/services/                 # gasApi.ts e supabaseClient.ts
+│   │   ├── src/styles/                   # 13 parciais modulares (01-tokens.css .. 13-responsive-modules.css) + estilos de onda
 │   │   ├── src/templates/                # Templates HTML modulares de páginas e modais
-│   │   ├── js/                           # api.js, app.js, router.js, supabase_client.js e views
 │   │   └── e2e/                          # onda15.spec.ts, onda16.spec.ts e helpers/olymposMock.ts
 │   ├── supabase/
-│   │   ├── migrations/                   # 56 migrations SQL canônicas (001–056)
+│   │   ├── migrations/                   # 58 migrations SQL canônicas (001–058)
 │   │   └── functions/                    # Edge Functions Deno (gas-gateway, device-trust, ...)
 │   └── engines/                          # fogo_de_prometheus/ e papiro_de_cadmo/
-├── tests/                                # Suíte automatizada (33 módulos M1–M33 / 307 testes)
+├── tests/                                # Suíte automatizada (36 módulos M1–M36 / 324 testes)
 ├── sync_mirrors.py                       # Propagação atômica para espelhos
 ├── .gitignore                            # Bloqueio permanente de módulos obsoletos e segredos
 └── README.md                             # Documentação oficial de arquitetura e governança
@@ -167,13 +169,13 @@ npx tsc --noEmit
 npm run build
 npm run test:e2e
 
-# 2. Sincronização de espelhos e suíte global M1–M33 (307 testes)
+# 2. Sincronização de espelhos e suíte global M1–M36 (324 testes)
 python Olympos/sync_mirrors.py
 python Olympos/tests/run_all_tests.py
 ```
 
-### Critérios de Aceite do Quality Gate (`V5.6`):
-- **100% de Aprovação:** `33/33` módulos (`M1–M33`, `307/307` testes) + `8/8` testes E2E Playwright em navegador real + `0` erros TypeScript + `0` vulnerabilidades altas/críticas em produção.
+### Critérios de Aceite do Quality Gate (`V5.9`):
+- **100% de Aprovação:** `36/36` módulos (`M1–M36`, `324/324` testes) + `8/8` testes E2E Playwright em navegador real + `0` erros TypeScript estrito (`allowJs: false`) + `0` vulnerabilidades altas/críticas em produção.
 - **Orçamentos de Performance Vite:** `dist/index.html <= 25.600 B` e bundle inicial `main-*.js <= 122.880 B` gzip.
 - **Auditoria Estática de Segurança & UX:** Varredura contra segredos/tokens, CPFs desmascarados, diálogos nativos bloqueantes (`alert`/`confirm`/`prompt`) e jargões internos de desenvolvimento.
 - **Validação de Sintaxe & SQL:** Checagem V8 de scripts JS/GAS, parsing PostgreSQL via `sqlglot` e testes criptográficos ECDSA P-256 / Step-Up MFA em Node.

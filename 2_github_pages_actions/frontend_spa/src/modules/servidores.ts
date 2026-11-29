@@ -11,6 +11,6 @@ export const modalTemplates = [
 
 export async function mount(): Promise<void> {
   await loadSearchEngineStack();
-  await import('../../js/data/servidoresData.js');
-  await import('../../js/views/servidores.js');
+  await import('../data/servidoresData');
+  await import('./servidoresView');
 }

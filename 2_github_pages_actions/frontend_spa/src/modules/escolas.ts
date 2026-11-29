@@ -11,5 +11,5 @@ export const modalTemplates = [
 
 export async function mount(): Promise<void> {
   await Promise.all([loadMapStack(), ensureEscolasSeedData()]);
-  await import('../../js/views/escolas.js');
+  await import('./escolas/index');
 }

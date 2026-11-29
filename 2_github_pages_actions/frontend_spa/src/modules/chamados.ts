@@ -1,6 +1,6 @@
 import '../styles/onda2.css';
 import chamadosHtml from '../templates/pages/chamados.html?raw';
-import '../../js/views/chamados.js';
+import './chamadosView';
 import { mountChamadosKanban, renderKanbanBoard, setKanbanViewMode } from './chamadosKanban';
 import { openChamadoTimelineDrawer } from './chamadosTimelineDrawer';
 

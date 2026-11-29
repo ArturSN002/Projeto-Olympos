@@ -8,8 +8,8 @@ import {
   registrarVinculoDocumentoNaPendencia,
   type PendingDispatchContext
 } from './chamadosTimelineDrawer';
-import '../../js/views/portarias.js';
-import '../../js/views/licencas.js';
+import './portariasView';
+import './licencasView';
 
 export const routeId = 'portarias';
 export const htmlTemplate = portariasHtml;

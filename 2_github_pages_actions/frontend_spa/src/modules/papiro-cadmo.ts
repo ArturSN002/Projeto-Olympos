@@ -7,5 +7,5 @@ export const htmlTemplate = papiroHtml;
 
 export async function mount(): Promise<void> {
   await Promise.all([loadMapStack(), ensurePermutasData(), ensureEscolasSeedData()]);
-  await import('../../js/views/papiroCadmo.js');
+  await import('./papiro/index');
 }

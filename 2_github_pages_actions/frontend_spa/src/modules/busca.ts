@@ -6,5 +6,5 @@ export const htmlTemplate = buscaHtml;
 
 export async function mount(): Promise<void> {
   await loadSearchEngineStack();
-  await import('../../js/views/busca.js');
+  await import('./buscaView');
 }

@@ -9,8 +9,10 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "allowJs": true,
+    "allowJs": false,
     "checkJs": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "types": ["vite/client", "node"],
     "lib": ["DOM", "DOM.Iterable", "ES2022"]
   },

@@ -8,7 +8,7 @@ import {
   registrarVinculoDocumentoNaPendencia,
   type PendingDispatchContext
 } from './chamadosTimelineDrawer';
-import '../../js/views/oficios.js';
+import './oficiosView';
 
 export const routeId = 'oficios';
 export const htmlTemplate = oficiosHtml;

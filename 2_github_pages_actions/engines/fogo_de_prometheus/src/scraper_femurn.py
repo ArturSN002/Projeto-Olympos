@@ -1200,6 +1200,7 @@ def executar_ciclo_pesquisa(
             texto_html = ""
             pdf_bytes = b""
             titulo_h5 = ""
+            html_raw_para_pdf = ""
 
             # 6.1 Tenta buscar a versão HTML de visualização (/femurn/materia/CODIGO) se disponível
             url_vis = url_mat.replace("/download/materia/", "/materia/")
@@ -1219,6 +1220,8 @@ def executar_ciclo_pesquisa(
                         pdf_bytes = raw_bytes
                     elif b"<html" in raw_bytes[:800].lower() or b"<!doctype" in raw_bytes[:800].lower() or "html" in ct:
                         html_str = raw_bytes.decode("utf-8", errors="replace")
+                        if not html_raw_para_pdf or len(html_str) > len(html_raw_para_pdf):
+                            html_raw_para_pdf = html_str
                         cand_h5 = extrair_titulo_h5_materia(html_str)
                         if cand_h5 and (not titulo_h5 or len(cand_h5) > len(titulo_h5)):
                             titulo_h5 = cand_h5
@@ -1227,13 +1230,6 @@ def executar_ciclo_pesquisa(
                             texto_extraido = soup.get_text(separator="\n", strip=True)
                             if len(texto_extraido) > len(texto_html):
                                 texto_html = texto_extraido
-                        if not pdf_bytes:
-                            temp_page = page.context.new_page()
-                            try:
-                                temp_page.set_content(html_str, wait_until="domcontentloaded", timeout=15000)
-                                pdf_bytes = temp_page.pdf(format="A4", print_background=True)
-                            finally:
-                                temp_page.close()
                     elif raw_bytes:
                         # Caso retorne RTF, DOC ou texto plano em /download/materia/
                         texto_bruto = raw_bytes.decode("utf-8", errors="ignore")
@@ -1246,6 +1242,17 @@ def executar_ciclo_pesquisa(
                             texto_html = texto_bruto.strip()
                 except Exception as req_err:
                     print(f"[AVISO] Falha ao requisitar {candidate_url}: {req_err}")
+
+            # 6.1b Só renderiza HTML -> PDF via Chromium se nenhum endpoint candidato retornou PDF nativo
+            if not pdf_bytes and html_raw_para_pdf:
+                temp_page = page.context.new_page()
+                try:
+                    temp_page.set_content(html_raw_para_pdf, wait_until="domcontentloaded", timeout=15000)
+                    pdf_bytes = temp_page.pdf(format="A4", print_background=True)
+                except Exception as pdf_html_err:
+                    print(f"[AVISO] Falha ao converter HTML em PDF via Chromium para {url_mat}: {pdf_html_err}")
+                finally:
+                    temp_page.close()
 
             # 6.2 Combina com o texto do card da listagem se necessário
             if texto_contexto and texto_contexto not in texto_html:
@@ -1837,6 +1844,20 @@ def _executar_rodada_coleta(
     def _persistir_checkpoint(lote_orgao: list, label_orgao: str) -> None:
         coletadas.extend(lote_orgao)
         if checkpoint_supabase and lote_orgao:
+            webhook_url_ckpt = os.getenv("GAS_WEBHOOK_URL")
+            token_ckpt = os.getenv("OLYMPOS_SECRET_TOKEN")
+            pendentes_gas = [
+                p for p in lote_orgao
+                if p.get("relevancia_smeb", True) and not p.get("url_drive") and p.get("pdf_base64")
+            ]
+            if webhook_url_ckpt and pendentes_gas:
+                urls_ckpt = enviar_lotes_webhook(webhook_url_ckpt, token_ckpt, dt_ckpt, pendentes_gas) or {}
+                for p in pendentes_gas:
+                    cod_u = str(p.get("codigo_identificador") or "").strip().upper()
+                    if cod_u and urls_ckpt.get(cod_u):
+                        p["url_drive"] = urls_ckpt[cod_u]
+                    p["pdf_base64"] = ""
+                    p["_gas_enviado"] = True
             sincronizar_supabase_publicacoes(lote_orgao, dt_ckpt)
             print(f"[CHECKPOINT SUPABASE] {len(lote_orgao)} matéria(s) persistida(s) após '{label_orgao}'.")
 
@@ -2142,15 +2163,16 @@ def main():
     chat_webhook_url = os.getenv("GOOGLE_CHAT_WEBHOOK_URL", "").strip()
     urls_gas = {}
 
-    # Envia primeiro ao Webhook GAS para obter URLs reais do Google Drive antes de persistir no CSV/Supabase
-    if webhook_url:
-        urls_gas = enviar_lotes_webhook(webhook_url, token, dt_ini, lista_smeb) or {}
+    # Envia primeiro ao Webhook GAS os atos ainda não enviados em checkpoint incremental
+    lista_smeb_pendente = [pub for pub in lista_smeb if not pub.get("_gas_enviado")]
+    if webhook_url and (lista_smeb_pendente or not lista_final):
+        urls_gas = enviar_lotes_webhook(webhook_url, token, dt_ini, lista_smeb_pendente) or {}
         if urls_gas:
             for pub in lista_final:
                 cod_u = str(pub.get("codigo_identificador") or "").strip().upper()
                 if cod_u and not pub.get("url_drive") and urls_gas.get(cod_u):
                     pub["url_drive"] = urls_gas[cod_u]
-    else:
+    elif not webhook_url:
         payload = {
             "token": token,
             "modulo": "fogo_prometheus",

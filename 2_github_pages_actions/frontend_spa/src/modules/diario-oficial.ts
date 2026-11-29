@@ -1,6 +1,6 @@
 import diarioHtml from '../templates/pages/diario-oficial.html?raw';
 import { enriquecerCardsDiarioComRadar } from './diarioRadarBadges';
-import '../../js/views/diarioOficial.js';
+import './diarioOficialView';
 
 export const routeId = 'diario-oficial';
 export const htmlTemplate = diarioHtml;
