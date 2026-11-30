@@ -255,31 +255,34 @@ jobs:
                       raise RuntimeError(f"GAS WebApp rejeitou upload DR: {resp_json}")
                   return resp_json
 
-              if tamanho_bytes <= 20 * 1024 * 1024:
-                  dados_b64 = {
-                      "modo": "UPLOAD_BASE64",
+              try:
+                  init_res = _post_gas_dr({
+                      "modo": "INIT_RESUMABLE",
                       "parent_folder_id": DEDALO_BACKUP_PARENT_ID,
                       "subfolder_name": DR_SUBFOLDER_NAME,
                       "filename": age_filename,
-                      "sha256": checksum_sha256,
-                      "retencao_semanais": RETENCAO_SEMANAIS,
-                      "retencao_mensais": RETENCAO_MENSAIS,
-                  }
-                  content_b64 = base64.b64encode(age_dump.read_bytes()).decode("ascii")
-                  res = _post_gas_dr(dados_b64, extra_top={"content_base64": content_b64})
-                  return (
-                      str(res["file_id"]),
-                      str(res["dr_folder_id"]),
-                      res.get("retencao_gfs") or {},
-                      "gas_webapp_base64",
-                  )
+                  })
+              except Exception:
+                  if tamanho_bytes <= 1_500_000:
+                      dados_b64 = {
+                          "modo": "UPLOAD_BASE64",
+                          "parent_folder_id": DEDALO_BACKUP_PARENT_ID,
+                          "subfolder_name": DR_SUBFOLDER_NAME,
+                          "filename": age_filename,
+                          "sha256": checksum_sha256,
+                          "retencao_semanais": RETENCAO_SEMANAIS,
+                          "retencao_mensais": RETENCAO_MENSAIS,
+                      }
+                      content_b64 = base64.b64encode(age_dump.read_bytes()).decode("ascii")
+                      res = _post_gas_dr(dados_b64, extra_top={"content_base64": content_b64})
+                      return (
+                          str(res["file_id"]),
+                          str(res["dr_folder_id"]),
+                          res.get("retencao_gfs") or {},
+                          "gas_webapp_base64",
+                      )
+                  raise
 
-              init_res = _post_gas_dr({
-                  "modo": "INIT_RESUMABLE",
-                  "parent_folder_id": DEDALO_BACKUP_PARENT_ID,
-                  "subfolder_name": DR_SUBFOLDER_NAME,
-                  "filename": age_filename,
-              })
               upload_url = str(init_res.get("upload_url") or "").strip()
               dr_folder_id_res = str(init_res.get("dr_folder_id") or "").strip()
               if not upload_url:
@@ -294,15 +297,26 @@ jobs:
                   },
                   method="PUT",
               )
-              with urllib.request.urlopen(put_req, timeout=300) as put_resp:
-                  put_raw = put_resp.read().decode("utf-8", errors="replace")
-                  put_status = put_resp.status
+              try:
+                  with urllib.request.urlopen(put_req, timeout=300) as put_resp:
+                      put_raw = put_resp.read().decode("utf-8", errors="replace")
+                      put_status = put_resp.status
+              except urllib.error.HTTPError as put_http_err:
+                  put_err_txt = put_http_err.read().decode("utf-8", errors="replace") if put_http_err.fp else str(put_http_err)
+                  raise RuntimeError(f"Upload resumable Drive falhou HTTP {put_http_err.code}: {put_err_txt[:400]}") from None
+
               if put_status < 200 or put_status >= 300:
                   raise RuntimeError(f"Upload resumable Drive falhou com HTTP {put_status}: {put_raw[:400]}")
               put_json = json.loads(put_raw) if put_raw.strip() else {}
               drive_file_id_res = str(put_json.get("id") or "").strip()
               if not drive_file_id_res:
                   raise RuntimeError(f"Upload resumable Drive não retornou file ID: {put_raw[:400]}")
+              if put_json.get("sha256Checksum"):
+                  drive_sha = str(put_json["sha256Checksum"]).strip().lower()
+                  if drive_sha != checksum_sha256.lower():
+                      raise RuntimeError(
+                          f"Divergência de sha256Checksum no upload resumable Drive (esperado={checksum_sha256}, drive={drive_sha})."
+                      )
 
               gfs_res = _post_gas_dr({
                   "modo": "APPLY_GFS",
