@@ -42,19 +42,24 @@ jobs:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GAS_WEBHOOK_URL: ${{ secrets.GAS_WEBHOOK_URL }}
+          OLYMPOS_SECRET_TOKEN: ${{ secrets.OLYMPOS_SECRET_TOKEN }}
         run: |
           python - <<'PY'
           import base64
           import hashlib
+          import hmac
           import json
           import os
           import re
           import subprocess
           import sys
           import tempfile
+          import time
           import urllib.error
           import urllib.parse
           import urllib.request
+          import uuid
           from datetime import datetime, timezone
           from pathlib import Path
 
@@ -112,16 +117,19 @@ jobs:
           gcp_sa_raw = os.getenv("GCP_SA_KEY", "").strip()
           supabase_url = normalize_supabase_url(os.getenv("SUPABASE_URL", ""))
           service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+          gas_url = os.getenv("GAS_WEBHOOK_URL", "").strip()
+          secret_token = os.getenv("OLYMPOS_SECRET_TOKEN", "").strip()
 
           faltando = [
               k for k, v in (
                   ("SUPABASE_DB_BACKUP_URL", db_url),
                   ("DR_AGE_PUBLIC_KEY", age_pub),
-                  ("GCP_SA_KEY", gcp_sa_raw),
                   ("SUPABASE_URL", supabase_url),
                   ("SUPABASE_SERVICE_ROLE_KEY", service_key),
               ) if not v
           ]
+          if not gcp_sa_raw and not (gas_url and secret_token):
+              faltando.append("GCP_SA_KEY ou GAS_WEBHOOK_URL+OLYMPOS_SECRET_TOKEN")
           if faltando:
               print(f"[DR BACKUP] Segredos ausentes ({', '.join(faltando)}). Abortando execução.")
               sys.exit(1)
@@ -196,6 +204,120 @@ jobs:
                   "removidos": removidos,
               }
 
+          def upload_dr_via_gas_webapp(age_dump: Path, age_filename: str, checksum_sha256: str, tamanho_bytes: int) -> tuple[str, str, dict, str]:
+              """Fallback autenticado via GAS WebApp com assinatura HMAC-SHA256 e proteção anti-replay."""
+              if not gas_url or not secret_token:
+                  raise RuntimeError("GAS_WEBHOOK_URL e OLYMPOS_SECRET_TOKEN ausentes para fallback Drive.")
+
+              def _post_gas_dr(dados: dict, extra_top: dict | None = None, timeout: int = 180) -> dict:
+                  ts_ms = int(time.time() * 1000)
+                  nonce = str(uuid.uuid4())
+                  canonical = (
+                      f"dr_backup_upload_drive:{ts_ms}:{nonce}:"
+                      f"{json.dumps(dados, separators=(',', ':'), ensure_ascii=False)}"
+                  )
+                  sig = hmac.new(secret_token.encode("utf-8"), canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+                  body = {
+                      "action": "dr_backup_upload_drive",
+                      "gateway_proxy": True,
+                      "gateway_timestamp": ts_ms,
+                      "gateway_nonce": nonce,
+                      "gateway_signature": sig,
+                      "gateway_user_id": "cron-dr-backup",
+                      "gateway_user_role": "MODERADOR",
+                      "gateway_user_email": "cron-dr@smeb.cearamirim.rn.gov.br",
+                      "dados": dados,
+                  }
+                  if extra_top:
+                      body.update(extra_top)
+
+                  req = urllib.request.Request(
+                      gas_url,
+                      data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+                      headers={"Content-Type": "text/plain;charset=utf-8"},
+                      method="POST",
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=timeout) as resp:
+                          raw = resp.read().decode("utf-8", errors="replace")
+                          status_code = resp.status
+                  except urllib.error.HTTPError as http_err:
+                      err_txt = http_err.read().decode("utf-8", errors="replace") if http_err.fp else str(http_err)
+                      raise RuntimeError(f"GAS WebApp HTTP {http_err.code}: {err_txt[:400]}") from http_err
+
+                  if status_code < 200 or status_code >= 300:
+                      raise RuntimeError(f"GAS WebApp retornou HTTP {status_code}: {raw[:400]}")
+                  try:
+                      resp_json = json.loads(raw) if raw.strip() else {}
+                  except json.JSONDecodeError as je:
+                      raise RuntimeError(f"Resposta não-JSON do GAS WebApp: {raw[:400]}") from je
+                  if not isinstance(resp_json, dict) or not resp_json.get("ok"):
+                      raise RuntimeError(f"GAS WebApp rejeitou upload DR: {resp_json}")
+                  return resp_json
+
+              if tamanho_bytes <= 20 * 1024 * 1024:
+                  dados_b64 = {
+                      "modo": "UPLOAD_BASE64",
+                      "parent_folder_id": DEDALO_BACKUP_PARENT_ID,
+                      "subfolder_name": DR_SUBFOLDER_NAME,
+                      "filename": age_filename,
+                      "sha256": checksum_sha256,
+                      "retencao_semanais": RETENCAO_SEMANAIS,
+                      "retencao_mensais": RETENCAO_MENSAIS,
+                  }
+                  content_b64 = base64.b64encode(age_dump.read_bytes()).decode("ascii")
+                  res = _post_gas_dr(dados_b64, extra_top={"content_base64": content_b64})
+                  return (
+                      str(res["file_id"]),
+                      str(res["dr_folder_id"]),
+                      res.get("retencao_gfs") or {},
+                      "gas_webapp_base64",
+                  )
+
+              init_res = _post_gas_dr({
+                  "modo": "INIT_RESUMABLE",
+                  "parent_folder_id": DEDALO_BACKUP_PARENT_ID,
+                  "subfolder_name": DR_SUBFOLDER_NAME,
+                  "filename": age_filename,
+              })
+              upload_url = str(init_res.get("upload_url") or "").strip()
+              dr_folder_id_res = str(init_res.get("dr_folder_id") or "").strip()
+              if not upload_url:
+                  raise RuntimeError("GAS WebApp não retornou upload_url para sessão resumable.")
+
+              put_req = urllib.request.Request(
+                  upload_url,
+                  data=age_dump.read_bytes(),
+                  headers={
+                      "Content-Type": "application/octet-stream",
+                      "Content-Length": str(tamanho_bytes),
+                  },
+                  method="PUT",
+              )
+              with urllib.request.urlopen(put_req, timeout=300) as put_resp:
+                  put_raw = put_resp.read().decode("utf-8", errors="replace")
+                  put_status = put_resp.status
+              if put_status < 200 or put_status >= 300:
+                  raise RuntimeError(f"Upload resumable Drive falhou com HTTP {put_status}: {put_raw[:400]}")
+              put_json = json.loads(put_raw) if put_raw.strip() else {}
+              drive_file_id_res = str(put_json.get("id") or "").strip()
+              if not drive_file_id_res:
+                  raise RuntimeError(f"Upload resumable Drive não retornou file ID: {put_raw[:400]}")
+
+              gfs_res = _post_gas_dr({
+                  "modo": "APPLY_GFS",
+                  "parent_folder_id": DEDALO_BACKUP_PARENT_ID,
+                  "subfolder_name": DR_SUBFOLDER_NAME,
+                  "retencao_semanais": RETENCAO_SEMANAIS,
+                  "retencao_mensais": RETENCAO_MENSAIS,
+              })
+              return (
+                  drive_file_id_res,
+                  str(gfs_res.get("dr_folder_id") or dr_folder_id_res),
+                  gfs_res.get("retencao_gfs") or {},
+                  "gas_webapp_resumable",
+              )
+
           with tempfile.TemporaryDirectory() as tmp_dir:
               tmp_path = Path(tmp_dir)
               raw_dump = tmp_path / f"supabase_dr_public_{stamp}.dump"
@@ -209,7 +331,7 @@ jobs:
                   pg_dump_bin = localizar_pg_dump_bin()
                   print(f"[DR BACKUP] Usando binário: {pg_dump_bin}")
                   subprocess.run(
-                      [pg_dump_bin, pg_uri, "--format=custom", "--no-owner", "--schema=public", "-f", str(raw_dump)],
+                      [pg_dump_bin, pg_uri, "--format=custom", "--compress=0", "--no-owner", "--schema=public", "-f", str(raw_dump)],
                       env=pg_env,
                       check=True,
                   )
@@ -225,56 +347,78 @@ jobs:
                       for chunk in iter(lambda: f_age.read(1024 * 1024), b""):
                           sha256_hash.update(chunk)
                   checksum_sha256 = sha256_hash.hexdigest()
+                  print(f"[DR BACKUP] Artefato criptografado: {age_filename} | Bytes: {tamanho_bytes} | SHA256: {checksum_sha256}")
 
-                  # 2. Autenticação Google Drive e localização/criação da subpasta DR_Supabase
-                  try:
-                      sa_info = json.loads(gcp_sa_raw)
-                  except json.JSONDecodeError:
-                      sa_info = json.loads(base64.b64decode(gcp_sa_raw).decode("utf-8"))
+                  # 2 e 3. Upload para DR_Supabase e Retenção GFS (Service Account com fallback autenticado GAS WebApp)
+                  dr_folder_id = ""
+                  drive_file_id = ""
+                  gfs_info = {}
+                  canal_upload = ""
 
-                  creds = service_account.Credentials.from_service_account_info(
-                      sa_info,
-                      scopes=["https://www.googleapis.com/auth/drive"],
-                  )
-                  drive_svc = build("drive", "v3", credentials=creds)
+                  if gcp_sa_raw:
+                      try:
+                          try:
+                              sa_info = json.loads(gcp_sa_raw)
+                          except json.JSONDecodeError:
+                              sa_info = json.loads(base64.b64decode(gcp_sa_raw).decode("utf-8"))
 
-                  q_sub = (
-                      f"'{DEDALO_BACKUP_PARENT_ID}' in parents and name = '{DR_SUBFOLDER_NAME}' "
-                      f"and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
-                  )
-                  res_sub = drive_svc.files().list(
-                      q=q_sub,
-                      fields="files(id, name)",
-                      supportsAllDrives=True,
-                      includeItemsFromAllDrives=True,
-                      corpora="allDrives",
-                  ).execute()
-                  pastas = res_sub.get("files", [])
-                  if pastas:
-                      dr_folder_id = pastas[0]["id"]
+                          creds = service_account.Credentials.from_service_account_info(
+                              sa_info,
+                              scopes=["https://www.googleapis.com/auth/drive"],
+                          )
+                          drive_svc = build("drive", "v3", credentials=creds)
+
+                          q_sub = (
+                              f"'{DEDALO_BACKUP_PARENT_ID}' in parents and name = '{DR_SUBFOLDER_NAME}' "
+                              f"and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+                          )
+                          res_sub = drive_svc.files().list(
+                              q=q_sub,
+                              fields="files(id, name)",
+                              supportsAllDrives=True,
+                              includeItemsFromAllDrives=True,
+                              corpora="allDrives",
+                          ).execute()
+                          pastas = res_sub.get("files", [])
+                          if pastas:
+                              dr_folder_id = pastas[0]["id"]
+                          else:
+                              created_folder = drive_svc.files().create(
+                                  body={
+                                      "name": DR_SUBFOLDER_NAME,
+                                      "mimeType": "application/vnd.google-apps.folder",
+                                      "parents": [DEDALO_BACKUP_PARENT_ID],
+                                  },
+                                  fields="id",
+                                  supportsAllDrives=True,
+                              ).execute()
+                              dr_folder_id = created_folder["id"]
+
+                          media = MediaFileUpload(str(age_dump), mimetype="application/octet-stream", resumable=True)
+                          uploaded = drive_svc.files().create(
+                              body={"name": age_filename, "parents": [dr_folder_id]},
+                              media_body=media,
+                              fields="id, name, webViewLink",
+                              supportsAllDrives=True,
+                          ).execute()
+                          drive_file_id = uploaded["id"]
+                          gfs_info = aplicar_retencao_gfs(drive_svc, dr_folder_id)
+                          canal_upload = "service_account"
+                      except Exception as err_sa:
+                          err_sa_safe = str(err_sa).replace(db_url, "***")
+                          if raw_secret_pwd:
+                              err_sa_safe = err_sa_safe.replace(raw_secret_pwd, "***")
+                          print(f"[DR BACKUP] Upload via Service Account indisponível ({err_sa_safe}). Acionando fallback autenticado via GAS WebApp...")
+                          if gas_url and secret_token:
+                              drive_file_id, dr_folder_id, gfs_info, canal_upload = upload_dr_via_gas_webapp(
+                                  age_dump, age_filename, checksum_sha256, tamanho_bytes
+                              )
+                          else:
+                              raise
                   else:
-                      created_folder = drive_svc.files().create(
-                          body={
-                              "name": DR_SUBFOLDER_NAME,
-                              "mimeType": "application/vnd.google-apps.folder",
-                              "parents": [DEDALO_BACKUP_PARENT_ID],
-                          },
-                          fields="id",
-                          supportsAllDrives=True,
-                      ).execute()
-                      dr_folder_id = created_folder["id"]
-
-                  media = MediaFileUpload(str(age_dump), mimetype="application/octet-stream", resumable=True)
-                  uploaded = drive_svc.files().create(
-                      body={"name": age_filename, "parents": [dr_folder_id]},
-                      media_body=media,
-                      fields="id, name, webViewLink",
-                      supportsAllDrives=True,
-                  ).execute()
-                  drive_file_id = uploaded["id"]
-
-                  # 3. Retenção GFS (8 semanais + 6 mensais)
-                  gfs_info = aplicar_retencao_gfs(drive_svc, dr_folder_id)
+                      drive_file_id, dr_folder_id, gfs_info, canal_upload = upload_dr_via_gas_webapp(
+                          age_dump, age_filename, checksum_sha256, tamanho_bytes
+                      )
 
                   # 4. Registro de telemetria em public.backup_runs
                   run_code, run_resp = supabase_post("/rest/v1/backup_runs", {
@@ -287,6 +431,7 @@ jobs:
                           "pasta_pai_dedalo_id": DEDALO_BACKUP_PARENT_ID,
                           "pasta_dr_supabase_id": dr_folder_id,
                           "drive_file_id": drive_file_id,
+                          "canal_upload": canal_upload,
                           "retencao_gfs": gfs_info,
                       },
                   })
@@ -300,12 +445,16 @@ jobs:
 
                   print(
                       f"[DR BACKUP OK] Arquivo: {age_filename} | Bytes: {tamanho_bytes} | "
-                      f"SHA256: {checksum_sha256} | Drive ID: {drive_file_id}"
+                      f"SHA256: {checksum_sha256} | Canal: {canal_upload} | Drive ID: {drive_file_id}"
                   )
               except Exception as err:
                   err_safe = str(err).replace(db_url, "***")
                   if raw_secret_pwd:
                       err_safe = err_safe.replace(raw_secret_pwd, "***")
+                  if secret_token:
+                      err_safe = err_safe.replace(secret_token, "***")
+                  if gas_url:
+                      err_safe = err_safe.replace(gas_url, "***")
                   supabase_post("/rest/v1/backup_runs", {
                       "tipo": "SUPABASE_DR",
                       "status": "ERRO",
