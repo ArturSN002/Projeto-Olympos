@@ -18,7 +18,7 @@ concurrency:
 jobs:
   e2e-playwright:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: "2_github_pages_actions/frontend_spa"
@@ -34,11 +34,14 @@ jobs:
           cache: "npm"
           cache-dependency-path: "2_github_pages_actions/frontend_spa/package.json"
 
-      - name: 3. Instalar Dependências, Validar TypeScript e Gerar Build Vite
+      - name: 3. Instalar Dependências, Lint, Unitários, TypeScript e Build Vite
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run lint
           npx tsc --noEmit
+          npm run test:unit
           npm run build
+          npm run check:budget
 
       - name: 4. Instalar Navegador Chromium do Playwright
         run: npx playwright install --with-deps chromium

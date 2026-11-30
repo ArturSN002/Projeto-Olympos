@@ -1,12 +1,15 @@
 {
   "name": "hub-olympos-spa",
   "private": true,
-  "version": "5.9.0",
-  "description": "Hub Olympos V5.9 — Single Page Application da Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)",
+  "version": "6.1.0",
+  "description": "Hub Olympos V6.1 — Single Page Application da Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)",
   "scripts": {
     "dev": "vite",
+    "lint": "biome lint --diagnostic-level=error src e2e",
     "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run",
     "build": "vite build",
+    "check:budget": "node scripts/check_bundle_budget.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "test:e2e:list": "playwright test --list"
@@ -30,11 +33,15 @@
     "xlsx": "npm:@e965/xlsx@^0.20.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.9",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
     "@types/papaparse": "^5.5.2",
     "@types/qrcode": "^1.5.6",
+    "happy-dom": "^21.0.4",
     "typescript": "^5.0.0",
-    "vite": "^5.0.0"
+    "vite": "^5.0.0",
+    "vitest": "^2.1.9"
   }
 }

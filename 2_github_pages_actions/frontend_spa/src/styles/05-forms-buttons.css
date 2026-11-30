@@ -176,6 +176,10 @@
   color: #FFFFFF;
 }
 
+[data-theme="light"] .btn-mini-accent {
+  color: #0F4FA8;
+}
+
 /* ==========================================================================
    SKELETON LOADERS EDITORIAL SHIMMER (TABELAS E CARDS)
    ========================================================================== */
@@ -309,6 +313,11 @@
 .pill-gray {
   background: rgba(148, 163, 184, 0.15);
   color: #CBD5E1;
+}
+
+[data-theme="light"] .pill-blue,
+[data-theme="light"] .pill-gold {
+  color: #0F4FA8;
 }
 
 .pill-pink {

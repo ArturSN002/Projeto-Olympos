@@ -329,6 +329,10 @@
   text-decoration: underline;
 }
 
+[data-theme="light"] .home-persona-doc-link {
+  color: #0F4FA8;
+}
+
 .memorias-sync-status {
   display: inline-flex;
   align-items: center;

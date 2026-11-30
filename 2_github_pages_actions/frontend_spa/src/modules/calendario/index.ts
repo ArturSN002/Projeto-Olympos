@@ -349,7 +349,7 @@ function init(): void {
     state.agendaCloudLoading = true;
     window.OlymposSupabase
       .carregarAgendaEventos(state.selectedYear)
-      .then((eventosSup: unknown[]) => {
+      .then(async (eventosSup: unknown[]) => {
         state.agendaCloudLoading = false;
         state.agendaCloudLoaded = true;
         if (Array.isArray(eventosSup) && eventosSup.length > 0) {
@@ -361,13 +361,34 @@ function init(): void {
           (eventosSup as CalendarioEvento[]).forEach((s) => {
             mapLocais[s.id] = Object.assign({}, mapLocais[s.id] || {}, s);
           });
-          salvarListaAgendaCustom(Object.keys(mapLocais).map((k) => mapLocais[k]));
+          const listaUnificada = Object.keys(mapLocais).map((k) => mapLocais[k]);
+          salvarListaAgendaCustom(listaUnificada);
+          void window.OlymposOfflineCache?.saveOfflineSnapshot('calendario', listaUnificada);
+        } else {
+          const locaisExistentes = obterEventosAgendaCustom();
+          if (locaisExistentes.length > 0) {
+            void window.OlymposOfflineCache?.saveOfflineSnapshot('calendario', locaisExistentes);
+          } else {
+            const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('calendario');
+            if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
+              salvarListaAgendaCustom(snap.items as CalendarioEvento[]);
+            }
+          }
         }
+        window.OlymposPwa?.updateOfflineBanner?.();
         sincronizarUi();
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         state.agendaCloudLoading = false;
         console.warn('[Calendario] Carregamento inicial do Supabase em background:', err);
+        if (obterEventosAgendaCustom().length === 0) {
+          const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('calendario');
+          if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
+            salvarListaAgendaCustom(snap.items as CalendarioEvento[]);
+            sincronizarUi();
+          }
+        }
+        window.OlymposPwa?.updateOfflineBanner?.();
       });
   }
 }

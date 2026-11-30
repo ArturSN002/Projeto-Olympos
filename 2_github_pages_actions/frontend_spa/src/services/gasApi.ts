@@ -478,11 +478,11 @@ function buildMemoriaTargetPayload(identificador: string | Record<string, any>):
 }
 
 export function listarMemorias(onSuccess?: (d: any) => void, onError?: (e: any) => void): void {
-  return chamar('memorias_listar', {}, onSuccess, onError);
+  chamar('memorias_listar', {}, onSuccess, onError);
 }
 
 export function lerMemoria(identificador: string | Record<string, any>, onSuccess?: (d: any) => void, onError?: (e: any) => void): void {
-  return chamar('memorias_ler', buildMemoriaTargetPayload(identificador), onSuccess, onError);
+  chamar('memorias_ler', buildMemoriaTargetPayload(identificador), onSuccess, onError);
 }
 
 export function salvarMemoria(
@@ -494,7 +494,7 @@ export function salvarMemoria(
 ): void {
   const payload: Record<string, any> = { arquivo, conteudo };
   if (docId) payload.id = docId;
-  return chamar('memorias_salvar', payload, onSuccess, onError);
+  chamar('memorias_salvar', payload, onSuccess, onError);
 }
 
 export function limparMemoria(
@@ -502,7 +502,7 @@ export function limparMemoria(
   onSuccess?: (d: any) => void,
   onError?: (e: any) => void
 ): void {
-  return chamar('memorias_limpar', buildMemoriaTargetPayload(identificador), onSuccess, onError);
+  chamar('memorias_limpar', buildMemoriaTargetPayload(identificador), onSuccess, onError);
 }
 
 export function registrarRecadoMemoria(
@@ -517,7 +517,7 @@ export function registrarRecadoMemoria(
   if (!payload.arquivo_md && typeof identificador === 'string') payload.arquivo_md = identificador;
   payload.linha = linha;
   if (autor) payload.autor = autor;
-  return chamar('registrar_recado_md', payload, onSuccess, onError);
+  chamar('registrar_recado_md', payload, onSuccess, onError);
 }
 
 export function criarUsuario(

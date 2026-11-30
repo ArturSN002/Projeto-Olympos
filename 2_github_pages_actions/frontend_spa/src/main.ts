@@ -32,6 +32,7 @@ import { initTableStandard } from './core/tableStandard';
 import './core/dialogService';
 import './core/draftGuard';
 import './core/deviceTrust';
+import { initPwaManager } from './core/pwaManager';
 
 // 3. Controlador central e roteador (carregam módulos de página sob demanda)
 import './core/router';
@@ -43,6 +44,7 @@ initNotifications();
 initChatBadge();
 bindNavPrefetch();
 initTableStandard();
+initPwaManager();
 
 // Ponte lazy para Tour Guiado de Onboarding (mantém driver.js fora do entry bundle)
 if (typeof window !== 'undefined' && !window.OlymposOnboarding) {

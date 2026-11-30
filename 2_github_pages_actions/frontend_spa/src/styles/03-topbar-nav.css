@@ -396,6 +396,14 @@
   border-color: var(--accent-gold-border);
 }
 
+[data-theme="light"] .user-capsule-btn.is-authenticated .user-avatar-dot {
+  color: #0F4FA8;
+}
+
+[data-theme="dark"] .user-capsule-btn.is-authenticated .user-avatar-dot {
+  color: #8AB4F8;
+}
+
 .user-capsule-meta {
   display: flex;
   flex-direction: column;

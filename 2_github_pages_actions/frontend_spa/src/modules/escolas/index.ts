@@ -51,6 +51,10 @@ function renderizarInterface(): void {
   renderizarKpis();
   renderizarMarcadores();
   renderizarTabela();
+  const escolasAtual = obterEscolas();
+  if (escolasAtual.length > 0) {
+    void window.OlymposOfflineCache?.saveOfflineSnapshot('escolas', escolasAtual);
+  }
 }
 
 function atualizarPermissoesMapa(): void {
@@ -76,15 +80,33 @@ function sincronizarInicialComSupabase(): void {
     const promessa = window.OlymposSupabase.carregarEscolas();
     if (promessa && typeof promessa.then === 'function') {
       promessa
-        .then((listaRemota: any[]) => {
+        .then(async (listaRemota: any[]) => {
           if (Array.isArray(listaRemota) && listaRemota.length > 0) {
             console.log(`[Olympos Supabase] Escolas recebidas do banco (${listaRemota.length} unidades):`, listaRemota);
-            salvarEscolas(listaRemota.map(sanitizarRegistroEscola));
+            const listaSanitizada = listaRemota.map(sanitizarRegistroEscola);
+            salvarEscolas(listaSanitizada);
+            void window.OlymposOfflineCache?.saveOfflineSnapshot('escolas', listaSanitizada);
+            window.OlymposPwa?.updateOfflineBanner?.();
             renderizarInterface();
+          } else if (obterEscolas().length === 0) {
+            const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('escolas');
+            if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
+              salvarEscolas(snap.items.map(sanitizarRegistroEscola));
+              renderizarInterface();
+            }
+            window.OlymposPwa?.updateOfflineBanner?.();
           }
         })
-        .catch((err: unknown) => {
+        .catch(async (err: unknown) => {
           console.warn('[EscolasView] Falha ao sincronizar catálogo inicial do Supabase:', err);
+          if (obterEscolas().length === 0) {
+            const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('escolas');
+            if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
+              salvarEscolas(snap.items.map(sanitizarRegistroEscola));
+              renderizarInterface();
+            }
+          }
+          window.OlymposPwa?.updateOfflineBanner?.();
         });
     }
   } catch (eSync) {

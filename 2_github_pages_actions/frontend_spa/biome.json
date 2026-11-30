@@ -1,0 +1,59 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+  "vcs": {
+    "enabled": false
+  },
+  "files": {
+    "includes": ["src/**/*.ts", "e2e/**/*.ts"]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "correctness": {
+        "noUnusedVariables": "warn",
+        "noUnusedImports": "warn",
+        "noInnerDeclarations": "off",
+        "noConstantCondition": "warn",
+        "noUnreachable": "error",
+        "noSelfAssign": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "off",
+        "noAlert": "error",
+        "noAssignInExpressions": "off",
+        "noControlCharactersInRegex": "off",
+        "noArrayIndexKey": "off",
+        "noShadowRestrictedNames": "off",
+        "noImplicitAnyLet": "off",
+        "noDoubleEquals": "off",
+        "noDebugger": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateObjectKeys": "error",
+        "noUnsafeNegation": "error",
+        "noPlaywrightWaitForTimeout": "warn",
+        "useIterableCallbackReturn": "off"
+      },
+      "style": {
+        "useConst": "warn",
+        "useTemplate": "off",
+        "noNonNullAssertion": "off",
+        "useExponentiationOperator": "off"
+      },
+      "complexity": {
+        "useOptionalChain": "off",
+        "useArrowFunction": "off",
+        "noForEach": "off"
+      },
+      "a11y": {
+        "useButtonType": "off"
+      },
+      "security": {
+        "noGlobalEval": "error"
+      }
+    }
+  }
+}

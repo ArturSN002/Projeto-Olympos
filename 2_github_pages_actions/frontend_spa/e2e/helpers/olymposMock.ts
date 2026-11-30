@@ -126,16 +126,37 @@ export const MOCK_SYNC_JOBS = [
   },
 ];
 
-export async function setupOlymposE2EContext(page: Page): Promise<void> {
+export interface OlymposE2EContextOptions {
+  authenticated?: boolean;
+  role?: 'MODERADOR' | 'ADMIN_GABINETE' | 'PEDAGOGICO_EVENTOS' | 'RH_COMISSAO' | 'JURIDICO' | 'VISITANTE';
+  setorCodigo?: string;
+  cargoSetor?: string;
+  publicacoesDiario?: Array<Record<string, unknown>>;
+  pendenciasChamados?: Array<Record<string, unknown>>;
+  backupRuns?: Array<Record<string, unknown>>;
+  inventarioItens?: Array<Record<string, unknown>>;
+  pssEditais?: Array<Record<string, unknown>>;
+  deviceTrustDevices?: Array<Record<string, unknown>>;
+  failRestCalls?: boolean;
+}
+
+export async function setupOlymposE2EContext(
+  page: Page,
+  options: OlymposE2EContextOptions = {},
+): Promise<void> {
+  const authenticated = options.authenticated !== false;
+  const role = options.role || 'MODERADOR';
+  const setorCodigo = options.setorCodigo || (role === 'PEDAGOGICO_EVENTOS' ? 'PEDAGOGICO' : role === 'RH_COMISSAO' ? 'RECURSOS_HUMANOS' : role === 'ADMIN_GABINETE' ? 'GABINETE' : role);
+  const cargoSetor = options.cargoSetor || (role === 'MODERADOR' ? 'MODERADOR' : role === 'ADMIN_GABINETE' ? 'ENCARREGADO' : 'MEMBRO');
   const jwt = makeMockJwt();
   const profileObj = {
     id: MOCK_USER_ID,
-    email: 'e2e.mod@smeb.cearamirim.rn.gov.br',
-    full_name: 'Moderador E2E SMEB',
-    role: 'MODERADOR',
-    department: 'Gabinete da Secretaria',
-    setor_codigo: 'MODERADOR',
-    cargo_setor: 'MODERADOR',
+    email: role === 'MODERADOR' ? 'e2e.mod@smeb.cearamirim.rn.gov.br' : 'e2e.setor@smeb.cearamirim.rn.gov.br',
+    full_name: role === 'MODERADOR' ? 'Moderador E2E SMEB' : 'Operador Setorial E2E',
+    role,
+    department: role === 'PEDAGOGICO_EVENTOS' ? 'Setor Pedagógico' : 'Gabinete da Secretaria',
+    setor_codigo: setorCodigo,
+    cargo_setor: cargoSetor,
     ativo: true,
     termo_sigilo_aceito_em: '2026-11-01T00:00:00Z',
     termo_sigilo_versao: '1.0-LGPD-2026',
@@ -152,19 +173,28 @@ export async function setupOlymposE2EContext(page: Page): Promise<void> {
     user: { id: MOCK_USER_ID, email: profileObj.email },
     profile: profileObj,
     perfil: {
-      id: 'MODERADOR',
-      nome: 'Moderador',
-      abasPermitidas: [
-        'visao-geral', 'oficios', 'portarias', 'certificados', 'relatorios',
-        'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos',
-        'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'configuracoes', 'auditoria',
-      ],
+      id: role,
+      nome: role === 'MODERADOR' ? 'Moderador' : 'Operador',
+      abasPermitidas:
+        role === 'MODERADOR' || role === 'ADMIN_GABINETE'
+          ? [
+              'visao-geral', 'oficios', 'portarias', 'certificados', 'relatorios',
+              'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos',
+              'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'configuracoes', 'auditoria',
+            ]
+          : ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'configuracoes'],
     },
   };
 
   await page.addInitScript(
-    ({ sessionJson, profileJson, tourKey, authStorageVal }) => {
+    ({ isAuth, sessionJson, profileJson, tourKey, authStorageVal }) => {
       try {
+        if (!isAuth) {
+          sessionStorage.removeItem('olympos_session_rbac');
+          sessionStorage.removeItem('olympos_rbac_profile_cache');
+          localStorage.removeItem('sb-rbwizevjvbvjwtbwwyif-auth-token');
+          return;
+        }
         sessionStorage.setItem('olympos_session_rbac', sessionJson);
         sessionStorage.setItem('olympos_rbac_profile_cache', profileJson);
         localStorage.setItem(tourKey, 'v4.2-onda3');
@@ -174,9 +204,10 @@ export async function setupOlymposE2EContext(page: Page): Promise<void> {
       }
     },
     {
+      isAuth: authenticated,
       sessionJson: JSON.stringify(sessionObj),
       profileJson: JSON.stringify(profileObj),
-      tourKey: `olympos_onboarding_seen_MODERADOR_${MOCK_USER_ID}`,
+      tourKey: `olympos_onboarding_seen_${role}_${MOCK_USER_ID}`,
       authStorageVal: JSON.stringify({
         access_token: jwt,
         token_type: 'bearer',
@@ -186,7 +217,7 @@ export async function setupOlymposE2EContext(page: Page): Promise<void> {
         user: {
           id: MOCK_USER_ID,
           email: profileObj.email,
-          app_metadata: { role: 'MODERADOR', setor_codigo: 'MODERADOR', cargo_setor: 'MODERADOR' },
+          app_metadata: { role, setor_codigo: setorCodigo, cargo_setor: cargoSetor },
           user_metadata: { full_name: profileObj.full_name },
         },
       }),
@@ -197,6 +228,99 @@ export async function setupOlymposE2EContext(page: Page): Promise<void> {
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i, (route) =>
     route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
   );
+
+  let trustedDevices = [...(options.deviceTrustDevices || [
+    {
+      id: 'dev-e2e-001',
+      device_id: 'dev-e2e-001',
+      device_label: 'Estacao Gabinete Chrome E2E',
+      trusted_until: new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+      revoked_at: null,
+      last_used_at: '2026-11-29T10:00:00Z',
+    },
+  ])];
+
+  const mockPublicacoesDiario = options.publicacoesDiario || [
+    {
+      id: 'diario-1',
+      data_publicacao: '2026-11-28',
+      codigo_femurn: 'A24F91B2',
+      titulo: 'PORTARIA Nº 045/2026 - DESIGNA COMISSÃO DE AVALIAÇÃO SMEB',
+      ato_tipo: 'PORTARIA',
+      escopo_orgao: 'SMEB',
+      secretaria_origem: 'SECRETARIA MUNICIPAL DE EDUCAÇÃO BÁSICA',
+      relevancia_smeb: true,
+      resumo_ia: 'Portaria de designação de comissão pedagógica.',
+      tags_ia: ['Portaria', 'SMEB'],
+      url_drive: 'https://drive.google.com/file/d/mock-diario-1/view',
+    },
+    {
+      id: 'diario-2',
+      data_publicacao: '2026-11-27',
+      codigo_femurn: 'B81C33E0',
+      titulo: 'EXTRATO DE CONTRATO TRANSPORTE ESCOLAR RURAL',
+      ato_tipo: 'CONTRATO',
+      escopo_orgao: 'OUTRAS_SECRETARIAS',
+      secretaria_origem: 'GABINETE DO PREFEITO',
+      relevancia_smeb: false,
+      resumo_ia: 'Extrato publicado na edição diária FEMURN.',
+      tags_ia: ['Transporte'],
+      url_drive: 'https://drive.google.com/file/d/mock-diario-2/view',
+    },
+  ];
+
+  const mockPendencias = options.pendenciasChamados || [
+    {
+      id: 'ch-1',
+      status: 'ABERTO',
+      prioridade: 'URGENTE',
+      criado_em: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      id: 'ch-2',
+      status: 'EM_ANALISE',
+      prioridade: 'NORMAL',
+      criado_em: new Date().toISOString(),
+    },
+  ];
+
+  const mockBackups = options.backupRuns || [
+    {
+      id: 'dr-1',
+      status: 'CONCLUIDO',
+      executado_em: '2026-11-29T03:00:00Z',
+      tamanho_bytes: 204800,
+    },
+  ];
+
+  const mockInvItens = options.inventarioItens || [
+    {
+      id: 'inv-item-1',
+      codigo_unico: 'PAT-SMEB-0001',
+      tombamento_prefeitura: 'TOMB-2026-01',
+      nome_detalhado: 'Notebook Educacional ChromeOS',
+      marca_modelo: 'Lenovo 100e',
+      categoria: 'INFORMATICA',
+      estado_conservacao: 'BOM',
+      status_item: 'EM_USO',
+      lotacao_atual_nome: 'E.M. Modelo Centro',
+      lotacao_anterior_nome: 'Almoxarifado SMEB',
+      data_entrada_deposito: '2026-11-01',
+      data_saida_deposito: '2026-11-10',
+      atualizado_em: '2026-11-28T12:00:00Z',
+    },
+  ];
+
+  const mockPssEditais = options.pssEditais || [
+    {
+      id: 'pss-edital-1',
+      numero_edital: '001/2026',
+      titulo: 'PSS Professor Polivalente Temporário',
+      ano_referencia: 2026,
+      status: 'INSCRICOES_ABERTAS',
+      criado_em: '2026-11-10T10:00:00Z',
+    },
+  ];
 
   await page.route(`${SUPABASE_HOST}/**`, async (route) => {
     const req = route.request();
@@ -216,14 +340,59 @@ export async function setupOlymposE2EContext(page: Page): Promise<void> {
         body: isHead ? '' : JSON.stringify(body),
       });
 
+    if (options.failRestCalls && pathname.startsWith('/rest/v1/')) {
+      return route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        headers: corsHeaders,
+        body: JSON.stringify({ error: 'Offline simulado E2E' }),
+      });
+    }
+
     if (pathname.startsWith('/auth/v1/')) {
       if (pathname.endsWith('/user')) {
+        if (!authenticated) {
+          return route.fulfill({
+            status: 401,
+            contentType: 'application/json',
+            headers: corsHeaders,
+            body: JSON.stringify({ error: 'not authenticated' }),
+          });
+        }
         return jsonOk({
           id: MOCK_USER_ID,
           email: profileObj.email,
-          app_metadata: { role: 'MODERADOR' },
+          app_metadata: { role, setor_codigo: setorCodigo, cargo_setor: cargoSetor },
           user_metadata: { full_name: profileObj.full_name },
         });
+      }
+      return jsonOk({ ok: true });
+    }
+
+    if (pathname === '/functions/v1/device-trust') {
+      const payload = (req.postDataJSON?.() || {}) as Record<string, unknown>;
+      const act = String(payload.action || '');
+      if (act === 'list') {
+        return jsonOk({ ok: true, devices: trustedDevices });
+      }
+      if (act === 'register' || act === 'mark_short_grace') {
+        const until = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
+        return jsonOk({ ok: true, deviceId: 'dev-e2e-001', trustedUntil: until });
+      }
+      if (act === 'challenge') {
+        return jsonOk({ ok: true, nonce: 'mock-nonce-e2e-123' });
+      }
+      if (act === 'verify') {
+        const until = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
+        return jsonOk({ ok: true, deviceTrustToken: 'mock-dtt-token', trustedUntil: until });
+      }
+      if (act === 'revoke') {
+        if (payload.allDevices) {
+          trustedDevices = [];
+        } else if (payload.deviceId) {
+          trustedDevices = trustedDevices.filter((d) => d.device_id !== payload.deviceId);
+        }
+        return jsonOk({ ok: true, revoked: true });
       }
       return jsonOk({ ok: true });
     }
@@ -271,6 +440,21 @@ export async function setupOlymposE2EContext(page: Page): Promise<void> {
       return jsonOk(sliced, { 'content-range': contentRange });
     }
 
+    if (pathname === '/rest/v1/publicacoes_diario') {
+      return jsonOk(mockPublicacoesDiario);
+    }
+    if (pathname === '/rest/v1/pendencias_chamados') {
+      return jsonOk(mockPendencias);
+    }
+    if (pathname === '/rest/v1/backup_runs') {
+      return jsonOk(mockBackups);
+    }
+    if (pathname === '/rest/v1/inventario_itens') {
+      return jsonOk(mockInvItens);
+    }
+    if (pathname === '/rest/v1/pss_editais') {
+      return jsonOk(mockPssEditais);
+    }
     if (pathname === '/rest/v1/diario_execucoes') {
       return jsonOk(MOCK_DIARIO_EXECUCOES);
     }
@@ -340,9 +524,29 @@ export async function setupOlymposE2EContext(page: Page): Promise<void> {
     if (pathname === '/rest/v1/profiles') {
       const accept = String(req.headers()['accept'] || '');
       if (accept.includes('vnd.pgrst.object+json')) {
-        return jsonOk(profileObj);
+        return jsonOk(authenticated ? profileObj : null);
       }
-      return jsonOk([profileObj]);
+      return jsonOk([
+        profileObj,
+        {
+          id: '00000000-0000-4000-8000-000000000003',
+          email: 'enc.gab@smeb.cearamirim.rn.gov.br',
+          full_name: 'Encarregado Gabinete E2E',
+          role: 'ADMIN_GABINETE',
+          setor_codigo: 'GABINETE',
+          cargo_setor: 'ENCARREGADO',
+          ativo: true,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000004',
+          email: 'membro.ped@smeb.cearamirim.rn.gov.br',
+          full_name: 'Membro Pedagógico E2E',
+          role: 'PEDAGOGICO_EVENTOS',
+          setor_codigo: 'PEDAGOGICO',
+          cargo_setor: 'MEMBRO',
+          ativo: true,
+        },
+      ]);
     }
     if (pathname.startsWith('/rest/v1/')) {
       return jsonOk([]);

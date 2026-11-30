@@ -109,7 +109,6 @@ export function enhanceTable(table: HTMLTableElement | null): void {
     }
 
     th.classList.add('th-sortable');
-    th.setAttribute('role', 'button');
     th.setAttribute('tabindex', '0');
     if (!th.getAttribute('aria-sort')) {
       th.setAttribute('aria-sort', 'none');

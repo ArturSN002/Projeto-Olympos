@@ -155,6 +155,13 @@ async function mountRbacAdminEmAjustes(): Promise<void> {
   }
 }
 
+async function mountOnboardingSetorialEmAjustes(): Promise<void> {
+  const root = document.getElementById('onboardingSetorialRoot');
+  if (!root) return;
+  const mod = await import('./onboardingSetorial');
+  await mod.mountOnboardingSetorial('onboardingSetorialRoot');
+}
+
 async function mountOraculoEmAjustes(): Promise<void> {
   const host = document.getElementById('configOraculoHost');
   if (!host) return;
@@ -332,6 +339,7 @@ function bindSecurityPanelEvents(): void {
 
   bindOnce('subtabBtnAjustesUsuarios', () => {
     void mountRbacAdminEmAjustes();
+    void mountOnboardingSetorialEmAjustes();
   });
 }
 
@@ -344,6 +352,7 @@ export async function mount(): Promise<void> {
   mountTelegramConfig('configTelegramRoot');
   void mountIaGovernancaEmAjustes();
   void mountPipelineTelemetriaEmAjustes();
+  void mountOnboardingSetorialEmAjustes();
   const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
   window.OlymposApp?.definirTema?.(currentTheme);
   setHighContrast(isHighContrastEnabled(), false);
@@ -369,6 +378,7 @@ export async function mount(): Promise<void> {
       atualizarPainelSegurancaMfaSessoes();
       mountTelegramConfig('configTelegramRoot');
       void mountPipelineTelemetriaEmAjustes();
+      void mountOnboardingSetorialEmAjustes();
       window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
     });
   }

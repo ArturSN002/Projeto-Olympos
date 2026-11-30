@@ -97,6 +97,8 @@
             </div>
           </div>
 
+          <div id="painelExecutivoGabineteRoot" class="hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"></div>
+
           <!-- WIDGET DE EVENTOS EXTERNOS PENDENTES DA AGENDA ESCOLAR (VISÃO GERAL) -->
           <div class="surface-card" id="widgetAgendaVisaoGeral" style="margin-bottom: 24px;">
             <div class="card-header-row">
@@ -124,7 +126,7 @@
                 <h2 class="section-title">Notícias Oficiais de Ceará-Mirim</h2>
               </div>
               <div class="municipal-news-controls">
-                <div id="municipalNewsFilters" class="filter-pills-inline" role="tablist" aria-label="Filtrar notícias por fonte">
+                <div id="municipalNewsFilters" class="filter-pills-inline" role="group" aria-label="Filtrar notícias por fonte">
                   <button type="button" class="filter-pill active" data-news-source="todas">Todas</button>
                   <button type="button" class="filter-pill" data-news-source="prefeitura">Prefeitura</button>
                   <button type="button" class="filter-pill" data-news-source="camara">Câmara Municipal</button>

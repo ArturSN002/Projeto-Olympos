@@ -1,13 +1,14 @@
 /**
- * Service Worker Oficial — Hub Olympos V4.0 (App Shell Mínimo)
+ * Service Worker Oficial — Hub Olympos V6.1 (App Shell & Offline-First Zero-PII)
  * Estratégia:
  * - Pre-cache estritamente mínimo no install (< 150 KB) sem tempestade de rede em 4G.
  * - Cache-First para chunks versionados pelo Vite (/assets/*-[hash].*).
  * - Stale-While-Revalidate sob demanda para demais recursos estáticos.
  * - Bypass absoluto para APIs dinâmicas (Supabase, GAS, Google APIs, HIBP).
+ * - Atualização controlada via mensagem SKIP_WAITING acionada pelo banner de atualização.
  */
 
-const CACHE_NAME = 'olympos-shell-v5.9.0';
+const CACHE_NAME = 'olympos-shell-v6.1.0';
 
 const SHELL_ASSETS = [
   './',
@@ -22,9 +23,17 @@ self.addEventListener('install', function(event) {
     caches.open(CACHE_NAME).then(function(cache) {
       return cache.addAll(SHELL_ASSETS);
     }).then(function() {
-      return self.skipWaiting();
+      if (!self.registration || !self.registration.active) {
+        return self.skipWaiting();
+      }
     })
   );
+});
+
+self.addEventListener('message', function(event) {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', function(event) {

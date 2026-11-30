@@ -1,6 +1,6 @@
-# Hub Olympos V5.9 — Frontend SPA (TypeScript Estrito + GitHub Pages)
+# Hub Olympos V6.1 — Frontend SPA (TypeScript Estrito + PWA Offline-First + GitHub Pages)
 
-Interface web moderna, responsiva e modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, escrita em **TypeScript 100% estrito** (`allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`) e empacotada com **Vite + Code Splitting**, com folha de estilos modularizada em **13 parciais CSS (`src/styles/`)** e PWA **v5.9.0**.
+Interface web moderna, responsiva e modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, escrita em **TypeScript 100% estrito** (`allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`), empacotada com **Vite + Code Splitting**, auditada com **Vitest**, **Biome**, **Playwright E2E** e **`@axe-core/playwright` (WCAG 2.2 AA)**, folha de estilos modular em **13 parciais CSS (`src/styles/`)** + parciais de recursos e **PWA `v6.1.0`** com cache offline Zero-PII.
 
 ---
 
@@ -91,24 +91,27 @@ A autenticação é gerenciada nativamente pelo **Supabase Auth** com controle d
 
 ---
 
-## 📁 Estrutura de Arquivos Modular (`V5.9`)
+## 📁 Estrutura de Arquivos Modular (`V6.1`)
 
 ```
 hub-olympos-frontend/
-├── index.html                    # Shell SPA leve (<= 25.6 kB) + PWA v5.9.0
+├── index.html                    # Shell SPA leve (<= 25.6 kB) + PWA v6.1.0
 ├── styles.css                    # Manifesto @import para os 13 parciais CSS
 ├── tsconfig.json                 # strict: true, allowJs: false, noUnusedLocals/Parameters: true
 ├── vite.config.ts                # Empacotamento Vite com code splitting
-├── playwright.config.ts          # Configuração E2E Chromium
-├── sw.js / manifest.json         # Service Worker (olympos-shell-v5.9.0) & Web Manifest
-├── e2e/                          # Suíte Playwright real (onda15.spec.ts, onda16.spec.ts)
+├── vitest.config.ts              # Configuração Vitest + happy-dom (unitários TS)
+├── biome.json                    # Linter estático Biome para src/ e e2e/
+├── playwright.config.ts          # Configuração E2E Chromium + auditoria WCAG 2.2 AA
+├── scripts/check_bundle_budget.mjs # Verificador automático de orçamento (HTML/JS gzip/SW)
+├── sw.js / manifest.json         # Service Worker (olympos-shell-v6.1.0, SKIP_WAITING) & 4 shortcuts
+├── e2e/                          # Suíte Playwright real (>= 25 testes + a11y WCAG 2.2 AA)
 ├── src/
-│   ├── main.ts                   # Bootstrap TypeScript da SPA
+│   ├── main.ts                   # Bootstrap TypeScript da SPA + pwaManager
 │   ├── services/                 # gasApi.ts, supabaseClient.ts
-│   ├── core/                     # appController, authBootstrap, navigationShell, router, icons, dialogService, deviceTrust, draftGuard, commandPalette, sessionGuard, slaEngine
+│   ├── core/                     # appController, authBootstrap, navigationShell, commandPalette, dialogService, draftGuard, deviceTrust, offlineCache, pwaManager, rbacEngine, sessionGuard, slaEngine
 │   ├── data/                     # Catalogação de escolas, memórias Docs, permutas vigentes e fallback Zero-PII
-│   ├── modules/                  # Módulos lazy por rota e subpacotes (escolas/, calendario/, papiro/, pss/, inventario/, diarios, oficios, portarias, certificados, ...)
-│   ├── styles/                   # 01-tokens.css .. 13-responsive-modules.css + estilos de onda
+│   ├── modules/                  # Módulos lazy por rota (escolas/, calendario/, papiro/, pss/, inventario/, painelExecutivoGabinete, onboardingSetorial, diarios, oficios, portarias, ...)
+│   ├── styles/                   # 01-tokens.css .. 13-responsive-modules.css + estilos de recurso (onda21.css)
 │   ├── templates/                # Páginas HTML (pages/) e modais sob demanda (modals/)
 │   └── types/                    # database.types.ts, global.d.ts, olympos.ts
 └── README.md                     # Documentação e instruções de implantação

@@ -556,7 +556,7 @@ body.is-visitante #page-visao-geral .quick-modules-grid {
 
 .municipal-news-badge.is-camara {
   background: var(--accent-gold-soft, rgba(212, 175, 55, 0.15));
-  color: #926c0c;
+  color: #755404;
   border: 1px solid var(--accent-gold-border, rgba(212, 175, 55, 0.35));
 }
 
@@ -762,19 +762,55 @@ button.btn-mini:disabled {
 }
 
 /* Tema Alto Contraste WCAG 2.2 AA / AAA (>= 7:1) */
-[data-contrast="high"] {
+html[data-theme][data-contrast="high"] {
   --bg-app: #000000;
   --bg-surface: #0a0a0a;
   --bg-elevated: #111111;
   --bg-tonal: #141414;
+  --bg-subtle: #111111;
   --text-main: #ffffff;
   --text-primary: #ffffff;
   --text-secondary: #f3f4f6;
   --text-muted: #e5e7eb;
   --border-hairline: #ffffff;
   --accent-primary: #ffd400;
+  --accent-contrast: #000000;
   --accent-gold: #ffd400;
+  --accent-gold-soft: #1a1a00;
+  --accent-gold-border: #ffd400;
+  --accent-link: #ffd400;
+  --accent-link-soft: #111111;
   --focus-ring: #ffd400;
+}
+
+[data-contrast="high"] .pill-badge,
+[data-contrast="high"] .municipal-news-badge,
+[data-contrast="high"] .home-persona-doc-link,
+[data-contrast="high"] .btn-mini-accent,
+html[data-theme][data-contrast="high"] .user-capsule-btn.is-authenticated .user-avatar-dot,
+html[data-theme][data-contrast="high"] .home-persona-doc-link,
+html[data-theme][data-contrast="high"] .btn-mini-accent {
+  background: #000000 !important;
+  color: #ffd400 !important;
+  border: 1px solid #ffd400 !important;
+}
+
+[data-contrast="high"] .filter-pill {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 1px solid #ffffff !important;
+}
+
+[data-contrast="high"] .filter-pill.active {
+  background: #ffd400 !important;
+  color: #000000 !important;
+  border-color: #ffd400 !important;
+}
+
+[data-contrast="high"] .btn-danger {
+  background: #7f1d1d !important;
+  color: #ffffff !important;
+  border: 2px solid #fca5a5 !important;
 }
 
 [data-contrast="high"] body,

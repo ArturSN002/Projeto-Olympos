@@ -66,6 +66,8 @@ interface Window {
   OlymposCommandPalette?: any;
   OlymposDraftGuard?: any;
   OlymposDeviceTrust?: any;
+  OlymposOfflineCache?: any;
+  OlymposPwa?: any;
   OlymposCertificadosCrypto?: any;
   CertificadosCrypto?: any;
   OlymposServidores?: any;

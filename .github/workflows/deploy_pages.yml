@@ -43,8 +43,11 @@ jobs:
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
           npm audit --omit=dev --audit-level=high
+          npm run lint
           npx tsc --noEmit
+          npm run test:unit
           npm run build
+          npm run check:budget
 
       - name: 5. Empacotar Bundle Otimizado (dist/)
         uses: actions/upload-pages-artifact@v5

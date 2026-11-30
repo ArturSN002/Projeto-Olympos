@@ -207,6 +207,11 @@ function atualizarOpcoesSecretaria(): void {
 
 function integrarPublicacoesSupabase(lista: Array<Record<string, any>>): void {
   if (!Array.isArray(lista) || lista.length === 0) return;
+  for (let i = publicacoesUnificadas.length - 1; i >= 0; i--) {
+    if (publicacoesUnificadas[i].origem === 'Cache Offline') {
+      publicacoesUnificadas.splice(i, 1);
+    }
+  }
   const urlsVistas = new Set(publicacoesUnificadas.map((x) => x.url));
   const codigosVistos = new Set(publicacoesUnificadas.map((x) => x.codigo).filter(Boolean));
 
@@ -284,6 +289,8 @@ function integrarPublicacoesSupabase(lista: Array<Record<string, any>>): void {
   });
 
   console.log(`[Olympos Diário Oficial] Acervo oficial unificado (${publicacoesUnificadas.length} atos):`, publicacoesUnificadas);
+  void window.OlymposOfflineCache?.saveOfflineSnapshot('diario', publicacoesUnificadas);
+  window.OlymposPwa?.updateOfflineBanner?.();
   atualizarOpcoesSecretaria();
   renderizarTabela();
 }
@@ -395,10 +402,43 @@ function carregarPainel(): void {
     window.OlymposApp.renderSkeletonTable(tbody, 5, 4, ['15%', '20%', '50%', '15%']);
   }
 
+  const restaurarSnapshotOfflineDiario = async () => {
+    if (publicacoesUnificadas.length > 0) return;
+    const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('diario');
+    if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
+      isLoaded = true;
+      snap.items.forEach((cached: Record<string, any>) => {
+        publicacoesUnificadas.push({
+          data: String(cached.data || '--'),
+          setor: String(cached.setor || 'SMEB'),
+          categoria: String(cached.categoria || 'ATO_OFICIAL'),
+          escopoOrgao: String(cached.escopoOrgao || 'SMEB'),
+          secretariaOrigem: String(cached.secretariaOrigem || 'SMEB'),
+          relevanciaSmeb: Boolean(cached.relevanciaSmeb ?? true),
+          resumoIa: String(cached.resumoIa || ''),
+          tagsIa: Array.isArray(cached.tagsIa) ? cached.tagsIa : [],
+          modeloIa: String(cached.modeloIa || ''),
+          titulo: String(cached.titulo || 'Publicação Oficial FEMURN'),
+          codigo: String(cached.codigo || ''),
+          servidores: [],
+          matriculas: [],
+          url: String(cached.url || ''),
+          isDriveLink: Boolean(cached.isDriveLink),
+          urlMateria: String(cached.urlMateria || ''),
+          origem: 'Cache Offline',
+        });
+      });
+      atualizarOpcoesSecretaria();
+      renderizarTabela();
+    }
+    window.OlymposPwa?.updateOfflineBanner?.();
+  };
+
   if (window.OlymposSupabase && typeof window.OlymposSupabase.carregarPublicacoesDiario === 'function') {
+    void restaurarSnapshotOfflineDiario();
     window.OlymposSupabase
       .carregarPublicacoesDiario()
-      .then((listaSupabase: Array<Record<string, any>>) => {
+      .then(async (listaSupabase: Array<Record<string, any>>) => {
         if (Array.isArray(listaSupabase) && listaSupabase.length > 0) {
           isLoaded = true;
           integrarPublicacoesSupabase(listaSupabase);
@@ -406,10 +446,13 @@ function carregarPainel(): void {
           const lrElem = document.getElementById('promLastRun');
           if (stElem) stElem.textContent = 'Acervo do Diário Oficial Conectado • Base Atualizada';
           if (lrElem) lrElem.textContent = 'Última sincronização: Base Atualizada';
+        } else {
+          await restaurarSnapshotOfflineDiario();
         }
       })
-      .catch((eSup: unknown) => {
+      .catch(async (eSup: unknown) => {
         console.warn('[DiarioOficial] Consulta Supabase em fallback:', eSup);
+        await restaurarSnapshotOfflineDiario();
       });
   }
 

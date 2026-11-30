@@ -1,4 +1,4 @@
-# Hub Olympos V5.9 🏛️
+# Hub Olympos V6.1 🏛️
 
 **Plataforma Integrada de Gestão Educacional, Governança Documental, Automação Serverless e Inteligência de Dados Públicos**  
 *Secretaria Municipal de Educação Básica (SMEB) — Ceará-Mirim / RN*
@@ -8,9 +8,12 @@
 
 ---
 
-## 1. Visão Geral & Evolução Arquitetural (`V3.0` → `V5.9 / Onda 19`)
+## 1. Visão Geral & Evolução Arquitetural (`V3.0` → `V6.1 / Ondas 20–21`)
 
-Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continuamente até a **V5.9 (Onda 19)**, o sistema unifica a operação administrativa, documental, comunicacional e analítica da Secretaria Municipal de Educação Básica de Ceará-Mirim/RN sob arquitetura **Zero-Trust** e custo zero de infraestrutura:
+Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continuamente até a **V6.1 (Ondas 20 e 21)**, o sistema unifica a operação administrativa, documental, comunicacional e analítica da Secretaria Municipal de Educação Básica de Ceará-Mirim/RN sob arquitetura **Zero-Trust** e custo zero de infraestrutura:
+
+- **PWA `v6.1.0` Offline-First Zero-PII, Central Executiva & Multi-Setor (`Onda 21 / V6.1`):** Snapshots locais estritamente **Zero-PII** (`offlineCache.ts` em IndexedDB + fallback `localStorage`) para consulta em campo em **Escolas**, **Calendário Escolar** e **Diário Oficial**, controle explícito de atualização SW (`SKIP_WAITING` + toast *Nova versão disponível* em `pwaManager.ts`), **4 shortcuts** no `manifest.json`, **Central Executiva do Gabinete** (`painelExecutivoGabinete.ts`) com SLA/Cotas IA/DR e geração vetorial **PDF mensal (`pdf-lib` lazy)**, e painel de **Implantação Multi-Setorial** (`onboardingSetorial.ts` + `5_manuais_instalacao/guia_implantacao_multi_setor.md`) cobrindo os 9 setores organizacionais da SMEB.
+- **Qualidade Automatizada, Vitest, Biome, Bundle Budget & WCAG 2.2 AA (`Onda 20 / V6.0`):** Pipeline de verificação automatizada com **Vitest** (`11` suítes unitárias / `32` testes sob `happy-dom`), **Biome** lint (`npm run lint`), verificador estrito de orçamento de bundle (`scripts/check_bundle_budget.mjs`), **33 testes E2E Playwright** em Chromium real e auditoria automática **`@axe-core/playwright` (WCAG 2.2 AA)** nos temas Claro, Escuro e Alto Contraste integrados ao CI/CD.
 
 - **Fonte Única da Verdade (SSOT) no Supabase PostgreSQL:** Repositório relacional e vetorial (`pgvector` + `pgcrypto`) com `58` migrations canônicas (`001–058`), incluindo SSOT paginada Zero-PII de Servidores & Permutas (`Onda 18`, eliminando `servidores_consolidados.json` do bundle `dist/data/`) e Row Level Security (RLS) granular.
 - **TypeScript 100% Estrito & CSS Modular (`Onda 19 / V5.9`):** Migração integral de todo o código legado de `frontend_spa/js/` para `src/` sob `tsconfig.json` estrito (`strict: true`, `allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`), decomposição de módulos grandes (`core/`, `escolas/`, `calendario/`, `papiro/`), divisão da folha de estilos em **13 parciais modulares (`src/styles/01-tokens.css` .. `13-responsive-modules.css`)**, substituição de `document.write()` por Blob URL + `iframe.srcdoc` em `qrPatrimonio.ts` e PWA **v5.9.0**.
@@ -21,7 +24,7 @@ Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continua
   - **Atos & Expediente:** Ofícios (Editor híbrido TipTap PR/2018 + acervo Drive/Supabase), Portarias & Licenças (*Pincel de Homero*), Certificados autenticáveis com QR Code ECDSA P-256 (*Lira de Orfeu*) e Relatórios Executivos (PDF/XLSX).
   - **Comunicação & Atendimento:** Mural Institucional e Chat Interno em tempo real (Supabase Realtime + anexos privados), Central de Chamados & Pendências (Kanban + SLA útil de 420 min/dia) e Calendário Escolar/Agenda Intersetorial.
   - **Inteligência & Transparência:** Diário Oficial FEMURN (*Fogo de Prometheus* às 23:00 BRT, com timeout estendido para `60 min`, conversão PDF fora do loop de URLs e checkpoint incremental GAS Drive -> Supabase na pasta `17h2eWxeZqXReWO397KeEd8UlZ2VOqVol`), Oráculo Semântico Vetorial (`$0`), Consulta Integrada de Servidores (SSOT Zero-PII + decifragem auditada), Processos Seletivos Simplificados (*Motor Niké*), Inventário Patrimonial & Almoxarifado (*Forja de Hefesto* com QR Code sem `document.write()`), Mapa Georreferenciado da Rede Escolar e Permutas (*Papiro de Cadmo*).
-- **Observabilidade & Qualidade Contínua:** Painel de telemetria de pipelines (`public.diario_execucoes` e `public.sync_jobs`), suíte **Playwright E2E** em navegador real e bateria automatizada de **36 módulos (`M1–M36`, 324 testes)**.
+- **Observabilidade & Qualidade Contínua:** Painel de telemetria de pipelines (`public.diario_execucoes` e `public.sync_jobs`), suíte unitária **Vitest** (`11` suítes / `32` testes), suíte **Playwright E2E + `@axe-core/playwright` (`33` testes)** em navegador real e bateria automatizada de **38 módulos (`M1–M38`)**.
 - **Governança Estrita & Eliminação de Código Legado:** Exclusão física definitiva dos módulos standalone obsoletos (`modulos_standalone/`) e da pasta legada `frontend_spa/js/`, com proteção permanente via `.gitignore` e testes automatizados.
 
 ---
@@ -104,8 +107,8 @@ Localizada em `2_github_pages_actions/engines/`:
 ```text
 Olympos/
 ├── .github/workflows/
-│   ├── deploy_pages.yml                  # Auditoria, tsc, build Vite e deploy GitHub Pages
-│   ├── e2e_playwright.yml                # Suíte E2E Playwright (Chromium) contra vite preview
+│   ├── deploy_pages.yml                  # Auditoria, lint, Vitest, tsc, build, check:budget e deploy GitHub Pages
+│   ├── e2e_playwright.yml                # Lint, Vitest, build, budget e suíte E2E Playwright + WCAG 2.2 AA
 │   ├── fogo_prometheus_cron.yml          # Coleta FEMURN (23:00 BRT) + catalogação IA
 │   ├── papiro_cadmo_cron.yml             # Coleta mensal de transparência / permutas
 │   ├── oraculo_ingestao.yml              # Ingestão vetorial incremental pgvector
@@ -118,19 +121,21 @@ Olympos/
 │   ├── 07_module_pendencias_chamados.gs  # Motor de SLA (420 min/dia) & Chamados
 │   └── 08_service_supabase.gs            # Cliente REST Supabase & telemetria sync_jobs
 ├── 2_github_pages_actions/
-│   ├── frontend_spa/                     # SPA (TypeScript 100% Estrito + Vite + Preact Signals)
-│   │   ├── index.html / styles.css / package.json / tsconfig.json / vite.config.ts / playwright.config.ts
-│   │   ├── src/core/                     # appController, authBootstrap, navigationShell, commandPalette, dialogService, draftGuard, deviceTrust, rbacEngine, sessionGuard, modalManager, shortcuts
-│   │   ├── src/modules/                  # Módulos lazy por rota e pacotes decompostos (escolas/, calendario/, papiro/, pss/, inventario/, pipelineTelemetria, ...)
+│   ├── frontend_spa/                     # SPA (TypeScript 100% Estrito + Vite + Preact Signals + PWA v6.1.0)
+│   │   ├── index.html / styles.css / package.json / tsconfig.json / vitest.config.ts / biome.json / playwright.config.ts
+│   │   ├── scripts/                      # check_bundle_budget.mjs (HTML <= 25.6 kB, main-*.js <= 122.88 kB gzip)
+│   │   ├── src/core/                     # appController, authBootstrap, navigationShell, commandPalette, dialogService, draftGuard, deviceTrust, offlineCache, pwaManager, rbacEngine, sessionGuard, modalManager, shortcuts
+│   │   ├── src/modules/                  # Módulos lazy por rota (escolas/, calendario/, papiro/, pss/, inventario/, painelExecutivoGabinete, onboardingSetorial, pipelineTelemetria, ...)
 │   │   ├── src/services/                 # gasApi.ts e supabaseClient.ts
 │   │   ├── src/styles/                   # 13 parciais modulares (01-tokens.css .. 13-responsive-modules.css) + estilos de onda
 │   │   ├── src/templates/                # Templates HTML modulares de páginas e modais
-│   │   └── e2e/                          # onda15.spec.ts, onda16.spec.ts e helpers/olymposMock.ts
+│   │   └── e2e/                          # 8 specs E2E Playwright (onda15, onda16, auth-device-trust, oficios-portarias, diario-oficial, inventario-pss, onda21-pwa-gabinete, a11y-wcag)
 │   ├── supabase/
 │   │   ├── migrations/                   # 58 migrations SQL canônicas (001–058)
 │   │   └── functions/                    # Edge Functions Deno (gas-gateway, device-trust, ...)
 │   └── engines/                          # fogo_de_prometheus/ e papiro_de_cadmo/
-├── tests/                                # Suíte automatizada (36 módulos M1–M36 / 324 testes)
+├── tests/                                # Suíte automatizada (38 módulos M1–M38)
+├── 5_manuais_instalacao/guia_implantacao_multi_setor.md # Roteiro de implantação dos 9 setores SMEB
 ├── sync_mirrors.py                       # Propagação atômica para espelhos
 ├── .gitignore                            # Bloqueio permanente de módulos obsoletos e segredos
 └── README.md                             # Documentação oficial de arquitetura e governança
@@ -162,20 +167,23 @@ Toda a lógica operacional reside de forma unificada em `hub_webapp/` e na inter
 ## 5. Bateria de Testes Automatizados & Quality Gate
 
 ```bash
-# 1. Auditoria de dependências, checagem TypeScript, build Vite e E2E Playwright (8 testes)
+# 1. Auditoria, Lint Biome, TypeScript, Unitários Vitest, Build, Budget e E2E Playwright + WCAG 2.2 AA
 cd Olympos/2_github_pages_actions/frontend_spa
 npm audit --omit=dev --audit-level=high
+npm run lint
 npx tsc --noEmit
+npm run test:unit
 npm run build
+npm run check:budget
 npm run test:e2e
 
-# 2. Sincronização de espelhos e suíte global M1–M36 (324 testes)
+# 2. Sincronização de espelhos e suíte global M1–M38
 python Olympos/sync_mirrors.py
 python Olympos/tests/run_all_tests.py
 ```
 
-### Critérios de Aceite do Quality Gate (`V5.9`):
-- **100% de Aprovação:** `36/36` módulos (`M1–M36`, `324/324` testes) + `8/8` testes E2E Playwright em navegador real + `0` erros TypeScript estrito (`allowJs: false`) + `0` vulnerabilidades altas/críticas em produção.
+### Critérios de Aceite do Quality Gate (`V6.1`):
+- **100% de Aprovação:** `38/38` módulos (`M1–M38`) + `32/32` unitários Vitest (`11` suítes) + `33/33` testes E2E Playwright (incluindo `@axe-core/playwright` WCAG 2.2 AA sem violações críticas ou sérias) + `0` erros Biome Lint / TypeScript estrito (`allowJs: false`) + `0` vulnerabilidades altas/críticas em produção.
 - **Orçamentos de Performance Vite:** `dist/index.html <= 25.600 B` e bundle inicial `main-*.js <= 122.880 B` gzip.
 - **Auditoria Estática de Segurança & UX:** Varredura contra segredos/tokens, CPFs desmascarados, diálogos nativos bloqueantes (`alert`/`confirm`/`prompt`) e jargões internos de desenvolvimento.
 - **Validação de Sintaxe & SQL:** Checagem V8 de scripts JS/GAS, parsing PostgreSQL via `sqlglot` e testes criptográficos ECDSA P-256 / Step-Up MFA em Node.
