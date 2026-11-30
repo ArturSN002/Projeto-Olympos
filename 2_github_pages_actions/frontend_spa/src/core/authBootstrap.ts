@@ -3,7 +3,7 @@
  */
 import { showToast } from './navigationShell';
 
-export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo'];
+export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
 const LEGACY_TAB_MAP: Record<string, string[]> = {
   'tab-apolo': ['visao-geral', 'oficios', 'personas', 'busca'],
@@ -307,7 +307,12 @@ export function aplicarControleAcessoModularEDrive(
         .split(',')
         .map((r) => r.trim().toUpperCase())
         .filter(Boolean);
-      if (allowedRoles.length > 0 && roleId !== 'MODERADOR' && !allowedRoles.includes(roleId)) {
+      const isGabineteSetor = Boolean(window.OlymposRbac?.isGabinete?.());
+      const matchRole =
+        roleId === 'MODERADOR' ||
+        allowedRoles.includes(roleId) ||
+        (allowedRoles.includes('ADMIN_GABINETE') && isGabineteSetor);
+      if (allowedRoles.length > 0 && !matchRole) {
         return false;
       }
     }

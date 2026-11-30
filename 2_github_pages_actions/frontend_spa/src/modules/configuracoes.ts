@@ -371,6 +371,7 @@ export async function mount(): Promise<void> {
   } catch {
     // ignore
   }
+  window.OlymposViews?.configuracoes?.revalidarSubtabAtiva?.();
 
   if (!authListenerBound && typeof window !== 'undefined') {
     authListenerBound = true;
@@ -380,6 +381,7 @@ export async function mount(): Promise<void> {
       void mountPipelineTelemetriaEmAjustes();
       void mountOnboardingSetorialEmAjustes();
       window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
+      window.OlymposViews?.configuracoes?.revalidarSubtabAtiva?.();
     });
   }
 }

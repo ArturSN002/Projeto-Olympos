@@ -53,6 +53,7 @@ jobs:
           import sys
           import tempfile
           import urllib.error
+          import urllib.parse
           import urllib.request
           from datetime import datetime, timezone
           from pathlib import Path
@@ -72,6 +73,27 @@ jobs:
                   return ""
               clean = re.sub(r"/(?:rest|auth|functions|storage)/v1(?:/.*)?$", "", clean, flags=re.IGNORECASE)
               return clean.rstrip("/")
+
+          def preparar_pg_dump_env(raw_url: str) -> tuple[str, dict[str, str], str]:
+              """Extrai credenciais da URI PostgreSQL para PGPASSWORD evitando erro de percent-encoding no libpq."""
+              pg_env = os.environ.copy()
+              m = re.match(
+                  r"^(postgres(?:ql)?)://([^:/\s@]+):(.+)@([A-Za-z0-9.\-\[\]:]+(?:/[^\s?]*)?(?:\?[^\s]*)?)$",
+                  str(raw_url or "").strip(),
+              )
+              if not m:
+                  return str(raw_url or "").strip(), pg_env, ""
+              scheme, user_raw, pwd_raw, host_rest = m.groups()
+              looks_percent_encoded = (
+                  not re.search(r"%(?![0-9A-Fa-f]{2})", pwd_raw)
+                  and not any(ch in pwd_raw for ch in ("?", "#", "@", "/", " "))
+                  and bool(re.search(r"%[0-9A-Fa-f]{2}", pwd_raw))
+              )
+              final_pwd = urllib.parse.unquote(pwd_raw) if looks_percent_encoded else pwd_raw
+              safe_user = urllib.parse.quote(urllib.parse.unquote(user_raw), safe=".-_")
+              clean_uri = f"{scheme}://{safe_user}@{host_rest}"
+              pg_env["PGPASSWORD"] = final_pwd
+              return clean_uri, pg_env, final_pwd
 
           db_url = os.getenv("SUPABASE_DB_BACKUP_URL", "").strip()
           age_pub = os.getenv("DR_AGE_PUBLIC_KEY", "").strip()
@@ -167,11 +189,14 @@ jobs:
               raw_dump = tmp_path / f"supabase_dr_public_{stamp}.dump"
               zst_dump = tmp_path / f"supabase_dr_public_{stamp}.dump.zst"
               age_dump = tmp_path / age_filename
+              raw_secret_pwd = ""
 
               try:
                   # 1. pg_dump custom + compressão zstd + criptografia assimétrica age
+                  pg_uri, pg_env, raw_secret_pwd = preparar_pg_dump_env(db_url)
                   subprocess.run(
-                      ["pg_dump", db_url, "--format=custom", "--no-owner", "--schema=public", "-f", str(raw_dump)],
+                      ["pg_dump", pg_uri, "--format=custom", "--no-owner", "--schema=public", "-f", str(raw_dump)],
+                      env=pg_env,
                       check=True,
                   )
                   subprocess.run(["zstd", "-q", "-T0", str(raw_dump), "-o", str(zst_dump)], check=True)
@@ -264,13 +289,16 @@ jobs:
                       f"SHA256: {checksum_sha256} | Drive ID: {drive_file_id}"
                   )
               except Exception as err:
+                  err_safe = str(err).replace(db_url, "***")
+                  if raw_secret_pwd:
+                      err_safe = err_safe.replace(raw_secret_pwd, "***")
                   supabase_post("/rest/v1/backup_runs", {
                       "tipo": "SUPABASE_DR",
                       "status": "ERRO",
                       "arquivo_nome": age_filename,
                       "tamanho_bytes": 0,
                       "checksum_sha256": None,
-                      "detalhes_json": {"erro": str(err)[:500]},
+                      "detalhes_json": {"erro": err_safe[:500]},
                   })
                   raise
           PY

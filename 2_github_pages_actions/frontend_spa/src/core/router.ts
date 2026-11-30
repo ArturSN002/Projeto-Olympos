@@ -1,7 +1,7 @@
 /**
  * Hub Olympos V5.9 — Roteador Modular SPA (Hash Routing)
  */
-export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo'];
+export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
 export interface PageMeta {
   eyebrow: string;
@@ -235,8 +235,15 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
 
   if (pageId === 'oraculo' && sessaoAtiva) {
-    pageId = 'configuracoes';
-    targetSubtab = 'oraculo';
+    const roleUpper = String(sessaoAtiva?.perfil?.id || sessaoAtiva?.profile?.role || '').toUpperCase();
+    const podeAjusteOraculo =
+      roleUpper === 'MODERADOR' ||
+      roleUpper === 'ADMIN_GABINETE' ||
+      Boolean(window.OlymposRbac?.isModerador?.() || window.OlymposRbac?.isGabinete?.());
+    if (podeAjusteOraculo) {
+      pageId = 'configuracoes';
+      targetSubtab = 'oraculo';
+    }
   }
   if (pageId === 'auditoria' && sessaoAtiva) {
     pageId = 'configuracoes';

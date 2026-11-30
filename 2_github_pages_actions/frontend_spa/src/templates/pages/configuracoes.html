@@ -8,8 +8,8 @@
               </div>
               <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <button type="button" id="btnModoKiosk" class="btn btn-primary btn-sm hidden" data-requires-auth="true" title="Painel de Gabinete (Modo TV)" aria-label="Abrir Modo Painel de Gabinete TV">Modo TV</button>
-                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympo <span class="external-arrow">↗</span></a>
-                <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip"><span class="svg-icon-inline" data-icon="fileText"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
+                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympo <span class="external-arrow">↗</span></a>
+                <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="fileText"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
               </div>
             </div>
 
@@ -18,19 +18,19 @@
               <button type="button" role="tab" aria-selected="true" class="subnav-tab active" id="subtabBtnAjustesConexao" data-subtab="conexao">
                 <span class="svg-icon-inline" data-icon="settingsGear"></span><span>Conectividade &amp; Gateway</span>
               </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab" id="subtabBtnAjustesOraculo" data-subtab="oraculo">
+              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesOraculo" data-subtab="oraculo" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
                 <span class="svg-icon-inline" data-icon="sparkles"></span><span>Oráculo Semântico</span>
               </button>
               <button type="button" role="tab" aria-selected="false" class="subnav-tab" id="subtabBtnAjustesAparencia" data-subtab="aparencia">
                 <span class="svg-icon-inline" data-icon="sliders"></span><span>Aparência &amp; Tema</span>
               </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab" id="subtabBtnAjustesUsuarios" data-subtab="usuarios">
+              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesUsuarios" data-subtab="usuarios" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
                 <span class="svg-icon-inline" data-icon="users"></span><span>Usuários &amp; Permissões</span>
               </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab" id="subtabBtnAjustesPersonas" data-subtab="personas">
+              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesPersonas" data-subtab="personas" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
                 <span class="svg-icon-inline" data-icon="olymposLogo"></span><span>Personas &amp; Memórias</span>
               </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab" id="subtabBtnAjustesAutomacoes" data-subtab="automacoes">
+              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesAutomacoes" data-subtab="automacoes" data-requires-auth="true">
                 <span class="svg-icon-inline" data-icon="mail"></span><span>Automações &amp; Notificações</span>
               </button>
               <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesAuditoria" data-subtab="auditoria" data-requires-auth="true" data-access-roles="MODERADOR">

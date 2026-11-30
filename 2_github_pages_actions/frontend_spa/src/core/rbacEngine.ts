@@ -176,7 +176,7 @@ export const SETORES_MAP: Record<string, SetorInfo> = Object.fromEntries(
   SETORES_ORGANIZACIONAIS.map((s) => [s.codigo, s])
 );
 
-export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo'];
+export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
 export const CATALOGO_PERMISSOES: PermissaoCatalogoItem[] = [
   { codigo: 'visao_geral.ver', grupo: 'Visão Geral & TV', rotulo: 'Visualizar Visão Geral', descricao: 'Acesso aos painéis da tela inicial', rotaPagina: 'visao-geral', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 1 },

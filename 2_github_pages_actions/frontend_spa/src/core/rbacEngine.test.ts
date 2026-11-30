@@ -48,6 +48,7 @@ describe('rbacEngine (10 Setores x 5 Níveis)', () => {
     expect(podeAcessarPagina('visao-geral', visit)).toBe(true);
     expect(podeAcessarPagina('diario-oficial', visit)).toBe(true);
     expect(podeAcessarPagina('escolas', visit)).toBe(true);
+    expect(podeAcessarPagina('configuracoes', visit)).toBe(true);
     expect(podeAcessarPagina('oficios', visit)).toBe(false);
     expect(podeAcessarPagina('portarias', visit)).toBe(false);
 
