@@ -95,6 +95,18 @@ jobs:
               pg_env["PGPASSWORD"] = final_pwd
               return clean_uri, pg_env, final_pwd
 
+          def localizar_pg_dump_bin() -> str:
+              """Prioriza pg_dump do postgresql-client mais recente instalado em /usr/lib/postgresql."""
+              candidatos = sorted(
+                  Path("/usr/lib/postgresql").glob("*/bin/pg_dump"),
+                  key=lambda p: int(p.parent.parent.name) if p.parent.parent.name.isdigit() else 0,
+                  reverse=True,
+              )
+              for candidato in candidatos:
+                  if candidato.is_file():
+                      return str(candidato)
+              return "pg_dump"
+
           db_url = os.getenv("SUPABASE_DB_BACKUP_URL", "").strip()
           age_pub = os.getenv("DR_AGE_PUBLIC_KEY", "").strip()
           gcp_sa_raw = os.getenv("GCP_SA_KEY", "").strip()
@@ -194,8 +206,10 @@ jobs:
               try:
                   # 1. pg_dump custom + compressão zstd + criptografia assimétrica age
                   pg_uri, pg_env, raw_secret_pwd = preparar_pg_dump_env(db_url)
+                  pg_dump_bin = localizar_pg_dump_bin()
+                  print(f"[DR BACKUP] Usando binário: {pg_dump_bin}")
                   subprocess.run(
-                      ["pg_dump", pg_uri, "--format=custom", "--no-owner", "--schema=public", "-f", str(raw_dump)],
+                      [pg_dump_bin, pg_uri, "--format=custom", "--no-owner", "--schema=public", "-f", str(raw_dump)],
                       env=pg_env,
                       check=True,
                   )
