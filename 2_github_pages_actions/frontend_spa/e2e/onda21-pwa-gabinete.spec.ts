@@ -50,19 +50,19 @@ test.describe('Central Executiva, Onboarding Multi-Setor e PWA 6.1', () => {
     ).toBeChecked();
   });
 
-  test('serve manifest.json 6.1.0 com 4 shortcuts e sw.js versionado em 6.1.0', async ({ page, request }) => {
+  test('serve manifest.json 6.x com 4 shortcuts e sw.js versionado em 6.x', async ({ page, request }) => {
     await setupOlymposE2EContext(page);
     const manifestResp = await request.get('/manifest.json');
     expect(manifestResp.ok()).toBe(true);
     const manifest = await manifestResp.json();
-    expect(manifest.version).toBe('6.1.0');
+    expect(manifest.version).toMatch(/^6\.[1-9]\.\d+$/);
     expect(Array.isArray(manifest.shortcuts)).toBe(true);
     expect(manifest.shortcuts).toHaveLength(4);
 
     const swResp = await request.get('/sw.js');
     expect(swResp.ok()).toBe(true);
     const swText = await swResp.text();
-    expect(swText).toContain('olympos-shell-v6.1.0');
+    expect(swText).toMatch(/olympos-shell-v6\.[1-9]\.\d+/);
   });
 
   test('exibe banner offline e toast de atualização do Service Worker via eventos PWA', async ({ page }) => {

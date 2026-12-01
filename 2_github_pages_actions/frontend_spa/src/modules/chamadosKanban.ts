@@ -25,6 +25,54 @@ let activeContainerId = 'chamadosKanbanRoot';
 let kanbanActive = false;
 let draggedTicketId: string | null = null;
 let signalUnsubscribe: (() => void) | null = null;
+let sortableInstances: Array<{ destroy: () => void }> = [];
+
+function destroySortableInstances(): void {
+  if (!sortableInstances.length) return;
+  for (const inst of sortableInstances) {
+    try {
+      inst.destroy();
+    } catch {
+      // ignora
+    }
+  }
+  sortableInstances = [];
+}
+
+async function bindSortableKanban(root: HTMLElement): Promise<void> {
+  if (!kanbanActive || typeof document === 'undefined') return;
+  try {
+    const { default: Sortable } = await import('sortablejs');
+    if (!kanbanActive || !document.body.contains(root)) return;
+    destroySortableInstances();
+
+    const dropzones = root.querySelectorAll('.kanban-column-body[data-kanban-dropzone]');
+    dropzones.forEach((zoneEl) => {
+      const inst = Sortable.create(zoneEl as HTMLElement, {
+        group: 'olympos-chamados-kanban',
+        animation: 150,
+        draggable: '[data-kanban-card-id]',
+        ghostClass: 'kanban-sortable-ghost',
+        chosenClass: 'kanban-sortable-chosen',
+        dragClass: 'kanban-sortable-drag',
+        filter: 'button, a, input, select, .kanban-empty-col',
+        preventOnFilter: false,
+        onEnd: (evt) => {
+          const itemEl = evt.item as HTMLElement | null;
+          const toZone = evt.to as HTMLElement | null;
+          const ticketId = itemEl?.getAttribute('data-kanban-card-id');
+          const destino = toZone?.getAttribute('data-kanban-dropzone') as KanbanStatus | null;
+          if (ticketId && destino && evt.from !== evt.to) {
+            void moverPendenciaParaStatus(ticketId, destino);
+          }
+        },
+      });
+      sortableInstances.push(inst);
+    });
+  } catch {
+    // Fallback automático para HTML5 drag-and-drop e botões ←/→ já presentes
+  }
+}
 
 function esc(val: unknown): string {
   if (val === null || val === undefined) return '';
@@ -264,6 +312,7 @@ export function renderKanbanBoard(): void {
   const root = document.getElementById(activeContainerId);
   if (!root || !kanbanActive) return;
 
+  destroySortableInstances();
   const tickets = obterTicketsParaKanban();
   const grouped = new Map<KanbanStatus, any[]>();
   for (const col of KANBAN_COLUMNS) {
@@ -295,6 +344,7 @@ export function renderKanbanBoard(): void {
 
   root.innerHTML = `<div class="kanban-board-wrap"><div class="kanban-board-grid">${colsHtml}</div></div>`;
   bindKanbanInteractions(root);
+  void bindSortableKanban(root);
 }
 
 function bindKanbanInteractions(root: HTMLElement): void {

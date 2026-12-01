@@ -8,7 +8,7 @@
  * - Atualização controlada via mensagem SKIP_WAITING acionada pelo banner de atualização.
  */
 
-const CACHE_NAME = 'olympos-shell-v6.1.0';
+const CACHE_NAME = 'olympos-shell-v6.3.0';
 
 const SHELL_ASSETS = [
   './',

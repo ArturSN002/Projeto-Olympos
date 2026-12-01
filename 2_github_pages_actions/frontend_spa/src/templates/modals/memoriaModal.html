@@ -45,7 +45,33 @@
             </div>
           </div>
 
-          <textarea id="modalMemoriaTextarea" rows="16" class="input-clean" style="font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;"></textarea>
+          <textarea id="modalMemoriaTextarea" rows="12" class="input-clean" readonly style="font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;"></textarea>
+
+          <div id="memoriaAppendPanel" class="memoria-append-panel" style="margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-alt, rgba(15,23,42,0.03));">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+              <strong style="font-size: 0.84rem;">Anexar Nova Entrada (Append-Only · Zero Sobrescrita)</strong>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span id="memoriaSyncStatusPill" class="pill-badge pill-gray" style="font-size: 10px;">SSOT Supabase</span>
+                <button id="toggleLegacyEditBtn" type="button" class="btn btn-ghost btn-sm" style="font-size: 11px;">Desbloquear Edição Completa</button>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-start;">
+              <select id="memoriaAppendTipoSelect" class="input-clean" style="max-width: 150px; font-size: 12px;" aria-label="Tipo de entrada">
+                <option value="REGISTRO">REGISTRO</option>
+                <option value="ALERTA">ALERTA</option>
+                <option value="PENDENCIA">PENDENCIA</option>
+                <option value="DECISAO">DECISAO</option>
+                <option value="NOTA">NOTA</option>
+              </select>
+              <textarea id="memoriaAppendInput" rows="2" class="input-clean" style="flex: 1; min-width: 240px; font-size: 12.5px;" placeholder="Descreva a nova entrada operacional (anexada no Supabase + Google Docs sem apagar conteúdo anterior)..."></textarea>
+              <button id="memoriaAppendSubmitBtn" type="button" class="btn btn-primary btn-sm">Anexar (Append-Only)</button>
+            </div>
+          </div>
+
+          <details id="memoriaHistoricoSupabaseWrap" style="margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;">
+            <summary style="cursor: pointer; font-size: 0.78rem; font-weight: 700;">Histórico Append-Only &amp; Auditoria Supabase</summary>
+            <div id="memoriaHistoricoSupabaseList" style="margin-top: 8px; font-size: 0.76rem; max-height: 180px; overflow: auto;">Carregando registros do Supabase...</div>
+          </details>
 
           <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 8px; flex-wrap: wrap;">
             <span style="font-size: 0.76rem; color: var(--text-muted);">Revisão de Alterações &amp; Limite Canônico (60 linhas)</span>

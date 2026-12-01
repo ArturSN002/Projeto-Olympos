@@ -99,6 +99,11 @@ export function fecharDropdowns(): void {
   document.querySelectorAll('.nav-dropdown-trigger').forEach((btn) => {
     btn.setAttribute('aria-expanded', 'false');
   });
+  if (document.querySelector('.dropdown-menu.is-floating-positioned')) {
+    void import('./floatingOverlay')
+      .then((m) => m.detachAllFloatingDropdowns())
+      .catch(() => {});
+  }
 }
 
 export function atualizarStatusConexao(isOnline: boolean): void {

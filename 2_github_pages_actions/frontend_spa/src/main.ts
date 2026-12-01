@@ -1,5 +1,6 @@
 import '../styles.css';
 import './styles/onda16.css';
+import './styles/onda23.css';
 
 // Injeta chave CARTO vinda do build env do Vite (GitHub Secrets -> VITE_CARTO_API_KEY)
 if (typeof window !== 'undefined' && import.meta.env.VITE_CARTO_API_KEY) {

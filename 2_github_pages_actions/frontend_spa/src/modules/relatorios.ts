@@ -364,11 +364,11 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
 
   setTxt('relatoriosChartPortariasTotal', `${rel.portariasTotal} ato(s)`);
   const portChartWrap = document.getElementById('relatoriosChartPortariasSvgWrap');
+  const chartItems = rel.portariasPorSubcategoria.map((s) => ({
+    label: SUBCATEGORIA_LABELS[s.subcategoria] || s.subcategoria,
+    value: s.total
+  }));
   if (portChartWrap) {
-    const chartItems = rel.portariasPorSubcategoria.map((s) => ({
-      label: SUBCATEGORIA_LABELS[s.subcategoria] || s.subcategoria,
-      value: s.total
-    }));
     portChartWrap.innerHTML = gerarSvgBarrasHorizontais(chartItems, {
       primaryColor: 'var(--accent-primary, #4E8DF5)',
       emptyText: 'Nenhuma portaria contabilizada nesta competência.',
@@ -378,18 +378,56 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
 
   setTxt('relatoriosChartPendenciasTotal', `${rel.pendenciasRecebidas} demanda(s)`);
   const pendChartWrap = document.getElementById('relatoriosChartPendenciasSetorSvgWrap');
+  const chartSetores = rel.pendenciasPorSetor.map((s) => ({
+    label: s.setor,
+    value: s.recebidas,
+    secondary: s.resolvidas
+  }));
   if (pendChartWrap) {
-    const chartSetores = rel.pendenciasPorSetor.map((s) => ({
-      label: s.setor,
-      value: s.recebidas,
-      secondary: s.resolvidas
-    }));
     pendChartWrap.innerHTML = gerarSvgBarrasHorizontais(chartSetores, {
       primaryColor: 'var(--accent-primary, #4E8DF5)',
       secondaryColor: 'var(--success, #34D399)',
       emptyText: 'Nenhuma pendência registrada nesta competência.',
       ariaLabel: 'Gráfico de barras de pendências recebidas e resolvidas por setor'
     });
+  }
+
+  if (chartItems.length || chartSetores.length) {
+    void import('../core/chartsAdapter')
+      .then((charts) => {
+        if (portChartWrap && chartItems.length) {
+          void charts.renderHorizontalBarChart(portChartWrap, {
+            labels: chartItems.map((i) => i.label),
+            datasets: [
+              {
+                label: 'Portarias',
+                data: chartItems.map((i) => i.value),
+                backgroundColor: '#4E8DF5',
+              },
+            ],
+            ariaLabel: 'Gráfico interativo de portarias por subcategoria',
+          });
+        }
+        if (pendChartWrap && chartSetores.length) {
+          void charts.renderHorizontalBarChart(pendChartWrap, {
+            labels: chartSetores.map((s) => s.label),
+            datasets: [
+              {
+                label: 'Recebidas',
+                data: chartSetores.map((s) => s.value),
+                backgroundColor: '#4E8DF5',
+              },
+              {
+                label: 'Resolvidas',
+                data: chartSetores.map((s) => s.secondary),
+                backgroundColor: '#34D399',
+              },
+            ],
+            ariaLabel: 'Gráfico interativo de pendências recebidas e resolvidas por setor',
+          });
+        }
+      })
+      .catch(() => {});
   }
 
   const tbodyDocs = document.getElementById('relatoriosTabelaDocumentosBody');

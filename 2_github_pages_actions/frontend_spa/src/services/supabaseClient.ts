@@ -1425,6 +1425,115 @@ export async function atualizarFeatureFlagsIa(flagsPatch?: Record<string, any>) 
   return data;
 }
 
+export async function listarMemoriasSupabase() {
+  const client = getClient();
+  if (!client) return [];
+  const { data, error } = await client.rpc('rpc_listar_memorias_resumo');
+  if (!error && Array.isArray(data) && data.length > 0) {
+    return data;
+  }
+  const res = await client
+    .from('olympos_memorias')
+    .select('slug, nome, arquivo, camada, dominio, perfil_rbac, google_doc_id, google_doc_url, conteudo_md, conteudo_sha256, total_linhas, versao, status_sync, ultima_origem, atualizado_em')
+    .order('slug', { ascending: true });
+  if (res.error) throw res.error;
+  return Array.isArray(res.data) ? res.data : [];
+}
+
+export async function lerMemoriaSupabase(slugOuArquivo: string) {
+  const client = getClient();
+  if (!client) throw new Error('Supabase não inicializado.');
+  const trimmed = String(slugOuArquivo || '').trim();
+  const isDocId = /^[a-zA-Z0-9_-]{20,}$/.test(trimmed);
+  const raw = trimmed.toLowerCase();
+  const normSlug = raw.replace(/^_+memoria_+/, '').replace(/\.md$/i, '');
+  const slug = normSlug === 'prometheus' ? 'prometeu' : normSlug;
+  if (!trimmed) throw new Error('Slug ou ID de memória inválido.');
+
+  const memQuery = isDocId
+    ? client.from('olympos_memorias').select('*').eq('google_doc_id', trimmed).maybeSingle()
+    : client.from('olympos_memorias').select('*').eq('slug', slug).maybeSingle();
+
+  const { data: memoria, error: errMem } = await memQuery;
+  if (errMem) throw errMem;
+
+  const resolvedSlug = (memoria && memoria.slug ? String(memoria.slug) : '') || (isDocId ? '' : slug);
+  if (!resolvedSlug) {
+    return { memoria: null, entradas: [], historico: [] };
+  }
+
+  const [{ data: entradas }, { data: historico }] = await Promise.all([
+    client
+      .from('olympos_memorias_entradas')
+      .select('id, sync_marker, tipo_entrada, secao_alvo, conteudo_adicionado, origem, autor_rotulo, sincronizado_doc, sincronizado_doc_em, ultimo_erro_sync, criado_em')
+      .eq('slug', resolvedSlug)
+      .order('criado_em', { ascending: false })
+      .limit(15),
+    client
+      .from('olympos_memorias_historico')
+      .select('id, versao_anterior, conteudo_sha256_anterior, origem_anterior, atualizado_por_rotulo_anterior, capturado_em')
+      .eq('slug', resolvedSlug)
+      .order('versao_anterior', { ascending: false })
+      .limit(10)
+  ]);
+
+  return {
+    memoria: memoria || null,
+    entradas: Array.isArray(entradas) ? entradas : [],
+    historico: Array.isArray(historico) ? historico : []
+  };
+}
+
+export async function adicionarEntradaMemoriaSupabase(params: {
+  slug: string;
+  conteudo: string;
+  tipoEntrada?: string;
+  secaoAlvo?: string;
+  origem?: string;
+}) {
+  const client = getClient();
+  if (!client) throw new Error('Supabase não inicializado.');
+  const sess = await getSession();
+  const autorRotulo = sess?.user?.email || 'Hub Olympos';
+  const rawSlug = String(params.slug || '').trim().toLowerCase().replace(/^_+memoria_+/, '').replace(/\.md$/i, '');
+  const slug = rawSlug === 'prometheus' ? 'prometeu' : rawSlug;
+
+  const { data, error } = await client.rpc('rpc_adicionar_entrada_memoria', {
+    p_slug: slug,
+    p_conteudo: String(params.conteudo || '').trim(),
+    p_tipo: String(params.tipoEntrada || 'REGISTRO').trim().toUpperCase(),
+    p_secao: String(params.secaoAlvo || 'ADENDO').trim().toUpperCase(),
+    p_origem: String(params.origem || 'hub_ui').trim().toLowerCase(),
+    p_autor_rotulo: autorRotulo
+  });
+  if (error) throw error;
+  if (!data || data.ok === false) {
+    throw new Error(data?.mensagem || 'Falha ao registrar entrada na memória.');
+  }
+
+  let dispatchResult: Record<string, any> | null = null;
+  try {
+    const cfg = getConfig();
+    const token = await getJwtToken();
+    if (cfg?.url && cfg?.anonKey && token) {
+      const resp = await fetch(`${cfg.url.replace(/\/+$/, '')}/functions/v1/memorias-sync-dispatcher`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ slug })
+      });
+      dispatchResult = await resp.json().catch(() => ({ ok: resp.ok }));
+    }
+  } catch {
+    dispatchResult = { ok: false, pendente: true };
+  }
+
+  return Object.assign({}, data, { dispatchResult });
+}
+
 export const OlymposSupabase = {
   DEFAULT_PUBLIC_SUPABASE_URL,
   extrairUrlSupabaseDaChave,
@@ -1478,7 +1587,10 @@ export const OlymposSupabase = {
   reservarNumeroDocumento,
   ajustarContadorDocumento,
   obterStatusCotasIa,
-  atualizarFeatureFlagsIa
+  atualizarFeatureFlagsIa,
+  listarMemoriasSupabase,
+  lerMemoriaSupabase,
+  adicionarEntradaMemoriaSupabase
 };
 
 if (typeof window !== 'undefined') {

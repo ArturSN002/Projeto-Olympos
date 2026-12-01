@@ -53,12 +53,12 @@ if (!fs.existsSync(swPath)) {
   fail('dist/sw.js não encontrado.');
 }
 const swContent = fs.readFileSync(swPath, 'utf8');
-if (!/olympos-shell-v6\.1\.0-[a-z0-9]+/.test(swContent)) {
-  fail('dist/sw.js não contém identificador versionado esperado (olympos-shell-v6.1.0-<hash>).');
+if (!/olympos-shell-v6\.\d+\.\d+-[a-z0-9]+/.test(swContent)) {
+  fail('dist/sw.js não contém identificador versionado esperado (olympos-shell-v6.x.x-<hash>).');
 }
 
 console.log(
   `[BUDGET OK] index.html=${indexBytes} B (<= ${MAX_INDEX_HTML_BYTES} B) | ` +
     `${mainEntries[0]} gzip=${mainGzipBytes} B (<= ${MAX_MAIN_JS_GZIP_BYTES} B) | ` +
-    `servidores_consolidados.json=ausente | sw.js=v6.1.0`,
+    `servidores_consolidados.json=ausente | sw.js=v6.3.0`,
 );

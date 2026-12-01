@@ -1,0 +1,179 @@
+/* ============================================================================
+ * Hub Olympos V6.3 — Onda 23: Estilos Temáticos para Componentes Lazy
+ * FullCalendar v6, SortableJS Kanban, Chart.js, Floating UI & Tom Select
+ * ============================================================================ */
+
+/* ---- FullCalendar v6 Theme Integration ---- */
+.olympos-fc-mount {
+  --fc-border-color: var(--border-color, var(--border, rgba(148, 163, 184, 0.28)));
+  --fc-page-bg-color: var(--bg-surface, #ffffff);
+  --fc-neutral-bg-color: var(--bg-surface-alt, rgba(148, 163, 184, 0.08));
+  --fc-neutral-text-color: var(--text-muted, #64748b);
+  --fc-today-bg-color: rgba(59, 130, 246, 0.1);
+  --fc-button-bg-color: var(--accent-primary, #1d4ed8);
+  --fc-button-border-color: var(--accent-primary, #1d4ed8);
+  --fc-button-hover-bg-color: var(--accent-hover, #1e40af);
+  --fc-button-hover-border-color: var(--accent-hover, #1e40af);
+  --fc-button-active-bg-color: var(--accent-hover, #1e3a8a);
+  --fc-button-active-border-color: var(--accent-hover, #1e3a8a);
+  --fc-button-text-color: #ffffff;
+  --fc-event-border-color: transparent;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-color, var(--border, rgba(148, 163, 184, 0.28)));
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+[data-theme='dark'] .olympos-fc-mount {
+  --fc-page-bg-color: var(--bg-surface, #0f172a);
+  --fc-neutral-bg-color: rgba(148, 163, 184, 0.1);
+  --fc-today-bg-color: rgba(96, 165, 250, 0.14);
+}
+
+.olympos-fc-mount .fc {
+  font-family: inherit;
+  color: var(--text-main, #0f172a);
+}
+
+.olympos-fc-mount .fc .fc-col-header-cell-cushion,
+.olympos-fc-mount .fc .fc-daygrid-day-number,
+.olympos-fc-mount .fc .fc-list-day-text,
+.olympos-fc-mount .fc .fc-list-day-side-text {
+  color: var(--text-main, #0f172a);
+  text-decoration: none;
+}
+
+.olympos-fc-mount .fc .fc-daygrid-day.fc-day-sat,
+.olympos-fc-mount .fc .fc-daygrid-day.fc-day-sun {
+  background: var(--fc-neutral-bg-color);
+}
+
+.olympos-fc-mount .fc .fc-event {
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+
+.olympos-fc-mount .fc .fc-event.fc-event-custom-draggable {
+  cursor: grab;
+  border-left: 3px solid #f59e0b;
+}
+
+.cal-fc-view-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cal-fc-view-btn.active {
+  background: var(--accent-primary, #1d4ed8);
+  color: #ffffff;
+  border-color: var(--accent-primary, #1d4ed8);
+}
+
+.cal-grid-wrapper.fc-enhanced-hidden {
+  display: none;
+}
+
+/* ---- SortableJS Kanban Polish ---- */
+.kanban-sortable-ghost {
+  opacity: 0.42;
+  border: 2px dashed var(--accent-primary, #2563eb) !important;
+  background: rgba(37, 99, 235, 0.08) !important;
+}
+
+.kanban-sortable-chosen {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+  transform: rotate(0.5deg);
+}
+
+.kanban-sortable-drag {
+  opacity: 0.96;
+  cursor: grabbing !important;
+}
+
+/* ---- Chart.js Containers ---- */
+.olympos-chart-canvas-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
+}
+
+.olympos-chart-svg-fallback {
+  margin-top: 6px;
+}
+
+.olympos-exec-chart-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  height: 155px;
+  margin-top: 14px;
+}
+
+@media print {
+  .olympos-chart-canvas-wrap canvas {
+    max-width: 100% !important;
+  }
+}
+
+/* ---- Floating UI Topbar Dropdowns ---- */
+.dropdown-menu.is-floating-positioned {
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  z-index: 9500;
+}
+
+/* ---- Tom Select Theme Tokens & WCAG AA Contrast ---- */
+.olympos-ts-host .ts-wrapper {
+  min-width: 210px;
+  max-width: 300px;
+  font-size: 0.82rem;
+}
+
+.olympos-ts-host .ts-control {
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  border: 1px solid var(--border-color, var(--border, #cbd5e1));
+  border-radius: 8px;
+  padding: 5px 10px;
+  min-height: 36px;
+  box-shadow: none;
+}
+
+.olympos-ts-host .ts-control input {
+  color: var(--text-main, #0f172a);
+}
+
+.olympos-ts-host .ts-dropdown {
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  border: 1px solid var(--border-color, var(--border, #cbd5e1));
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  z-index: 9400;
+}
+
+.olympos-ts-host .ts-dropdown .option {
+  padding: 7px 10px;
+  color: var(--text-main, #0f172a);
+}
+
+.olympos-ts-host .ts-dropdown .option.active,
+.olympos-ts-host .ts-dropdown .option:hover {
+  background: var(--accent-primary, #1d4ed8);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .olympos-ts-host .ts-control,
+[data-theme='dark'] .olympos-ts-host .ts-dropdown {
+  background: var(--bg-surface, #0f172a);
+  color: var(--text-main, #f1f5f9);
+  border-color: var(--border-color, rgba(148, 163, 184, 0.3));
+}

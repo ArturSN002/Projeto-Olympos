@@ -117,6 +117,21 @@ export default defineConfig({
           if (normalized.includes('node_modules/fflate') || normalized.includes('node_modules/papaparse')) {
             return 'vendor-batch';
           }
+          if (normalized.includes('node_modules/@fullcalendar')) {
+            return 'vendor-fullcalendar';
+          }
+          if (normalized.includes('node_modules/sortablejs')) {
+            return 'vendor-kanban';
+          }
+          if (normalized.includes('node_modules/chart.js')) {
+            return 'vendor-charts';
+          }
+          if (normalized.includes('node_modules/@floating-ui')) {
+            return 'vendor-ui';
+          }
+          if (normalized.includes('node_modules/tom-select')) {
+            return 'vendor-select';
+          }
           return undefined;
         }
       }

@@ -296,6 +296,12 @@ function bindGlobalElements(): void {
       if (!isOpen) {
         parent.classList.add('open');
         trigger.setAttribute('aria-expanded', 'true');
+        const menuEl = parent.querySelector('.dropdown-menu') as HTMLElement | null;
+        if (menuEl) {
+          void import('./floatingOverlay')
+            .then((m) => m.attachFloatingDropdown(trigger as HTMLElement, menuEl))
+            .catch(() => {});
+        }
       }
     });
 
@@ -311,6 +317,11 @@ function bindGlobalElements(): void {
       fecharDropdowns();
       parent.classList.add('open');
       trigger.setAttribute('aria-expanded', 'true');
+      if (menu) {
+        void import('./floatingOverlay')
+          .then((m) => m.attachFloatingDropdown(trigger as HTMLElement, menu as HTMLElement))
+          .catch(() => {});
+      }
       const targetItem = e.key === 'ArrowUp' ? items[items.length - 1] : items[0];
       targetItem?.focus?.();
     });

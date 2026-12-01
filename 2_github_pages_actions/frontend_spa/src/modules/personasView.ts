@@ -108,6 +108,10 @@ function popularSelectAlertas(): void {
   } else if (Array.from(select.options).some((o) => o.value === '_memoria_helio.md')) {
     select.value = '_memoria_helio.md';
   }
+
+  void import('../core/searchableSelect')
+    .then((m) => m.enhanceSearchableSelect(select, { placeholder: 'Buscar persona destinatária...' }))
+    .catch(() => {});
 }
 
 function init(): void {
@@ -173,6 +177,18 @@ function bindEvents(): void {
         if (res.url) window.open(res.url, '_blank', 'noopener,noreferrer');
       } else {
         window.OlymposApp.showToast((res && res.mensagem) || 'Falha ao gerar snapshot.', true);
+      }
+    });
+  });
+
+  bind('syncDocsToSupabaseBtn', 'click', () => {
+    window.OlymposApp.showToast('Importando deltas dos 22 Google Docs para o Supabase (SSOT)...');
+    window.OlymposApi.chamar('memorias_sync_from_docs', {}, (res: any) => {
+      if (res && res.ok) {
+        window.OlymposApp.showToast(res.mensagem || 'Docs sincronizados para o Supabase!');
+        carregarMemorias(false);
+      } else {
+        window.OlymposApp.showToast((res && res.mensagem) || 'Falha na sincronização Docs → Supabase.', true);
       }
     });
   });
@@ -322,7 +338,7 @@ function carregarMemorias(silencioso?: boolean): void {
     filtrarMemorias();
   }
 
-  atualizarStatusSincronizacao('Sincronizando memórias Google Docs...', 'syncing');
+  atualizarStatusSincronizacao('Carregando memórias (SSOT Supabase)...', 'syncing');
 
   const tentarOverviewFallback = () => {
     window.OlymposApi.chamar(
@@ -336,17 +352,62 @@ function carregarMemorias(silencioso?: boolean): void {
     );
   };
 
-  if (window.OlymposApi && typeof window.OlymposApi.listarMemorias === 'function') {
-    window.OlymposApi.listarMemorias(
-      (res: any) => {
-        const data = res && res.data ? res.data : res;
-        if (!aplicarRespostaRemota(data, silencioso)) tentarOverviewFallback();
-      },
-      () => tentarOverviewFallback()
-    );
-  } else {
-    tentarOverviewFallback();
+  const tentarGasMemoriasFallback = () => {
+    if (window.OlymposApi && typeof window.OlymposApi.listarMemorias === 'function') {
+      window.OlymposApi.listarMemorias(
+        (res: any) => {
+          const data = res && res.data ? res.data : res;
+          if (!aplicarRespostaRemota(data, silencioso)) tentarOverviewFallback();
+        },
+        () => tentarOverviewFallback()
+      );
+    } else {
+      tentarOverviewFallback();
+    }
+  };
+
+  const supa = window.OlymposSupabase;
+  if (supa && typeof supa.isConfigured === 'function' && supa.isConfigured() && typeof supa.listarMemoriasSupabase === 'function') {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    supa
+      .listarMemoriasSupabase()
+      .then((rows: Array<Record<string, any>>) => {
+        if (Array.isArray(rows) && rows.length > 0 && rows.some((r) => String(r.conteudo_md || r.conteudoCompleto || '').trim().length > 0)) {
+          const mapped = rows.map((r) => ({
+            slug: r.slug,
+            deus: r.nome || r.slug,
+            nome: r.nome || r.slug,
+            arquivo: r.arquivo,
+            camada: r.camada || '',
+            dominio: r.dominio || '',
+            perfilRbac: r.perfil_rbac || 'ADMIN_GABINETE',
+            id: r.google_doc_id || '',
+            driveId: r.google_doc_id || '',
+            url: r.google_doc_url || '',
+            conteudoCompleto: r.conteudo_md || '',
+            totalLinhas: Number(r.total_linhas || 0),
+            versao: Number(r.versao || 1),
+            statusSync: r.status_sync || 'SINCRONIZADO',
+            ultimaOrigem: r.ultima_origem || 'supabase',
+            atualizadoEm: r.atualizado_em || '',
+            formato: 'GOOGLE_DOCS'
+          }));
+          if (aplicarRespostaRemota({ memorias: mapped }, true)) {
+            const elapsed = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+            atualizarStatusSincronizacao(`SSOT Supabase ativo (${memorias.length} memórias · ${elapsed}ms) + Mirror Google Docs`, 'online');
+            if (!silencioso && window.OlymposApp) {
+              window.OlymposApp.showToast(`${memorias.length} memórias sincronizadas do Supabase (${elapsed}ms)!`);
+            }
+            return;
+          }
+        }
+        tentarGasMemoriasFallback();
+      })
+      .catch(() => tentarGasMemoriasFallback());
+    return;
   }
+
+  tentarGasMemoriasFallback();
 }
 
 function montarListaCompleta(): Array<Record<string, any>> {
@@ -370,6 +431,7 @@ function montarListaCompleta(): Array<Record<string, any>> {
       atualizadoEm: m.atualizadoEm || '',
       alertas: m.alertasRecentes || [],
       url: docsUrlFromId(idDoc, m.url),
+      statusSync: m.statusSync || '',
       edicaoPendente: Boolean(m.edicaoPendente),
       rawMemoria: m
     });
@@ -444,6 +506,13 @@ function renderizarGrade(lista: Array<Record<string, any>>): void {
             '<div class="memoria-badges-col">' +
               '<span class="pill-badge pill-docs">Google Docs</span>' +
               `<span class="pill-badge pill-gold">${window.OlymposApp.escapeHtml(item.arquivo)}</span>` +
+              (item.statusSync === 'PENDENTE_DOC'
+                ? '<span class="pill-badge pill-gray">Sync pendente</span>'
+                : item.statusSync === 'ERRO_SYNC'
+                  ? '<span class="pill-badge pill-red">Erro Sync</span>'
+                  : item.statusSync === 'SINCRONIZADO'
+                    ? '<span class="pill-badge pill-green">SSOT OK</span>'
+                    : '') +
               (item.edicaoPendente ? '<span class="pill-badge pill-red">Local pendente</span>' : '') +
             '</div>' +
           '</div>' +

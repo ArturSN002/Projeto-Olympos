@@ -292,8 +292,25 @@ function renderPainel(root: HTMLElement, resumo: ResumoExecutivoGabinete, loadin
           <span class="exec-status-pill ${drClass}">Backup: ${escapeHtml(resumo.drUltimaExecucao)} • Falhas Sync: ${resumo.syncFalhasRecentes}</span>
         </article>
       </div>
+      <div id="execSlaChartWrap" class="olympos-exec-chart-wrap" aria-label="Distribuição de SLA de Chamados"></div>
     </section>
   `;
+
+  if (!loading && resumo.chamadosAbertos > 0) {
+    const slaChartEl = document.getElementById('execSlaChartWrap');
+    if (slaChartEl) {
+      void import('../core/chartsAdapter')
+        .then((charts) =>
+          charts.renderDoughnutChart(slaChartEl, {
+            labels: ['No prazo', 'Atrasados'],
+            values: [resumo.chamadosNoPrazo, resumo.chamadosAtrasados],
+            colors: ['#10b981', '#ef4444'],
+            ariaLabel: 'Distribuição de SLA de Chamados abertos',
+          }),
+        )
+        .catch(() => {});
+    }
+  }
 
   const btnRefresh = document.getElementById('btnAtualizarPainelExecutivo');
   if (btnRefresh) {

@@ -356,6 +356,51 @@ def collect_documents_from_supabase(
     return docs
 
 
+def collect_memorias_from_supabase(
+    supabase_url: str,
+    service_key: str,
+    *,
+    http_fn: Callable[..., tuple[int, Any]] = default_http_json,
+) -> list[dict[str, Any]]:
+    """Coleta memórias operacionais diretamente do Supabase (SSOT Onda 22 — zero chamada Google Workspace)."""
+    if not supabase_url or not service_key:
+        return []
+    supabase_url = _normalize_supabase_url(supabase_url)
+    hdrs = _supabase_headers(service_key)
+
+    status, rows = http_fn(
+        "GET",
+        f"{supabase_url}/rest/v1/olympos_memorias"
+        "?select=slug,nome,arquivo,google_doc_url,conteudo_md,versao"
+        "&order=slug.asc&limit=50",
+        headers=hdrs,
+        timeout=25,
+    )
+    if status != 200 or not isinstance(rows, list):
+        print(f"[ORACULO INGEST WARN] olympos_memorias HTTP {status}: {rows}")
+        return []
+
+    docs: list[dict[str, Any]] = []
+    for m in rows:
+        slug = str(m.get("slug") or "").strip().lower()
+        nome = str(m.get("nome") or slug or "").strip()
+        conteudo = str(m.get("conteudo_md") or "").strip()
+        if not slug or not conteudo or len(conteudo) < 20:
+            continue
+        docs.append(
+            {
+                "fonte_tipo": "MEMORIA_OLYMPOS",
+                "fonte_id": f"memoria_{slug}",
+                "titulo": f"Memória Operacional {nome} (v{m.get('versao') or 1})",
+                "url_fonte": str(m.get("google_doc_url") or "#personas"),
+                "persona_tag": slug,
+                "rbac_min_role": "PEDAGOGICO_EVENTOS",
+                "texto": conteudo,
+            }
+        )
+    return docs
+
+
 def collect_memorias_from_gas(
     gas_url: str,
     secret_token: str,
@@ -464,7 +509,11 @@ def run_incremental_ingestion(
     all_docs = list(documents) if documents is not None else []
     if documents is None:
         all_docs.extend(collect_documents_from_supabase(supabase_url, service_key, http_fn=http_fn))
-        all_docs.extend(collect_memorias_from_gas(gas_url, secret_token, http_fn=http_fn))
+        supa_memorias = collect_memorias_from_supabase(supabase_url, service_key, http_fn=http_fn)
+        all_docs.extend(supa_memorias)
+        allow_gas_fallback = os.environ.get("ALLOW_GAS_MEMORIAS_FALLBACK", "false").strip().lower() in ("1", "true", "yes")
+        if not supa_memorias and allow_gas_fallback and gas_url and secret_token:
+            all_docs.extend(collect_memorias_from_gas(gas_url, secret_token, http_fn=http_fn))
         all_docs.extend(collect_local_normas())
 
     stats: dict[str, Any] = {

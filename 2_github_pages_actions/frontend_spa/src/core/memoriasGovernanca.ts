@@ -294,6 +294,103 @@ function exibirPainelConflito(conteudoAtual: string, hashAtual: string, conteudo
   renderDiffPreviewAtual();
 }
 
+function atualizarPillSyncSupabase(statusSync: string, versao?: number): void {
+  const pill = document.getElementById('memoriaSyncStatusPill');
+  if (!pill) return;
+  const st = String(statusSync || 'SINCRONIZADO').toUpperCase();
+  const verTxt = versao ? `v${versao} · ` : '';
+  if (st === 'PENDENTE_DOC') {
+    pill.textContent = `${verTxt}Pendente Google Docs`;
+    pill.className = 'pill-badge pill-gold';
+  } else if (st === 'ERRO_SYNC') {
+    pill.textContent = `${verTxt}Erro Sync Google Docs`;
+    pill.className = 'pill-badge pill-red';
+  } else {
+    pill.textContent = `${verTxt}SSOT + Docs Sincronizado`;
+    pill.className = 'pill-badge pill-green';
+  }
+}
+
+function renderHistoricoSupabase(entradas: Array<Record<string, any>>, historico: Array<Record<string, any>>): void {
+  const listEl = document.getElementById('memoriaHistoricoSupabaseList');
+  if (!listEl) return;
+  const itensEntradas = (entradas || []).slice(0, 8).map((e) => {
+    const syncTag = e.sincronizado_doc ? 'Docs OK' : 'Pendente Docs';
+    const dt = String(e.criado_em || '').slice(0, 16).replace('T', ' ');
+    return (
+      `<div style="padding: 6px 0; border-bottom: 1px dashed var(--border);">` +
+      `<strong>[${esc(e.tipo_entrada || 'REGISTRO')}]</strong> ${esc(dt)} · ` +
+      `<code>${esc(e.origem || 'hub')}</code> · ` +
+      `<span class="pill-badge ${e.sincronizado_doc ? 'pill-green' : 'pill-gold'}" style="font-size:10px;">${syncTag}</span>` +
+      `<div style="margin-top:2px; white-space: pre-wrap;">${esc(e.conteudo_adicionado || '')}</div>` +
+      `</div>`
+    );
+  });
+  const itensHist = (historico || []).slice(0, 5).map((h) => {
+    const dt = String(h.capturado_em || '').slice(0, 16).replace('T', ' ');
+    return `<div style="padding: 4px 0; color: var(--text-muted);">Snapshot v${esc(h.versao_anterior)} (${esc(dt)} · ${esc(h.origem_anterior || '-')})</div>`;
+  });
+  if (!itensEntradas.length && !itensHist.length) {
+    listEl.innerHTML = '<div style="color: var(--text-muted);">Nenhuma entrada append-only registrada no Supabase ainda.</div>';
+    return;
+  }
+  listEl.innerHTML =
+    (itensEntradas.length ? `<div>${itensEntradas.join('')}</div>` : '') +
+    (itensHist.length ? `<div style="margin-top:6px;">${itensHist.join('')}</div>` : '');
+}
+
+export async function anexarEntradaViaSupabase(): Promise<void> {
+  if (!podeEditarMemorias()) {
+    (window as any).OlymposApp?.showToast?.('Seu perfil possui acesso somente leitura às memórias institucionais.', true);
+    return;
+  }
+  const input = document.getElementById('memoriaAppendInput') as HTMLTextAreaElement | null;
+  const tipoSel = document.getElementById('memoriaAppendTipoSelect') as HTMLSelectElement | null;
+  const btn = document.getElementById('memoriaAppendSubmitBtn') as HTMLButtonElement | null;
+  const supa = (window as any).OlymposSupabase;
+  if (!input || !supa || typeof supa.adicionarEntradaMemoriaSupabase !== 'function') return;
+
+  const texto = input.value.trim();
+  if (!texto) {
+    (window as any).OlymposApp?.showToast?.('Digite a entrada antes de anexar.', true);
+    return;
+  }
+  const info = extrairInfoMemoriaDoModal();
+  const slugAlvo = info.slug || info.arquivo || info.nome;
+  if (!slugAlvo) return;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Anexando...';
+  }
+  try {
+    const res = await supa.adicionarEntradaMemoriaSupabase({
+      slug: slugAlvo,
+      conteudo: texto,
+      tipoEntrada: tipoSel?.value || 'REGISTRO',
+      secaoAlvo: 'ADENDO',
+      origem: 'hub_ui'
+    });
+    input.value = '';
+    const dispatchOk = res?.dispatchResult && res.dispatchResult.ok !== false && Number(res.dispatchResult.processadas || 0) > 0;
+    atualizarPillSyncSupabase(dispatchOk ? 'SINCRONIZADO' : 'PENDENTE_DOC');
+    await sincronizarBaselineAoAbrir();
+    (window as any).OlymposViews?.personas?.recarregar?.(true);
+    (window as any).OlymposApp?.showToast?.(
+      dispatchOk
+        ? 'Entrada anexada no Supabase e espelhada no Google Docs (Append-Only)!'
+        : 'Entrada salva no Supabase (SSOT)! Espelhamento no Google Docs enfileirado.'
+    );
+  } catch (err: any) {
+    (window as any).OlymposApp?.showToast?.(err?.message || 'Erro ao anexar entrada na memória.', true);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Anexar (Append-Only)';
+    }
+  }
+}
+
 async function sincronizarBaselineAoAbrir(): Promise<void> {
   const ta = document.getElementById('modalMemoriaTextarea') as HTMLTextAreaElement | null;
   if (!ta) return;
@@ -303,6 +400,14 @@ async function sincronizarBaselineAoAbrir(): Promise<void> {
   state.userDirty = false;
   state.previewSnapshot = null;
   ocultarPainelConflito();
+
+  // Proteção contra sobrescrita acidental: textarea começa somente leitura; anexos vão pelo painel Append-Only
+  ta.readOnly = true;
+  const legacyBtn = document.getElementById('toggleLegacyEditBtn');
+  if (legacyBtn) legacyBtn.textContent = 'Desbloquear Edição Completa';
+
+  const appendPanel = document.getElementById('memoriaAppendPanel');
+  if (appendPanel) appendPanel.classList.toggle('hidden', !podeEditarMemorias());
 
   const restoreBtn = document.getElementById('restoreSnapshotDedaloBtn') as HTMLButtonElement | null;
   if (restoreBtn) restoreBtn.disabled = true;
@@ -329,31 +434,63 @@ async function sincronizarBaselineAoAbrir(): Promise<void> {
   if (compactBtn) compactBtn.classList.toggle('hidden', !isAdmin);
   if (govBar) govBar.classList.toggle('hidden', !isAdmin);
 
-  // Busca leitura viva para garantir hashOriginalSha256 real do Google Docs
-  try {
-    const res = await invocarAcaoGas('memorias_ler', {
-      id: info.id || undefined,
-      arquivo: info.arquivo || undefined,
-      slug: info.slug || undefined
-    });
-    const mem = res?.memoria || res?.data?.memoria;
-    if (mem && typeof mem.conteudoCompleto === 'string') {
-      const currentInfo = extrairInfoMemoriaDoModal();
-      if (currentInfo.arquivo !== info.arquivo && currentInfo.id !== info.id) return;
-
-      const hashServidor = mem.hashSha256 || (await calcularSha256Hex(mem.conteudoCompleto));
-      state.baselineTexto = mem.conteudoCompleto;
-      state.hashOriginalSha256 = hashServidor;
-      atualizarBadgeHash();
-
-      if (!temPendente && !state.userDirty) {
-        ta.value = mem.conteudoCompleto;
-        atualizarContadorLinhasLocal(ta.value);
+  // Leitura SSOT primária via Supabase (~45ms), com fallback para GAS apenas se necessário
+  let carregadoViaSupabase = false;
+  const supa = (window as any).OlymposSupabase;
+  const identSupa = info.slug || info.arquivo || info.id;
+  if (supa && typeof supa.isConfigured === 'function' && supa.isConfigured() && typeof supa.lerMemoriaSupabase === 'function' && identSupa) {
+    try {
+      const resSupa = await supa.lerMemoriaSupabase(identSupa);
+      const memSupa = resSupa?.memoria;
+      renderHistoricoSupabase(resSupa?.entradas || [], resSupa?.historico || []);
+      if (memSupa && typeof memSupa.conteudo_md === 'string' && memSupa.conteudo_md.trim().length > 0) {
+        const currentInfo = extrairInfoMemoriaDoModal();
+        if (currentInfo.arquivo === info.arquivo || currentInfo.id === info.id) {
+          const hashSupa = memSupa.conteudo_sha256 || (await calcularSha256Hex(memSupa.conteudo_md));
+          state.baselineTexto = memSupa.conteudo_md;
+          state.hashOriginalSha256 = hashSupa;
+          atualizarBadgeHash();
+          atualizarPillSyncSupabase(memSupa.status_sync || 'SINCRONIZADO', Number(memSupa.versao || 1));
+          if (!temPendente && !state.userDirty) {
+            ta.value = memSupa.conteudo_md;
+            atualizarContadorLinhasLocal(ta.value);
+          }
+          renderDiffPreviewAtual();
+          carregadoViaSupabase = true;
+        }
       }
-      renderDiffPreviewAtual();
+    } catch {
+      carregadoViaSupabase = false;
     }
-  } catch {
-    // offline: mantém hash SHA-256 calculado localmente
+  }
+
+  if (!carregadoViaSupabase) {
+    // Fallback para leitura viva do Google Docs via GAS
+    try {
+      const res = await invocarAcaoGas('memorias_ler', {
+        id: info.id || undefined,
+        arquivo: info.arquivo || undefined,
+        slug: info.slug || undefined
+      });
+      const mem = res?.memoria || res?.data?.memoria;
+      if (mem && typeof mem.conteudoCompleto === 'string') {
+        const currentInfo = extrairInfoMemoriaDoModal();
+        if (currentInfo.arquivo !== info.arquivo && currentInfo.id !== info.id) return;
+
+        const hashServidor = mem.hashSha256 || (await calcularSha256Hex(mem.conteudoCompleto));
+        state.baselineTexto = mem.conteudoCompleto;
+        state.hashOriginalSha256 = hashServidor;
+        atualizarBadgeHash();
+
+        if (!temPendente && !state.userDirty) {
+          ta.value = mem.conteudoCompleto;
+          atualizarContadorLinhasLocal(ta.value);
+        }
+        renderDiffPreviewAtual();
+      }
+    } catch {
+      // offline: mantém hash SHA-256 calculado localmente
+    }
   }
 
   if (isAdmin) {
@@ -671,6 +808,21 @@ function bindModalControls(): void {
   document.getElementById('toggleMemoriaDiffBtn')?.addEventListener('click', () => {
     state.diffVisible = !state.diffVisible;
     renderDiffPreviewAtual();
+  });
+
+  document.getElementById('toggleLegacyEditBtn')?.addEventListener('click', () => {
+    if (!ta) return;
+    ta.readOnly = !ta.readOnly;
+    const btn = document.getElementById('toggleLegacyEditBtn');
+    if (btn) btn.textContent = ta.readOnly ? 'Desbloquear Edição Completa' : 'Bloquear Edição (Somente Leitura)';
+    if (!ta.readOnly) {
+      ta.focus();
+      (window as any).OlymposApp?.showToast?.('Edição completa liberada (prefira sempre o painel Append-Only).');
+    }
+  });
+
+  document.getElementById('memoriaAppendSubmitBtn')?.addEventListener('click', () => {
+    void anexarEntradaViaSupabase();
   });
 
   document.getElementById('compactMemoriaBtn')?.addEventListener('click', () => {
