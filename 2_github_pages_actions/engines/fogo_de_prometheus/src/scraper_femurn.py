@@ -5,7 +5,7 @@ import json
 import time
 import base64
 import unicodedata
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 
 try:
     import pytz
@@ -349,17 +349,35 @@ def normalizar_texto_sem_acentos(texto):
     return sem_acento.lower()
 
 
-def resolver_datas_tentativa_autonoma(agora_brt: datetime | None = None) -> tuple[str, str]:
+def calcular_proximo_dia_util(ref_date: date) -> date:
+    """Avança para o próximo dia útil (segunda a sexta-feira), pulando sábados e domingos."""
+    nxt = ref_date + timedelta(days=1)
+    while nxt.weekday() >= 5:
+        nxt += timedelta(days=1)
+    return nxt
+
+
+def resolver_datas_tentativa_autonoma(
+    agora_brt: datetime | None = None,
+    cron_schedule: str = "",
+) -> tuple[str, str]:
     """
     Para execução autônoma (sem data customizada):
-    retorna (dia_seguinte_br, dia_atual_br) no formato DD/MM/AAAA (America/Fortaleza).
-    Permite consultar primeiro o dia seguinte (coleta às 23:00 BRT) e, caso não haja
-    matérias publicadas, fazer fallback automático para o dia atual.
+    - Rodada das 00:05 BRT (`5 3 * * 1-5`) ou execução antes das 18h BRT (inclui cron das 23h atrasado após 00h):
+      prioriza o dia útil corrente (ou próximo dia útil caso caia em fim de semana), com fallback no dia atual.
+    - Rodada noturna das 23:00 BRT (`0 2 * * 1-5`, >= 18h BRT):
+      prioriza o próximo dia útil (DD/MM/AAAA), fazendo fallback automático para o dia atual se vazio.
     """
     ref = agora_brt.astimezone(TZ_FORTALEZA) if agora_brt is not None else datetime.now(TZ_FORTALEZA)
     dt_hoje = ref.strftime("%d/%m/%Y")
-    dt_amanha = (ref + timedelta(days=1)).strftime("%d/%m/%Y")
-    return dt_amanha, dt_hoje
+    dt_prox_util = calcular_proximo_dia_util(ref.date()).strftime("%d/%m/%Y")
+    sched = str(cron_schedule or "").strip()
+
+    if sched == "5 3 * * 1-5" or ref.hour < 18:
+        dt_primaria = dt_hoje if ref.weekday() < 5 else dt_prox_util
+        return dt_primaria, dt_hoje
+
+    return dt_prox_util, dt_hoje
 
 
 def obter_intervalo_datas():
@@ -2112,27 +2130,29 @@ def main():
                 )
                 todas_publicacoes.extend(lote_blk)
         else:
-            dt_amanha, dt_hoje = resolver_datas_tentativa_autonoma()
-            print(f"[PROMETHEUS AGENDA 23h] Tentativa 1 (dia seguinte): {dt_amanha}")
+            cron_schedule = os.getenv("PROMETHEUS_CRON_SCHEDULE", "").strip()
+            dt_primaria, dt_fallback = resolver_datas_tentativa_autonoma(cron_schedule=cron_schedule)
+            modo_agenda = "00h05" if (cron_schedule == "5 3 * * 1-5" or datetime.now(TZ_FORTALEZA).hour < 18) else "23h (próximo dia útil)"
+            print(f"[PROMETHEUS AGENDA {modo_agenda}] Tentativa 1: {dt_primaria}")
             todas_publicacoes = _executar_rodada_coleta(
                 page,
                 modo_coleta,
                 secao_custom,
                 urls_ja_processadas,
                 codigos_catalogados,
-                dt_ini_override=dt_amanha,
-                dt_fim_override=dt_amanha,
+                dt_ini_override=dt_primaria,
+                dt_fim_override=dt_primaria,
                 codigos_skip_download=codigos_skip_download,
                 checkpoint_supabase=True,
-                dt_referencia_checkpoint=dt_amanha,
+                dt_referencia_checkpoint=dt_primaria,
             )
-            dt_referencia_efetiva = dt_amanha
+            dt_referencia_efetiva = dt_primaria
 
-            if not todas_publicacoes:
+            if not todas_publicacoes and dt_fallback and dt_fallback != dt_primaria:
                 usou_fallback_data = True
                 print(
-                    f"[PROMETHEUS FALLBACK] Nenhuma matéria encontrada para o dia seguinte ({dt_amanha}). "
-                    f"Executando Tentativa 2 com a data atual ({dt_hoje})."
+                    f"[PROMETHEUS FALLBACK] Nenhuma matéria encontrada para {dt_primaria}. "
+                    f"Executando Tentativa 2 com a data de fallback ({dt_fallback})."
                 )
                 todas_publicacoes = _executar_rodada_coleta(
                     page,
@@ -2140,13 +2160,13 @@ def main():
                     secao_custom,
                     urls_ja_processadas,
                     codigos_catalogados,
-                    dt_ini_override=dt_hoje,
-                    dt_fim_override=dt_hoje,
+                    dt_ini_override=dt_fallback,
+                    dt_fim_override=dt_fallback,
                     codigos_skip_download=codigos_skip_download,
                     checkpoint_supabase=True,
-                    dt_referencia_checkpoint=dt_hoje,
+                    dt_referencia_checkpoint=dt_fallback,
                 )
-                dt_referencia_efetiva = dt_hoje
+                dt_referencia_efetiva = dt_fallback
 
         browser.close()
 
