@@ -125,7 +125,7 @@
 
                   <div class="field-group" id="grpLicMatricula">
                     <label for="licMatriculaInput">Matrícula Funcional</label>
-                    <input type="text" id="licMatriculaInput" class="input-clean" placeholder="Matrícula funcional" />
+                    <input type="text" id="licMatriculaInput" class="input-clean" placeholder="Matrícula funcional" data-maska="#######" />
                   </div>
 
                   <div class="field-group" id="grpLicCargo">
@@ -157,12 +157,16 @@
 
                   <div class="field-group" id="grpLicDataInicio">
                     <label for="licDataInicioInput">Data de Início</label>
-                    <input type="date" id="licDataInicioInput" class="input-clean" />
+                    <olympos-datepicker range-end="licDataTerminoInput">
+                      <input type="date" id="licDataInicioInput" class="input-clean" />
+                    </olympos-datepicker>
                   </div>
 
                   <div class="field-group" id="grpLicDataTermino">
                     <label for="licDataTerminoInput">Data de Término (Calculada Automaticamente)</label>
-                    <input type="date" id="licDataTerminoInput" class="input-clean" />
+                    <olympos-datepicker>
+                      <input type="date" id="licDataTerminoInput" class="input-clean" />
+                    </olympos-datepicker>
                   </div>
                 </div>
 

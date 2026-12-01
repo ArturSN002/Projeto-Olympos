@@ -3,6 +3,7 @@
  * Orquestrador modular estrito em TypeScript
  */
 import { DOCENTES_CEARA_MIRIM } from './docentesCearaMirim';
+import { applyInputMasks } from '../../core/inputMasks';
 import {
   CadmoAba,
   PapiroState,
@@ -458,6 +459,7 @@ function init(): void {
   }
   atualizarPermissoesMapa();
   sincronizarServidoresUnificados(false);
+  void applyInputMasks(document.getElementById('page-papiro-cadmo') || document);
   const totalServidoresSincronizados = obterColecaoServidoresCadmo().length;
   console.log(
     '[Olympos Permutas] Bases carregadas: ' +

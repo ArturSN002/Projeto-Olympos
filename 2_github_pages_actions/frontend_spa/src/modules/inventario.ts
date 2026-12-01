@@ -11,6 +11,8 @@ import inventarioHtml from '../templates/pages/inventario.html?raw';
 import inventarioModalsHtml from '../templates/modals/inventarioModals.html?raw';
 import { enhanceTable } from '../core/tableStandard';
 import { ensureEscolasSeedData } from '../core/lazyData';
+import { openMediaLightbox } from '../core/mediaLightbox';
+import { enhanceSearchableSelect } from '../core/searchableSelect';
 import { sanitizeRowsForExport } from '../core/safeSpreadsheet';
 import {
   abrirImpressaoEtiquetasQr,
@@ -366,6 +368,7 @@ function popularSelectsEscolasESetores(): void {
             `<option value="${esc(e.id)}">${esc(e.nome)}${e.inep ? ` (INEP ${esc(e.inep)})` : ''}</option>`
         )
         .join('');
+    void enhanceSearchableSelect(escolaSel, { placeholder: 'Buscar escola...' });
   }
 
   const datalist = document.getElementById('invEscolasDatalist');
@@ -387,6 +390,7 @@ function popularSelectsEscolasESetores(): void {
       setores
         .map(([code, meta]) => `<option value="${esc(code)}">${esc(meta?.nome || code)}</option>`)
         .join('');
+    void enhanceSearchableSelect(setorSel, { placeholder: 'Buscar setor...' });
   }
 }
 
@@ -1239,7 +1243,13 @@ async function abrirDossieItem(item: InventarioItem): Promise<void> {
   const title = document.getElementById('modalInvDossieTitle');
   if (title) title.textContent = `Dossiê: ${item.codigo_unico} — ${item.nome_detalhado}`;
   const pill = document.getElementById('invDossieCodigoPill');
-  if (pill) pill.textContent = item.codigo_unico;
+  if (pill) {
+    pill.innerHTML = '';
+    const chip = document.createElement('olympos-copy-chip');
+    chip.setAttribute('value', item.codigo_unico);
+    chip.setAttribute('label', item.codigo_unico);
+    pill.appendChild(chip);
+  }
 
   const qrBox = document.getElementById('invDossieQrSvg');
   if (qrBox) {
@@ -1296,10 +1306,35 @@ function renderDossieAnexosEHistorico(item: InventarioItem): void {
             <span class="status-badge info">${esc(ANEXO_LABELS[a.tipo_anexo] || a.tipo_anexo)}</span>
             <strong style="font-size: 0.85rem; word-break: break-word;">${esc(a.nome_arquivo)}</strong>
             <span class="inv-submeta">${esc(fmtDataHoraBr(a.criado_em))}</span>
-            <a href="${esc(a.drive_view_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Abrir no Drive</a>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-ghost btn-sm inv-btn-lightbox-anexo" data-url="${esc(a.drive_view_url)}" data-drive-id="${esc(a.drive_file_id || '')}" data-name="${esc(a.nome_arquivo)}" data-is-img="${String(a.mime_type || '').toLowerCase().startsWith('image/') ? '1' : '0'}">Visualizar</button>
+              <a href="${esc(a.drive_view_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Abrir no Drive</a>
+            </div>
           </div>`
         )
         .join('');
+      if (!(anexosGrid as any)._lightboxBound) {
+        (anexosGrid as any)._lightboxBound = true;
+        anexosGrid.addEventListener('click', (ev) => {
+          const tgt = ev.target as HTMLElement | null;
+          const btn = tgt?.closest<HTMLButtonElement>('.inv-btn-lightbox-anexo');
+          if (!btn) return;
+          const driveId = btn.dataset.driveId || '';
+          const rawUrl = btn.dataset.url || '';
+          const isImg = btn.dataset.isImg === '1';
+          const href = driveId
+            ? `https://drive.google.com/file/d/${encodeURIComponent(driveId)}/preview`
+            : rawUrl;
+          if (!href) return;
+          void openMediaLightbox([
+            {
+              href,
+              type: driveId || !isImg ? 'external' : 'image',
+              title: btn.dataset.name || 'Anexo Patrimonial',
+            },
+          ]);
+        });
+      }
     }
   }
 

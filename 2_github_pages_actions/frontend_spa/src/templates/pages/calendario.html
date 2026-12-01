@@ -183,16 +183,14 @@
                   <!-- Inserido dinamicamente via JS -->
                 </div>
 
-                <!-- Barra de Visões Interativas (FullCalendar v6 Lazy) -->
-                <div id="calFcViewToolbar" class="cal-fc-view-toolbar" role="group" aria-label="Modos de visualização FullCalendar">
-                  <button type="button" class="btn btn-secondary btn-sm cal-fc-view-btn active" data-fc-view="dayGridMonth">Mês</button>
-                  <button type="button" class="btn btn-secondary btn-sm cal-fc-view-btn" data-fc-view="timeGridWeek">Semana</button>
-                  <button type="button" class="btn btn-secondary btn-sm cal-fc-view-btn" data-fc-view="timeGridDay">Dia</button>
-                  <button type="button" class="btn btn-secondary btn-sm cal-fc-view-btn" data-fc-view="listMonth">Agenda</button>
-                  <button type="button" class="btn btn-secondary btn-sm cal-fc-view-btn" data-fc-view="multiMonthYear">Ano</button>
+                <!-- Barra de Visões Interativas (Vanilla Calendar Pro Lazy) -->
+                <div id="calVcViewToolbar" class="cal-vc-view-toolbar" role="group" aria-label="Modos de visualização do Calendário">
+                  <button type="button" class="btn btn-secondary btn-sm cal-vc-view-btn active" data-vc-view="default">Mês</button>
+                  <button type="button" class="btn btn-secondary btn-sm cal-vc-view-btn" data-vc-view="multiple">Bimestre</button>
+                  <button type="button" class="btn btn-secondary btn-sm cal-vc-view-btn" data-vc-view="year">Ano</button>
                 </div>
 
-                <div id="fullCalendarMount" class="olympos-fc-mount" aria-label="Calendário Escolar Interativo"></div>
+                <olympos-calendar id="vanillaCalendarMount" class="olympos-vc-mount" aria-label="Calendário Escolar Interativo"></olympos-calendar>
 
                 <!-- Grade Mensal do Calendário -->
                 <div class="cal-grid-wrapper">
@@ -272,11 +270,15 @@
                     <div class="modal-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                       <div class="field-group">
                         <label for="agendaDataInicio">Data Início *</label>
-                        <input type="date" id="agendaDataInicio" name="agendaDataInicio" class="input-clean" required />
+                        <olympos-datepicker range-end="agendaDataFim">
+                          <input type="date" id="agendaDataInicio" name="agendaDataInicio" class="input-clean" required />
+                        </olympos-datepicker>
                       </div>
                       <div class="field-group">
                         <label for="agendaDataFim">Data Término *</label>
-                        <input type="date" id="agendaDataFim" name="agendaDataFim" class="input-clean" required />
+                        <olympos-datepicker>
+                          <input type="date" id="agendaDataFim" name="agendaDataFim" class="input-clean" required />
+                        </olympos-datepicker>
                       </div>
                     </div>
 

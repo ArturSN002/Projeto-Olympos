@@ -83,13 +83,14 @@
 
         <div class="chat-composer-wrap">
           <div id="chatPendingAnexoBar" class="chat-pending-anexo hidden"></div>
-          <form id="chatComposerForm" class="chat-composer-bar">
+          <olympos-dropzone compact="true" max-mb="5" hint="Solte um anexo aqui (máx. 5 MB) ou clique">
             <input
               type="file"
               id="chatInputAnexo"
-              class="hidden"
               accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt"
             />
+          </olympos-dropzone>
+          <form id="chatComposerForm" class="chat-composer-bar">
             <button
               type="button"
               id="btnChatAnexarArquivo"

@@ -167,12 +167,14 @@
 
       <div>
         <label for="muralInputAnexo" class="form-label">Anexo Privado (opcional • PDF, imagem, DOCX/XLSX até 5 MB)</label>
-        <input
-          type="file"
-          id="muralInputAnexo"
-          class="form-input"
-          accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt"
-        />
+        <olympos-dropzone max-mb="5" hint="Arraste o anexo ou clique para escolher (máx. 5 MB)">
+          <input
+            type="file"
+            id="muralInputAnexo"
+            class="form-input"
+            accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt"
+          />
+        </olympos-dropzone>
       </div>
 
       <div id="muralGabineteFlagsWrap" class="hidden" style="display: flex; flex-wrap: wrap; gap: 16px;">

@@ -1,6 +1,13 @@
 import '../styles.css';
 import './styles/onda16.css';
 import './styles/onda23.css';
+import './styles/onda23_5.css';
+
+import { registerOlymposToastStack } from './components/olymposToastStack';
+import { registerOlymposCopyChip } from './components/olymposCopyChip';
+import { registerOlymposDropzone } from './components/olymposDropzone';
+import { registerOlymposDatePicker } from './components/olymposDatePicker';
+import { initDeclarativeTooltips } from './core/floatingOverlay';
 
 // Injeta chave CARTO vinda do build env do Vite (GitHub Secrets -> VITE_CARTO_API_KEY)
 if (typeof window !== 'undefined' && import.meta.env.VITE_CARTO_API_KEY) {
@@ -39,6 +46,11 @@ import { initPwaManager } from './core/pwaManager';
 import './core/router';
 import './core/appController';
 
+registerOlymposToastStack();
+registerOlymposCopyChip();
+registerOlymposDropzone();
+registerOlymposDatePicker();
+
 initModalManager();
 initShortcuts();
 initNotifications();
@@ -46,6 +58,7 @@ initChatBadge();
 bindNavPrefetch();
 initTableStandard();
 initPwaManager();
+initDeclarativeTooltips();
 
 // Ponte lazy para Tour Guiado de Onboarding (mantém driver.js fora do entry bundle)
 if (typeof window !== 'undefined' && !window.OlymposOnboarding) {

@@ -16,7 +16,15 @@ export async function enhanceSearchableSelect(
   selectEl: HTMLSelectElement | null,
   opts: SearchableSelectOptions = {},
 ): Promise<boolean> {
-  if (!selectEl || typeof document === 'undefined') return false;
+  if (
+    !selectEl ||
+    typeof document === 'undefined' ||
+    !selectEl.dataset ||
+    !document.body ||
+    typeof document.body.contains !== 'function'
+  ) {
+    return false;
+  }
   if (instanceMap.has(selectEl)) {
     syncSearchableSelect(selectEl);
     return true;
@@ -57,7 +65,9 @@ export async function enhanceSearchableSelect(
   } catch {
     return false;
   } finally {
-    delete selectEl.dataset.tomSelectPending;
+    if (selectEl.dataset) {
+      delete selectEl.dataset.tomSelectPending;
+    }
   }
 }
 

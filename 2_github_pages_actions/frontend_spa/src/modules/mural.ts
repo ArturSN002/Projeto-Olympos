@@ -9,6 +9,7 @@ import muralHtml from '../templates/pages/mural.html?raw';
 import { renderMuralCalendarStrip, AgendaEventoResumo } from './comunicacao/calendarStrip';
 import { subscribeMuralRealtime, ChatRoomSubscriptionHandle } from './comunicacao/realtimeClient';
 import { uploadComunicacaoAnexo, createAnexoSignedUrl } from './comunicacao/anexosStorage';
+import { openMediaLightbox } from '../core/mediaLightbox';
 
 export const routeId = 'mural';
 export const htmlTemplate = muralHtml;
@@ -245,7 +246,7 @@ function applyFiltersAndRender(): void {
             <div class="mural-card-actions">
               ${
                 item.anexo_path
-                  ? `<button type="button" class="btn btn-secondary btn-sm mural-card-anexo" data-action="open-anexo" data-path="${esc(item.anexo_path)}" title="Baixar/Visualizar anexo privado">📎 ${esc(item.anexo_nome || 'Anexo')}</button>`
+                  ? `<button type="button" class="btn btn-secondary btn-sm mural-card-anexo" data-action="open-anexo" data-path="${esc(item.anexo_path)}" data-mime="${esc(item.anexo_mime || '')}" title="Baixar/Visualizar anexo privado">📎 ${esc(item.anexo_nome || 'Anexo')}</button>`
                   : ''
               }
               ${
@@ -623,9 +624,22 @@ function bindEventsOnce(): void {
       void handleArchivePublicacao(id);
     } else if (action === 'open-anexo') {
       const anexoPath = btn.dataset.path || '';
+      const anexoMime = (btn.dataset.mime || '').toLowerCase();
       if (anexoPath) {
         void createAnexoSignedUrl(anexoPath, 120)
-          .then((signedUrl) => window.open(signedUrl, '_blank', 'noopener,noreferrer'))
+          .then((signedUrl) => {
+            if (anexoMime.startsWith('image/')) {
+              void openMediaLightbox([
+                {
+                  href: signedUrl,
+                  type: 'image',
+                  title: btn.textContent?.replace(/^📎\s*/, '').trim() || 'Anexo do Mural',
+                },
+              ]);
+            } else {
+              window.open(signedUrl, '_blank', 'noopener,noreferrer');
+            }
+          })
           .catch((err: any) => showToast(err?.message || 'Erro ao abrir anexo privado.', true));
       }
     }

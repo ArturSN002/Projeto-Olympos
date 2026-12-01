@@ -64,11 +64,15 @@
                   </div>
                   <div class="field-group">
                     <label for="auditoriaFiltroDataInicio">Data Inicial</label>
-                    <input type="date" id="auditoriaFiltroDataInicio" class="input-clean" />
+                    <olympos-datepicker range-end="auditoriaFiltroDataFim">
+                      <input type="date" id="auditoriaFiltroDataInicio" class="input-clean" />
+                    </olympos-datepicker>
                   </div>
                   <div class="field-group">
                     <label for="auditoriaFiltroDataFim">Data Final</label>
-                    <input type="date" id="auditoriaFiltroDataFim" class="input-clean" />
+                    <olympos-datepicker>
+                      <input type="date" id="auditoriaFiltroDataFim" class="input-clean" />
+                    </olympos-datepicker>
                   </div>
                 </div>
 

@@ -64,3 +64,86 @@ export function detachAllFloatingDropdowns(): void {
     detachFloatingDropdown(menu);
   });
 }
+
+let tooltipInitDone = false;
+let activeTooltipAnchor: HTMLElement | null = null;
+
+function ensureTooltipEl(): HTMLElement {
+  let el = document.getElementById('olymposFloatingTooltip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'olymposFloatingTooltip';
+    el.className = 'olympos-floating-tooltip hidden';
+    el.setAttribute('role', 'tooltip');
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+export function hideDeclarativeTooltip(): void {
+  activeTooltipAnchor = null;
+  const el = document.getElementById('olymposFloatingTooltip');
+  if (el) {
+    el.classList.add('hidden');
+  }
+}
+
+export function initDeclarativeTooltips(root: Document | HTMLElement = document): void {
+  if (tooltipInitDone || typeof document === 'undefined') return;
+  tooltipInitDone = true;
+
+  const showFor = async (anchor: HTMLElement) => {
+    const msg = (anchor.getAttribute('data-tooltip') || '').trim();
+    if (!msg) return;
+    activeTooltipAnchor = anchor;
+    const tip = ensureTooltipEl();
+    tip.textContent = msg;
+    tip.classList.remove('hidden');
+
+    try {
+      const { computePosition, flip, offset, shift } = await import('@floating-ui/dom');
+      if (activeTooltipAnchor !== anchor) return;
+      const pos = await computePosition(anchor, tip, {
+        strategy: 'fixed',
+        placement: 'top',
+        middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
+      });
+      tip.style.left = `${Math.round(pos.x)}px`;
+      tip.style.top = `${Math.round(pos.y)}px`;
+    } catch {
+      const r = anchor.getBoundingClientRect();
+      tip.style.left = `${Math.round(r.left)}px`;
+      tip.style.top = `${Math.round(Math.max(8, r.top - 32))}px`;
+    }
+  };
+
+  root.addEventListener('pointerenter', (ev: Event) => {
+    const tgt = ev.target as HTMLElement | null;
+    const anchor = tgt && typeof tgt.closest === 'function' ? (tgt.closest('[data-tooltip]') as HTMLElement | null) : null;
+    if (anchor) void showFor(anchor);
+  }, true);
+
+  root.addEventListener('focusin', (ev: Event) => {
+    const tgt = ev.target as HTMLElement | null;
+    const anchor = tgt && typeof tgt.closest === 'function' ? (tgt.closest('[data-tooltip]') as HTMLElement | null) : null;
+    if (anchor) void showFor(anchor);
+  }, true);
+
+  root.addEventListener('pointerleave', (ev: Event) => {
+    const tgt = ev.target as HTMLElement | null;
+    if (tgt && typeof tgt.closest === 'function' && tgt.closest('[data-tooltip]') === activeTooltipAnchor) {
+      hideDeclarativeTooltip();
+    }
+  }, true);
+
+  root.addEventListener('focusout', (ev: Event) => {
+    const tgt = ev.target as HTMLElement | null;
+    if (tgt && typeof tgt.closest === 'function' && tgt.closest('[data-tooltip]') === activeTooltipAnchor) {
+      hideDeclarativeTooltip();
+    }
+  }, true);
+
+  document.addEventListener('keydown', (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') hideDeclarativeTooltip();
+  });
+}

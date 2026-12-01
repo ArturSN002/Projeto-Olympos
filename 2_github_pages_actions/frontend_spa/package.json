@@ -1,8 +1,8 @@
 {
   "name": "hub-olympos-spa",
   "private": true,
-  "version": "6.3.0",
-  "description": "Hub Olympos V6.3 — Single Page Application da Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)",
+  "version": "6.3.5",
+  "description": "Hub Olympos V6.3.5 — Single Page Application da Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)",
   "scripts": {
     "dev": "vite",
     "lint": "biome lint --diagnostic-level=error src e2e",
@@ -16,12 +16,6 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
-    "@fullcalendar/core": "^6.1.22",
-    "@fullcalendar/daygrid": "^6.1.22",
-    "@fullcalendar/interaction": "^6.1.22",
-    "@fullcalendar/list": "^6.1.22",
-    "@fullcalendar/multimonth": "^6.1.22",
-    "@fullcalendar/timegrid": "^6.1.22",
     "@preact/signals-core": "^1.8.0",
     "@tiptap/core": "^3.35.0",
     "@tiptap/extension-table": "^3.35.0",
@@ -35,11 +29,14 @@
     "chart.js": "^4.6.2",
     "driver.js": "^1.14.0",
     "fflate": "^0.8.3",
+    "glightbox": "^3.3.1",
+    "maska": "^3.2.2",
     "papaparse": "^5.7.1",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "sortablejs": "^1.15.7",
     "tom-select": "^2.7.0",
+    "vanilla-calendar-pro": "^3.4.2",
     "xlsx": "npm:@e965/xlsx@^0.20.3"
   },
   "devDependencies": {

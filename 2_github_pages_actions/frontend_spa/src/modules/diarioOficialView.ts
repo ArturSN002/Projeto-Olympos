@@ -1,6 +1,8 @@
 /**
  * Hub Olympos V5.9 — Página Modular 6: Diário Oficial FEMURN (Fogo de Prometheus — 2 Frentes)
  */
+import { enhanceSearchableSelect, syncSearchableSelect } from '../core/searchableSelect';
+
 export interface PublicacaoUnificadaItem {
   data: string;
   setor: string;
@@ -140,6 +142,7 @@ function bindEvents(): void {
     setDef('prometheusSectorFilter', 'TODOS');
     setDef('prometheusEscopoFilter', 'SMEB');
     setDef('prometheusSecretariaFilter', 'TODAS');
+    syncSearchableSelect(document.getElementById('prometheusSecretariaFilter') as HTMLSelectElement | null);
     setDef('prometheusSortFilter', 'DATA_DESC');
     setDef('prometheusSearchInput', '');
     secretariaRestauradaPendente = '';
@@ -203,6 +206,7 @@ function atualizarOpcoesSecretaria(): void {
   } else {
     sel.value = 'TODAS';
   }
+  void enhanceSearchableSelect(sel, { placeholder: 'Filtrar secretaria...' });
 }
 
 function integrarPublicacoesSupabase(lista: Array<Record<string, any>>): void {
@@ -667,7 +671,10 @@ function renderizarTabela(): void {
       const srch = document.getElementById('prometheusSearchInput') as HTMLInputElement | null;
       if (sec) sec.value = 'TODOS';
       if (escSel) escSel.value = 'TODOS';
-      if (secOrig) secOrig.value = 'TODAS';
+      if (secOrig) {
+        secOrig.value = 'TODAS';
+        syncSearchableSelect(secOrig);
+      }
       if (srch) srch.value = '';
       paginaAtual = 1;
       renderizarTabela();

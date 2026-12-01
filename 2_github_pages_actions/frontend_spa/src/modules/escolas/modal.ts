@@ -15,6 +15,7 @@ import {
   sanitizarRegistroEscola
 } from './list';
 import { centralizarEscola, recentralizarMapa } from './map';
+import { applyInputMasks } from '../../core/inputMasks';
 
 export function validarCoordenadasForm(): void {
   const inLat = document.getElementById('escolaLatitude') as HTMLInputElement | null;
@@ -79,6 +80,7 @@ export function abrirModalCadastro(lat?: number, lng?: number): void {
 
   modal.classList.remove('hidden');
   modal.style.display = 'flex';
+  void applyInputMasks(modal);
   (document.getElementById('escolaNome') as HTMLInputElement | null)?.focus();
 }
 
@@ -130,6 +132,7 @@ export function abrirModalEdicao(id: string): void {
   if (titulo) titulo.textContent = `Editar Unidade: ${escola.nome}`;
   modal.classList.remove('hidden');
   modal.style.display = 'flex';
+  void applyInputMasks(modal);
 }
 
 export function fecharModal(): void {

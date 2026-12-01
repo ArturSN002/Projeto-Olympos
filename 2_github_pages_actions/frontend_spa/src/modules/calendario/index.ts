@@ -3,7 +3,7 @@
  * Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)
  */
 import { CalendarioEvento, exportarCalendarioIcal, ehCategoriaAgendaCustom } from './icsExport';
-import type { FullCalendarViewName } from './fullcalendarAdapter';
+import type { VanillaCalendarViewMode } from './vanillaCalendarAdapter';
 import {
   CalendarioState,
   DADOS_2026,
@@ -46,7 +46,7 @@ const state: CalendarioState = {
   agendaCloudLoading: false,
 };
 
-let activeFullCalendarView: FullCalendarViewName = 'dayGridMonth';
+let activeVanillaCalendarView: VanillaCalendarViewMode = 'default';
 
 function filtrarEventosCalendario(): CalendarioEvento[] {
   const dados = getDadosAtivos(state.selectedYear);
@@ -72,74 +72,52 @@ function filtrarEventosCalendario(): CalendarioEvento[] {
   });
 }
 
-function usuarioPodeEditarAgenda(): boolean {
-  const sess = (window as any).OlymposApp?.getSession?.();
-  if (!sess) return false;
-  if (typeof (window as any).OlymposApp?.temPermissao === 'function') {
-    return Boolean((window as any).OlymposApp.temPermissao('calendario.criar_editar'));
-  }
-  const role = String(sess?.perfil?.role || sess?.role || '').toUpperCase();
-  return role !== 'VISITANTE';
-}
-
-function atualizarToolbarFullCalendar(viewName: FullCalendarViewName): void {
-  activeFullCalendarView = viewName;
-  document.querySelectorAll('#calFcViewToolbar [data-fc-view]').forEach((btn) => {
-    const active = btn.getAttribute('data-fc-view') === viewName;
+function atualizarToolbarVanillaCalendar(viewName: VanillaCalendarViewMode): void {
+  activeVanillaCalendarView = viewName;
+  document.querySelectorAll('#calVcViewToolbar [data-vc-view]').forEach((btn) => {
+    const active = btn.getAttribute('data-vc-view') === viewName;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
 
-function sincronizarFullCalendar(): void {
-  const mountEl = document.getElementById('fullCalendarMount');
+function sincronizarVanillaCalendar(): void {
+  const mountEl = document.getElementById('vanillaCalendarMount');
   if (!mountEl || state.activeTab !== 'mes') return;
   const eventosFiltrados = filtrarEventosCalendario();
-  const canEdit = usuarioPodeEditarAgenda();
 
-  void import('./fullcalendarAdapter')
+  void import('./vanillaCalendarAdapter')
     .then((mod) =>
-      mod.mountOrUpdateFullCalendar({
+      mod.mountOrUpdateVanillaCalendar({
         containerEl: mountEl,
         year: state.selectedYear,
         month: state.selectedMonth,
         events: eventosFiltrados,
-        canEdit,
-        viewMode: activeFullCalendarView,
+        viewMode: activeVanillaCalendarView,
         onSelectDay: abrirModalDetalhesDia,
-        onDatesChange: (y, m, vt) => {
-          atualizarToolbarFullCalendar(vt);
-          if (y === state.selectedYear && m !== state.selectedMonth) {
+        onNavigate: (y, m, vt) => {
+          atualizarToolbarVanillaCalendar(vt);
+          if (y !== state.selectedYear) {
+            state.selectedYear = y === 2027 ? 2027 : 2026;
+          }
+          if (m !== state.selectedMonth) {
             state.selectedMonth = m;
             const selMes = document.getElementById('selectMesCalendario') as HTMLSelectElement | null;
             if (selMes) selMes.value = String(m);
             renderizarMesView(state, abrirModalDetalhesDia);
           }
         },
-        onRescheduleCustomEvent: (ev, newStart, newEnd) => {
-          return salvarEventoAgenda({
-            id: ev.id,
-            titulo: ev.titulo,
-            dataInicio: newStart,
-            dataFim: newEnd,
-            horario: ev.horario || '',
-            setor: ev.setor || 'Gabinete SMEB',
-            categoria: ev.categoria || 'agenda_intersetorial',
-            local: ev.local || '',
-            descricao: ev.descricao || '',
-          });
-        },
       }),
     )
     .then((ok) => {
       if (ok) {
         const legacyWrapper = document.querySelector('#calendarioViewMes .cal-grid-wrapper');
-        if (legacyWrapper) legacyWrapper.classList.add('fc-enhanced-hidden');
+        if (legacyWrapper) legacyWrapper.classList.add('vc-enhanced-hidden');
       }
     })
     .catch(() => {
       const legacyWrapper = document.querySelector('#calendarioViewMes .cal-grid-wrapper');
-      if (legacyWrapper) legacyWrapper.classList.remove('fc-enhanced-hidden');
+      if (legacyWrapper) legacyWrapper.classList.remove('vc-enhanced-hidden');
     });
 }
 
@@ -223,7 +201,7 @@ function renderizarTabs(): void {
       btnTabBimestre.setAttribute('aria-selected', 'false');
     }
     renderizarMesView(state, abrirModalDetalhesDia);
-    sincronizarFullCalendar();
+    sincronizarVanillaCalendar();
   } else {
     if (viewMes) {
       viewMes.classList.add('hidden');
@@ -266,7 +244,7 @@ function setMes(mesIndex: number): void {
   const sel = document.getElementById('selectMesCalendario') as HTMLSelectElement | null;
   if (sel) sel.value = String(state.selectedMonth);
   renderizarMesView(state, abrirModalDetalhesDia);
-  sincronizarFullCalendar();
+  sincronizarVanillaCalendar();
 }
 
 function setFiltro(cat?: string): void {
@@ -280,7 +258,7 @@ function setFiltro(cat?: string): void {
     }
   });
   renderizarMesView(state, abrirModalDetalhesDia);
-  sincronizarFullCalendar();
+  sincronizarVanillaCalendar();
 }
 
 function setSetor(setor?: string): void {
@@ -288,7 +266,7 @@ function setSetor(setor?: string): void {
   const sel = document.getElementById('selectFiltroSetorCalendario') as HTMLSelectElement | null;
   if (sel && sel.value !== state.activeSector) sel.value = state.activeSector;
   renderizarMesView(state, abrirModalDetalhesDia);
-  sincronizarFullCalendar();
+  sincronizarVanillaCalendar();
 }
 
 function exportarIcal(): void {
@@ -377,17 +355,17 @@ function bindEvents(): void {
       .catch(() => {});
   }
 
-  const fcToolbar = document.getElementById('calFcViewToolbar');
-  if (fcToolbar) {
-    fcToolbar.addEventListener('click', (e: Event) => {
+  const vcToolbar = document.getElementById('calVcViewToolbar');
+  if (vcToolbar) {
+    vcToolbar.addEventListener('click', (e: Event) => {
       const target = e.target as HTMLElement | null;
-      const btn = target && typeof target.closest === 'function' ? target.closest('[data-fc-view]') : null;
+      const btn = target && typeof target.closest === 'function' ? target.closest('[data-vc-view]') : null;
       if (!btn) return;
-      const vt = btn.getAttribute('data-fc-view') as FullCalendarViewName | null;
+      const vt = btn.getAttribute('data-vc-view') as VanillaCalendarViewMode | null;
       if (!vt) return;
-      atualizarToolbarFullCalendar(vt);
-      void import('./fullcalendarAdapter')
-        .then((m) => m.setFullCalendarViewMode(vt))
+      atualizarToolbarVanillaCalendar(vt);
+      void import('./vanillaCalendarAdapter')
+        .then((m) => m.setVanillaCalendarViewMode(vt))
         .catch(() => {});
     });
   }

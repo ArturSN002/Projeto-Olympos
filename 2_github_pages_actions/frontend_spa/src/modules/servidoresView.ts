@@ -3,6 +3,8 @@
  * Rota Dedicada: #servidores (Alias: #consulta-servidores)
  * Abrange Ceará-Mirim, Natal, Parnamirim, São Gonçalo do Amarante e Governo do RN (SEEC)
  */
+import { enhanceSearchableSelect, syncSearchableSelect } from '../core/searchableSelect';
+
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
   _sortBound?: boolean;
@@ -551,9 +553,15 @@ function limparTodosFiltros(): void {
   const input = document.getElementById('servidorBuscaInput') as HTMLInputElement | null;
   if (input) input.value = '';
   const selEnte = (document.getElementById('filtroEnteSelect') || document.getElementById('servidorFiltroEnteSelect')) as HTMLSelectElement | null;
-  if (selEnte) selEnte.value = 'todos';
+  if (selEnte) {
+    selEnte.value = 'todos';
+    syncSearchableSelect(selEnte);
+  }
   const selQuadro = (document.getElementById('filtroQuadroSelect') || document.getElementById('servidorFiltroQuadroSelect')) as HTMLSelectElement | null;
-  if (selQuadro) selQuadro.value = 'todos';
+  if (selQuadro) {
+    selQuadro.value = 'todos';
+    syncSearchableSelect(selQuadro);
+  }
   const selRegime = (document.getElementById('filtroRegimeSelect') || document.getElementById('servidorFiltroRegimeSelect')) as HTMLSelectElement | null;
   if (selRegime) selRegime.value = 'todos';
   const selVinculos = (document.getElementById('filtroVinculosSelect') || document.getElementById('servidorFiltroVinculosSelect')) as HTMLSelectElement | null;
@@ -864,6 +872,14 @@ function init(): void {
     filtroCargo = v;
     atualizarConsultaCompleta();
   });
+  void enhanceSearchableSelect(
+    (document.getElementById('filtroEnteSelect') || document.getElementById('servidorFiltroEnteSelect')) as HTMLSelectElement | null,
+    { placeholder: 'Filtrar ente...' },
+  );
+  void enhanceSearchableSelect(
+    (document.getElementById('filtroQuadroSelect') || document.getElementById('servidorFiltroQuadroSelect')) as HTMLSelectElement | null,
+    { placeholder: 'Filtrar quadro/cargo...' },
+  );
   bindSelect(['filtroRegimeSelect', 'servidorFiltroRegimeSelect'], (v) => {
     filtroRegime = v;
     atualizarConsultaCompleta();

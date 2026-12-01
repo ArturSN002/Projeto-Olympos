@@ -1,0 +1,366 @@
+/* ============================================================================
+ * Hub Olympos V6.3.5 — Onda 23.5: Web Components Nativos & vanilla-calendar-pro
+ * ============================================================================ */
+
+/* ---- Calendário Escolar (<olympos-calendar> + vanilla-calendar-pro) ---- */
+olympos-calendar.olympos-vc-mount {
+  display: block;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-color, var(--border, rgba(148, 163, 184, 0.28)));
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.olympos-vc-mount .vc {
+  width: 100%;
+  max-width: 100%;
+  --vc-bg: var(--bg-surface, #ffffff);
+  --vc-color: var(--text-main, #0f172a);
+  --vc-date-bg: transparent;
+  --vc-date-color: var(--text-main, #0f172a);
+  --vc-date-today-bg: rgba(37, 99, 235, 0.14);
+  --vc-date-today-color: var(--accent-primary, #1d4ed8);
+}
+
+[data-theme='dark'] .olympos-vc-mount .vc {
+  --vc-bg: var(--bg-surface, #0f172a);
+  --vc-color: var(--text-main, #f1f5f9);
+  --vc-date-color: #e2e8f0;
+  --vc-date-today-bg: rgba(96, 165, 250, 0.2);
+  --vc-date-today-color: #93c5fd;
+}
+
+.olympos-vc-mount [data-vc-date-btn] {
+  min-height: 2.35rem;
+  font-weight: 600;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-feriado {
+  background-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-recesso {
+  background-color: #b45309 !important;
+  color: #ffffff !important;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-sabado {
+  background-color: #6d28d9 !important;
+  color: #ffffff !important;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-jornada {
+  background-color: #0e7490 !important;
+  color: #ffffff !important;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-matricula {
+  background-color: #047857 !important;
+  color: #ffffff !important;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-exame {
+  background-color: #be185d !important;
+  color: #ffffff !important;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-agenda {
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 2px #f59e0b;
+}
+
+.olympos-vc-mount [data-vc-date-btn].vc-cat-letivo {
+  background-color: rgba(37, 99, 235, 0.1) !important;
+  color: var(--text-main, #0f172a) !important;
+}
+
+.cal-vc-view-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.cal-vc-view-btn.active {
+  background: var(--accent-primary, #1d4ed8);
+  color: #ffffff;
+  border-color: var(--accent-primary, #1d4ed8);
+}
+
+.cal-grid-wrapper.vc-enhanced-hidden {
+  display: none;
+}
+
+/* ---- DatePicker (<olympos-datepicker>) ---- */
+olympos-datepicker.olympos-dp-host {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+olympos-datepicker.olympos-dp-host > input[type='date'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.olympos-dp-trigger {
+  flex: 0 0 auto;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, var(--border, #cbd5e1));
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-main, #0f172a);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.olympos-dp-trigger:hover {
+  border-color: var(--accent-primary, #1d4ed8);
+}
+
+[data-theme='dark'] .olympos-dp-trigger {
+  background: var(--bg-surface, #0f172a);
+  color: #f1f5f9;
+}
+
+.olympos-dp-popover {
+  position: fixed;
+  z-index: 10200;
+  border-radius: 12px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+  border: 1px solid var(--border-color, var(--border, rgba(148, 163, 184, 0.35)));
+  background: var(--bg-surface, #ffffff);
+}
+
+/* ---- Toast Stack (<olympos-toast-stack>) ---- */
+olympos-toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 10500;
+  pointer-events: none;
+  max-width: min(92vw, 390px);
+}
+
+.olympos-toast-stack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.olympos-toast-item {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.84rem;
+  font-weight: 500;
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.28);
+  border-left: 4px solid #38bdf8;
+  overflow: hidden;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.olympos-toast-item--success {
+  border-left-color: #10b981;
+}
+
+.olympos-toast-item--warning {
+  border-left-color: #f59e0b;
+}
+
+.olympos-toast-item--error {
+  background: #7f1d1d;
+  border-left-color: #f87171;
+  color: #ffffff;
+}
+
+.olympos-toast-item.is-leaving {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.olympos-toast-msg {
+  flex: 1 1 auto;
+  word-break: break-word;
+}
+
+.olympos-toast-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.olympos-toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.45);
+  transform-origin: left center;
+  animation: olymposToastProgress linear forwards;
+}
+
+@keyframes olymposToastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---- Dropzone (<olympos-dropzone>) ---- */
+olympos-dropzone {
+  display: block;
+}
+
+.olympos-dropzone-native-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.olympos-dropzone-box {
+  border: 1.5px dashed var(--border-color, var(--border, #94a3b8));
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--bg-surface-alt, rgba(148, 163, 184, 0.06));
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.olympos-dropzone-box.is-compact {
+  padding: 6px 10px;
+}
+
+.olympos-dropzone-box:hover,
+.olympos-dropzone-box.is-drag-over {
+  border-color: var(--accent-primary, #1d4ed8);
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.olympos-dropzone-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.olympos-dropzone-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main, #0f172a);
+}
+
+.olympos-dropzone-accept {
+  font-size: 0.72rem;
+  color: var(--text-muted, #64748b);
+}
+
+.olympos-dropzone-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-color, rgba(148, 163, 184, 0.35));
+}
+
+.olympos-dropzone-thumb {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.olympos-dropzone-filemeta {
+  flex: 1 1 auto;
+  font-size: 0.76rem;
+  color: var(--text-main, #0f172a);
+  word-break: break-all;
+}
+
+.olympos-dropzone-clear {
+  border: none;
+  background: rgba(239, 68, 68, 0.14);
+  color: #b91c1c;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* ---- Copy Chip (<olympos-copy-chip>) ---- */
+olympos-copy-chip {
+  display: inline-block;
+}
+
+.olympos-copy-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, var(--border, #cbd5e1));
+  background: var(--bg-surface-alt, rgba(148, 163, 184, 0.1));
+  color: var(--text-main, #0f172a);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.olympos-copy-chip-btn.is-copied {
+  background: #047857;
+  border-color: #047857;
+  color: #ffffff;
+}
+
+/* ---- Tooltip Flutuante Declarativo (@floating-ui/dom) ---- */
+.olympos-floating-tooltip {
+  position: fixed;
+  z-index: 10600;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.28);
+}
+
+[data-theme='dark'] .olympos-floating-tooltip {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme='dark'] .olympos-dropzone-title,
+[data-theme='dark'] .olympos-dropzone-filemeta,
+[data-theme='dark'] .olympos-copy-chip-btn {
+  color: #f1f5f9;
+}

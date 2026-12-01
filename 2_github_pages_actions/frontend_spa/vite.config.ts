@@ -117,8 +117,14 @@ export default defineConfig({
           if (normalized.includes('node_modules/fflate') || normalized.includes('node_modules/papaparse')) {
             return 'vendor-batch';
           }
-          if (normalized.includes('node_modules/@fullcalendar')) {
-            return 'vendor-fullcalendar';
+          if (normalized.includes('node_modules/vanilla-calendar-pro')) {
+            return 'vendor-calendar';
+          }
+          if (normalized.includes('node_modules/maska')) {
+            return 'vendor-mask';
+          }
+          if (normalized.includes('node_modules/glightbox')) {
+            return 'vendor-lightbox';
           }
           if (normalized.includes('node_modules/sortablejs')) {
             return 'vendor-kanban';

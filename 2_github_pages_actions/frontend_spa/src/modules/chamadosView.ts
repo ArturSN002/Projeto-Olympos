@@ -3,6 +3,8 @@
  * Conectada à tabela Supabase public.pendencias_solicitacoes.
  * Fila FIFO (criado_em ASC), SLA útil via SlaEngine (08h00–15h00), Preact Signals, ZERO e-mail ao finalizar.
  */
+import { enhanceSearchableSelect } from '../core/searchableSelect';
+
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
   _boundSpotlight?: boolean;
@@ -17,6 +19,14 @@ const CANONICAL_MOCK_CHAMADOS: any[] = [];
 
 function init(): void {
   bindDOMEvents();
+  void enhanceSearchableSelect(
+    document.getElementById('chamadosSetorSelect') as HTMLSelectElement | null,
+    { placeholder: 'Filtrar setor...' },
+  );
+  void enhanceSearchableSelect(
+    document.getElementById('novaPendenciaSetor') as HTMLSelectElement | null,
+    { placeholder: 'Selecionar setor...' },
+  );
   if (!isInitialized) {
     isInitialized = true;
     conectarReatividadeSignals();

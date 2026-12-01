@@ -1,6 +1,8 @@
 /**
  * Hub Olympos V5.9 — Página Modular 4: Cadastro Direto de Licenças no Hub
  */
+import { applyInputMasks } from '../core/inputMasks';
+
 function configurarDataInicial(): void {
   const dt = document.getElementById('licDataInicioInput') as HTMLInputElement | null;
   if (dt && !dt.value) {
@@ -207,6 +209,7 @@ export function init(): void {
   bindEvents();
   configurarDataInicial();
   alternarCamposPorModalidade();
+  void applyInputMasks(document.getElementById('page-portarias') || document);
 }
 
 export const licencasView = { init };

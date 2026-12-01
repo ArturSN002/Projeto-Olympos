@@ -74,7 +74,9 @@
         </div>
         <div>
           <label for="invEntradaData" class="form-label">Data de Chegada no Depósito *</label>
-          <input type="date" id="invEntradaData" class="form-input" required />
+          <olympos-datepicker>
+            <input type="date" id="invEntradaData" class="form-input" required />
+          </olympos-datepicker>
         </div>
       </div>
 
@@ -133,7 +135,9 @@
       <div class="inv-field-grid-2">
         <div>
           <label for="invEntradaFotoFile" class="form-label">Foto ou Comprovante no Google Drive (opcional)</label>
-          <input type="file" id="invEntradaFotoFile" class="form-input" accept="image/*,application/pdf" />
+          <olympos-dropzone hint="Arraste foto/PDF de entrada ou clique">
+            <input type="file" id="invEntradaFotoFile" class="form-input" accept="image/*,application/pdf" />
+          </olympos-dropzone>
         </div>
         <div>
           <label for="invEntradaFotoTipo" class="form-label">Tipo do Anexo</label>
@@ -285,7 +289,9 @@
       <div class="inv-field-grid-2">
         <div>
           <label for="invMovAnexoFile" class="form-label">Foto de Entrega / Comprovante no Drive (opcional)</label>
-          <input type="file" id="invMovAnexoFile" class="form-input" accept="image/*,application/pdf" />
+          <olympos-dropzone hint="Arraste comprovante/foto ou clique">
+            <input type="file" id="invMovAnexoFile" class="form-input" accept="image/*,application/pdf" />
+          </olympos-dropzone>
         </div>
         <div style="display: flex; align-items: center; gap: 0.5rem; padding-top: 1.4rem;">
           <input type="checkbox" id="invMovGerarTermo" checked />
@@ -433,7 +439,9 @@
               <option value="LAUDO">Laudo Técnico</option>
               <option value="OUTRO">Outro Anexo</option>
             </select>
-            <input type="file" id="invDossieAnexoFile" class="form-input" style="width: auto;" accept="image/*,application/pdf" required />
+            <olympos-dropzone compact="true" hint="Arraste anexo (PDF/img)">
+              <input type="file" id="invDossieAnexoFile" class="form-input" style="width: auto;" accept="image/*,application/pdf" required />
+            </olympos-dropzone>
             <button type="submit" id="btnInvDossieEnviarAnexo" class="btn btn-secondary btn-sm">Enviar para Drive</button>
           </form>
         </div>

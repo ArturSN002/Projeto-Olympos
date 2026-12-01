@@ -1,6 +1,8 @@
 /**
  * Hub Olympos V5.9 — Camada Shell Visual, Tema, Toast, Ícones & Utilitários Globais
  */
+import { pushToast } from '../components/olymposToastStack';
+
 export function escapeHtml(str: unknown): string {
   if (str === null || str === undefined) return '';
   return String(str)
@@ -16,6 +18,7 @@ export function showToast(msg: string, isError?: boolean): void {
   if (window.OlymposShortcuts && typeof window.OlymposShortcuts.anunciarLeitorTela === 'function') {
     window.OlymposShortcuts.anunciarLeitorTela(msg, Boolean(isError));
   }
+  pushToast(msg, Boolean(isError));
   if (!t) return;
   t.textContent = msg;
   t.classList.toggle('error', Boolean(isError));

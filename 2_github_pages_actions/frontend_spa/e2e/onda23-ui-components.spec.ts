@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
 
-test.describe('Onda 23 — UI Components Lazy (FullCalendar, SortableJS, Chart.js, Floating UI, Tom Select)', () => {
-  test('renderiza FullCalendar v6 em #calendario, alterna visões e preserva 203 dias LDB', async ({ page }) => {
+test.describe('Onda 23 — UI Components Lazy (Vanilla Calendar Pro, SortableJS, Chart.js, Floating UI, Tom Select)', () => {
+  test('renderiza Vanilla Calendar Pro em #calendario, alterna visões e preserva 203 dias LDB', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
@@ -10,18 +10,18 @@ test.describe('Onda 23 — UI Components Lazy (FullCalendar, SortableJS, Chart.j
     await page.goto('/#calendario');
 
     await expect(page.locator('#calKpiDiasLetivos')).toHaveText('203');
-    const fcMount = page.locator('#fullCalendarMount');
-    await expect(fcMount).toHaveClass(/\bfc\b/);
-    await expect(fcMount.locator('.fc-view-harness')).toBeVisible();
+    const vcMount = page.locator('#vanillaCalendarMount');
+    await expect(vcMount.locator('[data-vc="calendar"]')).toBeVisible();
+    await expect(vcMount.locator('[data-vc="dates"]').first()).toBeVisible();
 
-    await page.click('#calFcViewToolbar [data-fc-view="listMonth"]');
-    await expect(fcMount.locator('.fc-list')).toBeVisible();
+    await page.click('#calVcViewToolbar [data-vc-view="multiple"]');
+    await expect(vcMount.locator('[data-vc="dates"]')).toHaveCount(2);
 
-    await page.click('#calFcViewToolbar [data-fc-view="multiMonthYear"]');
-    await expect(fcMount.locator('.fc-multimonth')).toBeVisible();
+    await page.click('#calVcViewToolbar [data-vc-view="year"]');
+    await expect(vcMount.locator('[data-vc="years"]')).toBeVisible();
 
-    await page.click('#calFcViewToolbar [data-fc-view="dayGridMonth"]');
-    await expect(fcMount.locator('.fc-dayGridMonth-view')).toBeVisible();
+    await page.click('#calVcViewToolbar [data-vc-view="default"]');
+    await expect(vcMount.locator('[data-vc="dates"]')).toHaveCount(1);
 
     expect(errors).toEqual([]);
   });
