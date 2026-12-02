@@ -373,7 +373,7 @@ def resolver_datas_tentativa_autonoma(
     dt_prox_util = calcular_proximo_dia_util(ref.date()).strftime("%d/%m/%Y")
     sched = str(cron_schedule or "").strip()
 
-    if sched == "5 3 * * 1-5" or ref.hour < 18:
+    if sched in ("5 3 * * 1-5", "10 3 * * 1-5") or ref.hour < 18:
         dt_primaria = dt_hoje if ref.weekday() < 5 else dt_prox_util
         return dt_primaria, dt_hoje
 
@@ -2132,7 +2132,7 @@ def main():
         else:
             cron_schedule = os.getenv("PROMETHEUS_CRON_SCHEDULE", "").strip()
             dt_primaria, dt_fallback = resolver_datas_tentativa_autonoma(cron_schedule=cron_schedule)
-            modo_agenda = "00h05" if (cron_schedule == "5 3 * * 1-5" or datetime.now(TZ_FORTALEZA).hour < 18) else "23h (próximo dia útil)"
+            modo_agenda = "00h10" if (cron_schedule in ("5 3 * * 1-5", "10 3 * * 1-5") or datetime.now(TZ_FORTALEZA).hour < 18) else "Noturna (próximo dia útil)"
             print(f"[PROMETHEUS AGENDA {modo_agenda}] Tentativa 1: {dt_primaria}")
             todas_publicacoes = _executar_rodada_coleta(
                 page,

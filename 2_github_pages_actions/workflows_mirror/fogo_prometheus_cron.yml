@@ -5,11 +5,8 @@ permissions:
 
 on:
   schedule:
-    # Coleta matinal (00:05 BRT = 03:05 UTC Seg-Sex) para capturar o Diário Oficial do dia útil corrente
-    - cron: '5 3 * * 1-5'
-    # Coleta noturna às 23:00 BRT (02:00 UTC Seg-Sex = Dom-Qui 23:00 BRT) com data do próximo dia útil,
-    # compensando eventuais atrasos de fila do GitHub Actions
-    - cron: '0 2 * * 1-5'
+    # Redundância do disparo primário pelo GAS às 00:10 BRT (workflow_dispatch sem fila)
+    - cron: '10 3 * * 1-5'
   workflow_dispatch:
     inputs:
       data_inicio:
