@@ -186,10 +186,12 @@ function renderEvidencesList(evidences: OraculoEvidenceItem[], query: string): v
   if (!container) return;
 
   if (!Array.isArray(evidences) || evidences.length === 0) {
+    void import('../core/ui5Bridge')
+      .then((m) => m.ensureUi5IllustratedMessage())
+      .catch(() => {});
     container.innerHTML =
-      '<div class="surface-card" style="padding: 24px; text-align: center;">' +
-        '<h4 style="margin: 0 0 6px;">Nenhuma evidência literal encontrada</h4>' +
-        '<p class="section-desc" style="margin: 0;">Tente termos mais amplos ou remova o filtro de fonte selecionado.</p>' +
+      '<div class="surface-card olympos-ui5-empty-wrap">' +
+        '<ui5-illustrated-message id="oraculoUi5EmptyState" name="NoSearchResults" title-text="Nenhuma evidência literal encontrada" subtitle-text="Tente termos mais amplos ou remova o filtro de fonte selecionado."></ui5-illustrated-message>' +
       '</div>';
     return;
   }
@@ -438,6 +440,16 @@ function bindOraculoEvents(): void {
 
 export async function mount(): Promise<void> {
   bindOraculoEvents();
+  const initialBox = document.getElementById('oraculoResultsContainer');
+  if (initialBox && initialBox.querySelectorAll('.oraculo-evidence-card').length === 0 && !initialBox.querySelector('#oraculoUi5EmptyState')) {
+    void import('../core/ui5Bridge')
+      .then((m) => m.ensureUi5IllustratedMessage())
+      .catch(() => {});
+    initialBox.innerHTML =
+      '<div class="surface-card olympos-ui5-empty-wrap">' +
+        '<ui5-illustrated-message id="oraculoUi5InitialState" name="BeforeSearch" title-text="Consulte com Citação Literal Verificada" subtitle-text="Digite sua dúvida acima para recuperar trechos oficiais filtrados automaticamente pelo seu perfil RBAC, com pontuação de similaridade e link direto para o documento fonte."></ui5-illustrated-message>' +
+      '</div>';
+  }
 }
 
 export const OlymposOraculo = {

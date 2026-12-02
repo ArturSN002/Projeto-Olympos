@@ -12,6 +12,7 @@ export interface EscolasState {
   activeZonaFilter: string;
   activeRedeFilter: string;
   activeSegmentFilter: string;
+  activeSegmentsMulti: string[];
   currentSearchTerm: string;
   sortModeEscolas: string;
   paginaTabelaAtual: number;
@@ -24,6 +25,7 @@ export const escolasState: EscolasState = {
   activeZonaFilter: 'todas',
   activeRedeFilter: 'todas',
   activeSegmentFilter: 'todos',
+  activeSegmentsMulti: [],
   currentSearchTerm: '',
   sortModeEscolas: 'nome_asc',
   paginaTabelaAtual: 1,
@@ -386,8 +388,15 @@ export function obterEscolasFiltradas(): EscolaSeedRecord[] {
         ? item.segmentos.map(String)
         : normalizarSegmentosDeCategoria(catInst, item.nome);
 
+    const filtroSegMulti = Array.isArray(escolasState.activeSegmentsMulti) ? escolasState.activeSegmentsMulti : [];
     if (filtroRede && filtroRede !== 'todas' && rede.toLowerCase() !== filtroRede.toLowerCase()) return false;
-    if (filtroSeg && filtroSeg !== 'todos' && !segmentos.some((s) => s.toLowerCase() === filtroSeg.toLowerCase())) return false;
+    if (filtroSegMulti.length > 0) {
+      const segsLower = segmentos.map((s) => s.toLowerCase());
+      const hasAny = filtroSegMulti.some((sel) => segsLower.includes(String(sel).toLowerCase()));
+      if (!hasAny) return false;
+    } else if (filtroSeg && filtroSeg !== 'todos' && !segmentos.some((s) => s.toLowerCase() === filtroSeg.toLowerCase())) {
+      return false;
+    }
 
     if (filtroCat && filtroCat !== 'todas') {
       if (filtroCat === 'escola' || filtroCat === 'escolas') {

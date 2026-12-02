@@ -255,6 +255,17 @@ if (typeof window !== 'undefined') {
   (window as any).OlymposConfigTelemetriaMount = () => {
     void mountPipelineTelemetriaEmAjustes();
   };
+  (window as any).OlymposConfigPersonasMount = () => {
+    mountMemoriasGovernanca();
+  };
+  (window as any).OlymposConfigAutomacoesMount = () => {
+    mountTelegramConfig('configTelegramRoot');
+    void mountIaGovernancaEmAjustes();
+    void mountPipelineTelemetriaEmAjustes();
+  };
+  (window as any).OlymposConfigOnboardingMount = () => {
+    void mountOnboardingSetorialEmAjustes();
+  };
 }
 
 function bindSecurityPanelEvents(): void {
@@ -345,6 +356,9 @@ function bindSecurityPanelEvents(): void {
 let authListenerBound = false;
 
 export async function mount(): Promise<void> {
+  await import('../core/ui5Bridge')
+    .then((m) => m.ensureUi5TabContainer())
+    .catch(() => {});
   bindSecurityPanelEvents();
   atualizarPainelSegurancaMfaSessoes();
   mountMemoriasGovernanca();

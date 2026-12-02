@@ -385,11 +385,32 @@ async function loadAllPssData(): Promise<void> {
 }
 
 export async function mount(): Promise<void> {
+  void import('../core/ui5Bridge')
+    .then((m) => m.ensureUi5Wizard())
+    .catch(() => {});
+
   if (!eventsBound) {
     eventsBound = true;
     document.getElementById('pssEditalSelect')?.addEventListener('change', (ev) => {
       state.selectedEditalId = (ev.target as HTMLSelectElement).value;
       void loadEditalDetails();
+    });
+
+    document.getElementById('btnPssToggleWizard')?.addEventListener('click', (ev) => {
+      const host = document.getElementById('pssWizardHost');
+      const btn = ev.currentTarget as HTMLButtonElement | null;
+      if (!host) return;
+      const hiddenNow = host.classList.toggle('hidden');
+      if (btn) btn.setAttribute('aria-expanded', hiddenNow ? 'false' : 'true');
+    });
+
+    document.getElementById('pssUi5Wizard')?.addEventListener('step-change', (ev: Event) => {
+      const detail = (ev as CustomEvent<{ step?: HTMLElement }>).detail;
+      const stepTab = detail?.step?.getAttribute('data-pss-step');
+      if (stepTab && stepTab !== state.activeTab) {
+        state.activeTab = stepTab;
+        renderActiveTab();
+      }
     });
 
     document.getElementById('btnPssAtualizarTudo')?.addEventListener('click', () => {
@@ -408,6 +429,15 @@ export async function mount(): Promise<void> {
       const btn = raw.closest<HTMLElement>('.pss-subtab-btn');
       if (!btn || !btn.dataset.pssTab) return;
       state.activeTab = btn.dataset.pssTab;
+      const wizard = document.getElementById('pssUi5Wizard');
+      if (wizard) {
+        wizard.querySelectorAll<HTMLElement>('ui5-wizard-step').forEach((stepEl) => {
+          const match = stepEl.getAttribute('data-pss-step') === state.activeTab;
+          if (match) stepEl.setAttribute('selected', '');
+          else stepEl.removeAttribute('selected');
+          (stepEl as any).selected = match;
+        });
+      }
       renderActiveTab();
     });
   }

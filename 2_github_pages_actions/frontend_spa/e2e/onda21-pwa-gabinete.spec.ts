@@ -32,7 +32,7 @@ test.describe('Central Executiva, Onboarding Multi-Setor e PWA 6.1', () => {
   test('exibe Implantação Multi-Setorial com os 9 setores e persiste checklist local', async ({ page }) => {
     await setupOlymposE2EContext(page);
     await page.goto('/#configuracoes');
-    await page.click('#subtabBtnAjustesUsuarios');
+    await page.locator('#configSubtabsUi5').getByRole('tab', { name: /Usuários/i }).click();
 
     const onboarding = page.locator('#onboardingSetorialRoot');
     await expect(onboarding).toBeVisible();
@@ -44,7 +44,7 @@ test.describe('Central Executiva, Onboarding Multi-Setor e PWA 6.1', () => {
 
     await page.reload();
     await page.goto('/#configuracoes');
-    await page.click('#subtabBtnAjustesUsuarios');
+    await page.locator('#configSubtabsUi5').getByRole('tab', { name: /Usuários/i }).click();
     await expect(
       page.locator('.onboarding-check-input[data-setor="PEDAGOGICO"][data-item="encarregado"]'),
     ).toBeChecked();

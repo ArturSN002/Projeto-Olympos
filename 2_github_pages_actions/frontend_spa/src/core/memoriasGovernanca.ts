@@ -337,7 +337,30 @@ function renderHistoricoSupabase(entradas: Array<Record<string, any>>, historico
   }
   listEl.innerHTML =
     (itensEntradas.length ? `<div>${itensEntradas.join('')}</div>` : '') +
-    (itensHist.length ? `<div style="margin-top:6px;">${itensHist.join('')}</div>` : '');
+    (itensHist.length ? `<div style="margin-top:6px;">${itensHist.join('')}</div>` : '') +
+    '<div class="memorias-timeline-host olympos-ui5-timeline-wrap hidden" id="memoriasUi5TimelineWrap"><ui5-timeline class="memorias-ui5-timeline" layout="Vertical" accessible-name="Linha do tempo de versões da memória"></ui5-timeline></div>';
+
+  void import('./ui5Bridge')
+    .then((m) => m.ensureUi5Timeline())
+    .then(() => {
+      const wrap = document.getElementById('memoriasUi5TimelineWrap');
+      const tl = wrap?.querySelector('ui5-timeline');
+      if (!wrap || !tl) return;
+      tl.innerHTML = '';
+      (entradas || []).slice(0, 5).forEach((e) => {
+        const it = document.createElement('ui5-timeline-item');
+        it.setAttribute('title-text', String(e.tipo_entrada || 'REGISTRO'));
+        it.setAttribute('subtitle-text', String(e.criado_em || '').slice(0, 16).replace('T', ' '));
+        it.setAttribute('name', `${String(e.origem || 'hub')} • ${e.sincronizado_doc ? 'Docs OK' : 'Pendente Docs'}`);
+        it.setAttribute('icon', 'document-text');
+        it.textContent = String(e.conteudo_adicionado || '').slice(0, 180);
+        tl.appendChild(it);
+      });
+      if ((entradas || []).length > 0) {
+        wrap.classList.remove('hidden');
+      }
+    })
+    .catch(() => {});
 }
 
 export async function anexarEntradaViaSupabase(): Promise<void> {

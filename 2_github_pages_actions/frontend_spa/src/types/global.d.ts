@@ -5,6 +5,11 @@ declare module '*.html?raw' {
   export default content;
 }
 
+declare module '@ui5/*.json' {
+  const data: unknown;
+  export default data;
+}
+
 declare const google: {
   script?: {
     run?: {
@@ -112,6 +117,10 @@ interface Window {
   OlymposConfigRbacMount?: any;
   OlymposConfigOraculoMount?: any;
   OlymposConfigAuditoriaMount?: any;
+  OlymposConfigPersonasMount?: any;
+  OlymposConfigAutomacoesMount?: any;
+  OlymposConfigOnboardingMount?: any;
+  OlymposUi5Bridge?: any;
   DOCENTES_CEARA_MIRIM?: any[];
   concluirEventoAgenda?: (id: string) => void;
   reabrirEventoAgenda?: (id: string) => void;

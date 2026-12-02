@@ -76,7 +76,20 @@
                   </div>
                 </div>
 
-                <div class="table-wrapper table-responsive">
+                <div class="auditoria-view-toggle" role="group" aria-label="Alternar modo de visualização da trilha de auditoria">
+                  <button type="button" id="btnAuditoriaModoTabela" class="btn btn-secondary btn-sm active" aria-pressed="true">
+                    Tabela Forense
+                  </button>
+                  <button type="button" id="btnAuditoriaModoTimeline" class="btn btn-ghost btn-sm" aria-pressed="false">
+                    Linha do Tempo
+                  </button>
+                </div>
+
+                <div id="auditoriaTimelineHost" class="olympos-ui5-timeline-wrap hidden" aria-live="polite">
+                  <ui5-timeline id="auditoriaUi5Timeline" layout="Vertical" accessible-name="Linha do tempo cronológica de auditoria"></ui5-timeline>
+                </div>
+
+                <div id="auditoriaTabelaWrap" class="table-wrapper table-responsive">
                   <table class="clean-table table-responsive-cards" id="tabelaAuditoriaLogs" data-custom-sort="true">
                     <thead>
                       <tr>

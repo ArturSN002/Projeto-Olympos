@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { setupOlymposE2EContext } from './helpers/olymposMock';
+import { selecionarSubtabAjustes, setupOlymposE2EContext } from './helpers/olymposMock';
 
 test.describe('Onda 15 — Suíte E2E Browser Real (Modais, Ofícios, Sessão 6h, Telemetria & Responsividade)', () => {
   test('1. Modais do Mural e Chat abrem e fecham via botão e tecla Escape', async ({ page }) => {
@@ -90,7 +90,7 @@ test.describe('Onda 15 — Suíte E2E Browser Real (Modais, Ofícios, Sessão 6h
     await setupOlymposE2EContext(page);
     await page.goto('/#configuracoes');
 
-    await page.locator('#subtabBtnAjustesAutomacoes').click();
+    await selecionarSubtabAjustes(page, /Automações/i);
     const panel = page.locator('#pipelineTelemetriaPanel');
     await expect(panel).toBeVisible();
     await expect(panel).toContainText('100%');

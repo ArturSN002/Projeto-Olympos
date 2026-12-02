@@ -13,29 +13,24 @@
               </div>
             </div>
 
-            <!-- SELETOR DE SUB-ABAS DE AJUSTES TIPO PÍLULA -->
-            <div class="subnav-tabs-bar" role="tablist" aria-label="Navegação interna de Ajustes">
-              <button type="button" role="tab" aria-selected="true" class="subnav-tab active" id="subtabBtnAjustesConexao" data-subtab="conexao">
-                <span class="svg-icon-inline" data-icon="settingsGear"></span><span>Conectividade &amp; Gateway</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesOraculo" data-subtab="oraculo" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
-                <span class="svg-icon-inline" data-icon="sparkles"></span><span>Oráculo Semântico</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab" id="subtabBtnAjustesAparencia" data-subtab="aparencia">
-                <span class="svg-icon-inline" data-icon="sliders"></span><span>Aparência &amp; Tema</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesUsuarios" data-subtab="usuarios" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
-                <span class="svg-icon-inline" data-icon="users"></span><span>Usuários &amp; Permissões</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesPersonas" data-subtab="personas" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
-                <span class="svg-icon-inline" data-icon="olymposLogo"></span><span>Personas &amp; Memórias</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesAutomacoes" data-subtab="automacoes" data-requires-auth="true">
-                <span class="svg-icon-inline" data-icon="mail"></span><span>Automações &amp; Notificações</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" class="subnav-tab hidden" id="subtabBtnAjustesAuditoria" data-subtab="auditoria" data-requires-auth="true" data-access-roles="MODERADOR">
-                <span class="svg-icon-inline" data-icon="shieldCheck"></span><span>Auditoria &amp; DR</span>
-              </button>
+            <!-- SELETOR DE SUB-ABAS DE AJUSTES -->
+            <div class="olympos-ui5-tabs-wrap">
+              <ui5-tabcontainer
+                id="configSubtabsUi5"
+                collapsed
+                tab-layout="Inline"
+                content-background-design="Transparent"
+                header-background-design="Transparent"
+                accessible-name="Navegação interna de Ajustes"
+              >
+                <ui5-tab id="subtabBtnAjustesConexao" data-subtab="conexao" text="Conectividade &amp; Gateway" icon="action-settings" selected></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesOraculo" data-subtab="oraculo" text="Oráculo Semântico" icon="lightbulb"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesAparencia" data-subtab="aparencia" text="Aparência &amp; Tema" icon="palette"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesUsuarios" data-subtab="usuarios" text="Usuários &amp; Permissões" icon="group"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesPersonas" data-subtab="personas" text="Personas &amp; Memórias" icon="collaborate"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesAutomacoes" data-subtab="automacoes" text="Automações &amp; Notificações" icon="bell"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesAuditoria" data-subtab="auditoria" text="Auditoria &amp; DR" icon="shield"></ui5-tab>
+              </ui5-tabcontainer>
             </div>
 
             <!-- SUB-ABA 1: CONECTIVIDADE & GATEWAY -->

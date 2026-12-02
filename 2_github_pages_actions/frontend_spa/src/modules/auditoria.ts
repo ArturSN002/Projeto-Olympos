@@ -31,6 +31,7 @@ let logsCache: AuditLogRow[] = [];
 let backupRunsCache: BackupRunRow[] = [];
 let auditSortBy: 'timestamp_desc' | 'timestamp_asc' | 'action_asc' | 'action_desc' | 'table_name_asc' | 'table_name_desc' | 'role_at_action_asc' | 'role_at_action_desc' = 'timestamp_desc';
 let paginaAtual = 1;
+let timelineModeActive = false;
 const ITENS_POR_PAGINA = 20;
 
 function esc(val: unknown): string {
@@ -168,6 +169,75 @@ function renderTabela(): void {
         renderTabela();
       }
     });
+  }
+
+  if (timelineModeActive) {
+    void renderAuditoriaTimeline();
+  }
+}
+
+async function renderAuditoriaTimeline(): Promise<void> {
+  const tl = document.getElementById('auditoriaUi5Timeline');
+  if (!tl) return;
+  try {
+    const { ensureUi5Timeline } = await import('../core/ui5Bridge');
+    await ensureUi5Timeline();
+  } catch {
+    // fallback caso chunk offline falhe
+  }
+  const ordenados = ordenarLogsCache().slice(0, 30);
+  tl.innerHTML = '';
+  if (!ordenados.length) {
+    const emptyItem = document.createElement('ui5-timeline-item');
+    emptyItem.setAttribute('title-text', 'Nenhum evento auditado no período');
+    emptyItem.setAttribute('subtitle-text', '--');
+    emptyItem.setAttribute('icon', 'history');
+    tl.appendChild(emptyItem);
+    return;
+  }
+  ordenados.forEach((row) => {
+    const item = document.createElement('ui5-timeline-item');
+    item.setAttribute('title-text', `${String(row.action || 'EVENTO')} • ${String(row.table_name || 'sistema')}`);
+    item.setAttribute('subtitle-text', `${formatarUtc(row.timestamp)} UTC`);
+    item.setAttribute('name', `${String(row.role_at_action || 'N/I')}${row.performed_by ? ` (${row.performed_by})` : ''}`);
+    item.setAttribute('icon', String(row.action || '').includes('DECRYPT') ? 'shield' : 'history');
+    const summaryEl = document.createElement('div');
+    summaryEl.style.fontSize = '0.8rem';
+    summaryEl.style.color = 'var(--text-secondary)';
+    summaryEl.textContent = row.record_id ? `Registro: ${String(row.record_id)}` : 'Registro imutável em audit_logs';
+    item.appendChild(summaryEl);
+    tl.appendChild(item);
+  });
+}
+
+function alternarModoVisualizacaoLogs(modo: 'tabela' | 'timeline'): void {
+  timelineModeActive = modo === 'timeline';
+  const btnTabela = document.getElementById('btnAuditoriaModoTabela');
+  const btnTimeline = document.getElementById('btnAuditoriaModoTimeline');
+  const tabelaWrap = document.getElementById('auditoriaTabelaWrap');
+  const pagBar = document.getElementById('auditoriaPaginacaoBar');
+  const timelineHost = document.getElementById('auditoriaTimelineHost');
+
+  if (btnTabela) {
+    btnTabela.classList.toggle('active', !timelineModeActive);
+    btnTabela.classList.toggle('btn-secondary', !timelineModeActive);
+    btnTabela.classList.toggle('btn-ghost', timelineModeActive);
+    btnTabela.setAttribute('aria-pressed', !timelineModeActive ? 'true' : 'false');
+  }
+  if (btnTimeline) {
+    btnTimeline.classList.toggle('active', timelineModeActive);
+    btnTimeline.classList.toggle('btn-secondary', timelineModeActive);
+    btnTimeline.classList.toggle('btn-ghost', !timelineModeActive);
+    btnTimeline.setAttribute('aria-pressed', timelineModeActive ? 'true' : 'false');
+  }
+  if (tabelaWrap) tabelaWrap.classList.toggle('hidden', timelineModeActive);
+  if (pagBar && timelineModeActive) pagBar.classList.add('hidden');
+  if (timelineHost) timelineHost.classList.toggle('hidden', !timelineModeActive);
+
+  if (timelineModeActive) {
+    void renderAuditoriaTimeline();
+  } else {
+    renderTabela();
   }
 }
 
@@ -421,6 +491,8 @@ function bindEvents(): void {
   bind('auditoriaFiltroDataFim', 'change', carregarLogs);
   bind('subtabBtnAuditoriaLogs', 'click', () => alternarSubtabAuditoria('logs'));
   bind('subtabBtnAuditoriaSaudeDr', 'click', () => alternarSubtabAuditoria('saude-dr'));
+  bind('btnAuditoriaModoTabela', 'click', () => alternarModoVisualizacaoLogs('tabela'));
+  bind('btnAuditoriaModoTimeline', 'click', () => alternarModoVisualizacaoLogs('timeline'));
   bind('btnAtualizarBackupRuns', 'click', () => { void carregarBackupRuns(); });
   bind('btnVerificarAnomaliasAgora', 'click', () => { void executarVerificacaoAnomalias(); });
 

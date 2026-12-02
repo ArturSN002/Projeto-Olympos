@@ -159,6 +159,25 @@ function bindEvents(): void {
   bindSelect(['escolaFiltroSegmentoSelect', 'selectFiltroSegmentoEscolas'], (v) => { escolasState.activeSegmentFilter = v || 'todos'; });
   bindSelect(['escolaFiltroZonaSelect', 'selectFiltroZonaEscolas'], (v) => { escolasState.activeZonaFilter = v || 'todas'; });
 
+  const mcbSeg = document.getElementById('escolaFiltroSegmentosUi5') as BoundElement | null;
+  if (mcbSeg && !mcbSeg._bound) {
+    mcbSeg._bound = true;
+    mcbSeg.addEventListener('selection-change', (ev: Event) => {
+      const detail = (ev as CustomEvent<{ items?: Array<HTMLElement & { text?: string }> }>).detail;
+      const selected = Array.isArray(detail?.items)
+        ? detail.items.map((it) => String(it.getAttribute('text') || it.text || '').trim()).filter(Boolean)
+        : [];
+      escolasState.activeSegmentsMulti = selected;
+      if (selected.length > 0) {
+        const segSel = document.getElementById('escolaFiltroSegmentoSelect') as HTMLSelectElement | null;
+        if (segSel) segSel.value = 'todos';
+        escolasState.activeSegmentFilter = 'todos';
+      }
+      escolasState.paginaTabelaAtual = 1;
+      renderizarInterface();
+    });
+  }
+
   const selSortEsc = document.getElementById('escolaSortSelect') as (HTMLSelectElement & BoundElement) | null;
   if (selSortEsc && !selSortEsc._bound) {
     selSortEsc._bound = true;
@@ -262,9 +281,18 @@ function bindEvents(): void {
   window.addEventListener('resize', () => invalidarTamanhoMapa());
 }
 
+function mountEscolasUi5MultiCombo(): void {
+  if (typeof window === 'undefined' || typeof customElements === 'undefined') return;
+  if (!document.getElementById('escolaFiltroSegmentosUi5')) return;
+  void import('../../core/ui5Bridge')
+    .then((m) => m.ensureUi5MultiComboBox())
+    .catch(() => {});
+}
+
 function init(): void {
   garantirBancoInicial();
   bindEvents();
+  mountEscolasUi5MultiCombo();
   inicializarMapa(validarCoordenadasForm);
   atualizarPermissoesMapa();
   renderizarInterface();

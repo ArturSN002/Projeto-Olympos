@@ -24,8 +24,12 @@ if (!fs.existsSync(indexPath)) {
   fail('dist/index.html não encontrado.');
 }
 const indexBytes = fs.statSync(indexPath).size;
+const indexHtml = fs.readFileSync(indexPath, 'utf8');
 if (indexBytes > MAX_INDEX_HTML_BYTES) {
   fail(`dist/index.html (${indexBytes} B) excedeu limite de ${MAX_INDEX_HTML_BYTES} B.`);
+}
+if (indexHtml.includes('vendor-ui5')) {
+  fail('dist/index.html não deve pré-carregar ou referenciar vendor-ui5 no entry shell.');
 }
 
 const assetsDir = path.join(distDir, 'assets');
@@ -38,6 +42,10 @@ if (mainEntries.length === 0) {
 }
 const mainPath = path.join(assetsDir, mainEntries[0]);
 const mainBuf = fs.readFileSync(mainPath);
+const mainSource = mainBuf.toString('utf8');
+if (/import[^;\n]*from\s*["']\.\/vendor-ui5-/.test(mainSource)) {
+  fail(`${mainEntries[0]} não deve importar estaticamente ./vendor-ui5-*.`);
+}
 const mainGzipBytes = zlib.gzipSync(mainBuf).length;
 if (mainGzipBytes > MAX_MAIN_JS_GZIP_BYTES) {
   fail(`${mainEntries[0]} gzip (${mainGzipBytes} B) excedeu limite de ${MAX_MAIN_JS_GZIP_BYTES} B.`);
@@ -60,5 +68,5 @@ if (!/olympos-shell-v6\.\d+\.\d+-[a-z0-9]+/.test(swContent)) {
 console.log(
   `[BUDGET OK] index.html=${indexBytes} B (<= ${MAX_INDEX_HTML_BYTES} B) | ` +
     `${mainEntries[0]} gzip=${mainGzipBytes} B (<= ${MAX_MAIN_JS_GZIP_BYTES} B) | ` +
-    `servidores_consolidados.json=ausente | sw.js=v6.4.0`,
+    `servidores_consolidados.json=ausente | sw.js=v6.5.0`,
 );

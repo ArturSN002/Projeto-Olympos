@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Hub Olympos V6.5.0 — Harmonização Visual UI5 Web Components (Lazy CSS)
+   Carregado exclusivamente sob demanda por src/core/ui5Bridge.ts.
+   ========================================================================== */
+
+:root:not([data-contrast="high"]),
+[data-theme="light"]:not([data-contrast="high"]),
+[data-theme="dark"]:not([data-contrast="high"]) {
+  --sapFontFamily: var(--font-body);
+  --sapFontHeaderFamily: var(--font-display);
+  --sapBrandColor: var(--accent-primary);
+  --sapHighlightColor: var(--accent-primary);
+  --sapBackgroundColor: var(--bg-base);
+  --sapBaseColor: var(--bg-surface);
+  --sapShellColor: var(--bg-surface);
+  --sapList_Background: var(--bg-surface);
+  --sapTextColor: var(--text-primary);
+  --sapTitleColor: var(--text-primary);
+  --sapContent_LabelColor: var(--text-secondary);
+  --sapField_Background: var(--bg-surface);
+  --sapField_BorderColor: var(--border-strong);
+  --sapButton_BorderCornerRadius: 12px;
+  --sapField_BorderCornerRadius: 12px;
+}
+
+.olympos-ui5-tabs-wrap {
+  margin-bottom: 18px;
+  max-width: 100%;
+  min-width: 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.olympos-ui5-tabs-wrap ui5-tabcontainer {
+  width: 100%;
+  max-width: 100%;
+}
+
+.olympos-ui5-timeline-wrap {
+  max-width: 100%;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md, 16px);
+  background: var(--bg-surface);
+}
+
+.olympos-ui5-timeline-wrap ui5-timeline {
+  width: 100%;
+}
+
+.olympos-ui5-wizard-wrap {
+  margin-bottom: 14px;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md, 16px);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.olympos-ui5-wizard-wrap ui5-wizard {
+  width: 100%;
+  min-height: 150px;
+}
+
+.olympos-ui5-mcb-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.olympos-ui5-mcb-wrap ui5-multi-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+.olympos-ui5-empty-wrap {
+  width: 100%;
+  max-width: 100%;
+  padding: 16px 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.olympos-ui5-empty-wrap ui5-illustrated-message {
+  width: 100%;
+  max-width: 560px;
+}
+
+.auditoria-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.memorias-timeline-host {
+  margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+  .olympos-ui5-timeline-wrap,
+  .olympos-ui5-wizard-wrap {
+    padding: 10px 10px;
+  }
+}

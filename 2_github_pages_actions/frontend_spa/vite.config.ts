@@ -96,6 +96,9 @@ export default defineConfig({
         assetFileNames: 'assets/[name]-[hash][extname]',
         manualChunks(id: string) {
           const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('vite/preload-helper')) {
+            return 'vite-preload';
+          }
           if (normalized.includes('node_modules/@preact/signals-core')) {
             return 'vendor-signals';
           }
@@ -137,6 +140,12 @@ export default defineConfig({
           }
           if (normalized.includes('node_modules/tom-select')) {
             return 'vendor-select';
+          }
+          if (normalized.includes('node_modules/@ui5/') && !normalized.endsWith('.json')) {
+            if (normalized.includes('node_modules/@ui5/webcomponents-fiori')) {
+              return 'vendor-ui5-fiori';
+            }
+            return 'vendor-ui5-core';
           }
           return undefined;
         }

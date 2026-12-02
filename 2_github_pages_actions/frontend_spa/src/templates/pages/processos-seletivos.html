@@ -10,9 +10,19 @@
               <div id="pssEditalStatusBadge" class="pill-badge">Sem edital selecionado</div>
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+              <button type="button" id="btnPssToggleWizard" class="btn btn-secondary btn-sm" aria-expanded="true" aria-controls="pssWizardHost">Assistente Guiado</button>
               <button type="button" id="btnPssAtualizarTudo" class="btn btn-secondary btn-sm">Atualizar Painel</button>
               <button type="button" id="btnPssToggleNovoEdital" class="btn btn-primary btn-sm" data-perm="pss.gerir">+ Novo Edital PSS</button>
             </div>
+          </div>
+
+          <div id="pssWizardHost" class="olympos-ui5-wizard-wrap">
+            <ui5-wizard id="pssUi5Wizard" content-layout="SingleStep" accessible-name="Assistente guiado de Processo Seletivo">
+              <ui5-wizard-step icon="document" title-text="1. Edital &amp; Etapas" subtitle-text="Segmentos e trilhas" data-pss-step="editais" selected></ui5-wizard-step>
+              <ui5-wizard-step icon="checklist" title-text="2. Mapeador Forms" subtitle-text="Campos condicionais" data-pss-step="mapeamento"></ui5-wizard-step>
+              <ui5-wizard-step icon="activate" title-text="3. Avaliação &amp; Notas" subtitle-text="Fases classificatórias" data-pss-step="notas"></ui5-wizard-step>
+              <ui5-wizard-step icon="paper-plane" title-text="4. Publicações &amp; Fila" subtitle-text="Homologação e convocações" data-pss-step="publicacoes"></ui5-wizard-step>
+            </ui5-wizard>
           </div>
 
           <div id="pssSubtabsNav" class="pss-subtabs-nav" role="tablist" aria-label="Etapas do Processo Seletivo">

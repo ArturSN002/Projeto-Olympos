@@ -74,8 +74,15 @@ function renderizarResultados(): void {
 
   if (!Array.isArray(ordenada) || ordenada.length === 0) {
     ocultarPaginacao();
+    void import('../core/ui5Bridge')
+      .then((m) => m.ensureUi5IllustratedMessage())
+      .catch(() => {});
     tbody.innerHTML =
-      '<tr><td colspan="5" class="text-muted text-center" style="padding: 28px;">Nenhum documento encontrado para os termos informados.</td></tr>';
+      '<tr><td colspan="5" class="text-muted text-center" style="padding: 20px;">' +
+        '<div class="olympos-ui5-empty-wrap">' +
+          '<ui5-illustrated-message id="buscaUi5EmptyState" name="NoSearchResults" title-text="Nenhum documento encontrado" subtitle-text="Nenhum documento encontrado para os termos informados."></ui5-illustrated-message>' +
+        '</div>' +
+      '</td></tr>';
     return;
   }
 

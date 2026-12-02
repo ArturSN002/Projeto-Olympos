@@ -63,13 +63,13 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     await page.goto('/#configuracoes');
     await expect(page.locator('#page-configuracoes')).toBeVisible();
 
-    await expect(page.locator('#subtabBtnAjustesConexao')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesAparencia')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesAutomacoes')).toBeHidden();
-    await expect(page.locator('#subtabBtnAjustesOraculo')).toBeHidden();
-    await expect(page.locator('#subtabBtnAjustesUsuarios')).toBeHidden();
-    await expect(page.locator('#subtabBtnAjustesPersonas')).toBeHidden();
-    await expect(page.locator('#subtabBtnAjustesAuditoria')).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Conectividade & Gateway' })).toBeVisible();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Aparência & Tema' })).toBeVisible();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Automações & Notificações' })).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Oráculo Semântico' })).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Usuários & Permissões' })).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Personas & Memórias' })).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Auditoria & DR' })).toBeHidden();
     await expect(page.locator('#page-configuracoes a.folder-chip')).toHaveCount(2);
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(0)).toBeHidden();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(1)).toBeHidden();
@@ -91,13 +91,13 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     await expect(page.locator('#homeMemoriasPanel')).toBeHidden();
 
     await page.goto('/#configuracoes');
-    await expect(page.locator('#subtabBtnAjustesConexao')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesAparencia')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesAutomacoes')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesOraculo')).toBeHidden();
-    await expect(page.locator('#subtabBtnAjustesUsuarios')).toBeHidden();
-    await expect(page.locator('#subtabBtnAjustesPersonas')).toBeHidden();
-    await expect(page.locator('#subtabBtnAjustesAuditoria')).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Conectividade & Gateway' })).toBeVisible();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Aparência & Tema' })).toBeVisible();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Automações & Notificações' })).toBeVisible();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Oráculo Semântico' })).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Usuários & Permissões' })).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Personas & Memórias' })).toBeHidden();
+    await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Auditoria & DR' })).toBeHidden();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(0)).toBeHidden();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(1)).toBeHidden();
 
@@ -115,13 +115,28 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     });
 
     await page.goto('/#configuracoes');
-    await expect(page.locator('#subtabBtnAjustesConexao')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesOraculo')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesAparencia')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesUsuarios')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesPersonas')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesAutomacoes')).toBeVisible();
-    await expect(page.locator('#subtabBtnAjustesAuditoria')).toBeHidden();
+    const tabsContainer = page.locator('#configSubtabsUi5');
+    await expect(tabsContainer.getByRole('tab', { name: 'Conectividade & Gateway' })).toBeVisible();
+    await expect(tabsContainer.getByRole('tab', { name: 'Oráculo Semântico' })).toBeVisible();
+    await expect(tabsContainer.getByRole('tab', { name: 'Aparência & Tema' })).toBeVisible();
+    await expect(tabsContainer.getByRole('tab', { name: 'Usuários & Permissões' })).toBeVisible();
+    await expect(tabsContainer.locator('ui5-tab')).toHaveCount(6);
+    await expect(page.locator('#subtabBtnAjustesPersonas')).toBeAttached();
+    await expect(page.locator('#subtabBtnAjustesAutomacoes')).toBeAttached();
+    await expect(page.locator('#subtabBtnAjustesAuditoria')).toHaveCount(0);
+
+    const overflowBtn = tabsContainer.locator('[data-ui5-stable="overflow-end"]');
+    if (await overflowBtn.isVisible()) {
+      await overflowBtn.click();
+      const popover = tabsContainer.locator('ui5-responsive-popover');
+      await expect(popover.getByText('Personas & Memórias')).toBeVisible();
+      await expect(popover.getByText('Automações & Notificações')).toBeVisible();
+      await expect(popover.getByText('Auditoria & DR')).toBeHidden();
+    } else {
+      await expect(tabsContainer.getByRole('tab', { name: 'Personas & Memórias' })).toBeVisible();
+      await expect(tabsContainer.getByRole('tab', { name: 'Automações & Notificações' })).toBeVisible();
+    }
+    await expect(tabsContainer.getByRole('tab', { name: 'Auditoria & DR' })).toBeHidden();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(0)).toBeVisible();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(1)).toBeVisible();
   });

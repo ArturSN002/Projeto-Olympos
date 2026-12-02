@@ -554,3 +554,22 @@ export async function setupOlymposE2EContext(
     return jsonOk({ ok: true });
   });
 }
+
+export async function selecionarSubtabAjustes(page: Page, label: string | RegExp): Promise<void> {
+  const container = page.locator('#configSubtabsUi5');
+  await container.locator('[role="tab"]').first().waitFor({ state: 'visible', timeout: 8000 });
+  const stripTab = container.getByRole('tab', { name: label });
+  if (await stripTab.isVisible()) {
+    await stripTab.click();
+    return;
+  }
+  const overflowBtn = container.locator('[data-ui5-stable="overflow-end"]');
+  await overflowBtn.waitFor({ state: 'visible', timeout: 5000 });
+  await overflowBtn.click();
+  const popoverItem = container
+    .locator('ui5-responsive-popover ui5-li-custom')
+    .filter({ hasText: label })
+    .first();
+  await popoverItem.waitFor({ state: 'visible', timeout: 5000 });
+  await popoverItem.click();
+}

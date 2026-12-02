@@ -55,6 +55,18 @@ function bindEvents(): void {
     window.OlymposApp.definirTema((e.target as HTMLSelectElement).value);
   });
 
+  const tabsContainer = document.getElementById('configSubtabsUi5') as BoundElement | null;
+  if (tabsContainer && !tabsContainer._bound) {
+    tabsContainer._bound = true;
+    tabsContainer.addEventListener('tab-select', (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tab?: HTMLElement }>).detail;
+      const nextTab = detail?.tab?.getAttribute('data-subtab') || '';
+      if (nextTab) {
+        alternarSubtab(nextTab);
+      }
+    });
+  }
+
   document.querySelectorAll<BoundElement>('.subnav-tab[data-subtab], .subtab-btn[data-subtab]').forEach((btn) => {
     if (!btn._bound) {
       btn._bound = true;
@@ -130,12 +142,82 @@ function podeAcessarSubtabAjustes(subtabId: string): boolean {
   return false;
 }
 
+const AJUSTES_SUBTABS_DEF: Array<{ id: string; subtab: string; text: string; icon: string }> = [
+  { id: 'subtabBtnAjustesConexao', subtab: 'conexao', text: 'Conectividade & Gateway', icon: 'action-settings' },
+  { id: 'subtabBtnAjustesOraculo', subtab: 'oraculo', text: 'Oráculo Semântico', icon: 'lightbulb' },
+  { id: 'subtabBtnAjustesAparencia', subtab: 'aparencia', text: 'Aparência & Tema', icon: 'palette' },
+  { id: 'subtabBtnAjustesUsuarios', subtab: 'usuarios', text: 'Usuários & Permissões', icon: 'group' },
+  { id: 'subtabBtnAjustesPersonas', subtab: 'personas', text: 'Personas & Memórias', icon: 'collaborate' },
+  { id: 'subtabBtnAjustesAutomacoes', subtab: 'automacoes', text: 'Automações & Notificações', icon: 'bell' },
+  { id: 'subtabBtnAjustesAuditoria', subtab: 'auditoria', text: 'Auditoria & DR', icon: 'shield' },
+];
+
+const detachedSubtabEls = new Map<string, HTMLElement>();
+
+function sincronizarSubtabsUi5(activeId: string): void {
+  const container = document.getElementById('configSubtabsUi5');
+  if (!container) return;
+
+  AJUSTES_SUBTABS_DEF.forEach((def) => {
+    const existing = document.getElementById(def.id);
+    if (existing && existing.parentElement === container) {
+      detachedSubtabEls.set(def.subtab, existing);
+    }
+  });
+
+  const allowedDefs = AJUSTES_SUBTABS_DEF.filter((def) => podeAcessarSubtabAjustes(def.subtab));
+  const allowedKeys = allowedDefs.map((d) => d.subtab);
+  const currentKeys = Array.from(container.children).map((c) => c.getAttribute('data-subtab') || '');
+  const needsReorder =
+    currentKeys.length !== allowedKeys.length || currentKeys.some((k, idx) => k !== allowedKeys[idx]);
+
+  if (needsReorder) {
+    const allowedSet = new Set(allowedKeys);
+    Array.from(container.children).forEach((child) => {
+      const el = child as HTMLElement;
+      const key = el.getAttribute('data-subtab') || '';
+      if (key && !allowedSet.has(key)) {
+        detachedSubtabEls.set(key, el);
+        el.remove();
+      }
+    });
+
+    allowedDefs.forEach((def) => {
+      let tabEl = detachedSubtabEls.get(def.subtab) || document.getElementById(def.id);
+      if (!tabEl) {
+        tabEl = document.createElement('ui5-tab');
+        tabEl.id = def.id;
+        tabEl.setAttribute('data-subtab', def.subtab);
+        tabEl.setAttribute('text', def.text);
+        tabEl.setAttribute('icon', def.icon);
+        detachedSubtabEls.set(def.subtab, tabEl);
+      }
+      container.appendChild(tabEl);
+    });
+  }
+
+  allowedDefs.forEach((def) => {
+    const tabEl = detachedSubtabEls.get(def.subtab) || document.getElementById(def.id);
+    if (!tabEl) return;
+    const isCurrent = def.subtab === activeId;
+    if (tabEl.hasAttribute('selected') !== isCurrent) {
+      if (isCurrent) {
+        tabEl.setAttribute('selected', '');
+      } else {
+        tabEl.removeAttribute('selected');
+      }
+    }
+    (tabEl as any).selected = isCurrent;
+  });
+}
+
 function alternarSubtab(subtabId: string): void {
   if (!subtabId) return;
   if (!podeAcessarSubtabAjustes(subtabId)) {
     subtabId = 'conexao';
   }
   subtabAtiva = subtabId;
+  sincronizarSubtabsUi5(subtabId);
 
   document.querySelectorAll('.subnav-tab[data-subtab], .subtab-btn[data-subtab]').forEach((btn) => {
     const isCurrent = btn.getAttribute('data-subtab') === subtabId;
@@ -170,8 +252,12 @@ function alternarSubtab(subtabId: string): void {
   } else if (subtabId === 'usuarios') {
     void carregarUsuarios();
     if (typeof window.OlymposConfigRbacMount === 'function') window.OlymposConfigRbacMount();
+    if (typeof window.OlymposConfigOnboardingMount === 'function') window.OlymposConfigOnboardingMount();
   } else if (subtabId === 'personas') {
     window.OlymposViews?.personas?.init?.();
+    if (typeof window.OlymposConfigPersonasMount === 'function') window.OlymposConfigPersonasMount();
+  } else if (subtabId === 'automacoes') {
+    if (typeof window.OlymposConfigAutomacoesMount === 'function') window.OlymposConfigAutomacoesMount();
   } else if (subtabId === 'oraculo') {
     if (typeof window.OlymposConfigOraculoMount === 'function') window.OlymposConfigOraculoMount();
   } else if (subtabId === 'auditoria') {
