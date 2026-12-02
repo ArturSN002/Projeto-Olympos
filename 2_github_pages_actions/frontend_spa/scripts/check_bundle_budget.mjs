@@ -60,5 +60,5 @@ if (!/olympos-shell-v6\.\d+\.\d+-[a-z0-9]+/.test(swContent)) {
 console.log(
   `[BUDGET OK] index.html=${indexBytes} B (<= ${MAX_INDEX_HTML_BYTES} B) | ` +
     `${mainEntries[0]} gzip=${mainGzipBytes} B (<= ${MAX_MAIN_JS_GZIP_BYTES} B) | ` +
-    `servidores_consolidados.json=ausente | sw.js=v6.3.5`,
+    `servidores_consolidados.json=ausente | sw.js=v6.4.0`,
 );

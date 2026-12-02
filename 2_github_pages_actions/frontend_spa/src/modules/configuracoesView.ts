@@ -106,6 +106,9 @@ function bindEvents(): void {
     const rSel = document.getElementById('editarUsuarioRole') as HTMLSelectElement | null;
     if (rSel) rSel.value = mapSetorToRole((e.target as HTMLSelectElement).value);
   });
+  bind('btnRecarregarUsuarios', 'click', () => {
+    void carregarUsuarios();
+  });
 }
 
 function podeAcessarSubtabAjustes(subtabId: string): boolean {
@@ -297,10 +300,10 @@ function renderizarTabelaUsuarios(): void {
           </td>
           <td data-label="Ações" style="text-align: right; white-space: nowrap;">
             <div style="display: inline-flex; gap: 6px;">
-              <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;" onclick="window.OlymposViews.configuracoes.abrirModalEditarUsuario('${u.id}')">
+              <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.75rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;" data-usr-action="edit" data-usr-id="${esc(u.id)}">
                 <span class="svg-icon-inline" style="width: 13px; height: 13px;">${window.OlymposIcons ? window.OlymposIcons.ui('edit') : ''}</span> Editar
               </button>
-              <button type="button" class="btn btn-danger btn-sm" style="font-size: 0.75rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;" ${isSelf ? 'disabled title="Você não pode excluir sua própria conta"' : ''} onclick="window.OlymposViews.configuracoes.excluirUsuario('${u.id}')">
+              <button type="button" class="btn btn-danger btn-sm" style="font-size: 0.75rem; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px;" ${isSelf ? 'disabled title="Você não pode excluir sua própria conta"' : ''} data-usr-action="delete" data-usr-id="${esc(u.id)}">
                 <span class="svg-icon-inline" style="width: 13px; height: 13px;">${window.OlymposIcons ? window.OlymposIcons.ui('trash') : ''}</span> Excluir
               </button>
             </div>
@@ -346,6 +349,23 @@ function renderizarTabelaUsuarios(): void {
       renderizarTabelaUsuarios();
     });
   });
+
+  const boundContainer = container as HTMLElement & { _usrActionsBound?: boolean };
+  if (!boundContainer._usrActionsBound) {
+    boundContainer._usrActionsBound = true;
+    boundContainer.addEventListener('click', (ev: Event) => {
+      const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-usr-action]');
+      if (!btn || btn.disabled) return;
+      const action = btn.getAttribute('data-usr-action');
+      const uid = btn.getAttribute('data-usr-id') || '';
+      if (!uid) return;
+      if (action === 'edit') {
+        abrirModalEditarUsuario(uid);
+      } else if (action === 'delete') {
+        void excluirUsuario(uid);
+      }
+    });
+  }
 
   if (window.OlymposPagination && typeof window.OlymposPagination.renderizarControles === 'function') {
     const pagRes = window.OlymposPagination.renderizarControles({

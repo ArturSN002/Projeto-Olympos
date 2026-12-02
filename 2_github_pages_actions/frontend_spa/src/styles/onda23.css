@@ -51,16 +51,23 @@
   bottom: auto;
   margin: 0;
   z-index: 9500;
+  animation: none;
 }
 
 /* ---- Tom Select Theme Tokens & WCAG AA Contrast ---- */
-.olympos-ts-host .ts-wrapper {
-  min-width: 210px;
-  max-width: 300px;
+.olympos-ts-host .ts-wrapper.olympos-ts-wrapper {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.82rem;
 }
 
-.olympos-ts-host .ts-control {
+.cal-sector-filter-wrap .olympos-ts-wrapper {
+  min-width: 210px;
+  max-width: 300px;
+}
+
+.olympos-ts-host .ts-wrapper.olympos-ts-wrapper .ts-control {
   background: var(--bg-surface, #ffffff);
   color: var(--text-main, #0f172a);
   border: 1px solid var(--border-color, var(--border, #cbd5e1));
@@ -70,33 +77,43 @@
   box-shadow: none;
 }
 
-.olympos-ts-host .ts-control input {
+.olympos-ts-host .ts-wrapper.olympos-ts-wrapper .ts-control input {
   color: var(--text-main, #0f172a);
 }
 
-.olympos-ts-host .ts-dropdown {
+.ts-dropdown.olympos-ts-dropdown {
   background: var(--bg-surface, #ffffff);
   color: var(--text-main, #0f172a);
   border: 1px solid var(--border-color, var(--border, #cbd5e1));
   border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
-  z-index: 9400;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+  z-index: 10600;
 }
 
-.olympos-ts-host .ts-dropdown .option {
+.ts-dropdown.olympos-ts-dropdown .option {
   padding: 7px 10px;
   color: var(--text-main, #0f172a);
 }
 
-.olympos-ts-host .ts-dropdown .option.active,
-.olympos-ts-host .ts-dropdown .option:hover {
+.ts-dropdown.olympos-ts-dropdown .option.active,
+.ts-dropdown.olympos-ts-dropdown .option:hover {
   background: var(--accent-primary, #1d4ed8);
   color: #ffffff;
 }
 
-[data-theme='dark'] .olympos-ts-host .ts-control,
-[data-theme='dark'] .olympos-ts-host .ts-dropdown {
+[data-theme='dark'] .olympos-ts-host .ts-wrapper.olympos-ts-wrapper .ts-control,
+[data-theme='dark'] .ts-dropdown.olympos-ts-dropdown {
   background: var(--bg-surface, #0f172a);
   color: var(--text-main, #f1f5f9);
   border-color: var(--border-color, rgba(148, 163, 184, 0.3));
+}
+
+[data-theme='dark'] .ts-dropdown.olympos-ts-dropdown .option {
+  color: #f1f5f9;
+}
+
+[data-theme='dark'] .ts-dropdown.olympos-ts-dropdown .option.active,
+[data-theme='dark'] .ts-dropdown.olympos-ts-dropdown .option:hover {
+  background: #2563eb;
+  color: #ffffff;
 }

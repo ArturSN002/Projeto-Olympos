@@ -1,8 +1,8 @@
 {
   "name": "hub-olympos-spa",
   "private": true,
-  "version": "6.3.5",
-  "description": "Hub Olympos V6.3.5 — Single Page Application da Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)",
+  "version": "6.4.0",
+  "description": "Hub Olympos V6.4.0 — Single Page Application da Secretaria Municipal de Educação Básica (SMEB de Ceará-Mirim/RN)",
   "scripts": {
     "dev": "vite",
     "lint": "biome lint --diagnostic-level=error src e2e",

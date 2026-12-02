@@ -4,6 +4,7 @@
  * 2. Verificação real por timestamp (`visibilitychange` + guarda contra suspensão de aba).
  * 3. Bloqueio progressivo contra tentativas inválidas de login e revogação global de sessões.
  */
+import { getJwtToken } from '../services/supabaseClient';
 
 const IDLE_MS_CRITICAL = 6 * 60 * 60 * 1000; // 6 horas (mínimo exigido)
 const IDLE_MS_STANDARD = 8 * 60 * 60 * 1000; // 8 horas para perfis operacionais
@@ -223,8 +224,7 @@ export async function encerrarEmTodosDispositivos(): Promise<void> {
           .eq('user_id', userData.user.id)
           .is('revoked_at', null);
       }
-      const supaMod = (window as any).OlymposSupabase;
-      const jwt = supaMod && typeof supaMod.getJwtToken === 'function' ? await supaMod.getJwtToken() : '';
+      const jwt = (await getJwtToken()) || '';
       if ((window as any).OlymposDeviceTrust && typeof (window as any).OlymposDeviceTrust.revogarAparelho === 'function') {
         await (window as any).OlymposDeviceTrust.revogarAparelho(jwt, {
           userId: userData?.user?.id,

@@ -2,6 +2,7 @@
  * Hub Olympos V5.9 — Camada Shell Visual, Tema, Toast, Ícones & Utilitários Globais
  */
 import { pushToast } from '../components/olymposToastStack';
+import { closeAllSearchableSelects } from './searchableSelect';
 
 export function escapeHtml(str: unknown): string {
   if (str === null || str === undefined) return '';
@@ -102,11 +103,19 @@ export function fecharDropdowns(): void {
   document.querySelectorAll('.nav-dropdown-trigger').forEach((btn) => {
     btn.setAttribute('aria-expanded', 'false');
   });
-  if (document.querySelector('.dropdown-menu.is-floating-positioned')) {
+  document.querySelectorAll('.dropdown-menu.is-floating-positioned').forEach((menu) => {
+    const el = menu as HTMLElement;
+    el.classList.remove('is-floating-positioned');
+    el.style.left = '';
+    el.style.top = '';
+    el.style.position = '';
+  });
+  if (document.querySelector('.dropdown-menu.is-floating-positioned') || document.querySelector('.nav-dropdown')) {
     void import('./floatingOverlay')
       .then((m) => m.detachAllFloatingDropdowns())
       .catch(() => {});
   }
+  closeAllSearchableSelects();
 }
 
 export function atualizarStatusConexao(isOnline: boolean): void {

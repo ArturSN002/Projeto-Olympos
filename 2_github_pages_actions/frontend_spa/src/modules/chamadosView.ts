@@ -587,7 +587,7 @@ function marcarAtendimento(id: string): void {
   if (sbClient) {
     sbClient
       .from('pendencias_solicitacoes')
-      .update({ status: 'EM_ANDAMENTO', lido_em: nowIso, atendido_por: operador })
+      .update({ status: 'EM_ANDAMENTO', lido_em: nowIso })
       .eq('id', id)
       .then((res: any) => {
         if (res && res.error) console.warn('[Chamados] Erro ao atualizar atendimento no Supabase:', res.error);

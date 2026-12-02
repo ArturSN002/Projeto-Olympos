@@ -443,7 +443,7 @@ export async function setupOlymposE2EContext(
     if (pathname === '/rest/v1/publicacoes_diario') {
       return jsonOk(mockPublicacoesDiario);
     }
-    if (pathname === '/rest/v1/pendencias_chamados') {
+    if (pathname === '/rest/v1/pendencias_solicitacoes' || pathname === '/rest/v1/pendencias_chamados') {
       return jsonOk(mockPendencias);
     }
     if (pathname === '/rest/v1/backup_runs') {

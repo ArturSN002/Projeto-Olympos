@@ -1,7 +1,8 @@
 /**
- * Hub Olympos V6.3.5 — Adaptador Lazy GLightbox (v3.3.1)
+ * Hub Olympos V6.4.0 — Adaptador Lazy GLightbox (v3.3.1)
  * Visualização inline com zoom e navegação por teclado para fotos e PDFs.
  */
+import { sanitizeHref } from './safeUrl';
 
 export interface LightboxMediaItem {
   href: string;
@@ -16,7 +17,14 @@ export async function openMediaLightbox(
   items: LightboxMediaItem[],
   startAt = 0,
 ): Promise<boolean> {
-  if (!items || !items.length || typeof document === 'undefined') return false;
+  const safeItems = (items || [])
+    .map((item) => ({
+      ...item,
+      href: sanitizeHref(item.href, ''),
+    }))
+    .filter((item) => Boolean(item.href));
+
+  if (!safeItems.length || typeof document === 'undefined') return false;
 
   try {
     const [gMod] = await Promise.all([
@@ -39,23 +47,23 @@ export async function openMediaLightbox(
     };
 
     const instance = GLightboxFn({
-      elements: items.map((item) => ({
+      elements: safeItems.map((item) => ({
         href: item.href,
         type: item.type || 'image',
         title: item.title || '',
         description: item.description || '',
       })),
       touchNavigation: true,
-      loop: items.length > 1,
+      loop: safeItems.length > 1,
       closeOnOutsideClick: true,
       keyboardNavigation: true,
     });
 
     activeLightbox = instance;
-    instance.openAt(Math.max(0, Math.min(items.length - 1, startAt)));
+    instance.openAt(Math.max(0, Math.min(safeItems.length - 1, startAt)));
     return true;
   } catch {
-    const target = items[startAt] || items[0];
+    const target = safeItems[startAt] || safeItems[0];
     if (target?.href && typeof window !== 'undefined') {
       window.open(target.href, '_blank', 'noopener,noreferrer');
     }

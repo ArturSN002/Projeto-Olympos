@@ -82,7 +82,6 @@ function sincronizarInicialComSupabase(): void {
       promessa
         .then(async (listaRemota: any[]) => {
           if (Array.isArray(listaRemota) && listaRemota.length > 0) {
-            console.log(`[Olympos Supabase] Escolas recebidas do banco (${listaRemota.length} unidades):`, listaRemota);
             const listaSanitizada = listaRemota.map(sanitizarRegistroEscola);
             salvarEscolas(listaSanitizada);
             void window.OlymposOfflineCache?.saveOfflineSnapshot('escolas', listaSanitizada);

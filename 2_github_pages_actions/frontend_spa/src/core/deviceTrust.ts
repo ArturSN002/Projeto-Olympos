@@ -2,6 +2,7 @@
 // OlymposDeviceTrust — Confiabilidade de Aparelho Pós-Logout Curto (Onda 16)
 // WebCrypto ECDSA P-256 (extractable: false) em IndexedDB + Edge device-trust
 // ==============================================================================
+import { defineImmutableGlobal } from './consoleSecurity';
 
 const IDB_NAME = 'olympos_security_store';
 const IDB_VERSION = 1;
@@ -319,7 +320,7 @@ const deviceTrustApi = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OlymposDeviceTrust = deviceTrustApi;
+  defineImmutableGlobal('OlymposDeviceTrust', deviceTrustApi);
 }
 
 export default deviceTrustApi;

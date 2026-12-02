@@ -2,6 +2,8 @@
  * Hub Olympos V5.9 — Modais de Perfil Próprio, Diretório de Usuários, Contadores, Memórias e Boletim
  */
 import { escapeHtml, showToast } from './navigationShell';
+import { redactSensitiveText } from './consoleSecurity';
+import { getJwtToken } from '../services/gasApi';
 import {
   authState,
   aplicarSessaoNaInterface,
@@ -24,8 +26,7 @@ export function carregarConfiguracaoBoletimEmails(): void {
 
   if ((!inCfg && !inDiario) || authState.mfaFlowActive) return;
 
-  const token =
-    window.OlymposApi && typeof window.OlymposApi.getJwtToken === 'function' ? window.OlymposApi.getJwtToken() : null;
+  const token = getJwtToken();
   const roleId = authState.currentUserSession ? obterRoleIdSessao(authState.currentUserSession) : 'VISITANTE';
   if (!authState.currentUserSession || roleId === 'VISITANTE' || !token) return;
   if ((roleId === 'MODERADOR' || roleId === 'ADMIN_GABINETE') && decodificarAalJwt_(token) !== 'aal2') return;
@@ -823,7 +824,7 @@ export async function handleNovoUsuarioSubmit(e?: Event): Promise<void> {
       }
     }
   } catch (err) {
-    console.error('[handleNovoUsuarioSubmit] Erro:', err);
+    console.error('[handleNovoUsuarioSubmit] Erro:', redactSensitiveText(err instanceof Error ? err.message : String(err)));
     const msg = err instanceof Error ? err.message : 'Falha de rede.';
     exibirFeedbackNovoUsuario('Erro de comunicação: ' + msg, 'erro');
     if (btnSubmit) {

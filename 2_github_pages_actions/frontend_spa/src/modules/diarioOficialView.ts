@@ -2,6 +2,7 @@
  * Hub Olympos V5.9 — Página Modular 6: Diário Oficial FEMURN (Fogo de Prometheus — 2 Frentes)
  */
 import { enhanceSearchableSelect, syncSearchableSelect } from '../core/searchableSelect';
+import { sanitizeHref } from '../core/safeUrl';
 
 export interface PublicacaoUnificadaItem {
   data: string;
@@ -292,7 +293,6 @@ function integrarPublicacoesSupabase(lista: Array<Record<string, any>>): void {
     });
   });
 
-  console.log(`[Olympos Diário Oficial] Acervo oficial unificado (${publicacoesUnificadas.length} atos):`, publicacoesUnificadas);
   void window.OlymposOfflineCache?.saveOfflineSnapshot('diario', publicacoesUnificadas);
   window.OlymposPwa?.updateOfflineBanner?.();
   atualizarOpcoesSecretaria();
@@ -331,7 +331,6 @@ function integrarLinhasPlanilhas(linhas: Array<Record<string, any>>): void {
     });
   });
 
-  console.log(`[Olympos Diário Oficial] Linhas de planilhas integradas (${linhas.length} novas, total acumulado: ${publicacoesUnificadas.length})`);
   renderizarTabela();
 }
 
@@ -727,6 +726,7 @@ function renderizarTabela(): void {
       Array.isArray(item.tagsIa) && item.tagsIa.length > 0
         ? `<div class="diario-tags-row">${item.tagsIa.slice(0, 5).map((t) => `<span class="diario-tag-chip">#${escFn(t)}</span>`).join('')}</div>`
         : '';
+    const safeDocUrl = sanitizeHref(item.url, '');
     const docBtnLabel =
       item.isDriveLink === false && item.urlMateria
         ? 'Ver Matéria ↗'
@@ -738,7 +738,7 @@ function renderizarTabela(): void {
       `<td data-label="Data" style="font-family:var(--font-mono); font-size:12px;">${escFn(item.data)}</td>` +
       `<td data-label="Setor"><span class="pill-badge pill-blue">${secBadge}</span><div style="margin-top:4px;">${seloEscopo}${modeloBadge}</div></td>` +
       `<td data-label="Ato Oficial"><div style="font-weight:600; color:var(--text-main);">${escFn(item.titulo)}</div>${nerBadges.length ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${nerBadges.join(' • ')}</div>` : ''}${resumoHtml}${tagsHtml}</td>` +
-      `<td data-label="Documento" class="text-right">${item.url ? `<a href="${escFn(item.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">${docBtnLabel}</a>` : '<span class="text-muted">--</span>'}</td>`;
+      `<td data-label="Documento" class="text-right">${safeDocUrl ? `<a href="${escFn(safeDocUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">${docBtnLabel}</a>` : '<span class="text-muted">--</span>'}</td>`;
 
     tbody.appendChild(tr);
   });

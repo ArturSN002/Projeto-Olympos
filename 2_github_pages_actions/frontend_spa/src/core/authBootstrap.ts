@@ -2,6 +2,8 @@
  * Hub Olympos V5.9 — Motor de Autenticação GoTrue, Hidratação RBAC, MFA TOTP e Device Trust
  */
 import { showToast } from './navigationShell';
+import { defineImmutableGlobal, redactSensitiveText } from './consoleSecurity';
+import { getJwtToken } from '../services/supabaseClient';
 
 export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
@@ -214,12 +216,32 @@ export function podeAcessarPagina(pageId?: string, sessao?: Record<string, any> 
   return permitidas.includes('TODOS') || permitidas.includes(target);
 }
 
+function cloneSessionSnapshot(sess: Record<string, any> | null): Record<string, any> | null {
+  if (!sess) return null;
+  const clone: Record<string, any> = {
+    ...sess,
+    perfil:
+      sess.perfil && typeof sess.perfil === 'object'
+        ? {
+            ...sess.perfil,
+            abasPermitidas: Array.isArray(sess.perfil.abasPermitidas)
+              ? [...sess.perfil.abasPermitidas]
+              : sess.perfil.abasPermitidas,
+          }
+        : sess.perfil,
+    profile: sess.profile && typeof sess.profile === 'object' ? { ...sess.profile } : sess.profile,
+    user: sess.user && typeof sess.user === 'object' ? { ...sess.user } : sess.user,
+    paginasPermitidas: Array.isArray(sess.paginasPermitidas) ? [...sess.paginasPermitidas] : sess.paginasPermitidas,
+  };
+  return clone;
+}
+
 export function getSession(): Record<string, any> | null {
-  return authState.currentUserSession;
+  return cloneSessionSnapshot(authState.currentUserSession);
 }
 
 export function getSessaoAtual(): Record<string, any> | null {
-  return authState.currentUserSession;
+  return cloneSessionSnapshot(authState.currentUserSession);
 }
 
 export function acionarOnboardingTour(roleId?: string): void {
@@ -599,9 +621,7 @@ export async function fazerLogout(opcoes?: { motivo?: string }): Promise<void> {
     try {
       const curJwt =
         (authState.currentUserSession && (authState.currentUserSession.access_token || authState.currentUserSession.token)) ||
-        (window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function'
-          ? await window.OlymposSupabase.getJwtToken()
-          : '');
+        (await getJwtToken());
       const curUid = (authState.currentUserSession && authState.currentUserSession.user && authState.currentUserSession.user.id) || '';
       if (motivo === 'inatividade' || motivo === 'revogacao_global') {
         if (typeof window.OlymposDeviceTrust.revogarAparelho === 'function') {
@@ -730,9 +750,7 @@ export async function abrirModalMfaDesafio(factorId: string, onSucesso?: (sess?:
           try {
             const aal2Jwt =
               (verifiedSess && verifiedSess.access_token) ||
-              (window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function'
-                ? await window.OlymposSupabase.getJwtToken()
-                : '');
+              (await getJwtToken());
             const sbSess =
               window.OlymposSupabase && typeof window.OlymposSupabase.getSession === 'function'
                 ? await window.OlymposSupabase.getSession()
@@ -957,10 +975,7 @@ export async function solicitarMfaObrigatorio(onSucesso?: (sess?: any) => void):
     }
     const currentAal = mfaStatus.currentAal || mfaStatus.currentLevel;
     if (currentAal === 'aal2') {
-      let freshToken: string | null = null;
-      if (typeof window.OlymposSupabase.getJwtToken === 'function') {
-        freshToken = await window.OlymposSupabase.getJwtToken();
-      }
+      const freshToken = await getJwtToken();
       if (freshToken) atualizarTokenSessao(freshToken);
       authState.mfaFlowActive = false;
       drenarCallbacksMfa_(freshToken ? { access_token: freshToken } : null);
@@ -1055,9 +1070,9 @@ export async function handleLoginSubmit(): Promise<void> {
 
       async function concluirSessaoLogin(tokenAal: string | null, aalLevel?: string, deviceTrustResult?: any): Promise<void> {
         let finalToken = tokenAal;
-        if (!finalToken && window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function') {
+        if (!finalToken) {
           try {
-            finalToken = await window.OlymposSupabase.getJwtToken();
+            finalToken = await getJwtToken();
           } catch {
             // ignore
           }
@@ -1191,7 +1206,7 @@ export async function handleLoginSubmit(): Promise<void> {
       await concluirSessaoLogin(null, (mfaStatus && (mfaStatus.currentAal || mfaStatus.currentLevel)) || 'aal1');
       return;
     } catch (err) {
-      console.warn('[handleLoginSubmit] Falha no Supabase Auth:', err);
+      console.warn('[handleLoginSubmit] Falha no Supabase Auth:', redactSensitiveText(err instanceof Error ? err.message : String(err)));
       if (btn) {
         btn.disabled = false;
         btn.textContent = 'Acessar Ambiente Olympos';
@@ -1455,8 +1470,7 @@ export function initSession(): void {
             });
             return;
           }
-          const freshTok =
-            typeof window.OlymposSupabase.getJwtToken === 'function' ? await window.OlymposSupabase.getJwtToken() : sbSession.access_token;
+          const freshTok = (await getJwtToken()) || sbSession.access_token;
           finishHydration(freshTok);
           return;
         }
@@ -1478,10 +1492,9 @@ export function initSession(): void {
 }
 
 export const OlymposAuthBootstrap = {
-  PUBLIC_PAGES,
-  RBAC_TAB_PERMISSIONS,
-  ROLE_LABELS,
-  authState,
+  PUBLIC_PAGES: Object.freeze([...PUBLIC_PAGES]),
+  RBAC_TAB_PERMISSIONS: Object.freeze(RBAC_TAB_PERMISSIONS),
+  ROLE_LABELS: Object.freeze(ROLE_LABELS),
   initSession,
   solicitarLogin,
   fecharModalLogin,
@@ -1506,5 +1519,5 @@ export const OlymposAuthBootstrap = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OlymposAuthBootstrap = OlymposAuthBootstrap;
+  defineImmutableGlobal('OlymposAuthBootstrap', OlymposAuthBootstrap);
 }

@@ -73,13 +73,15 @@ export function calcularResumoExecutivoGabinete(input: PainelExecutivoInput): Re
     }
     chamadosAbertos += 1;
     let limiteMs: number;
-    if (c.prazo_limite) {
-      const parsed = new Date(String(c.prazo_limite)).getTime();
+    const prazoRaw = c.prazo_limite || c.data_limite_entrega || c.sla_estimado_entrega;
+    if (prazoRaw) {
+      const parsed = new Date(String(prazoRaw)).getTime();
       limiteMs = Number.isNaN(parsed) ? agoraMs : parsed;
     } else {
       const criadoDt = new Date(String(c.criado_em || c.created_at || ''));
       const baseDt = Number.isNaN(criadoDt.getTime()) ? new Date(agoraMs) : criadoDt;
-      const mult = String(c.prioridade || '').toUpperCase() === 'URGENTE' ? 1 : 2;
+      const isUrgente = c.urgencia === true || String(c.prioridade || '').toUpperCase() === 'URGENTE';
+      const mult = isUrgente ? 1 : 2;
       limiteMs = SlaEngine.calcularSla(baseDt, mult).dataEntregaEstimada.getTime();
     }
     if (limiteMs < agoraMs) chamadosAtrasados += 1;
@@ -372,7 +374,7 @@ async function carregarEMostrar(root: HTMLElement): Promise<void> {
   }
 
   const [chamadosRes, diarioRes, syncRes, backupRes, cotasRes] = await Promise.allSettled([
-    client.from('pendencias_chamados').select('status,prioridade,criado_em,prazo_limite').limit(150),
+    client.from('pendencias_solicitacoes').select('status,urgencia,criado_em,data_limite_entrega,sla_estimado_entrega').limit(150),
     client.from('diario_execucoes').select('*').order('executado_em', { ascending: false }).limit(5),
     client.from('sync_jobs').select('*').order('executado_em', { ascending: false }).limit(20),
     client.from('backup_runs').select('*').order('executado_em', { ascending: false }).limit(5),

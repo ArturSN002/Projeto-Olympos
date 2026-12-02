@@ -1,6 +1,7 @@
 /**
- * Hub Olympos V5.9 — Roteador Modular SPA (Hash Routing)
+ * Hub Olympos V6.4 — Roteador Modular SPA (Hash Routing)
  */
+import { defineImmutableGlobal } from './consoleSecurity';
 export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
 export interface PageMeta {
@@ -467,7 +468,7 @@ export const OlymposRouter = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OlymposRouter = OlymposRouter;
+  defineImmutableGlobal('OlymposRouter', OlymposRouter);
 }
 
 export default OlymposRouter;

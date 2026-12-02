@@ -11,6 +11,18 @@ export interface SearchableSelectOptions {
 }
 
 const instanceMap = new WeakMap<HTMLSelectElement, TomSelect>();
+const activeInstances = new Set<TomSelect>();
+
+export function closeAllSearchableSelects(except?: TomSelect): void {
+  activeInstances.forEach((inst) => {
+    if (inst === except) return;
+    try {
+      inst.close();
+    } catch {
+      // ignora instância removida do DOM
+    }
+  });
+}
 
 export async function enhanceSearchableSelect(
   selectEl: HTMLSelectElement | null,
@@ -51,7 +63,13 @@ export async function enhanceSearchableSelect(
       maxOptions: 200,
       allowEmptyOption: opts.allowEmptyOption ?? true,
       placeholder: opts.placeholder || 'Buscar...',
+      dropdownParent: 'body',
+      wrapperClass: 'ts-wrapper olympos-ts-wrapper',
+      dropdownClass: 'ts-dropdown olympos-ts-dropdown',
       controlInput: `<input aria-label="${labelText.replace(/"/g, '&quot;')}" />`,
+      onDropdownOpen: () => {
+        closeAllSearchableSelects(ts);
+      },
       onChange: (val: string | string[]) => {
         const strVal = Array.isArray(val) ? String(val[0] || '') : String(val || '');
         if (opts.onChange) {
@@ -61,6 +79,7 @@ export async function enhanceSearchableSelect(
     });
 
     instanceMap.set(selectEl, ts);
+    activeInstances.add(ts);
     return true;
   } catch {
     return false;

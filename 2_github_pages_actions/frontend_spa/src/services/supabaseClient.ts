@@ -3,6 +3,7 @@
  * Versão 5.9.0 — Projeto Olympos (Tipagem Canônica Database)
  */
 import type { Database } from '../types/database.types';
+import { defineImmutableGlobal, redactSensitiveText } from '../core/consoleSecurity';
 
 export type TypedSupabaseClient = {
   from: <T extends keyof Database['public']['Tables']>(table: T | string) => any;
@@ -972,7 +973,7 @@ export async function carregarPublicacoesDiario(): Promise<any[]> {
         return catData.conteudo;
       }
       if (lastError) {
-        console.error('[Olympos Supabase] Erro ao consultar [publicacoes_diario]:', lastError);
+        console.error('[Olympos Supabase] Erro ao consultar publicacoes_diario:', redactSensitiveText(lastError?.message || 'falha'));
       }
     } catch (err) {
       console.warn('[Olympos Supabase] Exceção ao consultar publicações diário:', err);
@@ -1544,7 +1545,6 @@ export const OlymposSupabase = {
   login,
   logout,
   getSession,
-  getJwtToken,
   getCachedProfile,
   checkMfaStatus,
   enrollMfaTotp,
@@ -1594,7 +1594,9 @@ export const OlymposSupabase = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OlymposSupabase = OlymposSupabase;
+  if (!window.OlymposSupabase) {
+    defineImmutableGlobal('OlymposSupabase', OlymposSupabase);
+  }
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {

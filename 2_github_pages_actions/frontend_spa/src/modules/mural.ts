@@ -10,6 +10,7 @@ import { renderMuralCalendarStrip, AgendaEventoResumo } from './comunicacao/cale
 import { subscribeMuralRealtime, ChatRoomSubscriptionHandle } from './comunicacao/realtimeClient';
 import { uploadComunicacaoAnexo, createAnexoSignedUrl } from './comunicacao/anexosStorage';
 import { openMediaLightbox } from '../core/mediaLightbox';
+import { sanitizeHref } from '../core/safeUrl';
 
 export const routeId = 'mural';
 export const htmlTemplate = muralHtml;
@@ -82,14 +83,10 @@ function esc(v: unknown): string {
 }
 
 function sanitizarUrlAcao(rawUrl: string | null | undefined): string | null {
-  const txt = String(rawUrl || '').trim();
-  if (!txt) return null;
+  const safe = sanitizeHref(rawUrl, '');
+  if (!safe || !safe.toLowerCase().startsWith('https://')) return null;
   try {
-    const parsed = new URL(txt);
-    if (parsed.protocol === 'https:') {
-      return parsed.href;
-    }
-    return null;
+    return new URL(safe).href;
   } catch {
     return null;
   }

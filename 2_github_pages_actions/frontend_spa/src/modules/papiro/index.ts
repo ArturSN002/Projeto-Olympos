@@ -433,6 +433,22 @@ function bindEvents(): void {
     });
   }
 
+  const btnSyncServidores = document.getElementById('btnSincronizarCadmoServidores') as BoundEl | null;
+  if (btnSyncServidores && !btnSyncServidores._bound) {
+    btnSyncServidores._bound = true;
+    btnSyncServidores.addEventListener('click', () => {
+      sincronizarServidoresUnificados(true);
+    });
+  }
+
+  const btnExportPermutasTopo = document.getElementById('btnExportarPermutasVigentesTopo') as BoundEl | null;
+  if (btnExportPermutasTopo && !btnExportPermutasTopo._bound) {
+    btnExportPermutasTopo._bound = true;
+    btnExportPermutasTopo.addEventListener('click', () => {
+      exportarPermutasVigentesCsv();
+    });
+  }
+
   window.addEventListener('resize', () => invalidateCadmoMap());
 }
 
@@ -460,14 +476,7 @@ function init(): void {
   atualizarPermissoesMapa();
   sincronizarServidoresUnificados(false);
   void applyInputMasks(document.getElementById('page-papiro-cadmo') || document);
-  const totalServidoresSincronizados = obterColecaoServidoresCadmo().length;
-  console.log(
-    '[Olympos Permutas] Bases carregadas: ' +
-      totalServidoresSincronizados +
-      ' servidores sincronizados (5 Entes), ' +
-      (VINCULOS_TRANSPARENCIA || []).length +
-      ' cruzamentos de vínculos.'
-  );
+  obterColecaoServidoresCadmo();
 }
 
 function definirFiltroEnteVigente(val: string): void {

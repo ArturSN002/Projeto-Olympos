@@ -1,4 +1,5 @@
 import configuracoesHtml from '../templates/pages/configuracoes.html?raw';
+import { getJwtToken } from '../services/supabaseClient';
 import usuariosModalsHtml from '../templates/modals/usuariosModals.html?raw';
 import memoriaModalHtml from '../templates/modals/memoriaModal.html?raw';
 import { mountMemoriasGovernanca } from '../core/memoriasGovernanca';
@@ -58,7 +59,7 @@ async function atualizarPainelSegurancaMfaSessoes(): Promise<void> {
 
   const devEl = document.getElementById('listaDispositivosConfiaveisConfig');
   if (devEl && window.OlymposDeviceTrust) {
-    const jwt = supa && typeof supa.getJwtToken === 'function' ? await supa.getJwtToken() : '';
+    const jwt = (await getJwtToken()) || '';
     if (!jwt) {
       devEl.textContent = 'Autentique-se para visualizar ou revogar aparelhos confiáveis.';
       return;
@@ -306,9 +307,7 @@ function bindSecurityPanelEvents(): void {
         })
       : false;
     if (!confirmed) return;
-    const jwt = window.OlymposSupabase && typeof window.OlymposSupabase.getJwtToken === 'function'
-      ? await window.OlymposSupabase.getJwtToken()
-      : '';
+    const jwt = (await getJwtToken()) || '';
     const uid = window.OlymposApp?.getSession?.()?.user?.id || '';
     await window.OlymposDeviceTrust?.revogarAparelho?.(jwt, { userId: uid, allDevices: true });
     window.OlymposApp?.showToast?.('Todos os aparelhos confiáveis foram revogados.');

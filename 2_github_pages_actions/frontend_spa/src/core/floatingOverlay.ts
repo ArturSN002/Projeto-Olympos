@@ -7,21 +7,22 @@ const openMenus = new Set<HTMLElement>();
 
 export async function attachFloatingDropdown(triggerEl: HTMLElement | null, menuEl: HTMLElement | null): Promise<void> {
   if (!triggerEl || !menuEl || typeof window === 'undefined') return;
-  detachFloatingDropdown(menuEl);
+  if (menuEl.closest('.mobile-drawer')) return;
+  detachAllFloatingDropdowns();
 
   try {
     const { autoUpdate, computePosition, flip, offset, shift } = await import('@floating-ui/dom');
     if (!menuEl.closest('.nav-dropdown.open')) return;
 
     menuEl.classList.add('is-floating-positioned');
-    menuEl.style.position = 'fixed';
+    menuEl.style.position = 'absolute';
     openMenus.add(menuEl);
 
     const preferRight = menuEl.classList.contains('dropdown-menu-right');
     const updatePos = async () => {
       if (!menuEl.closest('.nav-dropdown.open')) return;
       const pos = await computePosition(triggerEl, menuEl, {
-        strategy: 'fixed',
+        strategy: 'absolute',
         placement: preferRight ? 'bottom-end' : 'bottom-start',
         middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
       });

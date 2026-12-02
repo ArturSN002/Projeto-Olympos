@@ -469,6 +469,16 @@ export const OlymposOnboarding = {
   reverTourGuiado
 };
 
-if (typeof window !== 'undefined') {
-  (window as any).OlymposOnboarding = OlymposOnboarding;
+if (typeof window !== 'undefined' && !Object.getOwnPropertyDescriptor(window, 'OlymposOnboarding')) {
+  const frozenOnboarding = Object.freeze(OlymposOnboarding);
+  try {
+    Object.defineProperty(window, 'OlymposOnboarding', {
+      value: frozenOnboarding,
+      writable: false,
+      configurable: false,
+      enumerable: false,
+    });
+  } catch {
+    (window as any).OlymposOnboarding = frozenOnboarding;
+  }
 }

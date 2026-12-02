@@ -13,6 +13,7 @@ import { enhanceTable } from '../core/tableStandard';
 import { ensureEscolasSeedData } from '../core/lazyData';
 import { openMediaLightbox } from '../core/mediaLightbox';
 import { enhanceSearchableSelect } from '../core/searchableSelect';
+import { sanitizeHref } from '../core/safeUrl';
 import { sanitizeRowsForExport } from '../core/safeSpreadsheet';
 import {
   abrirImpressaoEtiquetasQr,
@@ -737,9 +738,10 @@ function renderTabelaMovs(): void {
         const termoBadge = !isEntrada && m.tipo_termo
           ? `<div class="inv-submeta">Termo de ${m.tipo_termo === 'EMPRESTIMO' ? 'Empréstimo' : 'Entrega'}</div>`
           : '';
+        const safeTermoUrl = sanitizeHref(m.termo_drive_url, '');
         let termoCell = '<span class="inv-submeta">—</span>';
-        if (m.termo_drive_url) {
-          termoCell = `<a href="${esc(m.termo_drive_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Abrir Docs</a>`;
+        if (safeTermoUrl) {
+          termoCell = `<a href="${esc(safeTermoUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Abrir Docs</a>`;
         } else if (podeMovimentar && !isEntrada) {
           termoCell = `<button type="button" class="btn btn-secondary btn-sm inv-btn-gerar-termo-retro" data-remessa="${esc(m.remessa_codigo)}">Gerar Termo</button>`;
         }
@@ -1307,8 +1309,8 @@ function renderDossieAnexosEHistorico(item: InventarioItem): void {
             <strong style="font-size: 0.85rem; word-break: break-word;">${esc(a.nome_arquivo)}</strong>
             <span class="inv-submeta">${esc(fmtDataHoraBr(a.criado_em))}</span>
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-ghost btn-sm inv-btn-lightbox-anexo" data-url="${esc(a.drive_view_url)}" data-drive-id="${esc(a.drive_file_id || '')}" data-name="${esc(a.nome_arquivo)}" data-is-img="${String(a.mime_type || '').toLowerCase().startsWith('image/') ? '1' : '0'}">Visualizar</button>
-              <a href="${esc(a.drive_view_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Abrir no Drive</a>
+              <button type="button" class="btn btn-ghost btn-sm inv-btn-lightbox-anexo" data-url="${esc(sanitizeHref(a.drive_view_url, ''))}" data-drive-id="${esc(a.drive_file_id || '')}" data-name="${esc(a.nome_arquivo)}" data-is-img="${String(a.mime_type || '').toLowerCase().startsWith('image/') ? '1' : '0'}">Visualizar</button>
+              <a href="${esc(sanitizeHref(a.drive_view_url, '#'))}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Abrir no Drive</a>
             </div>
           </div>`
         )
@@ -1354,7 +1356,7 @@ function renderDossieAnexosEHistorico(item: InventarioItem): void {
               <td>${esc(m.origem_nome)}</td>
               <td>${esc(m.destino_nome)}</td>
               <td>${esc(m.recebido_por_nome || '—')}</td>
-              <td>${m.termo_drive_url ? `<a href="${esc(m.termo_drive_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Docs</a>` : '—'}</td>
+              <td>${m.termo_drive_url ? `<a href="${esc(sanitizeHref(m.termo_drive_url, '#'))}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Docs</a>` : '—'}</td>
             </tr>`
             )
             .join('');

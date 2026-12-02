@@ -1,6 +1,8 @@
 /**
- * Hub Olympos V5.9 — Camada Modular de API (Dual-Front: GitHub Pages HTTP + GAS Nativo)
+ * Hub Olympos V6.4 — Camada Modular de API (Dual-Front: GitHub Pages HTTP + GAS Nativo)
  */
+import { defineImmutableGlobal } from '../core/consoleSecurity';
+
 const DEFAULT_API_URL =
   'https://script.google.com/macros/s/AKfycby-59CN4EBKgQxjQgWHKtvorXsT1O5e0ZAt2DD42NRdf6cuXo-AnbvrVZdLBZqO538PCA/exec';
 
@@ -546,7 +548,6 @@ export const OlymposApi = {
   setApiUrl,
   DEFAULT_API_URL,
   getSession,
-  getJwtToken,
   chamar,
   criarUsuario,
   listarMemorias,
@@ -558,8 +559,8 @@ export const OlymposApi = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OlymposApi = OlymposApi;
-  window.OlymposAPI = OlymposApi;
+  defineImmutableGlobal('OlymposApi', OlymposApi);
+  defineImmutableGlobal('OlymposAPI', OlymposApi);
 }
 
 export default OlymposApi;

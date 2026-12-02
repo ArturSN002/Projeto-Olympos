@@ -1,6 +1,7 @@
 /**
  * Hub Olympos V5.9 — Controlador Central da Aplicação Modular (OlymposApp)
  */
+import { defineImmutableGlobal } from './consoleSecurity';
 import {
   abrirJanelaGeminiCompanion,
   alternarTema,
@@ -440,6 +441,25 @@ function bindGlobalElements(): void {
     }
   });
 
+  const closeDrawer = () => document.body?.classList.remove('nav-drawer-open');
+  const sidebarBackdropEl = document.getElementById('sidebarBackdrop') as (HTMLElement & { _boundClose?: boolean }) | null;
+  if (sidebarBackdropEl && !sidebarBackdropEl._boundClose) {
+    sidebarBackdropEl._boundClose = true;
+    sidebarBackdropEl.addEventListener('click', closeDrawer);
+  }
+  const drawerCloseBtnEl = document.querySelector('#mobileSidebar .drawer-close-btn') as (HTMLElement & { _boundClose?: boolean }) | null;
+  if (drawerCloseBtnEl && !drawerCloseBtnEl._boundClose) {
+    drawerCloseBtnEl._boundClose = true;
+    drawerCloseBtnEl.addEventListener('click', closeDrawer);
+  }
+  const mobileResetBtnEl = document.getElementById('mobileResetSiteBtn') as (HTMLElement & { _boundReset?: boolean }) | null;
+  if (mobileResetBtnEl && !mobileResetBtnEl._boundReset) {
+    mobileResetBtnEl._boundReset = true;
+    mobileResetBtnEl.addEventListener('click', () => {
+      void resetMobileApp();
+    });
+  }
+
   bindDynamicControls();
 }
 
@@ -508,7 +528,7 @@ export const OlymposApp = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OlymposApp = OlymposApp;
+  defineImmutableGlobal('OlymposApp', OlymposApp);
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {

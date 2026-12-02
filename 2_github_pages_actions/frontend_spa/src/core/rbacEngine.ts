@@ -738,7 +738,11 @@ export async function carregarContextoAcesso(forceRefresh = false): Promise<Cont
 }
 
 export function getContextoAtual(): ContextoAcessoAtual {
-  return contextoAtual;
+  return {
+    ...contextoAtual,
+    permissoes: [...contextoAtual.permissoes],
+    paginasPermitidas: [...contextoAtual.paginasPermitidas],
+  };
 }
 
 export function limparContextoAcesso(): void {
@@ -871,7 +875,25 @@ const OlymposRbacApi = {
 };
 
 if (typeof window !== 'undefined') {
-  (window as any).OlymposRbac = OlymposRbacApi;
+  const frozenRbac = Object.freeze(OlymposRbacApi);
+  const isVitest = Boolean((globalThis as any).__vitest_worker__);
+  if (isVitest) {
+    (window as any).OlymposRbac = frozenRbac;
+  } else {
+    try {
+      const desc = Object.getOwnPropertyDescriptor(window, 'OlymposRbac');
+      if (!desc || desc.configurable) {
+        Object.defineProperty(window, 'OlymposRbac', {
+          value: frozenRbac,
+          writable: false,
+          configurable: false,
+          enumerable: false,
+        });
+      }
+    } catch {
+      // já definido como somente leitura
+    }
+  }
 }
 
 export default OlymposRbacApi;

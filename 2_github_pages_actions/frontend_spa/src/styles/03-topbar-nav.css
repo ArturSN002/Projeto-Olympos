@@ -526,7 +526,6 @@
 }
 
 .nav-dropdown-trigger:hover,
-.nav-dropdown:hover .nav-dropdown-trigger,
 .nav-dropdown.open .nav-dropdown-trigger {
   color: var(--text-main);
   background: var(--bg-tonal);
@@ -561,8 +560,7 @@
   height: 12px;
 }
 
-.nav-dropdown.open .dropdown-caret,
-.nav-dropdown:hover .dropdown-caret {
+.nav-dropdown.open .dropdown-caret {
   transform: rotate(180deg);
 }
 
@@ -593,7 +591,6 @@
   box-shadow: 0 12px 28px rgba(11, 17, 32, 0.12);
 }
 
-.nav-dropdown:hover .dropdown-menu,
 .nav-dropdown.open .dropdown-menu {
   display: flex;
   flex-direction: column;

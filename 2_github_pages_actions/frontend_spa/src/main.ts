@@ -1,3 +1,7 @@
+import { installConsoleHardening, defineImmutableGlobal } from './core/consoleSecurity';
+
+installConsoleHardening();
+
 import '../styles.css';
 import './styles/onda16.css';
 import './styles/onda23.css';
@@ -62,7 +66,7 @@ initDeclarativeTooltips();
 
 // Ponte lazy para Tour Guiado de Onboarding (mantém driver.js fora do entry bundle)
 if (typeof window !== 'undefined' && !window.OlymposOnboarding) {
-  window.OlymposOnboarding = {
+  defineImmutableGlobal('OlymposOnboarding', {
     iniciarSeNecessario: async (roleId?: string | null) => {
       const mod = await import('./core/onboardingTour');
       return mod.iniciarOnboardingSeNecessario(roleId);
@@ -71,5 +75,5 @@ if (typeof window !== 'undefined' && !window.OlymposOnboarding) {
       const mod = await import('./core/onboardingTour');
       return mod.reverTourGuiado(roleId);
     }
-  };
+  });
 }

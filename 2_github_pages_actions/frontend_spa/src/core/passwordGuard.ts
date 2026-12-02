@@ -1,6 +1,7 @@
 /**
  * OlymposPasswordSecurity — Módulo de Proteção de Senhas e Verificação HaveIBeenPwned (k-Anonymity SHA-1)
  */
+import { defineImmutableGlobal } from './consoleSecurity';
 export interface HibpCheckResult {
   leaked: boolean;
   pwned: boolean;
@@ -112,8 +113,8 @@ export const OlymposPasswordSecurity = {
 };
 
 if (typeof window !== 'undefined') {
-  window.OlymposPasswordSecurity = OlymposPasswordSecurity;
-  window.OlymposPasswordGuard = OlymposPasswordSecurity;
+  defineImmutableGlobal('OlymposPasswordSecurity', OlymposPasswordSecurity);
+  defineImmutableGlobal('OlymposPasswordGuard', OlymposPasswordSecurity);
 }
 
 export default OlymposPasswordSecurity;

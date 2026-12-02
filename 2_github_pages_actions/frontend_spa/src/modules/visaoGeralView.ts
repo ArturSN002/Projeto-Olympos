@@ -148,19 +148,19 @@ function renderizarWidgetEventosAgenda(): void {
   container.innerHTML = pendentes
     .map((ev) => {
       const dataFmt = ev.dataInicio ? String(ev.dataInicio).split('-').reverse().join('/') : '--';
+      const esc = (v: unknown) => (window.OlymposApp ? window.OlymposApp.escapeHtml(v) : String(v || ''));
       const acaoEl = isAuth
-        ? `<button type="button" class="btn btn-primary btn-sm" style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap;" onclick="window.concluirEventoAgenda('${ev.id}')">
+        ? `<button type="button" class="btn btn-primary btn-sm" style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap;" data-action="concluirEventoAgenda" data-id="${esc(ev.id)}">
             ${window.OlymposIcons ? window.OlymposIcons.ui('check') : ''} Concluir
           </button>`
         : `<span class="pill-badge pill-blue" style="font-size: 0.72rem; white-space: nowrap;">Evento Público</span>`;
-      const esc = (v: unknown) => (window.OlymposApp ? window.OlymposApp.escapeHtml(v) : String(v || ''));
       return `
         <div class="evento-agenda-card" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); gap: 12px; margin-bottom: 8px; flex-wrap: wrap;">
           <div style="flex: 1 1 240px; min-width: 0;">
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
               <span class="pill-badge pill-amber" style="font-size: 0.68rem;">${window.OlymposIcons ? window.OlymposIcons.ui('hourglass') : ''} Pendente</span>
               <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">${dataFmt}${ev.horario ? ` • ${ev.horario}` : ''}</span>
-              ${ev.setor ? `<span style="font-size: 0.72rem; color: var(--text-secondary); background: var(--bg-tonal); padding: 1px 6px; border-radius: 4px;">${ev.setor}</span>` : ''}
+              ${ev.setor ? `<span style="font-size: 0.72rem; color: var(--text-secondary); background: var(--bg-tonal); padding: 1px 6px; border-radius: 4px;">${esc(ev.setor)}</span>` : ''}
             </div>
             <h5 style="margin: 0 0 2px 0; font-size: 0.94rem; font-weight: 600; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${esc(ev.titulo)}</h5>
             ${ev.local ? `<p style="margin: 0; font-size: 0.8rem; color: var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${window.OlymposIcons ? window.OlymposIcons.ui('mapPin') : ''} ${esc(ev.local)}</p>` : ''}
@@ -170,6 +170,17 @@ function renderizarWidgetEventosAgenda(): void {
       `;
     })
     .join('');
+  const agendaContainer = container as BoundElement;
+  if (!agendaContainer._bound) {
+    agendaContainer._bound = true;
+    agendaContainer.addEventListener('click', (e: Event) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-action="concluirEventoAgenda"]');
+      const evId = btn?.dataset?.id;
+      if (evId && typeof (window as any).concluirEventoAgenda === 'function') {
+        (window as any).concluirEventoAgenda(evId);
+      }
+    });
+  }
 }
 
 function definirEstadoInicialNumeracao(): void {
@@ -491,7 +502,6 @@ function carregarDados(): void {
         if (data.numeracao && window.OlymposSupabase?.sincronizarNumeracaoGabinete) {
           window.OlymposSupabase.sincronizarNumeracaoGabinete(data.numeracao);
         }
-        console.log('[Olympos Visão Geral] Dados dinâmicos do Gabinete recebidos do Drive/GAS:', data);
       } else {
         consultarFallbackSupabase();
       }

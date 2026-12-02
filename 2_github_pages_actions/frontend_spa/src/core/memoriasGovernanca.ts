@@ -8,6 +8,7 @@
  */
 
 import '../styles/onda2.css';
+import { getJwtToken } from '../services/gasApi';
 import {
   calcularDiffLinhas,
   contarLinhasMemoria,
@@ -147,7 +148,7 @@ function getGasGatewayUrl(): string | null {
  */
 async function invocarAcaoGas(action: string, payload: Record<string, any> = {}): Promise<any> {
   const api = (window as any).OlymposApi;
-  const token = api && typeof api.getJwtToken === 'function' ? api.getJwtToken() : null;
+  const token = getJwtToken();
   const bodyData: Record<string, any> = {
     ...payload,
     action,
