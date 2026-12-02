@@ -180,9 +180,11 @@ export async function setupOlymposE2EContext(
           ? [
               'visao-geral', 'oficios', 'portarias', 'certificados', 'relatorios',
               'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos',
-              'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'configuracoes', 'auditoria',
+              'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'transporte', 'configuracoes', 'auditoria',
             ]
-          : ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'configuracoes'],
+          : setorCodigo === 'TRANSPORTE_ESCOLAR'
+            ? ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'transporte', 'configuracoes']
+            : ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'configuracoes'],
     },
   };
 
@@ -322,6 +324,114 @@ export async function setupOlymposE2EContext(
     },
   ];
 
+  const mockTranspSemestres: Array<Record<string, unknown>> = [
+    {
+      id: 'sem-2026-1',
+      instituicao_codigo: 'SMEB_CEARA_MIRIM',
+      codigo: '2026_1',
+      label: '2026.1',
+      ano: 2026,
+      periodo: 1,
+      status: 'ATUAL',
+      data_inicio: '2026-02-02',
+      data_fim: '2026-07-15',
+      observacoes: 'Semestre piloto E2E',
+    },
+  ];
+  const mockTranspRotas: Array<Record<string, unknown>> = [
+    {
+      id: 'rota-natal-1',
+      instituicao_codigo: 'SMEB_CEARA_MIRIM',
+      codigo: 'ROTA_NATAL_01',
+      nome: 'Rota Natal — Campus Central',
+      turnos: ['MATUTINO', 'NOTURNO'],
+      dias_semana: ['SEG', 'TER', 'QUA', 'QUI', 'SEX'],
+      origem: 'Ceará-Mirim (Centro)',
+      destino: 'UFRN / IFRN Natal',
+      instituicoes_atendidas: ['UFRN', 'IFRN'],
+      capacidade_estimada: 44,
+      ativa: true,
+      observacoes: null,
+    },
+  ];
+  const mockTranspFrota: Array<Record<string, unknown>> = [
+    {
+      id: 'veic-1',
+      instituicao_codigo: 'SMEB_CEARA_MIRIM',
+      placa: 'ABC1D23',
+      apelido: 'Ônibus 01',
+      modelo: 'Volksbus 15.190',
+      capacidade: 44,
+      rota_id: 'rota-natal-1',
+      turnos: ['MATUTINO', 'NOTURNO'],
+      status_veiculo: 'ATIVO',
+      observacoes: null,
+    },
+  ];
+  const mockTranspParadas: Array<Record<string, unknown>> = [
+    {
+      id: 'parada-1',
+      instituicao_codigo: 'SMEB_CEARA_MIRIM',
+      nome: 'Praça da Matriz',
+      referencia: 'Em frente à Igreja Matriz',
+      bairro: 'Centro',
+      latitude: -5.634,
+      longitude: -35.428,
+      rota_id: 'rota-natal-1',
+      ordem_rota: 1,
+      turnos: ['MATUTINO'],
+      ativa: true,
+    },
+  ];
+
+  const mockTranspAuditoria: Array<Record<string, unknown>> = [
+    {
+      inscricao_id: 'insc-aud-1',
+      estudante_id: 'est-aud-1',
+      id_aluno: 'CM-2026-0001',
+      nome_completo: 'Estudante Auditoria E2E',
+      cpf_mascarado: '***.123.456-**',
+      semestre_id: 'sem-2026-1',
+      semestre_codigo: '2026_1',
+      semestre_label: '2026.1',
+      semestre_data_fim: '2026-12-20',
+      rota_id: 'rota-natal-1',
+      rota_codigo: 'ROTA_NATAL_01',
+      rota_nome: 'Rota Natal — Campus Central',
+      instituicao_ensino: 'UFRN Campus Central',
+      matricula_academica: '2026001234',
+      turnos: ['MATUTINO', 'NOTURNO'],
+      dias_semana: ['SEG', 'TER', 'QUI'],
+      transporte_23h: false,
+      pcd: false,
+      estagio_ativo: false,
+      status_atividade: 'PENDENTE',
+      status_validacao: 'EM_ANALISE',
+      status_docs: 'PENDENTE',
+      carteira_variante_turno: 'MAT_NOT',
+      carteira_versao: 1,
+      carteira_valida_ate: '2026-12-20',
+      hash_validacao_declaracao: '',
+      parecer_estudante: '',
+      observacoes_internas: '',
+      anexos_confirmados: 1,
+    },
+  ];
+
+  const mockTranspAnexosDrive: Array<Record<string, unknown>> = [
+    {
+      id: 'anx-aud-1',
+      inscricao_id: 'insc-aud-1',
+      tipo_documento: 'IDENTIDADE',
+      versao: 1,
+      nome_arquivo: 'rg_estudante.png',
+      mime_type: 'image/png',
+      tamanho_bytes: 96,
+      drive_file_id: 'drive-file-e2e-rg-1',
+      status_upload: 'CONFIRMADO',
+    },
+  ];
+
   await page.route(`${SUPABASE_HOST}/**`, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -411,6 +521,26 @@ export async function setupOlymposE2EContext(
           supabaseConfigured: true,
         });
       }
+      if (action === 'transporte_drive_listar_pasta') {
+        return jsonOk({
+          ok: true,
+          configured: true,
+          folderId: 'drive-transp-root-e2e',
+          folderName: 'Transporte SMEB E2E',
+          folderUrl: 'https://drive.google.com/drive/folders/drive-transp-root-e2e',
+          subpastasCount: 1,
+        });
+      }
+      if (action === 'transporte_drive_ler_base64') {
+        return jsonOk({
+          ok: true,
+          fileId: String(postData?.dados?.fileId || 'drive-file-e2e-rg-1'),
+          nomeArquivo: 'rg_estudante.png',
+          mimeType: 'image/png',
+          tamanhoBytes: 68,
+          base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        });
+      }
       return jsonOk({ ok: true, status: 'online', destinatarios: 'gabinete@smeb.cearamirim.rn.gov.br' });
     }
 
@@ -454,6 +584,201 @@ export async function setupOlymposE2EContext(
     }
     if (pathname === '/rest/v1/pss_editais') {
       return jsonOk(mockPssEditais);
+    }
+    if (pathname === '/rest/v1/transporte_semestres') {
+      return jsonOk(mockTranspSemestres);
+    }
+    if (pathname === '/rest/v1/transporte_rotas') {
+      if (req.method() === 'POST') {
+        const body = (req.postDataJSON?.() || {}) as Record<string, unknown>;
+        const novo = {
+          id: `rota-${mockTranspRotas.length + 1}`,
+          instituicao_codigo: 'SMEB_CEARA_MIRIM',
+          dias_semana: [],
+          instituicoes_atendidas: [],
+          ...body,
+        };
+        mockTranspRotas.push(novo);
+        return jsonOk([novo]);
+      }
+      return jsonOk(mockTranspRotas);
+    }
+    if (pathname === '/rest/v1/transporte_frota') {
+      if (req.method() === 'POST') {
+        const body = (req.postDataJSON?.() || {}) as Record<string, unknown>;
+        const novo = { id: `veic-${mockTranspFrota.length + 1}`, instituicao_codigo: 'SMEB_CEARA_MIRIM', ...body };
+        mockTranspFrota.push(novo);
+        return jsonOk([novo]);
+      }
+      return jsonOk(mockTranspFrota);
+    }
+    if (pathname === '/rest/v1/transporte_paradas') {
+      if (req.method() === 'POST') {
+        const body = (req.postDataJSON?.() || {}) as Record<string, unknown>;
+        const novo = { id: `parada-${mockTranspParadas.length + 1}`, instituicao_codigo: 'SMEB_CEARA_MIRIM', ...body };
+        mockTranspParadas.push(novo);
+        return jsonOk([novo]);
+      }
+      return jsonOk(mockTranspParadas);
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_dashboard_stats') {
+      const atual = mockTranspSemestres.find((s) => s.status === 'ATUAL') || null;
+      return jsonOk({
+        ok: true,
+        semestre_atual: atual,
+        rotas_ativas: mockTranspRotas.filter((r) => r.ativa !== false).length,
+        rotas_total: mockTranspRotas.length,
+        veiculos_ativos: mockTranspFrota.filter((v) => v.status_veiculo === 'ATIVO').length,
+        veiculos_total: mockTranspFrota.length,
+        paradas_ativas: mockTranspParadas.filter((p) => p.ativa !== false).length,
+        inscricoes_total: 0,
+        inscricoes_ativas: 0,
+        anexos_confirmados: 0,
+      });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_salvar_semestre') {
+      const raw = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, unknown> };
+      const p = raw.p_payload || {};
+      if (p.status === 'ATUAL') {
+        mockTranspSemestres.forEach((s) => {
+          if (s.status === 'ATUAL') s.status = 'PASSADO';
+        });
+      }
+      const novo = {
+        id: `sem-${mockTranspSemestres.length + 1}`,
+        instituicao_codigo: 'SMEB_CEARA_MIRIM',
+        ...p,
+      };
+      mockTranspSemestres.push(novo);
+      return jsonOk({ ok: true, semestre: novo });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_definir_semestre_atual') {
+      const raw = (req.postDataJSON?.() || {}) as { p_semestre_id?: string };
+      mockTranspSemestres.forEach((s) => {
+        s.status = s.id === raw.p_semestre_id ? 'ATUAL' : s.status === 'ATUAL' ? 'PASSADO' : s.status;
+      });
+      return jsonOk({ ok: true });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_alterar_status_semestre') {
+      const raw = (req.postDataJSON?.() || {}) as { p_semestre_id?: string; p_status?: string };
+      const target = mockTranspSemestres.find((s) => s.id === raw.p_semestre_id);
+      if (target && raw.p_status) target.status = raw.p_status;
+      return jsonOk({ ok: true });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_listar_fila_auditoria') {
+      return jsonOk({
+        ok: true,
+        contadores: {
+          pendentes: mockTranspAuditoria.filter((i) => i.status_validacao === 'PENDENTE').length,
+          em_analise: mockTranspAuditoria.filter((i) => i.status_validacao === 'EM_ANALISE').length,
+          aprovados: mockTranspAuditoria.filter((i) => i.status_validacao === 'APROVADO').length,
+        },
+        itens: mockTranspAuditoria,
+      });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_detalhar_inscricao_auditoria') {
+      const raw = (req.postDataJSON?.() || {}) as { p_inscricao_id?: string };
+      const item = mockTranspAuditoria.find((i) => i.inscricao_id === raw.p_inscricao_id) || mockTranspAuditoria[0];
+      return jsonOk({
+        ok: true,
+        inscricao: { ...item, id: item.inscricao_id },
+        estudante: {
+          id: item.estudante_id,
+          id_aluno: item.id_aluno,
+          cpf_mascarado: item.cpf_mascarado,
+          nome_completo: item.nome_completo,
+        },
+        anexos: mockTranspAnexosDrive,
+        historico_eventos: [],
+      });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_decidir_auditoria') {
+      const raw = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = raw.p_payload || {};
+      const item = mockTranspAuditoria.find((i) => i.inscricao_id === p.inscricao_id) || mockTranspAuditoria[0];
+      if (p.decisao === 'APROVAR') {
+        item.status_validacao = 'APROVADO';
+        item.status_atividade = 'ATIVO';
+        item.status_docs = 'GERADO';
+        item.hash_validacao_declaracao = 'E2EAUDIT1234567890ABCDEF12345678';
+      } else if (p.decisao === 'PENDENCIA') {
+        item.status_validacao = 'PENDENCIA';
+        item.status_atividade = 'PENDENTE';
+      } else if (p.decisao === 'REJEITAR') {
+        item.status_validacao = 'REJEITADO';
+        item.status_atividade = 'INATIVO';
+      } else if (p.decisao === 'SUSPENDER') {
+        item.status_atividade = 'SUSPENSO';
+      }
+      if (p.parecer_estudante) item.parecer_estudante = p.parecer_estudante;
+      return jsonOk({
+        ok: true,
+        inscricao_id: item.inscricao_id,
+        decisao: p.decisao,
+        status_atividade: item.status_atividade,
+        status_validacao: item.status_validacao,
+        status_docs: item.status_docs,
+        carteira_variante_turno: item.carteira_variante_turno,
+        carteira_valida_ate: item.carteira_valida_ate,
+        hash_validacao_declaracao: item.hash_validacao_declaracao,
+        carteira_versao: item.carteira_versao,
+      });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_listar_contas_campo') {
+      return jsonOk({
+        ok: true,
+        contas: [
+          {
+            id: 'conta-fiscal-mock-1',
+            papel: 'FISCAL',
+            estudante_id: null,
+            identificador_mascarado: 'FIS***01',
+            nome_exibicao: 'Fiscal E2E Base',
+            email: 'fiscal@smeb.rn.gov.br',
+            primeiro_acesso: false,
+            ativo: true,
+            id_aluno: null,
+          },
+        ],
+      });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_criar_conta_fiscal') {
+      const raw = (req.postDataJSON?.() || {}) as Record<string, any>;
+      return jsonOk({
+        ok: true,
+        conta: {
+          id: 'conta-fiscal-mock-novo',
+          papel: 'FISCAL',
+          identificador_login: String(raw.p_identificador || 'FISCAL02').toUpperCase(),
+          identificador_mascarado: 'FIS***02',
+          nome_exibicao: String(raw.p_nome_exibicao || 'Fiscal Novo'),
+          email: raw.p_email || null,
+          primeiro_acesso: true,
+          ativo: true,
+        },
+      });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_listar_inspecoes_fiscais') {
+      return jsonOk({
+        ok: true,
+        inspecoes: [
+          {
+            id: 'insp-mock-1',
+            client_event_id: 'fisc-mock-1',
+            codigo_lido: 'OLYMPOS-CM|v1|CM-2026-0001|2026_1|M+N|2026-12-31|1234567890ABCDEF',
+            id_aluno_informado: 'CM-2026-0001',
+            resultado: 'VALIDA',
+            modo_leitura: 'OFFLINE_SYNC',
+            inspecionado_em: '2026-12-01T10:30:00Z',
+            fiscal_nome: 'Fiscal E2E Base',
+            fiscal_identificador: 'FIS***01',
+            estudante_protocolo: 'CM-2026-0001',
+            estudante_nome: 'Estudante Auditoria E2E',
+            semestre_codigo: '2026_1',
+            rota_nome: 'Rota Universitária Natal',
+          },
+        ],
+      });
     }
     if (pathname === '/rest/v1/diario_execucoes') {
       return jsonOk(MOCK_DIARIO_EXECUCOES);

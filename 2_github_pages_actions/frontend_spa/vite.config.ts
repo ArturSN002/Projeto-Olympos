@@ -43,8 +43,8 @@ function copyStaticAssetsPlugin(): Plugin {
 
       const swSrc = path.resolve(__dirname, 'sw.js');
       const swDst = path.resolve(outDir, 'sw.js');
+      const buildStamp = Date.now().toString(36);
       if (fs.existsSync(swSrc)) {
-        const buildStamp = Date.now().toString(36);
         const swContent = fs.readFileSync(swSrc, 'utf8')
           .replace(/olympos-shell-v(\d+\.\d+\.\d+)/g, `olympos-shell-v$1-${buildStamp}`);
         fs.writeFileSync(swDst, swContent, 'utf8');
@@ -53,8 +53,30 @@ function copyStaticAssetsPlugin(): Plugin {
       const distIndexPath = path.resolve(outDir, 'index.html');
       if (fs.existsSync(distIndexPath)) {
         const html = fs.readFileSync(distIndexPath, 'utf8')
-          .replace(/href=["']\.\/assets\/manifest-[^"']+\.json["']/gi, 'href="./manifest.json"');
+          .replace(/href=["'](?:\.\.?\/)+assets\/manifest-[^"']+\.json["']/gi, 'href="./manifest.json"');
         fs.writeFileSync(distIndexPath, html, 'utf8');
+      }
+
+      // Dual-PWA: artefatos dedicados do Portal /transporte/
+      const transpOutDir = path.resolve(outDir, 'transporte');
+      if (!fs.existsSync(transpOutDir)) {
+        fs.mkdirSync(transpOutDir, { recursive: true });
+      }
+      const transpManifestSrc = path.resolve(__dirname, 'transporte', 'manifest.json');
+      if (fs.existsSync(transpManifestSrc)) {
+        fs.copyFileSync(transpManifestSrc, path.resolve(transpOutDir, 'manifest.json'));
+      }
+      const transpSwSrc = path.resolve(__dirname, 'transporte', 'sw.js');
+      if (fs.existsSync(transpSwSrc)) {
+        const transpSwContent = fs.readFileSync(transpSwSrc, 'utf8')
+          .replace(/olympos-transporte-v(\d+\.\d+\.\d+)/g, `olympos-transporte-v$1-${buildStamp}`);
+        fs.writeFileSync(path.resolve(transpOutDir, 'sw.js'), transpSwContent, 'utf8');
+      }
+      const distTranspIndexPath = path.resolve(transpOutDir, 'index.html');
+      if (fs.existsSync(distTranspIndexPath)) {
+        const transpHtml = fs.readFileSync(distTranspIndexPath, 'utf8')
+          .replace(/href=["'](?:\.\.?\/)+assets\/manifest-[^"']+\.json["']/gi, 'href="./manifest.json"');
+        fs.writeFileSync(distTranspIndexPath, transpHtml, 'utf8');
       }
     }
   };
@@ -67,7 +89,7 @@ function minifyHtmlShellPlugin(): Plugin {
       order: 'post',
       handler(html: string) {
         return html
-          .replace(/href=["']\.\/assets\/manifest-[^"']+\.json["']/i, 'href="./manifest.json"')
+          .replace(/href=["'](?:\.\.?\/)+assets\/manifest-[^"']+\.json["']/i, 'href="./manifest.json"')
           .replace(/<!--(?!\[)[\s\S]*?-->/g, '')
           .replace(/\r?\n\s+/g, '\n')
           .replace(/\n{2,}/g, '\n')
@@ -88,7 +110,8 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        main: path.resolve(__dirname, 'index.html')
+        main: path.resolve(__dirname, 'index.html'),
+        transportePortal: path.resolve(__dirname, 'transporte/index.html')
       },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',

@@ -18,12 +18,12 @@ const LEGACY_TAB_MAP: Record<string, string[]> = {
 export const RBAC_TAB_PERMISSIONS: Record<string, string[]> = {
   MODERADOR: [
     'visao-geral', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
-    'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'chamados',
+    'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'transporte', 'chamados',
     'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'auditoria', 'kiosk', 'configuracoes'
   ],
   ADMIN_GABINETE: [
     'visao-geral', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
-    'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'chamados',
+    'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'transporte', 'chamados',
     'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes'
   ],
   RH_COMISSAO: [

@@ -1,0 +1,1362 @@
+/**
+ * Hub Olympos — Setor de Transporte Escolar & Universitário (Onda 26 / V6.6.0)
+ * Módulo lazy de gestão do Backoffice SMEB:
+ *   - Painel Executivo & Verificação de Pasta Dedicada no Google Drive
+ *   - Gestão Transacional de Semestres Letivos (no máx. 1 ATUAL)
+ *   - Cadastro e Edição de Rotas e Frota
+ *   - Cadastro e Georreferenciamento de Paradas no Mapa (Leaflet + MapLibre + Carto)
+ */
+
+import '../../styles/transporte.css';
+import transporteHtml from '../../templates/pages/transporte.html?raw';
+import transporteModalsHtml from '../../templates/modals/transporteModals.html?raw';
+import { escapeHtml, showToast } from '../../core/navigationShell';
+import { confirmarAcao } from '../../core/dialogService';
+import { enhanceTable } from '../../core/tableStandard';
+import { sanitizeHref } from '../../core/safeUrl';
+import {
+  formatarTurnosLabel,
+  normalizarCodigoSemestre,
+  normalizarPlacaVeiculo,
+  ordenarSemestres,
+  type SemestreStatus,
+  type TransporteDashboardStats,
+  type TransporteParada,
+  type TransporteRota,
+  type TransporteSemestre,
+  type TransporteVeiculo,
+  validarCoordenadasParada,
+  validarPlacaVeiculo,
+  type VeiculoStatus
+} from '../../shared/transporte/types';
+import {
+  construirPayloadQrCarteira,
+  renderizarHtmlCarteiraDigital,
+  resolverVarianteTurnoCarteira,
+  type CarteiraDigitalDTO
+} from '../../shared/transporte/carteiraEngine';
+import {
+  base64ParaBlobUrl,
+  lerAnexoDriveBase64,
+  obterStatusPastaDriveTransporte
+} from './transporteDriveClient';
+import {
+  centralizarMapaParada,
+  inicializarMapaParadas,
+  invalidarMapaParadas,
+  renderizarMarcadoresParadas
+} from './paradasMap';
+
+export const routeId = 'transporte';
+export const htmlTemplate = transporteHtml;
+export const modalTemplates = [{ id: 'modalTranspSemestre', html: transporteModalsHtml }];
+
+type TranspTab = 'painel' | 'semestres' | 'rotas' | 'paradas' | 'auditoria';
+
+const state = {
+  mounted: false,
+  tab: 'painel' as TranspTab,
+  semestres: [] as TransporteSemestre[],
+  rotas: [] as TransporteRota[],
+  frota: [] as TransporteVeiculo[],
+  paradas: [] as TransporteParada[],
+  stats: null as TransporteDashboardStats | null,
+  mapaPronto: false,
+  auditoriaFila: [] as any[],
+  auditoriaDossie: null as { inscricao: any; estudante: any; anexos: any[]; fotoDataUrl?: string | null } | null,
+  viewerBlobUrl: ''
+};
+
+function getSb(): any {
+  const sb = (window as any).OlymposSupabase?.getClient?.();
+  if (!sb) throw new Error('Cliente Supabase não inicializado.');
+  return sb;
+}
+
+function temPerm(perm: string): boolean {
+  const rbac = (window as any).OlymposRbac;
+  return Boolean(rbac && typeof rbac.temPermissao === 'function' && rbac.temPermissao(perm));
+}
+
+function bindOnce(el: Element | null, evt: string, fn: EventListenerOrEventListenerObject): void {
+  if (!el) return;
+  const tagged = el as unknown as Record<string, boolean>;
+  const key = `_transpBound_${evt}`;
+  if (tagged[key]) return;
+  tagged[key] = true;
+  el.addEventListener(evt, fn);
+}
+
+function openModal(id: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('hidden');
+  (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(el);
+}
+
+function limparViewerBlobUrl(): void {
+  if (state.viewerBlobUrl) {
+    try {
+      URL.revokeObjectURL(state.viewerBlobUrl);
+    } catch {
+      // ignore
+    }
+    state.viewerBlobUrl = '';
+  }
+}
+
+function closeModal(id: string): void {
+  if (id === 'modalTranspAuditoriaDetalhe') {
+    limparViewerBlobUrl();
+  }
+  const el = document.getElementById(id);
+  if (el) el.classList.add('hidden');
+}
+
+function fmtDataBr(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
+}
+
+function atualizarKpis(): void {
+  const setText = (id: string, val: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  const semAtual =
+    state.stats?.semestre_atual || state.semestres.find((s) => s.status === 'ATUAL') || null;
+  const rotasAtivas =
+    state.stats?.rotas_ativas ?? state.rotas.filter((r) => r.ativa).length;
+  const veiculosAtivos =
+    state.stats?.veiculos_ativos ?? state.frota.filter((v) => v.status_veiculo === 'ATIVO').length;
+  const paradasAtivas =
+    state.stats?.paradas_ativas ?? state.paradas.filter((p) => p.ativa).length;
+
+  setText('transpKpiSemestreAtual', semAtual ? semAtual.label : 'Não definido');
+  setText(
+    'transpKpiSemestreSub',
+    semAtual ? `Código ${semAtual.codigo} • ${semAtual.status}` : 'Cadastre um semestre na aba Semestres'
+  );
+  setText('transpKpiRotasAtivas', String(rotasAtivas));
+  setText('transpKpiRotasSub', `${state.rotas.length} rota(s) no catálogo`);
+  setText('transpKpiVeiculosAtivos', String(veiculosAtivos));
+  setText('transpKpiVeiculosSub', `${state.frota.length} veículo(s) na frota`);
+  setText('transpKpiParadasAtivas', String(paradasAtivas));
+  setText('transpKpiParadasSub', `${state.paradas.length} parada(s) mapeada(s)`);
+}
+
+function popularSelectsRotas(): void {
+  const optionsHtml =
+    '<option value="">Sem rota vinculada</option>' +
+    state.rotas
+      .map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.codigo)} — ${escapeHtml(r.nome)}</option>`)
+      .join('');
+
+  ['transpVeiculoRotaId', 'transpParadaRotaId', 'transpAudRotaId'].forEach((id) => {
+    const sel = document.getElementById(id) as HTMLSelectElement | null;
+    if (sel) {
+      const prev = sel.value;
+      sel.innerHTML = optionsHtml;
+      if (prev) sel.value = prev;
+    }
+  });
+}
+
+function renderTabelaSemestres(): void {
+  const tbody = document.getElementById('transpSemestresTbody');
+  if (!tbody) return;
+
+  const canManage = temPerm('transporte.gerir_semestres');
+  const rows = ordenarSemestres(state.semestres);
+
+  if (rows.length === 0) {
+    tbody.innerHTML =
+      '<tr><td colspan="6" style="text-align:center; padding:1.25rem;">Nenhum semestre cadastrado ainda.</td></tr>';
+  } else {
+    tbody.innerHTML = rows
+      .map((s) => {
+        const badgeCls =
+          s.status === 'ATUAL' ? 'success' : s.status === 'PASSADO' ? 'info' : 'warning';
+        return `
+        <tr>
+          <td><span class="transp-code-pill">${escapeHtml(s.codigo)}</span></td>
+          <td><strong>${escapeHtml(s.label)}</strong></td>
+          <td>${escapeHtml(String(s.ano))} • ${escapeHtml(String(s.periodo))}º Sem.</td>
+          <td>${escapeHtml(fmtDataBr(s.data_inicio))} a ${escapeHtml(fmtDataBr(s.data_fim))}</td>
+          <td><span class="status-badge ${badgeCls}">${escapeHtml(s.status)}</span></td>
+          <td>
+            <div class="transp-header-actions">
+              ${
+                canManage
+                  ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-sem" data-id="${escapeHtml(s.id)}">Editar</button>`
+                  : '<span class="transp-submeta">Somente leitura</span>'
+              }
+              ${
+                canManage && s.status !== 'ATUAL'
+                  ? `<button type="button" class="btn btn-primary btn-sm transp-btn-ativar-sem" data-id="${escapeHtml(s.id)}">Definir Atual</button>`
+                  : ''
+              }
+              ${
+                canManage && s.status !== 'ARQUIVADO'
+                  ? `<button type="button" class="btn btn-ghost btn-sm transp-btn-arquivar-sem" data-id="${escapeHtml(s.id)}">Arquivar</button>`
+                  : ''
+              }
+            </div>
+          </td>
+        </tr>`;
+      })
+      .join('');
+  }
+  enhanceTable(document.getElementById('transpSemestresTable') as HTMLTableElement | null);
+}
+
+function renderTabelaRotasEFrota(): void {
+  const q = ((document.getElementById('transpSearchRotasFrota') as HTMLInputElement | null)?.value || '')
+    .trim()
+    .toLowerCase();
+  const canOperate = temPerm('transporte.operar');
+  const rotaById = new Map(state.rotas.map((r) => [r.id, r]));
+
+  const rotasTbody = document.getElementById('transpRotasTbody');
+  if (rotasTbody) {
+    const rows = state.rotas.filter((r) => {
+      if (!q) return true;
+      const hay = [r.codigo, r.nome, r.origem, r.destino].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+    if (rows.length === 0) {
+      rotasTbody.innerHTML =
+        '<tr><td colspan="6" style="text-align:center; padding:1.25rem;">Nenhuma rota localizada.</td></tr>';
+    } else {
+      rotasTbody.innerHTML = rows
+        .map((r) => `
+        <tr>
+          <td><span class="transp-code-pill">${escapeHtml(r.codigo)}</span></td>
+          <td>
+            <strong>${escapeHtml(r.nome)}</strong>
+            <div class="transp-submeta">${escapeHtml(r.origem || 'Origem n/d')} → ${escapeHtml(r.destino || 'Destino n/d')}</div>
+          </td>
+          <td>${escapeHtml(formatarTurnosLabel(r.turnos))}</td>
+          <td>${escapeHtml(String(r.capacidade_estimada))} vagas</td>
+          <td><span class="status-badge ${r.ativa ? 'success' : 'warning'}">${r.ativa ? 'Ativa' : 'Inativa'}</span></td>
+          <td>
+            ${
+              canOperate
+                ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-rota" data-id="${escapeHtml(r.id)}">Editar</button>`
+                : '<span class="transp-submeta">—</span>'
+            }
+          </td>
+        </tr>`)
+        .join('');
+    }
+    enhanceTable(document.getElementById('transpRotasTable') as HTMLTableElement | null);
+  }
+
+  const frotaTbody = document.getElementById('transpFrotaTbody');
+  if (frotaTbody) {
+    const rows = state.frota.filter((v) => {
+      if (!q) return true;
+      const rNome = v.rota_id ? rotaById.get(v.rota_id)?.nome || '' : '';
+      const hay = [v.placa, v.apelido, v.modelo, rNome].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+    if (rows.length === 0) {
+      frotaTbody.innerHTML =
+        '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Nenhum veículo cadastrado.</td></tr>';
+    } else {
+      frotaTbody.innerHTML = rows
+        .map((v) => {
+          const rota = v.rota_id ? rotaById.get(v.rota_id) : undefined;
+          const badgeCls =
+            v.status_veiculo === 'ATIVO'
+              ? 'success'
+              : v.status_veiculo === 'RESERVA'
+                ? 'info'
+                : v.status_veiculo === 'MANUTENCAO'
+                  ? 'warning'
+                  : 'danger';
+          return `
+          <tr>
+            <td><span class="transp-code-pill">${escapeHtml(v.placa)}</span></td>
+            <td>
+              <strong>${escapeHtml(v.apelido || v.modelo || 'Veículo')}</strong>
+              <div class="transp-submeta">${escapeHtml(v.modelo || '')} • ${escapeHtml(String(v.capacidade))} lugares</div>
+            </td>
+            <td>${rota ? escapeHtml(rota.nome) : '<span class="transp-submeta">Sem vínculo</span>'}</td>
+            <td><span class="status-badge ${badgeCls}">${escapeHtml(v.status_veiculo)}</span></td>
+            <td>
+              ${
+                canOperate
+                  ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-veiculo" data-id="${escapeHtml(v.id)}">Editar</button>`
+                  : '<span class="transp-submeta">—</span>'
+              }
+            </td>
+          </tr>`;
+        })
+        .join('');
+    }
+    enhanceTable(document.getElementById('transpFrotaTable') as HTMLTableElement | null);
+  }
+}
+
+function renderTabelaParadas(): void {
+  const tbody = document.getElementById('transpParadasTbody');
+  if (!tbody) return;
+  const canOperate = temPerm('transporte.operar');
+  const rotaById = new Map(state.rotas.map((r) => [r.id, r]));
+
+  if (state.paradas.length === 0) {
+    tbody.innerHTML =
+      '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Nenhuma parada georreferenciada.</td></tr>';
+  } else {
+    tbody.innerHTML = state.paradas
+      .map((p) => {
+        const rota = p.rota_id ? rotaById.get(p.rota_id) : undefined;
+        return `
+        <tr>
+          <td><span class="transp-code-pill">#${escapeHtml(String(p.ordem_rota ?? 0))}</span></td>
+          <td>
+            <strong>${escapeHtml(p.nome)}</strong>
+            <div class="transp-submeta">${escapeHtml(p.bairro || p.referencia || '—')}</div>
+          </td>
+          <td>${rota ? escapeHtml(rota.nome) : '<span class="transp-submeta">Geral</span>'}</td>
+          <td>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm transp-btn-focus-parada"
+              data-lat="${escapeHtml(String(p.latitude))}"
+              data-lng="${escapeHtml(String(p.longitude))}"
+            >
+              ${escapeHtml(Number(p.latitude).toFixed(5))}, ${escapeHtml(Number(p.longitude).toFixed(5))}
+            </button>
+          </td>
+          <td>
+            ${
+              canOperate
+                ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-parada" data-id="${escapeHtml(p.id)}">Editar</button>`
+                : '<span class="transp-submeta">—</span>'
+            }
+          </td>
+        </tr>`;
+      })
+      .join('');
+  }
+  enhanceTable(document.getElementById('transpParadasTable') as HTMLTableElement | null);
+  if (state.mapaPronto) {
+    renderizarMarcadoresParadas(state.paradas, state.rotas);
+  }
+}
+
+function renderAll(): void {
+  atualizarKpis();
+  popularSelectsRotas();
+  renderTabelaSemestres();
+  renderTabelaRotasEFrota();
+  renderTabelaParadas();
+}
+
+async function verificarPastaDrive(): Promise<void> {
+  const statusBox = document.getElementById('transpDriveStatusBox');
+  const linkEl = document.getElementById('linkTranspAbrirPastaDrive') as HTMLAnchorElement | null;
+  if (statusBox) statusBox.textContent = 'Consultando Gateway GAS / Google Drive...';
+  try {
+    const res = await obterStatusPastaDriveTransporte();
+    if (res.configured && res.folderId) {
+      if (statusBox) {
+        statusBox.textContent = `Pasta conectada: ${res.folderName} (${res.subpastasCount ?? 0} subpasta(s) de semestre).`;
+      }
+      if (linkEl && res.folderUrl) {
+        const safe = sanitizeHref(res.folderUrl, '');
+        if (safe) {
+          linkEl.href = safe;
+          linkEl.classList.remove('hidden');
+        }
+      }
+    } else {
+      if (statusBox) {
+        statusBox.textContent =
+          res.mensagem ||
+          'Pasta dedicada ainda não configurada em ScriptProperties (TRANSPORTE_DRIVE_ROOT_ID).';
+      }
+      linkEl?.classList.add('hidden');
+    }
+  } catch (err: any) {
+    if (statusBox) {
+      statusBox.textContent = err?.message || 'Não foi possível consultar o Gateway Drive agora.';
+    }
+    linkEl?.classList.add('hidden');
+  }
+}
+
+async function garantirMapaQuandoAbaVisivel(): Promise<void> {
+  if (state.tab !== 'paradas') return;
+  if (!state.mapaPronto) {
+    state.mapaPronto = await inicializarMapaParadas('transpMapaParadas', (lat, lng) => {
+      const live = document.getElementById('transpCoordLiveDisplay');
+      if (live) live.textContent = `Lat: ${lat.toFixed(6)} | Lng: ${lng.toFixed(6)}`;
+      const modal = document.getElementById('modalTranspParada');
+      if (modal && !modal.classList.contains('hidden')) {
+        const latIn = document.getElementById('transpParadaLat') as HTMLInputElement | null;
+        const lngIn = document.getElementById('transpParadaLng') as HTMLInputElement | null;
+        if (latIn) latIn.value = lat.toFixed(6);
+        if (lngIn) lngIn.value = lng.toFixed(6);
+        showToast('Coordenadas da parada capturadas do mapa!');
+      }
+    });
+  }
+  if (state.mapaPronto) {
+    renderizarMarcadoresParadas(state.paradas, state.rotas);
+    invalidarMapaParadas();
+  }
+}
+
+function switchTab(tab: TranspTab): void {
+  state.tab = tab;
+  document.querySelectorAll<HTMLButtonElement>('[data-transp-tab]').forEach((btn) => {
+    const active = btn.dataset.transpTab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.getElementById('transpTabPainel')?.classList.toggle('hidden', tab !== 'painel');
+  document.getElementById('transpTabSemestres')?.classList.toggle('hidden', tab !== 'semestres');
+  document.getElementById('transpTabRotasFrota')?.classList.toggle('hidden', tab !== 'rotas');
+  document.getElementById('transpTabParadas')?.classList.toggle('hidden', tab !== 'paradas');
+  document.getElementById('transpTabAuditoria')?.classList.toggle('hidden', tab !== 'auditoria');
+
+  if (tab === 'paradas') {
+    void garantirMapaQuandoAbaVisivel();
+  } else if (tab === 'auditoria') {
+    void carregarFilaAuditoria();
+  }
+}
+
+function abrirModalSemestre(sem?: TransporteSemestre): void {
+  const form = document.getElementById('formTranspSemestre') as HTMLFormElement | null;
+  if (form) form.reset();
+  const titleEl = document.getElementById('modalTranspSemestreTitle');
+  if (titleEl) titleEl.textContent = sem ? 'Editar Semestre Letivo' : 'Cadastrar Semestre Letivo';
+
+  (document.getElementById('transpSemestreId') as HTMLInputElement).value = sem?.id || '';
+  (document.getElementById('transpSemestreAno') as HTMLInputElement).value = String(
+    sem?.ano || new Date().getFullYear()
+  );
+  (document.getElementById('transpSemestrePeriodo') as HTMLSelectElement).value = String(sem?.periodo || 1);
+  (document.getElementById('transpSemestreStatus') as HTMLSelectElement).value = sem?.status || 'ATUAL';
+  (document.getElementById('transpSemestreCodigo') as HTMLInputElement).value =
+    sem?.codigo || `${new Date().getFullYear()}_1`;
+  (document.getElementById('transpSemestreLabel') as HTMLInputElement).value =
+    sem?.label || `${new Date().getFullYear()}.1`;
+  (document.getElementById('transpSemestreInicio') as HTMLInputElement).value = sem?.data_inicio || '';
+  (document.getElementById('transpSemestreFim') as HTMLInputElement).value = sem?.data_fim || '';
+  (document.getElementById('transpSemestreObs') as HTMLTextAreaElement).value = sem?.observacoes || '';
+  openModal('modalTranspSemestre');
+}
+
+function abrirModalRota(rota?: TransporteRota): void {
+  const form = document.getElementById('formTranspRota') as HTMLFormElement | null;
+  if (form) form.reset();
+  const titleEl = document.getElementById('modalTranspRotaTitle');
+  if (titleEl) titleEl.textContent = rota ? 'Editar Rota de Transporte' : 'Cadastrar Rota de Transporte';
+
+  (document.getElementById('transpRotaId') as HTMLInputElement).value = rota?.id || '';
+  (document.getElementById('transpRotaCodigo') as HTMLInputElement).value = rota?.codigo || '';
+  (document.getElementById('transpRotaNome') as HTMLInputElement).value = rota?.nome || '';
+  (document.getElementById('transpRotaOrigem') as HTMLInputElement).value = rota?.origem || '';
+  (document.getElementById('transpRotaDestino') as HTMLInputElement).value = rota?.destino || '';
+  (document.getElementById('transpRotaCapacidade') as HTMLInputElement).value = String(
+    rota?.capacidade_estimada || 44
+  );
+  (document.getElementById('transpRotaAtiva') as HTMLSelectElement).value =
+    rota?.ativa === false ? 'false' : 'true';
+  (document.getElementById('transpRotaObs') as HTMLTextAreaElement).value = rota?.observacoes || '';
+
+  const turnosSet = new Set((rota?.turnos || []).map((t) => String(t).toUpperCase()));
+  document.querySelectorAll<HTMLInputElement>('input[name="transpRotaTurnos"]').forEach((cb) => {
+    cb.checked = turnosSet.has(cb.value.toUpperCase());
+  });
+  openModal('modalTranspRota');
+}
+
+function abrirModalVeiculo(veic?: TransporteVeiculo): void {
+  const form = document.getElementById('formTranspVeiculo') as HTMLFormElement | null;
+  if (form) form.reset();
+  popularSelectsRotas();
+  const titleEl = document.getElementById('modalTranspVeiculoTitle');
+  if (titleEl) titleEl.textContent = veic ? 'Editar Veículo da Frota' : 'Cadastrar Veículo da Frota';
+
+  (document.getElementById('transpVeiculoId') as HTMLInputElement).value = veic?.id || '';
+  (document.getElementById('transpVeiculoPlaca') as HTMLInputElement).value = veic?.placa || '';
+  (document.getElementById('transpVeiculoCapacidade') as HTMLInputElement).value = String(
+    veic?.capacidade || 44
+  );
+  (document.getElementById('transpVeiculoStatus') as HTMLSelectElement).value =
+    veic?.status_veiculo || 'ATIVO';
+  (document.getElementById('transpVeiculoApelido') as HTMLInputElement).value = veic?.apelido || '';
+  (document.getElementById('transpVeiculoModelo') as HTMLInputElement).value = veic?.modelo || '';
+  (document.getElementById('transpVeiculoRotaId') as HTMLSelectElement).value = veic?.rota_id || '';
+  openModal('modalTranspVeiculo');
+}
+
+function abrirModalParada(parada?: TransporteParada): void {
+  const form = document.getElementById('formTranspParada') as HTMLFormElement | null;
+  if (form) form.reset();
+  popularSelectsRotas();
+  const titleEl = document.getElementById('modalTranspParadaTitle');
+  if (titleEl) titleEl.textContent = parada ? 'Editar Parada Georreferenciada' : 'Cadastrar Parada Georreferenciada';
+
+  (document.getElementById('transpParadaId') as HTMLInputElement).value = parada?.id || '';
+  (document.getElementById('transpParadaNome') as HTMLInputElement).value = parada?.nome || '';
+  (document.getElementById('transpParadaBairro') as HTMLInputElement).value = parada?.bairro || '';
+  (document.getElementById('transpParadaRotaId') as HTMLSelectElement).value = parada?.rota_id || '';
+  (document.getElementById('transpParadaOrdem') as HTMLInputElement).value = String(
+    parada?.ordem_rota ?? 1
+  );
+  (document.getElementById('transpParadaAtiva') as HTMLSelectElement).value =
+    parada?.ativa === false ? 'false' : 'true';
+  (document.getElementById('transpParadaLat') as HTMLInputElement).value = String(
+    parada?.latitude ?? -5.634
+  );
+  (document.getElementById('transpParadaLng') as HTMLInputElement).value = String(
+    parada?.longitude ?? -35.428
+  );
+  (document.getElementById('transpParadaRef') as HTMLInputElement).value = parada?.referencia || '';
+  openModal('modalTranspParada');
+}
+
+async function salvarSemestreSubmit(evt: Event): Promise<void> {
+  evt.preventDefault();
+  if (!temPerm('transporte.gerir_semestres')) {
+    showToast('Sem permissão para gerir semestres.', true);
+    return;
+  }
+
+  const id = (document.getElementById('transpSemestreId') as HTMLInputElement).value.trim();
+  const ano = Number((document.getElementById('transpSemestreAno') as HTMLInputElement).value);
+  const periodo = Number((document.getElementById('transpSemestrePeriodo') as HTMLSelectElement).value) as 1 | 2;
+  const status = (document.getElementById('transpSemestreStatus') as HTMLSelectElement).value as SemestreStatus;
+  const codigoRaw = (document.getElementById('transpSemestreCodigo') as HTMLInputElement).value;
+  const codigo = normalizarCodigoSemestre(codigoRaw) || `${ano}_${periodo}`;
+  const label = (document.getElementById('transpSemestreLabel') as HTMLInputElement).value.trim() || `${ano}.${periodo}`;
+  const data_inicio = (document.getElementById('transpSemestreInicio') as HTMLInputElement).value || null;
+  const data_fim = (document.getElementById('transpSemestreFim') as HTMLInputElement).value || null;
+  const observacoes = (document.getElementById('transpSemestreObs') as HTMLTextAreaElement).value.trim() || null;
+
+  try {
+    const sb = getSb();
+    const { error } = await sb.rpc('rpc_transporte_salvar_semestre', {
+      p_payload: {
+        id: id || null,
+        ano,
+        periodo,
+        status,
+        codigo,
+        label,
+        data_inicio,
+        data_fim,
+        observacoes
+      }
+    });
+    if (error) throw error;
+    closeModal('modalTranspSemestre');
+    showToast(`Semestre ${label} salvo com sucesso!`);
+    await recarregar();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao salvar semestre.', true);
+  }
+}
+
+async function salvarRotaSubmit(evt: Event): Promise<void> {
+  evt.preventDefault();
+  if (!temPerm('transporte.operar')) {
+    showToast('Sem permissão para operar rotas.', true);
+    return;
+  }
+
+  const id = (document.getElementById('transpRotaId') as HTMLInputElement).value.trim();
+  const codigo = (document.getElementById('transpRotaCodigo') as HTMLInputElement).value.trim().toUpperCase();
+  const nome = (document.getElementById('transpRotaNome') as HTMLInputElement).value.trim();
+  const origem = (document.getElementById('transpRotaOrigem') as HTMLInputElement).value.trim() || null;
+  const destino = (document.getElementById('transpRotaDestino') as HTMLInputElement).value.trim() || null;
+  const capacidade_estimada = Math.max(
+    1,
+    Number((document.getElementById('transpRotaCapacidade') as HTMLInputElement).value) || 44
+  );
+  const ativa = (document.getElementById('transpRotaAtiva') as HTMLSelectElement).value === 'true';
+  const observacoes = (document.getElementById('transpRotaObs') as HTMLTextAreaElement).value.trim() || null;
+  const turnos = Array.from(
+    document.querySelectorAll<HTMLInputElement>('input[name="transpRotaTurnos"]:checked')
+  ).map((cb) => cb.value);
+
+  try {
+    const sb = getSb();
+    const payload = { codigo, nome, origem, destino, capacidade_estimada, ativa, turnos, observacoes };
+    const res = id
+      ? await sb.from('transporte_rotas').update(payload).eq('id', id)
+      : await sb.from('transporte_rotas').insert(payload);
+    if (res.error) throw res.error;
+    closeModal('modalTranspRota');
+    showToast(`Rota ${nome} salva com sucesso!`);
+    await recarregar();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao salvar rota.', true);
+  }
+}
+
+async function salvarVeiculoSubmit(evt: Event): Promise<void> {
+  evt.preventDefault();
+  if (!temPerm('transporte.operar')) {
+    showToast('Sem permissão para operar frota.', true);
+    return;
+  }
+
+  const id = (document.getElementById('transpVeiculoId') as HTMLInputElement).value.trim();
+  const placa = normalizarPlacaVeiculo(
+    (document.getElementById('transpVeiculoPlaca') as HTMLInputElement).value
+  );
+  if (!validarPlacaVeiculo(placa)) {
+    showToast('Informe uma placa válida (formato antigo ABC1234 ou Mercosul ABC1D23).', true);
+    return;
+  }
+
+  const capacidade = Math.max(
+    1,
+    Number((document.getElementById('transpVeiculoCapacidade') as HTMLInputElement).value) || 44
+  );
+  const status_veiculo = (document.getElementById('transpVeiculoStatus') as HTMLSelectElement)
+    .value as VeiculoStatus;
+  const apelido = (document.getElementById('transpVeiculoApelido') as HTMLInputElement).value.trim() || null;
+  const modelo = (document.getElementById('transpVeiculoModelo') as HTMLInputElement).value.trim() || null;
+  const rota_id = (document.getElementById('transpVeiculoRotaId') as HTMLSelectElement).value || null;
+
+  try {
+    const sb = getSb();
+    const payload = { placa, capacidade, status_veiculo, apelido, modelo, rota_id };
+    const res = id
+      ? await sb.from('transporte_frota').update(payload).eq('id', id)
+      : await sb.from('transporte_frota').insert(payload);
+    if (res.error) throw res.error;
+    closeModal('modalTranspVeiculo');
+    showToast(`Veículo ${placa} salvo com sucesso!`);
+    await recarregar();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao salvar veículo.', true);
+  }
+}
+
+async function salvarParadaSubmit(evt: Event): Promise<void> {
+  evt.preventDefault();
+  if (!temPerm('transporte.operar')) {
+    showToast('Sem permissão para operar paradas.', true);
+    return;
+  }
+
+  const id = (document.getElementById('transpParadaId') as HTMLInputElement).value.trim();
+  const nome = (document.getElementById('transpParadaNome') as HTMLInputElement).value.trim();
+  const bairro = (document.getElementById('transpParadaBairro') as HTMLInputElement).value.trim() || null;
+  const referencia = (document.getElementById('transpParadaRef') as HTMLInputElement).value.trim() || null;
+  const rota_id = (document.getElementById('transpParadaRotaId') as HTMLSelectElement).value || null;
+  const ordem_rota = Math.max(
+    0,
+    Number((document.getElementById('transpParadaOrdem') as HTMLInputElement).value) || 0
+  );
+  const ativa = (document.getElementById('transpParadaAtiva') as HTMLSelectElement).value === 'true';
+  const coordCheck = validarCoordenadasParada(
+    (document.getElementById('transpParadaLat') as HTMLInputElement).value,
+    (document.getElementById('transpParadaLng') as HTMLInputElement).value
+  );
+  if (!coordCheck.ok) {
+    showToast(coordCheck.erro || 'Coordenadas inválidas.', true);
+    return;
+  }
+
+  try {
+    const sb = getSb();
+    const payload = {
+      nome,
+      bairro,
+      referencia,
+      rota_id,
+      ordem_rota,
+      ativa,
+      latitude: coordCheck.latitude,
+      longitude: coordCheck.longitude
+    };
+    const res = id
+      ? await sb.from('transporte_paradas').update(payload).eq('id', id)
+      : await sb.from('transporte_paradas').insert(payload);
+    if (res.error) throw res.error;
+    closeModal('modalTranspParada');
+    showToast(`Parada ${nome} salva com sucesso!`);
+    await recarregar();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao salvar parada.', true);
+  }
+}
+
+function bindEventsOnce(): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-transp-tab]').forEach((btn) => {
+    bindOnce(btn, 'click', () => {
+      const target = btn.dataset.transpTab as TranspTab | undefined;
+      if (target) switchTab(target);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-transp-close]').forEach((btn) => {
+    bindOnce(btn, 'click', () => {
+      const id = btn.getAttribute('data-transp-close');
+      if (id) closeModal(id);
+    });
+  });
+
+  bindOnce(document.getElementById('btnTranspRecarregar'), 'click', () => void recarregar());
+  bindOnce(document.getElementById('btnTranspTestarDrive'), 'click', () => void verificarPastaDrive());
+  bindOnce(document.getElementById('btnTranspNovoSemestre'), 'click', () => abrirModalSemestre());
+  bindOnce(document.getElementById('btnTranspNovaRota'), 'click', () => abrirModalRota());
+  bindOnce(document.getElementById('btnTranspNovoVeiculo'), 'click', () => abrirModalVeiculo());
+  bindOnce(document.getElementById('btnTranspNovaParada'), 'click', () => abrirModalParada());
+  bindOnce(document.getElementById('btnTranspContasCampo'), 'click', () => void abrirModalContasCampo());
+  bindOnce(document.getElementById('btnTranspContasBuscar'), 'click', () => void carregarContasCampo());
+  bindOnce(document.getElementById('formTranspNovoFiscal'), 'submit', (e) => void salvarContaFiscalSubmit(e));
+  bindOnce(document.getElementById('btnTranspInspecoesHist'), 'click', () => void abrirModalInspecoesFiscais());
+  bindOnce(document.getElementById('btnTranspInspBuscar'), 'click', () => void carregarInspecoesFiscais());
+  bindOnce(document.getElementById('transpInspResultadoFilter'), 'change', () => void carregarInspecoesFiscais());
+  bindOnce(document.getElementById('transpContasBuscaInput'), 'keydown', (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Enter') {
+      e.preventDefault();
+      void carregarContasCampo();
+    }
+  });
+  bindOnce(document.getElementById('transpSearchRotasFrota'), 'input', () => renderTabelaRotasEFrota());
+  bindOnce(document.getElementById('btnTranspAuditoriaAtualizar'), 'click', () => void carregarFilaAuditoria());
+  bindOnce(document.getElementById('transpAuditoriaStatusFilter'), 'change', () => void carregarFilaAuditoria());
+  bindOnce(document.getElementById('transpAuditoriaBusca'), 'keydown', (e: Event) => {
+    if ((e as KeyboardEvent).key === 'Enter') {
+      e.preventDefault();
+      void carregarFilaAuditoria();
+    }
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-aud-decisao]').forEach((btn) => {
+    bindOnce(btn, 'click', () => {
+      const dec = btn.dataset.audDecisao;
+      if (dec) void decidirAuditoria(dec);
+    });
+  });
+  bindOnce(document.getElementById('btnTranspAudPdfCarteira'), 'click', () => void baixarPdfAuditoria('CARTEIRA'));
+  bindOnce(document.getElementById('btnTranspAudPdfDeclaracao'), 'click', () => void baixarPdfAuditoria('DECLARACAO'));
+
+  bindOnce(document.getElementById('formTranspSemestre'), 'submit', (e) => void salvarSemestreSubmit(e));
+  bindOnce(document.getElementById('formTranspRota'), 'submit', (e) => void salvarRotaSubmit(e));
+  bindOnce(document.getElementById('formTranspVeiculo'), 'submit', (e) => void salvarVeiculoSubmit(e));
+  bindOnce(document.getElementById('formTranspParada'), 'submit', (e) => void salvarParadaSubmit(e));
+
+  const anoIn = document.getElementById('transpSemestreAno') as HTMLInputElement | null;
+  const perIn = document.getElementById('transpSemestrePeriodo') as HTMLSelectElement | null;
+  const syncSugestaoSemestre = () => {
+    const idVal = (document.getElementById('transpSemestreId') as HTMLInputElement | null)?.value;
+    if (idVal) return;
+    const ano = Number(anoIn?.value) || new Date().getFullYear();
+    const per = Number(perIn?.value) || 1;
+    const codEl = document.getElementById('transpSemestreCodigo') as HTMLInputElement | null;
+    const lblEl = document.getElementById('transpSemestreLabel') as HTMLInputElement | null;
+    if (codEl) codEl.value = `${ano}_${per}`;
+    if (lblEl) lblEl.value = `${ano}.${per}`;
+  };
+  bindOnce(anoIn, 'change', syncSugestaoSemestre);
+  bindOnce(perIn, 'change', syncSugestaoSemestre);
+
+  const pageEl = document.getElementById('page-transporte');
+  bindOnce(pageEl, 'click', (evt: Event) => {
+    const target = evt.target as HTMLElement | null;
+    if (!target) return;
+
+    const editSem = target.closest<HTMLElement>('.transp-btn-edit-sem');
+    if (editSem) {
+      const s = state.semestres.find((item) => item.id === editSem.dataset.id);
+      if (s) abrirModalSemestre(s);
+      return;
+    }
+
+    const ativarSem = target.closest<HTMLElement>('.transp-btn-ativar-sem');
+    if (ativarSem) {
+      const s = state.semestres.find((item) => item.id === ativarSem.dataset.id);
+      if (!s) return;
+      void (async () => {
+        const ok = await confirmarAcao({
+          title: 'Definir Semestre Atual',
+          message: `Deseja definir "${s.label}" como o semestre ATUAL para o Transporte Escolar? O semestre atual anterior passará para PASSADO.`,
+          confirmLabel: 'Definir Atual'
+        });
+        if (!ok) return;
+        try {
+          const { error } = await getSb().rpc('rpc_transporte_definir_semestre_atual', { p_semestre_id: s.id });
+          if (error) throw error;
+          showToast(`Semestre ${s.label} definido como ATUAL.`);
+          await recarregar();
+        } catch (err: any) {
+          showToast(err?.message || 'Falha ao definir semestre atual.', true);
+        }
+      })();
+      return;
+    }
+
+    const arqSem = target.closest<HTMLElement>('.transp-btn-arquivar-sem');
+    if (arqSem) {
+      const s = state.semestres.find((item) => item.id === arqSem.dataset.id);
+      if (!s) return;
+      void (async () => {
+        const ok = await confirmarAcao({
+          title: 'Arquivar Semestre',
+          message: `Arquivar o semestre "${s.label}"?`,
+          confirmLabel: 'Arquivar',
+          danger: true
+        });
+        if (!ok) return;
+        try {
+          const { error } = await getSb().rpc('rpc_transporte_alterar_status_semestre', {
+            p_semestre_id: s.id,
+            p_status: 'ARQUIVADO'
+          });
+          if (error) throw error;
+          showToast(`Semestre ${s.label} arquivado.`);
+          await recarregar();
+        } catch (err: any) {
+          showToast(err?.message || 'Falha ao arquivar semestre.', true);
+        }
+      })();
+      return;
+    }
+
+    const editRota = target.closest<HTMLElement>('.transp-btn-edit-rota');
+    if (editRota) {
+      const r = state.rotas.find((item) => item.id === editRota.dataset.id);
+      if (r) abrirModalRota(r);
+      return;
+    }
+
+    const editVeic = target.closest<HTMLElement>('.transp-btn-edit-veiculo');
+    if (editVeic) {
+      const v = state.frota.find((item) => item.id === editVeic.dataset.id);
+      if (v) abrirModalVeiculo(v);
+      return;
+    }
+
+    const editParada = target.closest<HTMLElement>('.transp-btn-edit-parada');
+    if (editParada) {
+      const p = state.paradas.find((item) => item.id === editParada.dataset.id);
+      if (p) abrirModalParada(p);
+      return;
+    }
+
+    const focusParada = target.closest<HTMLElement>('.transp-btn-focus-parada');
+    if (focusParada) {
+      const lat = Number(focusParada.dataset.lat);
+      const lng = Number(focusParada.dataset.lng);
+      centralizarMapaParada(lat, lng);
+    }
+  });
+}
+
+export async function recarregar(): Promise<void> {
+  if (!temPerm('transporte.ver')) return;
+
+  const badge = document.getElementById('transpViewModeBadge');
+  if (badge) {
+    badge.textContent = temPerm('transporte.operar')
+      ? 'Onda 29 • Cartório & Fiscalização QR'
+      : 'Onda 29 • Somente Leitura';
+  }
+  (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(document.getElementById('page-transporte'));
+
+  try {
+    const sb = getSb();
+    const [statsRes, semRes, rotasRes, frotaRes, paradasRes] = await Promise.all([
+      sb.rpc('rpc_transporte_dashboard_stats', { p_semestre_id: null }),
+      sb.from('transporte_semestres').select('*').order('ano', { ascending: false }),
+      sb.from('transporte_rotas').select('*').order('nome', { ascending: true }),
+      sb.from('transporte_frota').select('*').order('placa', { ascending: true }),
+      sb.from('transporte_paradas').select('*').order('ordem_rota', { ascending: true })
+    ]);
+
+    if (!statsRes.error && statsRes.data) {
+      state.stats = statsRes.data as TransporteDashboardStats;
+    }
+    if (!semRes.error && Array.isArray(semRes.data)) state.semestres = semRes.data;
+    if (!rotasRes.error && Array.isArray(rotasRes.data)) state.rotas = rotasRes.data;
+    if (!frotaRes.error && Array.isArray(frotaRes.data)) state.frota = frotaRes.data;
+    if (!paradasRes.error && Array.isArray(paradasRes.data)) state.paradas = paradasRes.data;
+  } catch (err: any) {
+    showToast(err?.message || 'Falha ao carregar dados do Transporte.', true);
+  }
+
+  renderAll();
+  void verificarPastaDrive();
+  if (state.tab === 'paradas') {
+    void garantirMapaQuandoAbaVisivel();
+  }
+}
+
+async function carregarContasCampo(): Promise<void> {
+  const tbody = document.getElementById('transpContasTbody');
+  if (!tbody) return;
+  const busca = (document.getElementById('transpContasBuscaInput') as HTMLInputElement | null)?.value || '';
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:1rem;">Carregando contas de campo...</td></tr>';
+
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_listar_contas_campo', { p_busca: busca });
+    if (error) throw error;
+    const contas: any[] = Array.isArray(data?.contas) ? data.contas : [];
+    if (contas.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:1rem;">Nenhuma conta localizada.</td></tr>';
+      return;
+    }
+
+    const podeResetar = temPerm('transporte.operar');
+    tbody.innerHTML = contas
+      .map(
+        (c) => `
+      <tr>
+        <td>
+          <strong>${escapeHtml(c.nome_exibicao)}</strong><br />
+          <span class="transp-submeta">${escapeHtml(c.identificador_mascarado)}${c.email ? ` • ${escapeHtml(c.email)}` : ''}</span>
+        </td>
+        <td>
+          <span class="badge badge-info">${escapeHtml(c.papel)}</span><br />
+          <span class="transp-submeta">${escapeHtml(c.id_aluno || '—')}</span>
+        </td>
+        <td>
+          <span class="badge ${c.primeiro_acesso ? 'badge-warning' : 'badge-success'}">
+            ${c.primeiro_acesso ? 'Primeiro acesso pendente' : 'Senha ativa'}
+          </span>
+        </td>
+        <td>
+          ${
+            podeResetar
+              ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-reset-conta" data-id="${escapeHtml(c.id)}" data-nome="${escapeHtml(c.nome_exibicao)}">Resetar Senha</button>`
+              : '<span class="transp-submeta">Somente leitura</span>'
+          }
+        </td>
+      </tr>
+    `
+      )
+      .join('');
+
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-reset-conta').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const contaId = btn.dataset.id || '';
+        const nome = btn.dataset.nome || 'Estudante';
+        void (async () => {
+          const ok = await confirmarAcao({
+            title: 'Reset Administrativo de Senha',
+            message: `Deseja resetar a senha da conta de "${nome}"? As sessões ativas serão revogadas e será exigido novo Primeiro Acesso.`,
+            confirmLabel: 'Resetar Senha',
+            danger: true
+          });
+          if (!ok) return;
+          try {
+            const { error: errReset } = await getSb().rpc('rpc_transporte_resetar_senha_admin', {
+              p_conta_id: contaId,
+              p_motivo: 'Reset administrativo via Backoffice SMEB'
+            });
+            if (errReset) throw errReset;
+            showToast(`Senha resetada para ${nome}. Primeiro acesso liberado.`);
+            await carregarContasCampo();
+          } catch (err: any) {
+            showToast(err?.message || 'Falha ao resetar senha da conta.', true);
+          }
+        })();
+      });
+    });
+  } catch (err: any) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:1rem;">Erro: ${escapeHtml(err?.message || 'Falha ao carregar contas.')}</td></tr>`;
+  }
+}
+
+async function abrirModalContasCampo(): Promise<void> {
+  openModal('modalTranspContasCampo');
+  await carregarContasCampo();
+}
+
+function construirDtoCarteiraAuditoria(): CarteiraDigitalDTO | null {
+  const dossie = state.auditoriaDossie;
+  if (!dossie) return null;
+  const i = dossie.inscricao || {};
+  const e = dossie.estudante || {};
+  return {
+    idAluno: String(e.id_aluno || 'PENDENTE'),
+    inscricaoId: String(i.id || ''),
+    nomeCompleto: String(e.nome_completo || ''),
+    cpfMascarado: String(e.cpf_mascarado || '***.***.***-**'),
+    semestreCodigo: String(i.semestre_codigo || ''),
+    semestreLabel: String(i.semestre_label || ''),
+    rotaCodigo: String(i.rota_codigo || ''),
+    rotaNome: String(i.rota_nome || 'A definir'),
+    instituicaoEnsino: String(i.instituicao_ensino || ''),
+    matriculaAcademica: String(i.matricula_academica || ''),
+    turnos: Array.isArray(i.turnos) ? i.turnos : [],
+    diasSemana: Array.isArray(i.dias_semana) ? i.dias_semana : [],
+    transporte23h: Boolean(i.transporte_23h),
+    pcd: Boolean(i.pcd),
+    estagioAtivo: Boolean(i.estagio_ativo),
+    statusAtividade: String(i.status_atividade || 'PENDENTE'),
+    statusValidacao: String(i.status_validacao || 'PENDENTE'),
+    statusDocs: String(i.status_docs || 'PENDENTE'),
+    carteiraVarianteTurno: String(i.carteira_variante_turno || ''),
+    carteiraVersao: Number(i.carteira_versao || 1),
+    carteiraEmitidaEm: i.carteira_emitida_em || null,
+    carteiraValidaAte: i.carteira_valida_ate || i.semestre_data_fim || null,
+    hashValidacaoDeclaracao: String(i.hash_validacao_declaracao || ''),
+    fotoDataUrl: dossie.fotoDataUrl || null
+  };
+}
+
+async function renderizarPreviaCarteiraAuditoria(): Promise<void> {
+  const box = document.getElementById('transpAudCarteiraPreview');
+  if (!box) return;
+  const dto = construirDtoCarteiraAuditoria();
+  if (!dto) {
+    box.innerHTML = '';
+    return;
+  }
+  let qrDataUrl = '';
+  try {
+    const QRCode = await import('qrcode');
+    qrDataUrl = await QRCode.toDataURL(construirPayloadQrCarteira(dto), { width: 160, margin: 1 });
+  } catch {
+    qrDataUrl = '';
+  }
+  box.innerHTML = renderizarHtmlCarteiraDigital(dto, qrDataUrl, escapeHtml);
+}
+
+async function visualizarAnexoSeguroDrive(fileId: string, nomeArquivo: string): Promise<void> {
+  const pane = document.getElementById('transpDriveViewerPane');
+  const meta = document.getElementById('transpDriveViewerMeta');
+  if (!pane) return;
+  limparViewerBlobUrl();
+  if (meta) meta.textContent = `Decodificando ${nomeArquivo} via Gateway HMAC...`;
+  pane.innerHTML = '<p class="transp-submeta">Carregando arquivo seguro do Google Drive...</p>';
+
+  try {
+    const res = await lerAnexoDriveBase64(fileId);
+    const mime = String(res.mimeType || 'application/octet-stream').toLowerCase();
+    const blobUrl = base64ParaBlobUrl(res.base64, mime);
+    state.viewerBlobUrl = blobUrl;
+    if (meta) meta.textContent = `${res.nomeArquivo || nomeArquivo} (${mime})`;
+
+    if (mime.startsWith('image/')) {
+      pane.innerHTML = `<img src="${blobUrl}" alt="Anexo ${escapeHtml(res.nomeArquivo || nomeArquivo)}" />`;
+    } else if (mime === 'application/pdf') {
+      pane.innerHTML = `<iframe src="${blobUrl}" title="Visualização segura de PDF"></iframe>`;
+    } else {
+      pane.innerHTML = `<p class="transp-submeta">Formato ${escapeHtml(mime)} recebido (${escapeHtml(String(res.tamanhoBytes || 0))} bytes).</p>`;
+    }
+  } catch (err: any) {
+    if (meta) meta.textContent = 'Erro ao carregar anexo';
+    pane.innerHTML = `<p class="transp-submeta">Falha no visualizador seguro: ${escapeHtml(err?.message || 'Erro desconhecido')}</p>`;
+  }
+}
+
+async function carregarFilaAuditoria(): Promise<void> {
+  if (!temPerm('transporte.auditar') && !temPerm('transporte.operar')) return;
+  const tbody = document.getElementById('transpAuditoriaTbody');
+  if (!tbody) return;
+
+  const statusVal = (document.getElementById('transpAuditoriaStatusFilter') as HTMLSelectElement | null)?.value || '';
+  const busca = (document.getElementById('transpAuditoriaBusca') as HTMLInputElement | null)?.value || '';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Carregando fila de auditoria...</td></tr>';
+
+  try {
+    const semAtual = state.semestres.find((s) => s.status === 'ATUAL');
+    const { data, error } = await getSb().rpc('rpc_transporte_listar_fila_auditoria', {
+      p_semestre_id: semAtual?.id || null,
+      p_status_validacao: statusVal,
+      p_busca: busca
+    });
+    if (error) throw error;
+
+    const c = data?.contadores || {};
+    const contBox = document.getElementById('transpAuditoriaContadores');
+    if (contBox) {
+      contBox.innerHTML = `
+        <span class="badge badge-warning">Pendentes: ${escapeHtml(String(c.pendentes ?? 0))}</span>
+        <span class="badge badge-info">Em análise: ${escapeHtml(String(c.em_analise ?? 0))}</span>
+        <span class="badge badge-success">Aprovados: ${escapeHtml(String(c.aprovados ?? 0))}</span>
+      `;
+    }
+
+    const itens: any[] = Array.isArray(data?.itens) ? data.itens : [];
+    state.auditoriaFila = itens;
+    if (itens.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Nenhuma inscrição encontrada na fila.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = itens
+      .map((item) => {
+        const varVisual = resolverVarianteTurnoCarteira(item.turnos);
+        const valCls =
+          item.status_validacao === 'APROVADO' || item.status_validacao === 'APROVADO_MANUAL'
+            ? 'success'
+            : item.status_validacao === 'REJEITADO'
+              ? 'danger'
+              : 'warning';
+        return `
+        <tr>
+          <td>
+            <span class="transp-code-pill">${escapeHtml(item.id_aluno || 'PENDENTE')}</span>
+            <div><strong>${escapeHtml(item.nome_completo)}</strong></div>
+            <div class="transp-submeta">${escapeHtml(item.cpf_mascarado)} • ${escapeHtml(item.instituicao_ensino || '—')}</div>
+          </td>
+          <td>
+            <div><strong>${escapeHtml(item.rota_nome || 'A definir')}</strong></div>
+            <div class="transp-submeta">${escapeHtml(formatarTurnosLabel(item.turnos))} (${escapeHtml(varVisual.sigla)})</div>
+          </td>
+          <td>${escapeHtml(String(item.anexos_confirmados ?? 0))} anexo(s)</td>
+          <td>
+            <span class="status-badge ${valCls}">${escapeHtml(item.status_validacao)}</span>
+            <div class="transp-submeta">Atividade: ${escapeHtml(item.status_atividade)}</div>
+          </td>
+          <td>
+            <button type="button" class="btn btn-primary btn-sm transp-btn-abrir-auditoria" data-id="${escapeHtml(item.inscricao_id)}">
+              Auditar Dossiê
+            </button>
+          </td>
+        </tr>`;
+      })
+      .join('');
+
+    enhanceTable(document.getElementById('transpAuditoriaTable') as HTMLTableElement | null);
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-abrir-auditoria').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.id) void abrirDossieAuditoria(btn.dataset.id);
+      });
+    });
+  } catch (err: any) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Erro: ${escapeHtml(err?.message || 'Falha ao listar fila.')}</td></tr>`;
+  }
+}
+
+async function abrirDossieAuditoria(inscricaoId: string): Promise<void> {
+  limparViewerBlobUrl();
+  const pane = document.getElementById('transpDriveViewerPane');
+  const meta = document.getElementById('transpDriveViewerMeta');
+  if (pane) pane.innerHTML = '<p class="transp-submeta">Selecione um anexo à esquerda para visualizar.</p>';
+  if (meta) meta.textContent = 'Pronto para visualização segura';
+
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_detalhar_inscricao_auditoria', {
+      p_inscricao_id: inscricaoId
+    });
+    if (error || !data?.ok) throw error || new Error('Dossiê indisponível.');
+
+    const i = data.inscricao || {};
+    const e = data.estudante || {};
+    const anexos: any[] = Array.isArray(data.anexos) ? data.anexos : [];
+    state.auditoriaDossie = { inscricao: i, estudante: e, anexos, fotoDataUrl: null };
+
+    (document.getElementById('transpAudInscricaoId') as HTMLInputElement).value = String(i.id || inscricaoId);
+    (document.getElementById('transpAudParecer') as HTMLTextAreaElement).value = String(i.parecer_estudante || '');
+    (document.getElementById('transpAudObsInternas') as HTMLTextAreaElement).value = String(i.observacoes_internas || '');
+    (document.getElementById('transpAudValidaAte') as HTMLInputElement).value = String(i.carteira_valida_ate || i.semestre_data_fim || '').slice(0, 10);
+    const selRota = document.getElementById('transpAudRotaId') as HTMLSelectElement | null;
+    if (selRota && i.rota_id) selRota.value = String(i.rota_id);
+
+    const varTurno = resolverVarianteTurnoCarteira(i.turnos);
+    const resumo = document.getElementById('transpAudDossieResumo');
+    if (resumo) {
+      resumo.innerHTML = `
+        <strong>${escapeHtml(e.nome_completo)}</strong> (${escapeHtml(e.id_aluno || 'PENDENTE')} • ${escapeHtml(e.cpf_mascarado)})<br />
+        Semestre <strong>${escapeHtml(i.semestre_label || i.semestre_codigo)}</strong> • Variante Carteirinha: <strong>${escapeHtml(varTurno.tituloCartao)} (${escapeHtml(varTurno.sigla)})</strong><br />
+        Situação: ${escapeHtml(i.status_validacao)} / ${escapeHtml(i.status_atividade)}
+      `;
+    }
+
+    const listEl = document.getElementById('transpAudAnexosList');
+    if (listEl) {
+      listEl.innerHTML =
+        anexos.length === 0
+          ? '<p class="transp-submeta">Nenhum anexo enviado para esta inscrição.</p>'
+          : anexos
+              .map(
+                (a) => `
+          <div class="transp-aud-anexo-row">
+            <div>
+              <strong>${escapeHtml(a.tipo_documento)}</strong> <span class="transp-code-pill">v${escapeHtml(String(a.versao || 1))}</span>
+              <div class="transp-submeta">${escapeHtml(a.nome_arquivo)} • ${escapeHtml(a.status_upload)}</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm transp-btn-ver-drive" data-file-id="${escapeHtml(a.drive_file_id)}" data-nome="${escapeHtml(a.nome_arquivo)}">
+              Visualizar Seguro
+            </button>
+          </div>`
+              )
+              .join('');
+
+      listEl.querySelectorAll<HTMLButtonElement>('.transp-btn-ver-drive').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const fid = btn.dataset.fileId || '';
+          const nome = btn.dataset.nome || 'anexo';
+          void visualizarAnexoSeguroDrive(fid, nome);
+        });
+      });
+    }
+
+    openModal('modalTranspAuditoriaDetalhe');
+    await renderizarPreviaCarteiraAuditoria();
+  } catch (err: any) {
+    showToast(err?.message || 'Falha ao abrir dossiê de auditoria.', true);
+  }
+}
+
+async function decidirAuditoria(decisao: string): Promise<void> {
+  const inscricaoId = (document.getElementById('transpAudInscricaoId') as HTMLInputElement | null)?.value || '';
+  const parecer = (document.getElementById('transpAudParecer') as HTMLTextAreaElement | null)?.value.trim() || '';
+  const obs = (document.getElementById('transpAudObsInternas') as HTMLTextAreaElement | null)?.value.trim() || '';
+  const rotaId = (document.getElementById('transpAudRotaId') as HTMLSelectElement | null)?.value || null;
+  const validaAte = (document.getElementById('transpAudValidaAte') as HTMLInputElement | null)?.value || null;
+
+  if ((decisao === 'PENDENCIA' || decisao === 'REJEITAR') && !parecer) {
+    showToast('Informe o parecer ao estudante antes de apontar pendência ou rejeitar.', true);
+    return;
+  }
+
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_decidir_auditoria', {
+      p_payload: {
+        inscricao_id: inscricaoId,
+        decisao,
+        parecer_estudante: parecer || null,
+        observacoes_internas: obs || null,
+        rota_id: rotaId || null,
+        carteira_valida_ate: validaAte || null
+      }
+    });
+    if (error || !data?.ok) throw error || new Error('Falha ao registrar decisão.');
+
+    showToast(`Decisão "${decisao}" aplicada com sucesso!`);
+    if (state.auditoriaDossie) {
+      state.auditoriaDossie.inscricao.status_atividade = data.status_atividade;
+      state.auditoriaDossie.inscricao.status_validacao = data.status_validacao;
+      state.auditoriaDossie.inscricao.status_docs = data.status_docs;
+      state.auditoriaDossie.inscricao.carteira_variante_turno = data.carteira_variante_turno;
+      state.auditoriaDossie.inscricao.carteira_valida_ate = data.carteira_valida_ate;
+      state.auditoriaDossie.inscricao.hash_validacao_declaracao = data.hash_validacao_declaracao;
+      state.auditoriaDossie.inscricao.carteira_versao = data.carteira_versao;
+      await renderizarPreviaCarteiraAuditoria();
+    }
+    await carregarFilaAuditoria();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao aplicar decisão da auditoria.', true);
+  }
+}
+
+async function baixarPdfAuditoria(tipo: 'CARTEIRA' | 'DECLARACAO'): Promise<void> {
+  const dto = construirDtoCarteiraAuditoria();
+  if (!dto) {
+    showToast('Abra um dossiê antes de gerar o PDF.', true);
+    return;
+  }
+  try {
+    const pdfMod = await import('./documentosPdf');
+    const bytes =
+      tipo === 'CARTEIRA'
+        ? await pdfMod.gerarPdfCarteirinhaEstudante(dto)
+        : await pdfMod.gerarPdfDeclaracaoTransporte(dto);
+    const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const blob = new Blob([ab], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${tipo.toLowerCase()}_${dto.idAluno || 'transporte'}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`PDF (${tipo}) gerado nativamente com sucesso!`);
+  } catch (err: any) {
+    showToast(err?.message || 'Falha ao gerar PDF nativo.', true);
+  }
+}
+
+export async function mount(): Promise<void> {
+  bindEventsOnce();
+  state.mounted = true;
+
+  const apiObj = {
+    init: () => void recarregar(),
+    recarregar
+  };
+  (window as any).OlymposViews = (window as any).OlymposViews || {};
+  (window as any).OlymposViews.transporte = apiObj;
+
+  await recarregar();
+}
+
+async function salvarContaFiscalSubmit(e: Event): Promise<void> {
+  e.preventDefault();
+  if (!temPerm('transporte.operar')) {
+    showToast('Sem permissão para cadastrar fiscais.', true);
+    return;
+  }
+  const nome = (document.getElementById('transpFiscalNome') as HTMLInputElement | null)?.value.trim() || '';
+  const ident = (document.getElementById('transpFiscalIdentificador') as HTMLInputElement | null)?.value.trim() || '';
+  const email = (document.getElementById('transpFiscalEmail') as HTMLInputElement | null)?.value.trim() || '';
+  if (nome.length < 3 || ident.length < 4) {
+    showToast('Informe nome (>= 3) e identificador (>= 4) para o fiscal.', true);
+    return;
+  }
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_criar_conta_fiscal', {
+      p_nome_exibicao: nome,
+      p_identificador: ident,
+      p_email: email || null
+    });
+    if (error || !data?.ok) throw error || new Error('Falha ao provisionar fiscal.');
+    showToast(`Fiscal ${data.conta?.nome_exibicao || nome} provisionado com sucesso!`);
+    (document.getElementById('formTranspNovoFiscal') as HTMLFormElement | null)?.reset();
+    await carregarContasCampo();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao provisionar conta fiscal.', true);
+  }
+}
+
+async function abrirModalInspecoesFiscais(): Promise<void> {
+  openModal('modalTranspInspecoesHist');
+  await carregarInspecoesFiscais();
+}
+
+async function carregarInspecoesFiscais(): Promise<void> {
+  const tbody = document.getElementById('transpInspTbody');
+  if (!tbody) return;
+  const resultado = (document.getElementById('transpInspResultadoFilter') as HTMLSelectElement | null)?.value || '';
+  const busca = (document.getElementById('transpInspBuscaInput') as HTMLInputElement | null)?.value || '';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1rem;">Carregando registros de fiscalização...</td></tr>';
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_listar_inspecoes_fiscais', {
+      p_semestre_id: null,
+      p_resultado: resultado,
+      p_busca: busca
+    });
+    if (error) throw error;
+    const rows: any[] = Array.isArray(data?.inspecoes) ? data.inspecoes : [];
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1rem;">Nenhuma inspeção registrada.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows
+      .map(
+        (r) => `
+      <tr>
+        <td><span class="transp-submeta">${escapeHtml(String(r.inspecionado_em || '').slice(0, 16).replace('T', ' '))}</span></td>
+        <td><strong>${escapeHtml(r.fiscal_nome || 'Fiscal')}</strong><br /><span class="transp-submeta">${escapeHtml(r.fiscal_identificador || '')}</span></td>
+        <td><strong>${escapeHtml(r.estudante_nome || 'Não vinculado')}</strong><br /><span class="transp-submeta">${escapeHtml(r.estudante_protocolo || r.id_aluno_informado || '—')}</span></td>
+        <td><span class="badge ${r.resultado === 'VALIDA' ? 'badge-success' : r.resultado === 'VENCIDA' ? 'badge-warning' : 'badge-danger'}">${escapeHtml(r.resultado)}</span></td>
+        <td><span class="badge badge-info">${escapeHtml(r.modo_leitura || 'ONLINE')}</span></td>
+      </tr>
+    `
+      )
+      .join('');
+  } catch (err: any) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1rem;">${escapeHtml(err?.message || 'Erro ao carregar fiscalizações.')}</td></tr>`;
+  }
+}

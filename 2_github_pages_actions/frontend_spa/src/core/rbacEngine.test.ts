@@ -74,4 +74,38 @@ describe('rbacEngine (10 Setores x 5 Níveis)', () => {
     expect(formatarCargoSetorBadge('RECURSOS_HUMANOS', 'ENCARREGADO')).toBe('Encarregado • Recursos Humanos');
     expect(formatarCargoSetorBadge('NUTRICAO', 'MEMBRO')).toBe('Membro • Nutrição');
   });
+
+  it('aplica matriz de permissões do módulo Transporte Escolar', () => {
+    const transpEnc = construirFallbackPorPerfil({
+      role: 'PEDAGOGICO_EVENTOS',
+      setor_codigo: 'TRANSPORTE_ESCOLAR',
+      cargo_setor: 'ENCARREGADO',
+    });
+    expect(podeAcessarPagina('transporte', transpEnc)).toBe(true);
+    expect(temPermissao('transporte.ver', transpEnc)).toBe(true);
+    expect(temPermissao('transporte.gerir_semestres', transpEnc)).toBe(true);
+    expect(temPermissao('transporte.auditar', transpEnc)).toBe(true);
+    expect(temPermissao('transporte.operar', transpEnc)).toBe(true);
+    expect(temPermissao('transporte.revelar_pii', transpEnc)).toBe(true);
+    expect(temPermissao('transporte.lgpd_excluir', transpEnc)).toBe(false);
+
+    const transpMem = construirFallbackPorPerfil({
+      role: 'PEDAGOGICO_EVENTOS',
+      setor_codigo: 'TRANSPORTE_ESCOLAR',
+      cargo_setor: 'MEMBRO',
+    });
+    expect(podeAcessarPagina('transporte', transpMem)).toBe(true);
+    expect(temPermissao('transporte.ver', transpMem)).toBe(true);
+    expect(temPermissao('transporte.operar', transpMem)).toBe(true);
+    expect(temPermissao('transporte.gerir_semestres', transpMem)).toBe(false);
+    expect(temPermissao('transporte.revelar_pii', transpMem)).toBe(false);
+
+    const nutEnc = construirFallbackPorPerfil({
+      role: 'PEDAGOGICO_EVENTOS',
+      setor_codigo: 'NUTRICAO',
+      cargo_setor: 'ENCARREGADO',
+    });
+    expect(podeAcessarPagina('transporte', nutEnc)).toBe(false);
+    expect(temPermissao('transporte.ver', nutEnc)).toBe(false);
+  });
 });

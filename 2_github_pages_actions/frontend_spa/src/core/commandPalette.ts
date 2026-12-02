@@ -117,6 +117,16 @@ export function getAvailableCommands(): CommandItem[] {
       run: () => navTo('servidores'),
     },
     {
+      id: 'nav-transporte',
+      title: 'Abrir Transporte Escolar',
+      subtitle: 'Semestres letivos, rotas, frota e paradas no mapa',
+      keywords: 'transporte escolar onibus rota frota parada semestre drive',
+      page: 'transporte',
+      permission: 'transporte.ver',
+      requiresAuth: true,
+      run: () => navTo('transporte'),
+    },
+    {
       id: 'nav-chamados',
       title: 'Nova Pendência / Chamados',
       subtitle: 'Abrir ou acompanhar atendimentos setoriais',

@@ -236,7 +236,14 @@ export const CATALOGO_PERMISSOES: PermissaoCatalogoItem[] = [
   { codigo: 'inventario.cadastrar', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Cadastrar Entradas no Depósito', descricao: 'Registra chegada de lotes unitários (códigos únicos) e consumíveis no depósito', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 47 },
   { codigo: 'inventario.movimentar', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Movimentar Itens, Drive & Termos', descricao: 'Registra saídas para escolas/setores, transferências, fotos Drive e Termo Docs', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 48 },
   { codigo: 'inventario.baixar_ajustar', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Baixar Itens / Ajustar Cadastro', descricao: 'Realiza baixa patrimonial, edição estrutural e ajustes críticos de estoque', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 49 },
-  { codigo: 'inventario.excluir', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Excluir Registros do Inventário', descricao: 'Exclusão definitiva de itens ou lotes cadastrados por engano (exclusivo Moderador)', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: true, requerAal2: true, ordem: 50 }
+  { codigo: 'inventario.excluir', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Excluir Registros do Inventário', descricao: 'Exclusão definitiva de itens ou lotes cadastrados por engano (exclusivo Moderador)', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: true, requerAal2: true, ordem: 50 },
+
+  { codigo: 'transporte.ver', grupo: 'Transporte Escolar', rotulo: 'Visualizar Painel do Transporte', descricao: 'Consulta painel, semestres, rotas, frota e paradas no mapa', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 51 },
+  { codigo: 'transporte.gerir_semestres', grupo: 'Transporte Escolar', rotulo: 'Gerir Semestres do Transporte', descricao: 'Cria, edita, define semestre atual e arquiva períodos letivos', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 52 },
+  { codigo: 'transporte.auditar', grupo: 'Transporte Escolar', rotulo: 'Auditar Inscrições e Anexos', descricao: 'Analisa solicitações estudantis, visualiza anexos no Drive e emite parecer', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 53 },
+  { codigo: 'transporte.operar', grupo: 'Transporte Escolar', rotulo: 'Operar Frota, Rotas e Drive', descricao: 'Cadastra rotas, veículos, paradas, envia anexos e gerencia operações', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 54 },
+  { codigo: 'transporte.revelar_pii', grupo: 'Transporte Escolar', rotulo: 'Revelar PII do Estudante (LGPD)', descricao: 'Decifra CPF e dados sensíveis de estudantes mediante justificativa auditada', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: false, requerAal2: true, ordem: 55 },
+  { codigo: 'transporte.lgpd_excluir', grupo: 'Transporte Escolar', rotulo: 'Excluir / Anonimizar Transporte', descricao: 'Exclusão e anonimização LGPD definitiva no módulo Transporte (Moderador)', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: true, requerAal2: true, ordem: 56 }
 ];
 
 const MATRIZ_SEEDS: Array<[SetorCodigo, string, boolean, boolean]> = [
@@ -504,7 +511,19 @@ const MATRIZ_SEEDS: Array<[SetorCodigo, string, boolean, boolean]> = [
   ['ADMINISTRATIVO', 'inventario.ver', true, true],
   ['ADMINISTRATIVO', 'inventario.cadastrar', true, true],
   ['ADMINISTRATIVO', 'inventario.movimentar', true, true],
-  ['ADMINISTRATIVO', 'inventario.baixar_ajustar', true, false]
+  ['ADMINISTRATIVO', 'inventario.baixar_ajustar', true, false],
+
+  ['TRANSPORTE_ESCOLAR', 'transporte.ver', true, true],
+  ['TRANSPORTE_ESCOLAR', 'transporte.gerir_semestres', true, false],
+  ['TRANSPORTE_ESCOLAR', 'transporte.auditar', true, true],
+  ['TRANSPORTE_ESCOLAR', 'transporte.operar', true, true],
+  ['TRANSPORTE_ESCOLAR', 'transporte.revelar_pii', true, false],
+
+  ['GABINETE', 'transporte.ver', true, true],
+  ['GABINETE', 'transporte.gerir_semestres', true, false],
+  ['GABINETE', 'transporte.auditar', true, false],
+  ['GABINETE', 'transporte.operar', true, false],
+  ['GABINETE', 'transporte.revelar_pii', true, false]
 ];
 
 export const MATRIZ_PADRAO: Record<string, { ENCARREGADO: Set<string>; MEMBRO: Set<string> }> = (() => {

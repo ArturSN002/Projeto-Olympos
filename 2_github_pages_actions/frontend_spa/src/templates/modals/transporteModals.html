@@ -1,0 +1,467 @@
+<!-- Modal 1: Cadastrar / Editar Semestre do Transporte -->
+<div
+  id="modalTranspSemestre"
+  class="modal-backdrop hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTranspSemestreTitle"
+>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="modalTranspSemestreTitle" class="modal-title">Cadastrar Semestre Letivo</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspSemestre" aria-label="Fechar modal de semestre">&times;</button>
+    </div>
+    <form id="formTranspSemestre" class="modal-body" style="display: grid; gap: 12px;">
+      <input type="hidden" id="transpSemestreId" value="" />
+      <div class="transp-field-grid-3">
+        <div>
+          <label for="transpSemestreAno" class="form-label">Ano *</label>
+          <input type="number" id="transpSemestreAno" class="form-input" min="2020" max="2100" value="2026" required />
+        </div>
+        <div>
+          <label for="transpSemestrePeriodo" class="form-label">Período *</label>
+          <select id="transpSemestrePeriodo" class="form-input" required>
+            <option value="1">1º Semestre</option>
+            <option value="2">2º Semestre</option>
+          </select>
+        </div>
+        <div>
+          <label for="transpSemestreStatus" class="form-label">Status *</label>
+          <select id="transpSemestreStatus" class="form-input" required>
+            <option value="ATUAL">ATUAL</option>
+            <option value="PASSADO">PASSADO</option>
+            <option value="ARQUIVADO">ARQUIVADO</option>
+          </select>
+        </div>
+      </div>
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpSemestreCodigo" class="form-label">Código Interno *</label>
+          <input type="text" id="transpSemestreCodigo" class="form-input" maxlength="32" placeholder="2026_1" required />
+        </div>
+        <div>
+          <label for="transpSemestreLabel" class="form-label">Rótulo de Exibição *</label>
+          <input type="text" id="transpSemestreLabel" class="form-input" maxlength="40" placeholder="2026.1" required />
+        </div>
+      </div>
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpSemestreInicio" class="form-label">Data de Início</label>
+          <input type="date" id="transpSemestreInicio" class="form-input" />
+        </div>
+        <div>
+          <label for="transpSemestreFim" class="form-label">Data de Término</label>
+          <input type="date" id="transpSemestreFim" class="form-input" />
+        </div>
+      </div>
+      <div>
+        <label for="transpSemestreObs" class="form-label">Observações</label>
+        <textarea id="transpSemestreObs" class="form-input" rows="2" maxlength="400"></textarea>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspSemestre">Cancelar</button>
+        <button type="submit" id="btnSalvarTranspSemestre" class="btn btn-primary btn-sm">Salvar Semestre</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 2: Cadastrar / Editar Rota -->
+<div
+  id="modalTranspRota"
+  class="modal-backdrop hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTranspRotaTitle"
+>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="modalTranspRotaTitle" class="modal-title">Cadastrar Rota de Transporte</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspRota" aria-label="Fechar modal de rota">&times;</button>
+    </div>
+    <form id="formTranspRota" class="modal-body" style="display: grid; gap: 12px;">
+      <input type="hidden" id="transpRotaId" value="" />
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpRotaCodigo" class="form-label">Código da Rota *</label>
+          <input type="text" id="transpRotaCodigo" class="form-input" maxlength="32" placeholder="ROTA_NATAL_01" required />
+        </div>
+        <div>
+          <label for="transpRotaNome" class="form-label">Nome da Rota *</label>
+          <input type="text" id="transpRotaNome" class="form-input" maxlength="120" placeholder="Rota Natal — Campus Central" required />
+        </div>
+      </div>
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpRotaOrigem" class="form-label">Origem</label>
+          <input type="text" id="transpRotaOrigem" class="form-input" maxlength="120" placeholder="Ceará-Mirim (Centro)" />
+        </div>
+        <div>
+          <label for="transpRotaDestino" class="form-label">Destino</label>
+          <input type="text" id="transpRotaDestino" class="form-input" maxlength="120" placeholder="UFRN / IFRN Natal" />
+        </div>
+      </div>
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpRotaCapacidade" class="form-label">Capacidade Estimada *</label>
+          <input type="number" id="transpRotaCapacidade" class="form-input" min="1" max="200" value="44" required />
+        </div>
+        <div>
+          <label for="transpRotaAtiva" class="form-label">Situação</label>
+          <select id="transpRotaAtiva" class="form-input">
+            <option value="true">Ativa</option>
+            <option value="false">Inativa</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <span class="form-label">Turnos Atendidos</span>
+        <div class="transp-checkbox-group">
+          <label class="transp-checkbox-item" for="transpRotaTurnoMat">
+            <input type="checkbox" id="transpRotaTurnoMat" name="transpRotaTurnos" value="MATUTINO" /> Matutino
+          </label>
+          <label class="transp-checkbox-item" for="transpRotaTurnoVesp">
+            <input type="checkbox" id="transpRotaTurnoVesp" name="transpRotaTurnos" value="VESPERTINO" /> Vespertino
+          </label>
+          <label class="transp-checkbox-item" for="transpRotaTurnoNot">
+            <input type="checkbox" id="transpRotaTurnoNot" name="transpRotaTurnos" value="NOTURNO" /> Noturno
+          </label>
+        </div>
+      </div>
+      <div>
+        <label for="transpRotaObs" class="form-label">Observações</label>
+        <textarea id="transpRotaObs" class="form-input" rows="2" maxlength="400"></textarea>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspRota">Cancelar</button>
+        <button type="submit" id="btnSalvarTranspRota" class="btn btn-primary btn-sm">Salvar Rota</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 3: Cadastrar / Editar Veículo -->
+<div
+  id="modalTranspVeiculo"
+  class="modal-backdrop hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTranspVeiculoTitle"
+>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="modalTranspVeiculoTitle" class="modal-title">Cadastrar Veículo da Frota</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspVeiculo" aria-label="Fechar modal de veículo">&times;</button>
+    </div>
+    <form id="formTranspVeiculo" class="modal-body" style="display: grid; gap: 12px;">
+      <input type="hidden" id="transpVeiculoId" value="" />
+      <div class="transp-field-grid-3">
+        <div>
+          <label for="transpVeiculoPlaca" class="form-label">Placa *</label>
+          <input type="text" id="transpVeiculoPlaca" class="form-input" maxlength="8" placeholder="ABC1D23" required />
+        </div>
+        <div>
+          <label for="transpVeiculoCapacidade" class="form-label">Capacidade *</label>
+          <input type="number" id="transpVeiculoCapacidade" class="form-input" min="1" max="120" value="44" required />
+        </div>
+        <div>
+          <label for="transpVeiculoStatus" class="form-label">Status *</label>
+          <select id="transpVeiculoStatus" class="form-input" required>
+            <option value="ATIVO">Ativo</option>
+            <option value="RESERVA">Reserva</option>
+            <option value="MANUTENCAO">Manutenção</option>
+            <option value="INATIVO">Inativo</option>
+          </select>
+        </div>
+      </div>
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpVeiculoApelido" class="form-label">Identificação / Prefixo</label>
+          <input type="text" id="transpVeiculoApelido" class="form-input" maxlength="80" placeholder="Ônibus 01" />
+        </div>
+        <div>
+          <label for="transpVeiculoModelo" class="form-label">Modelo</label>
+          <input type="text" id="transpVeiculoModelo" class="form-input" maxlength="100" placeholder="Volksbus 15.190" />
+        </div>
+      </div>
+      <div>
+        <label for="transpVeiculoRotaId" class="form-label">Rota Vinculada</label>
+        <select id="transpVeiculoRotaId" class="form-input">
+          <option value="">Sem rota vinculada</option>
+        </select>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspVeiculo">Cancelar</button>
+        <button type="submit" id="btnSalvarTranspVeiculo" class="btn btn-primary btn-sm">Salvar Veículo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 4: Cadastrar / Editar Parada -->
+<div
+  id="modalTranspParada"
+  class="modal-backdrop hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTranspParadaTitle"
+>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="modalTranspParadaTitle" class="modal-title">Cadastrar Parada Georreferenciada</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspParada" aria-label="Fechar modal de parada">&times;</button>
+    </div>
+    <form id="formTranspParada" class="modal-body" style="display: grid; gap: 12px;">
+      <input type="hidden" id="transpParadaId" value="" />
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpParadaNome" class="form-label">Nome da Parada *</label>
+          <input type="text" id="transpParadaNome" class="form-input" maxlength="120" placeholder="Praça da Matriz" required />
+        </div>
+        <div>
+          <label for="transpParadaBairro" class="form-label">Bairro / Comunidade</label>
+          <input type="text" id="transpParadaBairro" class="form-input" maxlength="80" placeholder="Centro" />
+        </div>
+      </div>
+      <div class="transp-field-grid-3">
+        <div>
+          <label for="transpParadaRotaId" class="form-label">Rota Vinculada</label>
+          <select id="transpParadaRotaId" class="form-input">
+            <option value="">Sem vínculo específico</option>
+          </select>
+        </div>
+        <div>
+          <label for="transpParadaOrdem" class="form-label">Ordem na Rota</label>
+          <input type="number" id="transpParadaOrdem" class="form-input" min="0" max="999" value="1" />
+        </div>
+        <div>
+          <label for="transpParadaAtiva" class="form-label">Situação</label>
+          <select id="transpParadaAtiva" class="form-input">
+            <option value="true">Ativa</option>
+            <option value="false">Inativa</option>
+          </select>
+        </div>
+      </div>
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpParadaLat" class="form-label">Latitude *</label>
+          <input type="text" id="transpParadaLat" class="form-input" value="-5.634000" required />
+        </div>
+        <div>
+          <label for="transpParadaLng" class="form-label">Longitude *</label>
+          <input type="text" id="transpParadaLng" class="form-input" value="-35.428000" required />
+        </div>
+      </div>
+      <div>
+        <label for="transpParadaRef" class="form-label">Ponto de Referência</label>
+        <input type="text" id="transpParadaRef" class="form-input" maxlength="180" placeholder="Em frente à Escola Municipal..." />
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.6rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspParada">Cancelar</button>
+        <button type="submit" id="btnSalvarTranspParada" class="btn btn-primary btn-sm">Salvar Parada</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 5: Contas de Campo & Reset Administrativo de Senha (Onda 27) -->
+<div
+  id="modalTranspContasCampo"
+  class="modal-backdrop hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTranspContasCampoTitle"
+>
+  <div class="modal-card" style="max-width: 780px; width: 96%;">
+    <div class="modal-header">
+      <h3 id="modalTranspContasCampoTitle" class="modal-title">Contas de Campo &amp; Reset Administrativo</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspContasCampo" aria-label="Fechar modal de contas de campo">&times;</button>
+    </div>
+    <div class="modal-body" style="display: grid; gap: 12px;">
+      <form id="formTranspNovoFiscal" class="transp-info-card" style="display:grid; gap:8px;" data-requires-auth="true" data-perm="transporte.operar">
+        <strong>Cadastrar / Reativar Fiscal de Embarque (SMEB)</strong>
+        <div class="transp-field-grid-2">
+          <div>
+            <label for="transpFiscalNome" class="form-label">Nome do Fiscal *</label>
+            <input type="text" id="transpFiscalNome" class="form-input" maxlength="100" placeholder="Nome completo do fiscal" required />
+          </div>
+          <div>
+            <label for="transpFiscalIdentificador" class="form-label">Identificador de Login *</label>
+            <input type="text" id="transpFiscalIdentificador" class="form-input" maxlength="40" placeholder="Ex.: FISCAL_SMEB01" required />
+          </div>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end;">
+          <div style="flex: 1 1 220px;">
+            <label for="transpFiscalEmail" class="form-label">E-mail Institucional (para 1º acesso)</label>
+            <input type="email" id="transpFiscalEmail" class="form-input" maxlength="120" placeholder="fiscal@smeb.rn.gov.br" />
+          </div>
+          <button type="submit" id="btnSalvarTranspFiscal" class="btn btn-primary btn-sm">Provisionar Fiscal</button>
+        </div>
+      </form>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+        <label for="transpContasBuscaInput" class="sr-only">Buscar conta de campo</label>
+        <input
+          type="search"
+          id="transpContasBuscaInput"
+          class="form-input"
+          style="flex: 1 1 240px;"
+          placeholder="Buscar por nome, ID CM-YYYY-NNNN ou CPF mascarado..."
+        />
+        <button type="button" id="btnTranspContasBuscar" class="btn btn-secondary btn-sm">Buscar</button>
+      </div>
+      <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Estudante / Conta</th>
+              <th>Papel / Protocolo</th>
+              <th>Situação</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="transpContasTbody">
+            <tr>
+              <td colspan="4" style="text-align:center; padding:1rem;">Abra a lista para carregar contas de campo.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspContasCampo">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 6: Dossiê de Auditoria Humana & Visualizador Seguro Drive (Onda 28) -->
+<div
+  id="modalTranspAuditoriaDetalhe"
+  class="modal-backdrop hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTranspAuditoriaTitle"
+>
+  <div class="modal-card" style="max-width: 1080px; width: 96%; max-height: 92vh; overflow-y: auto;">
+    <div class="modal-header">
+      <h3 id="modalTranspAuditoriaTitle" class="modal-title">Dossiê de Auditoria Documental</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspAuditoriaDetalhe" aria-label="Fechar dossiê de auditoria">&times;</button>
+    </div>
+    <div class="modal-body" style="display: grid; gap: 14px;">
+      <input type="hidden" id="transpAudInscricaoId" value="" />
+      <div class="transp-auditoria-split">
+        <!-- Coluna Esquerda: Dossiê e Anexos -->
+        <div class="transp-info-card">
+          <div id="transpAudDossieResumo" class="transp-submeta">Carregando dados do estudante...</div>
+
+          <div class="transp-field-grid-2">
+            <div>
+              <label for="transpAudRotaId" class="form-label">Rota Autorizada</label>
+              <select id="transpAudRotaId" class="form-input">
+                <option value="">Manter rota atual</option>
+              </select>
+            </div>
+            <div>
+              <label for="transpAudValidaAte" class="form-label">Validade da Carteirinha</label>
+              <input type="date" id="transpAudValidaAte" class="form-input" />
+            </div>
+          </div>
+
+          <div>
+            <h4 style="margin:0 0 0.4rem;">Anexos Enviados (Drive Privado)</h4>
+            <div id="transpAudAnexosList" class="transp-aud-anexos-list"></div>
+          </div>
+
+          <div>
+            <label for="transpAudParecer" class="form-label">Parecer para o Estudante (obrigatório ao apontar pendência ou rejeitar)</label>
+            <textarea id="transpAudParecer" class="form-input" rows="2" maxlength="500" placeholder="Descreva aprovação, documento faltante ou motivo..."></textarea>
+          </div>
+
+          <div>
+            <label for="transpAudObsInternas" class="form-label">Observações Internas da Auditoria</label>
+            <textarea id="transpAudObsInternas" class="form-input" rows="2" maxlength="500"></textarea>
+          </div>
+
+          <div class="transp-header-actions">
+            <button type="button" id="btnTranspAudAprovar" class="btn btn-primary btn-sm" data-aud-decisao="APROVAR">Aprovar &amp; Emitir Carteira</button>
+            <button type="button" id="btnTranspAudPendencia" class="btn btn-secondary btn-sm" data-aud-decisao="PENDENCIA">Apontar Pendência</button>
+            <button type="button" id="btnTranspAudRejeitar" class="btn btn-ghost btn-sm" data-aud-decisao="REJEITAR">Rejeitar</button>
+            <button type="button" id="btnTranspAudSuspender" class="btn btn-ghost btn-sm" data-aud-decisao="SUSPENDER">Suspender</button>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Visualizador Seguro Drive + Prévia da Carteirinha -->
+        <div class="transp-info-card">
+          <div class="transp-panel-head" style="margin-bottom:0.25rem;">
+            <h3>Visualizador Seguro (Drive HMAC)</h3>
+            <span id="transpDriveViewerMeta" class="transp-submeta">Selecione um anexo à esquerda</span>
+          </div>
+          <div id="transpDriveViewerPane" class="transp-viewer-pane" role="region" aria-label="Pré-visualização segura de anexo">
+            <p class="transp-submeta">Clique em <strong>Visualizar Seguro</strong> em qualquer anexo para carregar o arquivo via Gateway HMAC sem links públicos.</p>
+          </div>
+
+          <div class="transp-panel-head" style="margin:0.5rem 0 0.25rem;">
+            <h3>Prévia da Carteirinha Digital</h3>
+            <div class="transp-header-actions">
+              <button type="button" id="btnTranspAudPdfCarteira" class="btn btn-secondary btn-sm">Baixar Carteirinha (PDF)</button>
+              <button type="button" id="btnTranspAudPdfDeclaracao" class="btn btn-ghost btn-sm">Baixar Declaração (PDF)</button>
+            </div>
+          </div>
+          <div id="transpAudCarteiraPreview"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 7: Histórico de Fiscalizações QR em Campo (Onda 29) -->
+<div
+  id="modalTranspInspecoesHist"
+  class="modal-backdrop hidden"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modalTranspInspecoesTitle"
+>
+  <div class="modal-card" style="max-width: 920px; width: 96%;">
+    <div class="modal-header">
+      <h3 id="modalTranspInspecoesTitle" class="modal-title">Histórico de Fiscalizações QR (Campo)</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspInspecoesHist" aria-label="Fechar histórico de fiscalizações">&times;</button>
+    </div>
+    <div class="modal-body" style="display: grid; gap: 12px;">
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+        <label for="transpInspResultadoFilter" class="sr-only">Filtrar resultado</label>
+        <select id="transpInspResultadoFilter" class="form-input" style="max-width: 210px;">
+          <option value="">Todos os Resultados</option>
+          <option value="VALIDA">VALIDA</option>
+          <option value="SUSPENSA">SUSPENSA</option>
+          <option value="VENCIDA">VENCIDA</option>
+          <option value="HASH_DIVERGENTE">HASH_DIVERGENTE</option>
+          <option value="NAO_ENCONTRADA">NAO_ENCONTRADA</option>
+        </select>
+        <label for="transpInspBuscaInput" class="sr-only">Buscar inspeção</label>
+        <input type="search" id="transpInspBuscaInput" class="form-input" style="flex: 1 1 220px;" placeholder="Buscar por fiscal, estudante ou protocolo..." />
+        <button type="button" id="btnTranspInspBuscar" class="btn btn-secondary btn-sm">Filtrar</button>
+      </div>
+      <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Fiscal</th>
+              <th>Estudante / Protocolo</th>
+              <th>Resultado</th>
+              <th>Modo</th>
+            </tr>
+          </thead>
+          <tbody id="transpInspTbody">
+            <tr>
+              <td colspan="5" style="text-align:center; padding:1rem;">Carregando registros de fiscalização...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspInspecoesHist">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>

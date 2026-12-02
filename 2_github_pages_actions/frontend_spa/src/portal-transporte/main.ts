@@ -1,0 +1,1410 @@
+import './portal.css';
+import {
+  escapeHtmlPortal,
+  formatarCpf,
+  formatarTamanhoBytes,
+  normalizarCpf,
+  validarCpfModulo11,
+  validarForcaSenha,
+  validarPeriodoEstagioPortal,
+} from './cpfUtils';
+import {
+  chamarTransporteAuth,
+  chamarTransportePublico,
+  comprimirArquivoPortal,
+  obterSessaoCampoLocal,
+  salvarSessaoCampoLocal,
+  type SessaoCampoArmazenada,
+} from './portalApi';
+import {
+  construirPayloadQrCarteira,
+  OFFLINE_CARTEIRA_STORAGE_KEY,
+  renderizarHtmlCarteiraDigital,
+  type CarteiraDigitalDTO,
+  type CarteiraOfflineSnapshot,
+} from '../shared/transporte/carteiraEngine';
+import {
+  normalizarConsultaCartorio,
+  validarQrContraSnapshotOffline,
+  type RegistroSnapshotFiscal,
+  type VereditoFiscal,
+} from '../shared/transporte/cartorioFiscalEngine';
+
+type PortalTab = 'consulta' | 'inscricao' | 'resgate' | 'conta' | 'carteira' | 'cartorio' | 'fiscal';
+
+export const FISCAL_SNAPSHOT_STORAGE_KEY = 'olympos_transp_fiscal_snapshot_v1';
+export const FISCAL_QUEUE_STORAGE_KEY = 'olympos_transp_fiscal_fila_v1';
+
+interface SnapshotFiscalArmazenado {
+  semestre: { id?: string; codigo: string; label?: string } | null;
+  geradoEm: string;
+  registros: RegistroSnapshotFiscal[];
+}
+
+interface ItemFilaInspecaoFiscal {
+  client_event_id: string;
+  codigo_lido: string;
+  id_aluno_informado: string | null;
+  semestre_codigo: string | null;
+  resultado: VereditoFiscal;
+  modo_leitura: 'ONLINE' | 'OFFLINE_SYNC';
+  inspecionado_em: string;
+  nome_abreviado?: string;
+}
+type TipoDocPortal =
+  | 'FOTO_3X4'
+  | 'IDENTIDADE'
+  | 'COMPROVANTE_RESIDENCIA'
+  | 'DECLARACAO_VINCULO'
+  | 'AUTORIZACAO_MENOR'
+  | 'DECLARACAO_ESTAGIO';
+
+interface SlotUploadEstado {
+  tipoDocumento: TipoDocPortal;
+  anexoId: string;
+  nomeArquivo: string;
+  tamanhoBytes: number;
+  versao: number;
+}
+
+interface RotaPublica {
+  id: string;
+  codigo: string;
+  nome: string;
+}
+
+interface ParadaPublica {
+  id: string;
+  nome: string;
+  bairro: string | null;
+  rota_id: string | null;
+}
+
+interface AnexoAtualResgate {
+  id: string;
+  tipoDocumento: TipoDocPortal;
+  versao: number;
+  nomeArquivo: string;
+  statusUpload: string;
+}
+
+const DOC_LABELS: Record<TipoDocPortal, { titulo: string; aceita: string }> = {
+  FOTO_3X4: { titulo: 'Foto 3x4 do Estudante', aceita: 'image/jpeg,image/png,image/webp' },
+  IDENTIDADE: { titulo: 'Documento de Identidade (RG/CNH)', aceita: 'image/jpeg,image/png,image/webp,application/pdf' },
+  COMPROVANTE_RESIDENCIA: { titulo: 'Comprovante de Residência', aceita: 'image/jpeg,image/png,image/webp,application/pdf' },
+  DECLARACAO_VINCULO: { titulo: 'Declaração de Vínculo Acadêmico', aceita: 'image/jpeg,image/png,image/webp,application/pdf' },
+  AUTORIZACAO_MENOR: { titulo: 'Autorização de Responsável (Menor 18)', aceita: 'image/jpeg,image/png,image/webp,application/pdf' },
+  DECLARACAO_ESTAGIO: { titulo: 'Declaração / Termo de Estágio', aceita: 'image/jpeg,image/png,image/webp,application/pdf' },
+};
+
+const portalState = {
+  tab: 'consulta' as PortalTab,
+  step: 1,
+  semestreAtual: null as { id: string; codigo: string; label: string } | null,
+  rotas: [] as RotaPublica[],
+  paradas: [] as ParadaPublica[],
+  uploadsInscricao: new Map<TipoDocPortal, SlotUploadEstado>(),
+  resgateAnexosAtuais: [] as AnexoAtualResgate[],
+  resgateSubstituicoes: new Map<string, { novoAnexoId: string; substituirAnexoId: string | null; nomeArquivo: string; versao: number }>(),
+  sessao: obterSessaoCampoLocal() as SessaoCampoArmazenada | null,
+  resumoConta: null as Record<string, unknown> | null,
+  swWaiting: null as ServiceWorker | null,
+  fiscalCameraStream: null as MediaStream | null,
+  fiscalScanTimer: 0 as number,
+};
+
+function $(id: string): HTMLElement | null {
+  return document.getElementById(id);
+}
+
+function showToast(msg: string, isError = false): void {
+  const el = $('portalToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden', 'badge-err', 'badge-ok');
+  el.classList.add(isError ? 'badge-err' : 'badge-ok');
+}
+
+function aplicarTema(tema: 'light' | 'dark' | 'high-contrast'): void {
+  if (tema === 'light') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', tema);
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]').forEach((btn) => {
+    const active = btn.dataset.themeChoice === tema;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  try {
+    localStorage.setItem('olympos_transporte_theme', tema);
+  } catch {
+    // ignore
+  }
+}
+
+function alternarAba(tab: PortalTab): void {
+  if (tab !== 'fiscal') {
+    pararCameraFiscal();
+  }
+  portalState.tab = tab;
+  const mapaViews: Record<PortalTab, string> = {
+    consulta: 'viewConsulta',
+    inscricao: 'viewInscricao',
+    resgate: 'viewResgate',
+    conta: 'viewConta',
+    carteira: 'viewCarteira',
+    cartorio: 'viewCartorio',
+    fiscal: 'viewFiscal',
+  };
+  (Object.keys(mapaViews) as PortalTab[]).forEach((k) => {
+    const sec = $(mapaViews[k]);
+    if (sec) sec.classList.toggle('hidden', k !== tab);
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]').forEach((btn) => {
+    const active = btn.dataset.portalTab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  if (tab === 'carteira') {
+    void carregarCarteiraDigital(false);
+  }
+  if (tab === 'fiscal') {
+    atualizarPainelFiscal();
+  }
+}
+
+function irParaEtapa(step: number): void {
+  portalState.step = step;
+  for (let i = 1; i <= 4; i++) {
+    const pane = $(`inscStep${i}`);
+    if (pane) pane.classList.toggle('hidden', i !== step);
+  }
+  document.querySelectorAll<HTMLElement>('[data-step-indicator]').forEach((el) => {
+    el.classList.toggle('active', Number(el.dataset.stepIndicator) === step);
+  });
+  if (step === 4) {
+    renderizarSlotsInscricao();
+  }
+}
+
+function badgeClassStatus(status: string): string {
+  const s = String(status || '').toUpperCase();
+  if (s === 'ATIVO' || s === 'APROVADO' || s === 'APROVADO_MANUAL' || s === 'GERADO') return 'badge-ok';
+  if (s === 'REJEITADO' || s === 'SUSPENSO' || s === 'CANCELADO' || s === 'ERRO' || s === 'ALERTA_FRAUDE') return 'badge-err';
+  return 'badge-warn';
+}
+
+function bindMascaraCpf(inputId: string): void {
+  const input = $(inputId) as HTMLInputElement | null;
+  if (!input) return;
+  input.addEventListener('input', () => {
+    input.value = formatarCpf(input.value);
+  });
+}
+
+async function carregarListasPublicas(): Promise<void> {
+  const badge = $('inscSemestreBadge');
+  try {
+    const res = await chamarTransportePublico('getListsInscricao', {});
+    portalState.semestreAtual = res.semestreAtual || null;
+    portalState.rotas = Array.isArray(res.rotas) ? res.rotas : [];
+    portalState.paradas = Array.isArray(res.paradas) ? res.paradas : [];
+
+    if (badge) {
+      badge.textContent = portalState.semestreAtual
+        ? `Semestre Letivo Vigente: ${portalState.semestreAtual.label} (${portalState.semestreAtual.codigo})`
+        : 'Nenhum semestre ativo no momento.';
+    }
+
+    const selRota = $('inscRotaId') as HTMLSelectElement | null;
+    if (selRota) {
+      selRota.innerHTML = '<option value="">Selecione uma rota...</option>' +
+        portalState.rotas
+          .map((r) => `<option value="${escapeHtmlPortal(r.id)}">${escapeHtmlPortal(r.nome)} (${escapeHtmlPortal(r.codigo)})</option>`)
+          .join('');
+    }
+    const selParada = $('inscParadaRef') as HTMLSelectElement | null;
+    if (selParada) {
+      selParada.innerHTML = '<option value="">Opcional...</option>' +
+        portalState.paradas
+          .map((p) => `<option value="${escapeHtmlPortal(p.id)}">${escapeHtmlPortal(p.nome)}${p.bairro ? ` — ${escapeHtmlPortal(p.bairro)}` : ''}</option>`)
+          .join('');
+    }
+  } catch (err) {
+    if (badge) {
+      badge.textContent = `Não foi possível carregar semestres/rotas agora: ${(err as Error).message}`;
+    }
+  }
+}
+
+function tiposObrigatoriosEtapa4(): TipoDocPortal[] {
+  const lista: TipoDocPortal[] = ['FOTO_3X4', 'IDENTIDADE', 'COMPROVANTE_RESIDENCIA', 'DECLARACAO_VINCULO'];
+  if (($('inscMenorIdade') as HTMLInputElement | null)?.checked) lista.push('AUTORIZACAO_MENOR');
+  if (($('inscEstagioAtivo') as HTMLInputElement | null)?.checked) lista.push('DECLARACAO_ESTAGIO');
+  return lista;
+}
+
+function renderizarSlotsInscricao(): void {
+  const container = $('inscSlotsContainer');
+  if (!container) return;
+  const tipos = tiposObrigatoriosEtapa4();
+
+  container.innerHTML = tipos
+    .map((tipo) => {
+      const meta = DOC_LABELS[tipo];
+      const atual = portalState.uploadsInscricao.get(tipo);
+      return `
+        <div class="portal-slot-card" data-slot-tipo="${tipo}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <strong>${escapeHtmlPortal(meta.titulo)}</strong>
+            <span class="portal-badge ${atual ? 'badge-ok' : 'badge-warn'}">
+              ${atual ? `Enviado v${atual.versao}` : 'Pendente'}
+            </span>
+          </div>
+          <p class="portal-muted" data-slot-info="${tipo}">
+            ${
+              atual
+                ? `${escapeHtmlPortal(atual.nomeArquivo)} (${formatarTamanhoBytes(atual.tamanhoBytes)})`
+                : 'Envie imagem JPG/PNG/WebP ou PDF (até 1,4 MB).'
+            }
+          </p>
+          <label class="portal-field" for="fileSlot_${tipo}">
+            <span>${atual ? 'Substituir somente este arquivo' : 'Selecionar arquivo'}</span>
+            <input id="fileSlot_${tipo}" type="file" accept="${meta.aceita}" data-upload-tipo="${tipo}" />
+          </label>
+        </div>
+      `;
+    })
+    .join('');
+
+  container.querySelectorAll<HTMLInputElement>('input[data-upload-tipo]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      const tipo = input.dataset.uploadTipo as TipoDocPortal | undefined;
+      if (!file || !tipo) return;
+      await enviarArquivoParaSlotInscricao(tipo, file);
+    });
+  });
+}
+
+async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): Promise<void> {
+  const infoEl = document.querySelector(`[data-slot-info="${tipo}"]`);
+  if (infoEl) infoEl.textContent = 'Compactando e enviando arquivo para o Drive...';
+
+  try {
+    const prep = await comprimirArquivoPortal(file);
+    const anterior = portalState.uploadsInscricao.get(tipo);
+    const tentativaId = `ins-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const res = await chamarTransportePublico('preparar_upload_anexo', {
+      tipoDocumento: tipo,
+      mimeType: prep.mimeType,
+      contentBase64: prep.contentBase64,
+      nomeArquivo: prep.nomeArquivo,
+      sha256Hex: prep.sha256Hex,
+      semestreCodigo: portalState.semestreAtual?.codigo || 'ATUAL',
+      alunoRef: normalizarCpf(($('inscCpfInput') as HTMLInputElement | null)?.value).slice(0, 6) || 'PORTAL',
+      tentativaId,
+      idempotencyKey: `${tipo}:${tentativaId}`,
+      substituirAnexoId: anterior?.anexoId || null,
+    });
+
+    portalState.uploadsInscricao.set(tipo, {
+      tipoDocumento: tipo,
+      anexoId: String(res.anexoId),
+      nomeArquivo: String(res.nomeArquivo || prep.nomeArquivo),
+      tamanhoBytes: Number(res.tamanhoBytes || prep.tamanhoBytes),
+      versao: Number(res.versao || 1),
+    });
+
+    renderizarSlotsInscricao();
+    showToast(`Anexo ${DOC_LABELS[tipo].titulo} salvo (v${Number(res.versao || 1)}).`);
+  } catch (err) {
+    if (infoEl) infoEl.textContent = `Erro no upload: ${(err as Error).message}`;
+    showToast((err as Error).message, true);
+  }
+}
+
+async function handleConsultarCpf(e: Event): Promise<void> {
+  e.preventDefault();
+  const cpfRaw = ($('consultaCpfInput') as HTMLInputElement | null)?.value || '';
+  if (!validarCpfModulo11(cpfRaw)) {
+    showToast('Informe um CPF válido com 11 dígitos.', true);
+    return;
+  }
+  const box = $('consultaResultadoBox');
+  if (box) box.textContent = 'Consultando base do Transporte Escolar...';
+
+  try {
+    const res = await chamarTransportePublico('consultarStatusCPF', { cpf: cpfRaw });
+    if (!box) return;
+    if (!res.encontrado || !res.dados) {
+      box.innerHTML = '<div class="portal-subbox">Nenhuma inscrição encontrada para este CPF. Utilize a aba <strong>Inscrição &amp; Renovação</strong>.</div>';
+      return;
+    }
+
+    const d = res.dados;
+    const anexosHtml = Array.isArray(d.anexos) && d.anexos.length > 0
+      ? d.anexos
+          .map(
+            (a: any) => `
+          <div class="portal-slot-card">
+            <div style="display:flex; justify-content:space-between; gap:0.5rem; align-items:center;">
+              <strong>${escapeHtmlPortal(a.tipoDocumento)}</strong>
+              <span class="portal-badge badge-ok">v${escapeHtmlPortal(a.versao)}</span>
+            </div>
+            <span class="portal-muted">${escapeHtmlPortal(a.nomeArquivo)}</span>
+            ${
+              d.podeResgatarDocumentos
+                ? `<button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-ir-resgate-cpf="${escapeHtmlPortal(formatarCpf(cpfRaw))}">Substituir este anexo</button>`
+                : ''
+            }
+          </div>
+        `
+          )
+          .join('')
+      : '<p class="portal-muted">Nenhum anexo confirmado vinculado.</p>';
+
+    box.innerHTML = `
+      <div class="portal-subbox">
+        <div class="portal-summary-grid">
+          <div><span class="portal-muted">Protocolo</span><br /><strong id="consultaIdAluno">${escapeHtmlPortal(d.idAluno)}</strong></div>
+          <div><span class="portal-muted">Estudante</span><br /><strong>${escapeHtmlPortal(d.nomeExibicao)}</strong> (${escapeHtmlPortal(d.cpfMascarado)})</div>
+          <div><span class="portal-muted">Semestre / Rota</span><br /><strong>${escapeHtmlPortal(d.semestreLabel || '—')}</strong> • ${escapeHtmlPortal(d.rotaNome)}</div>
+          <div>
+            <span class="portal-muted">Situação (3 Dimensões)</span><br />
+            <span class="portal-badge ${badgeClassStatus(d.statusAtividade)}">Atividade: ${escapeHtmlPortal(d.statusAtividade)}</span>
+            <span class="portal-badge ${badgeClassStatus(d.statusValidacao)}">Validação: ${escapeHtmlPortal(d.statusValidacao)}</span>
+            <span class="portal-badge ${badgeClassStatus(d.statusDocs)}">Docs: ${escapeHtmlPortal(d.statusDocs)}</span>
+          </div>
+        </div>
+        ${d.parecerEstudante ? `<p><strong>Parecer SMEB:</strong> ${escapeHtmlPortal(d.parecerEstudante)}</p>` : ''}
+        <div class="portal-slots-grid">${anexosHtml}</div>
+      </div>
+    `;
+
+    box.querySelectorAll<HTMLButtonElement>('[data-ir-resgate-cpf]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const resgateCpf = $('resgateCpfInput') as HTMLInputElement | null;
+        if (resgateCpf) resgateCpf.value = btn.dataset.irResgateCpf || '';
+        alternarAba('resgate');
+      });
+    });
+  } catch (err) {
+    if (box) box.textContent = '';
+    showToast((err as Error).message, true);
+  }
+}
+
+async function handleValidarStep1(): Promise<void> {
+  const cpfRaw = ($('inscCpfInput') as HTMLInputElement | null)?.value || '';
+  const feedback = $('inscStep1Feedback');
+  if (!validarCpfModulo11(cpfRaw)) {
+    if (feedback) feedback.textContent = 'CPF inválido. Verifique os dígitos.';
+    return;
+  }
+  try {
+    const res = await chamarTransportePublico('verificarDuplicidadeCPF', { cpf: cpfRaw });
+    if (res.duplicado) {
+      if (feedback) {
+        feedback.textContent = 'Já existe inscrição ativa para este CPF neste semestre. Utilize a aba Substituir Anexos se precisar corrigir documentos.';
+      }
+      showToast('CPF já inscrito neste semestre.', true);
+      return;
+    }
+    if (feedback) feedback.textContent = 'CPF liberado para inscrição neste semestre.';
+    irParaEtapa(2);
+  } catch (err) {
+    if (feedback) feedback.textContent = (err as Error).message;
+    showToast((err as Error).message, true);
+  }
+}
+
+async function handleCarregarRenovacao(): Promise<void> {
+  const cpfRaw = ($('inscCpfInput') as HTMLInputElement | null)?.value || '';
+  const dataNascimento = ($('inscRenovDataNasc') as HTMLInputElement | null)?.value || '';
+  const ultimos4Telefone = ($('inscRenovUlt4Tel') as HTMLInputElement | null)?.value || '';
+  if (!validarCpfModulo11(cpfRaw)) {
+    showToast('Informe um CPF válido antes de buscar a renovação.', true);
+    return;
+  }
+  try {
+    const res = await chamarTransportePublico('verificarCpfRenovacao', {
+      cpf: cpfRaw,
+      dataNascimento,
+      ultimos4Telefone,
+    });
+    const d = res.dadosPreenchimento || {};
+    const setVal = (id: string, val: string) => {
+      const el = $(id) as HTMLInputElement | HTMLSelectElement | null;
+      if (el && val) el.value = val;
+    };
+    setVal('inscNomeCompleto', String(d.nomeCompleto || ''));
+    setVal('inscDataNasc', String(d.dataNascimento || ''));
+    setVal('inscEmail', String(d.email || ''));
+    setVal('inscTelefone', String(d.telefone || ''));
+    setVal('inscInstituicao', String(d.instituicaoEnsino || ''));
+    setVal('inscMatricula', String(d.matriculaAcademica || ''));
+    setVal('inscRotaId', String(d.rotaId || ''));
+
+    const turnosSet = new Set((Array.isArray(d.turnos) ? d.turnos : []).map((t: string) => String(t).toUpperCase()));
+    document.querySelectorAll<HTMLInputElement>('input[name="inscTurnos"]').forEach((cb) => {
+      cb.checked = turnosSet.has(cb.value);
+    });
+    const diasSet = new Set((Array.isArray(d.diasSemana) ? d.diasSemana : []).map((t: string) => String(t).toUpperCase()));
+    document.querySelectorAll<HTMLInputElement>('input[name="inscDias"]').forEach((cb) => {
+      cb.checked = diasSet.has(cb.value);
+    });
+
+    showToast('Dados anteriores carregados! Revise suas informações e envie apenas os novos anexos do semestre.');
+    irParaEtapa(2);
+  } catch (err) {
+    showToast((err as Error).message, true);
+  }
+}
+
+async function handleSubmeterInscricao(): Promise<void> {
+  const obrigatorios = tiposObrigatoriosEtapa4();
+  const faltando = obrigatorios.filter((t) => !portalState.uploadsInscricao.has(t));
+  if (faltando.length > 0) {
+    showToast(`Envie os anexos obrigatórios antes de finalizar: ${faltando.join(', ')}`, true);
+    return;
+  }
+
+  const turnos = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="inscTurnos"]:checked')).map((c) => c.value);
+  const diasSemana = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="inscDias"]:checked')).map((c) => c.value);
+  const estagioAtivo = Boolean(($('inscEstagioAtivo') as HTMLInputElement | null)?.checked);
+
+  if (estagioAtivo) {
+    const checkEst = validarPeriodoEstagioPortal(
+      ($('inscEstagioInicio') as HTMLInputElement | null)?.value,
+      ($('inscEstagioFim') as HTMLInputElement | null)?.value
+    );
+    if (!checkEst.ok) {
+      showToast(checkEst.erro || 'Revise as datas do estágio.', true);
+      return;
+    }
+  }
+
+  const anexoIds = obrigatorios
+    .map((t) => portalState.uploadsInscricao.get(t)?.anexoId)
+    .filter((id): id is string => Boolean(id));
+
+  try {
+    const res = await chamarTransportePublico('submeterInscricaoNativa', {
+      cpf: ($('inscCpfInput') as HTMLInputElement | null)?.value || '',
+      nomeCompleto: ($('inscNomeCompleto') as HTMLInputElement | null)?.value || '',
+      dataNascimento: ($('inscDataNasc') as HTMLInputElement | null)?.value || '',
+      email: ($('inscEmail') as HTMLInputElement | null)?.value || '',
+      telefone: ($('inscTelefone') as HTMLInputElement | null)?.value || '',
+      instituicaoEnsino: ($('inscInstituicao') as HTMLInputElement | null)?.value || '',
+      matriculaAcademica: ($('inscMatricula') as HTMLInputElement | null)?.value || '',
+      semestreId: portalState.semestreAtual?.id || null,
+      rotaId: ($('inscRotaId') as HTMLSelectElement | null)?.value || null,
+      turnos,
+      diasSemana,
+      transporte23h: Boolean(($('inscTransp23h') as HTMLInputElement | null)?.checked),
+      bairro23h: ($('inscBairro23h') as HTMLInputElement | null)?.value || '',
+      pcd: Boolean(($('inscPcd') as HTMLInputElement | null)?.checked),
+      cidCodigo: ($('inscCidCodigo') as HTMLInputElement | null)?.value || '',
+      menorIdade: Boolean(($('inscMenorIdade') as HTMLInputElement | null)?.checked),
+      acompanhadoCrianca: Boolean(($('inscAcompanhadoCrianca') as HTMLInputElement | null)?.checked),
+      estagioAtivo,
+      estagioDetalhes: estagioAtivo
+        ? {
+            inicio: ($('inscEstagioInicio') as HTMLInputElement | null)?.value || '',
+            fim: ($('inscEstagioFim') as HTMLInputElement | null)?.value || '',
+            empresaInstituicao: ($('inscEstagioEmpresa') as HTMLInputElement | null)?.value || '',
+            parada: ($('inscEstagioParada') as HTMLInputElement | null)?.value || '',
+          }
+        : {},
+      anexoIds,
+    });
+
+    const box = $('inscProtocoloBox');
+    if (box) {
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="portal-subbox">
+          <h3>Inscrição Protocolada com Sucesso!</h3>
+          <p>Protocolo do Estudante: <strong id="protocoloIdAluno">${escapeHtmlPortal(res.idAluno)}</strong></p>
+          <p>${escapeHtmlPortal(res.mensagem)}</p>
+        </div>
+      `;
+    }
+    showToast(`Inscrição protocolada: ${res.idAluno}`);
+  } catch (err) {
+    showToast((err as Error).message, true);
+  }
+}
+
+async function handleCarregarAnexosResgate(e: Event): Promise<void> {
+  e.preventDefault();
+  const cpfRaw = ($('resgateCpfInput') as HTMLInputElement | null)?.value || '';
+  if (!validarCpfModulo11(cpfRaw)) {
+    showToast('CPF inválido.', true);
+    return;
+  }
+  const box = $('resgateListaBox');
+  if (box) box.textContent = 'Carregando anexos da inscrição...';
+
+  try {
+    const res = await chamarTransportePublico('consultarStatusCPF', { cpf: cpfRaw });
+    if (!res.encontrado || !res.dados) {
+      if (box) box.textContent = 'Nenhuma inscrição localizada para este CPF.';
+      return;
+    }
+
+    portalState.resgateAnexosAtuais = Array.isArray(res.dados.anexos) ? res.dados.anexos : [];
+    portalState.resgateSubstituicoes.clear();
+    renderizarListaResgate();
+    $('resgateConfirmarWrap')?.classList.remove('hidden');
+  } catch (err) {
+    if (box) box.textContent = '';
+    showToast((err as Error).message, true);
+  }
+}
+
+function renderizarListaResgate(): void {
+  const box = $('resgateListaBox');
+  if (!box) return;
+  const tiposBase: TipoDocPortal[] = ['FOTO_3X4', 'IDENTIDADE', 'COMPROVANTE_RESIDENCIA', 'DECLARACAO_VINCULO'];
+  const mapaExistente = new Map<string, AnexoAtualResgate>();
+  portalState.resgateAnexosAtuais.forEach((a) => mapaExistente.set(a.tipoDocumento, a));
+
+  box.innerHTML = `<div class="portal-slots-grid">${tiposBase
+    .map((tipo) => {
+      const atual = mapaExistente.get(tipo);
+      const sub = portalState.resgateSubstituicoes.get(tipo);
+      const meta = DOC_LABELS[tipo];
+      return `
+        <div class="portal-slot-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <strong>${escapeHtmlPortal(meta.titulo)}</strong>
+            <span class="portal-badge ${sub ? 'badge-ok' : 'badge-warn'}">
+              ${sub ? `Novo v${sub.versao}` : atual ? `Atual v${atual.versao}` : 'Sem anexo'}
+            </span>
+          </div>
+          <span class="portal-muted">${escapeHtmlPortal(sub ? sub.nomeArquivo : atual ? atual.nomeArquivo : 'Nenhum arquivo enviado')}</span>
+          <label class="portal-field" for="resgateFile_${tipo}">
+            <span>Substituir apenas este arquivo</span>
+            <input id="resgateFile_${tipo}" type="file" accept="${meta.aceita}" data-resgate-tipo="${tipo}" data-antigo-id="${escapeHtmlPortal(atual?.id || '')}" />
+          </label>
+        </div>
+      `;
+    })
+    .join('')}</div>`;
+
+  box.querySelectorAll<HTMLInputElement>('input[data-resgate-tipo]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      const tipo = input.dataset.resgateTipo as TipoDocPortal | undefined;
+      if (!file || !tipo) return;
+      const substituirAnexoId = input.dataset.antigoId || null;
+      try {
+        const prep = await comprimirArquivoPortal(file);
+        const tentativaId = `res-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+        const up = await chamarTransportePublico('preparar_upload_anexo', {
+          cpf: ($('resgateCpfInput') as HTMLInputElement | null)?.value || '',
+          dataNascimento: ($('resgateDataNascInput') as HTMLInputElement | null)?.value || '',
+          tipoDocumento: tipo,
+          mimeType: prep.mimeType,
+          contentBase64: prep.contentBase64,
+          nomeArquivo: prep.nomeArquivo,
+          sha256Hex: prep.sha256Hex,
+          substituirAnexoId,
+          tentativaId,
+          idempotencyKey: `${tipo}:${tentativaId}`,
+        });
+        portalState.resgateSubstituicoes.set(tipo, {
+          novoAnexoId: String(up.anexoId),
+          substituirAnexoId,
+          nomeArquivo: String(up.nomeArquivo || prep.nomeArquivo),
+          versao: Number(up.versao || 1),
+        });
+        renderizarListaResgate();
+        showToast(`Novo arquivo ${metaLabel(tipo)} carregado (v${up.versao}). Clique em Enviar Substituições para concluir.`);
+      } catch (err) {
+        showToast((err as Error).message, true);
+      }
+    });
+  });
+}
+
+function metaLabel(tipo: TipoDocPortal): string {
+  return DOC_LABELS[tipo]?.titulo || tipo;
+}
+
+async function handleConfirmarResgate(): Promise<void> {
+  if (portalState.resgateSubstituicoes.size === 0) {
+    showToast('Selecione e envie ao menos um novo arquivo antes de confirmar.', true);
+    return;
+  }
+  try {
+    const res = await chamarTransportePublico('submeterResgateDocumental', {
+      cpf: ($('resgateCpfInput') as HTMLInputElement | null)?.value || '',
+      dataNascimento: ($('resgateDataNascInput') as HTMLInputElement | null)?.value || '',
+      observacao: ($('resgateObsInput') as HTMLInputElement | null)?.value || '',
+      substituicoes: Array.from(portalState.resgateSubstituicoes.values()).map((s) => ({
+        novoAnexoId: s.novoAnexoId,
+        substituirAnexoId: s.substituirAnexoId,
+      })),
+    });
+    portalState.resgateSubstituicoes.clear();
+    showToast(String(res.mensagem || 'Substituição enviada com sucesso!'));
+    const box = $('resgateListaBox');
+    if (box) {
+      box.innerHTML = `<div class="portal-subbox"><strong>${escapeHtmlPortal(res.mensagem)}</strong><br />Status atual: <span class="portal-badge badge-warn">${escapeHtmlPortal(res.statusValidacao)}</span></div>`;
+    }
+  } catch (err) {
+    showToast((err as Error).message, true);
+  }
+}
+
+function atualizarPainelConta(): void {
+  const anonBox = $('contaAnonBox');
+  const logadaBox = $('contaLogadaBox');
+  const sess = portalState.sessao;
+
+  if (!anonBox || !logadaBox) return;
+  if (!sess) {
+    anonBox.classList.remove('hidden');
+    logadaBox.classList.add('hidden');
+    logadaBox.innerHTML = '';
+    return;
+  }
+
+  anonBox.classList.add('hidden');
+  logadaBox.classList.remove('hidden');
+  const resInsc = portalState.resumoConta;
+  logadaBox.innerHTML = `
+    <div class="portal-subbox">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+          <h3>${escapeHtmlPortal(sess.conta.nomeExibicao)}</h3>
+          <span class="portal-muted">Perfil ${escapeHtmlPortal(sess.conta.papel)} • ${escapeHtmlPortal(sess.conta.identificadorMascarado)}</span>
+        </div>
+        <button type="button" id="btnAuthSair" class="btn-portal btn-portal-ghost btn-portal-sm">Sair</button>
+      </div>
+      ${
+        resInsc
+          ? `<p>Inscrição ativa: <strong>${escapeHtmlPortal(resInsc.rotaNome || 'Rota a definir')}</strong> — Validação: <span class="portal-badge ${badgeClassStatus(String(resInsc.statusValidacao || ''))}">${escapeHtmlPortal(resInsc.statusValidacao)}</span></p>`
+          : ''
+      }
+      ${
+        sess.conta.papel === 'FISCAL'
+          ? '<p><button type="button" id="btnAuthIrFiscal" class="btn-portal btn-portal-primary btn-portal-sm">Abrir Módulo de Fiscalização QR</button></p>'
+          : ''
+      }
+    </div>
+  `;
+
+  $('btnAuthIrFiscal')?.addEventListener('click', () => alternarAba('fiscal'));
+
+  $('btnAuthSair')?.addEventListener('click', async () => {
+    try {
+      await chamarTransporteAuth('invalidar_sessao', {});
+    } catch {
+      // ignora erro de rede ao encerrar localmente
+    }
+    salvarSessaoCampoLocal(null);
+    portalState.sessao = null;
+    portalState.resumoConta = null;
+    atualizarPainelConta();
+    showToast('Sessão encerrada.');
+  });
+}
+
+function lerSnapshotCarteiraOffline(): CarteiraOfflineSnapshot | null {
+  try {
+    const raw = localStorage.getItem(OFFLINE_CARTEIRA_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CarteiraOfflineSnapshot;
+    if (!parsed || !parsed.carteira || !parsed.carteira.idAluno) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function salvarSnapshotCarteiraOffline(carteira: CarteiraDigitalDTO, qrDataUrl: string): CarteiraOfflineSnapshot {
+  const snap: CarteiraOfflineSnapshot = {
+    versaoSchema: 1,
+    salvaEmIso: new Date().toISOString(),
+    carteira,
+    qrDataUrl,
+  };
+  try {
+    localStorage.setItem(OFFLINE_CARTEIRA_STORAGE_KEY, JSON.stringify(snap));
+  } catch {
+    // ignore storage quota errors
+  }
+  return snap;
+}
+
+async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
+  const box = $('carteiraDigitalBox');
+  const statusModo = $('carteiraStatusModo');
+  if (!box) return;
+
+  const snapLocal = lerSnapshotCarteiraOffline();
+
+  if (portalState.sessao && (forcarRede || navigator.onLine !== false)) {
+    if (statusModo) statusModo.textContent = 'Sincronizando carteirinha digital segura...';
+    try {
+      const res = await chamarTransportePublico('obterCarteiraDigital', { incluirFoto: true });
+      const dto = res.carteira as CarteiraDigitalDTO;
+      let qrDataUrl = '';
+      try {
+        const QRCode = await import('qrcode');
+        qrDataUrl = await QRCode.toDataURL(construirPayloadQrCarteira(dto), { width: 180, margin: 1 });
+      } catch {
+        qrDataUrl = '';
+      }
+      const saved = salvarSnapshotCarteiraOffline(dto, qrDataUrl);
+      box.innerHTML = renderizarHtmlCarteiraDigital(saved.carteira, saved.qrDataUrl, escapeHtmlPortal, {
+        offlineMode: false,
+        salvaEmIso: saved.salvaEmIso,
+      });
+      if (statusModo) {
+        statusModo.textContent = `Carteirinha sincronizada e salva neste aparelho (${saved.salvaEmIso.slice(0, 16).replace('T', ' ')}).`;
+      }
+      return;
+    } catch (err) {
+      if (snapLocal) {
+        box.innerHTML = renderizarHtmlCarteiraDigital(snapLocal.carteira, snapLocal.qrDataUrl, escapeHtmlPortal, {
+          offlineMode: true,
+          salvaEmIso: snapLocal.salvaEmIso,
+        });
+        if (statusModo) {
+          statusModo.textContent = `Sem conexão no momento — exibindo cópia offline salva (${(err as Error).message}).`;
+        }
+        return;
+      }
+      box.innerHTML = `<div class="portal-subbox">${escapeHtmlPortal((err as Error).message)}</div>`;
+      if (statusModo) statusModo.textContent = 'Não foi possível carregar sua carteirinha.';
+      return;
+    }
+  }
+
+  if (snapLocal) {
+    box.innerHTML = renderizarHtmlCarteiraDigital(snapLocal.carteira, snapLocal.qrDataUrl, escapeHtmlPortal, {
+      offlineMode: true,
+      salvaEmIso: snapLocal.salvaEmIso,
+    });
+    if (statusModo) {
+      statusModo.textContent = 'Modo Offline ativo — exibindo carteirinha salva localmente.';
+    }
+    return;
+  }
+
+  if (statusModo) {
+    statusModo.textContent = 'Entre na Área do Estudante estando online ao menos uma vez para baixar sua carteirinha offline.';
+  }
+  box.innerHTML = '<div class="portal-subbox">Faça login na aba <strong>Área do Estudante</strong> para baixar e salvar sua carteirinha digital neste dispositivo.</div>';
+}
+
+function classeVereditoCard(veredito: string): string {
+  if (veredito === 'VALIDA') return 'veredito-ok';
+  if (veredito === 'VENCIDA') return 'veredito-warn';
+  return 'veredito-err';
+}
+
+function labelVereditoCartorio(veredito: string): string {
+  switch (veredito) {
+    case 'VALIDA':
+      return 'AUTÊNTICA E ATIVA';
+    case 'VENCIDA':
+      return 'CREDENCIAL VENCIDA';
+    case 'HASH_DIVERGENTE':
+      return 'ASSINATURA DIVERGENTE';
+    case 'SUSPENSA':
+      return 'SUSPENSA / IRREGULAR';
+    default:
+      return 'NÃO LOCALIZADA';
+  }
+}
+
+async function executarValidacaoCartorio(codigoRaw: string): Promise<void> {
+  const box = $('cartorioResultadoBox');
+  if (!box) return;
+  const parsed = normalizarConsultaCartorio(codigoRaw);
+  if (parsed.tipo === 'INVALIDO') {
+    showToast('Informe um QR OLYMPOS-CM, protocolo CM-AAAA-NNNN ou hash >= 12 hex.', true);
+    return;
+  }
+
+  box.innerHTML = '<div class="portal-subbox">Consultando autenticidade no Cartório Digital...</div>';
+  try {
+    const res = await chamarTransportePublico('validarDocumentoPublico', { codigo: parsed.codigoLimpo });
+    const veredito = String(res.veredito || 'NAO_ENCONTRADA');
+    const c = res.certidao as Record<string, any> | null;
+    const cardCls = classeVereditoCard(veredito);
+    box.innerHTML = `
+      <div class="veredito-card ${cardCls}" data-veredito="${escapeHtmlPortal(veredito)}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <h3>${escapeHtmlPortal(labelVereditoCartorio(veredito))}</h3>
+          <span class="portal-badge ${veredito === 'VALIDA' ? 'badge-ok' : veredito === 'VENCIDA' ? 'badge-warn' : 'badge-err'}">${escapeHtmlPortal(veredito)}</span>
+        </div>
+        <p>${escapeHtmlPortal(res.mensagem || '')}</p>
+        ${
+          c
+            ? `<div class="portal-grid-2">
+                <div><strong>Estudante (Zero-PII):</strong> ${escapeHtmlPortal(c.nome_abreviado)}</div>
+                <div><strong>Protocolo:</strong> ${escapeHtmlPortal(c.id_aluno)}</div>
+                <div><strong>Semestre:</strong> ${escapeHtmlPortal(c.semestre_label || c.semestre_codigo)}</div>
+                <div><strong>Rota:</strong> ${escapeHtmlPortal(c.rota_nome)}</div>
+                <div><strong>Variante Turno:</strong> ${escapeHtmlPortal(c.carteira_variante_turno)} (v${escapeHtmlPortal(c.carteira_versao)})</div>
+                <div><strong>Validade:</strong> ${escapeHtmlPortal(c.carteira_valida_ate || 'Semestre vigente')}</div>
+                <div><strong>Hash Verificação:</strong> <span class="carteira-hash">${escapeHtmlPortal(c.hash_prefixo)}</span></div>
+              </div>`
+            : ''
+        }
+      </div>
+    `;
+  } catch (err) {
+    box.innerHTML = `<div class="veredito-card veredito-err"><p>${escapeHtmlPortal((err as Error).message)}</p></div>`;
+  }
+}
+
+function lerSnapshotFiscalOffline(): SnapshotFiscalArmazenado | null {
+  try {
+    const raw = localStorage.getItem(FISCAL_SNAPSHOT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SnapshotFiscalArmazenado;
+    if (!parsed || !Array.isArray(parsed.registros)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function lerFilaInspecoesFiscais(): ItemFilaInspecaoFiscal[] {
+  try {
+    const raw = localStorage.getItem(FISCAL_QUEUE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function salvarFilaInspecoesFiscais(itens: ItemFilaInspecaoFiscal[]): void {
+  try {
+    localStorage.setItem(FISCAL_QUEUE_STORAGE_KEY, JSON.stringify(itens));
+  } catch {
+    // ignore quota error
+  }
+}
+
+function atualizarPainelFiscal(): void {
+  const aviso = $('fiscalAvisoAuth');
+  const statusModo = $('fiscalStatusModo');
+  const badgeFila = $('fiscalContadorFila');
+  const filaBox = $('fiscalFilaBox');
+
+  const isFiscal = portalState.sessao?.conta?.papel === 'FISCAL';
+  aviso?.classList.toggle('hidden', Boolean(isFiscal));
+
+  const snap = lerSnapshotFiscalOffline();
+  const fila = lerFilaInspecoesFiscais();
+
+  if (badgeFila) {
+    badgeFila.textContent = `Fila: ${fila.length} pendente(s)`;
+    badgeFila.className = `portal-badge ${fila.length > 0 ? 'badge-warn' : 'badge-ok'}`;
+  }
+
+  if (statusModo) {
+    if (snap) {
+      statusModo.textContent = `Base offline pronta: ${snap.registros.length} estudante(s) do semestre ${snap.semestre?.codigo || 'atual'} (salva em ${snap.geradoEm.slice(0, 16).replace('T', ' ')}).`;
+    } else if (isFiscal) {
+      statusModo.textContent = 'Clique em "Baixar Base Offline" antes de iniciar o embarque sem internet.';
+    } else {
+      statusModo.textContent = 'Entre como Fiscal na Área de Acesso para baixar a base semestral e sincronizar vistorias.';
+    }
+  }
+
+  if (filaBox) {
+    if (fila.length === 0) {
+      filaBox.innerHTML = '<p class="portal-muted">Nenhuma inspeção aguardando sincronização.</p>';
+    } else {
+      filaBox.innerHTML = `
+        <div class="portal-subbox">
+          <strong>Vistorias pendentes de sincronização (${fila.length})</strong>
+          <div class="fiscal-queue-list">
+            ${fila
+              .slice(-8)
+              .reverse()
+              .map(
+                (item) => `
+              <div class="fiscal-queue-item">
+                <span><strong>${escapeHtmlPortal(item.id_aluno_informado || 'Código avulso')}</strong> ${item.nome_abreviado ? `(${escapeHtmlPortal(item.nome_abreviado)})` : ''}</span>
+                <span class="portal-badge ${item.resultado === 'VALIDA' ? 'badge-ok' : item.resultado === 'VENCIDA' ? 'badge-warn' : 'badge-err'}">${escapeHtmlPortal(item.resultado)}</span>
+              </div>
+            `,
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+  }
+}
+
+async function baixarSnapshotFiscal(): Promise<void> {
+  if (portalState.sessao?.conta?.papel !== 'FISCAL') {
+    showToast('Entre com uma conta FISCAL para baixar a base offline.', true);
+    return;
+  }
+  try {
+    const res = await chamarTransportePublico('baixarSnapshotFiscalOffline', {});
+    const snap: SnapshotFiscalArmazenado = {
+      semestre: res.semestre || null,
+      geradoEm: String(res.gerado_em || new Date().toISOString()),
+      registros: Array.isArray(res.registros) ? res.registros : [],
+    };
+    localStorage.setItem(FISCAL_SNAPSHOT_STORAGE_KEY, JSON.stringify(snap));
+    atualizarPainelFiscal();
+    showToast(`Snapshot offline atualizado (${snap.registros.length} registros)!`);
+  } catch (err) {
+    showToast((err as Error).message, true);
+  }
+}
+
+async function sincronizarFilaFiscal(silencioso = false): Promise<void> {
+  const fila = lerFilaInspecoesFiscais();
+  if (fila.length === 0) {
+    if (!silencioso) showToast('Nenhuma vistoria pendente para sincronizar.');
+    return;
+  }
+  if (portalState.sessao?.conta?.papel !== 'FISCAL') {
+    if (!silencioso) showToast('Entre com uma conta FISCAL para sincronizar as vistorias.', true);
+    return;
+  }
+  try {
+    const lote = fila.slice(0, 200).map((item) => ({
+      client_event_id: item.client_event_id,
+      codigo_lido: item.codigo_lido,
+      id_aluno_informado: item.id_aluno_informado,
+      semestre_codigo: item.semestre_codigo,
+      resultado: item.resultado,
+      modo_leitura: item.modo_leitura,
+      inspecionado_em: item.inspecionado_em,
+    }));
+    const res = await chamarTransportePublico('sincronizarInspecoesFiscais', { registros: lote });
+    const idsSincronizados = new Set(lote.map((x) => x.client_event_id));
+    const restante = lerFilaInspecoesFiscais().filter((x) => !idsSincronizados.has(x.client_event_id));
+    salvarFilaInspecoesFiscais(restante);
+    atualizarPainelFiscal();
+    if (!silencioso) {
+      showToast(`Sincronização concluída: ${res.processados || lote.length} vistoria(s) registrada(s)!`);
+    }
+  } catch (err) {
+    if (!silencioso) showToast((err as Error).message, true);
+  }
+}
+
+function executarValidacaoFiscalOffline(codigoRaw: string): void {
+  const resBox = $('fiscalResultadoBox');
+  if (!resBox) return;
+
+  const texto = String(codigoRaw || '').trim();
+  if (!texto) {
+    showToast('Informe ou leia o QR Code da carteirinha.', true);
+    return;
+  }
+
+  const snap = lerSnapshotFiscalOffline();
+  if (!snap) {
+    resBox.innerHTML = '<div class="veredito-card veredito-warn"><strong>Base offline não carregada neste aparelho.</strong><p>Conecte-se como Fiscal e clique em "Baixar Base Offline" antes de fiscalizar.</p></div>';
+    return;
+  }
+
+  const ver = validarQrContraSnapshotOffline(texto, snap.registros);
+  const cls = classeVereditoCard(ver.resultado);
+
+  const novoLog: ItemFilaInspecaoFiscal = {
+    client_event_id: `fisc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    codigo_lido: texto.slice(0, 220),
+    id_aluno_informado: ver.idAlunoInformado,
+    semestre_codigo: ver.semestreCodigo,
+    resultado: ver.resultado,
+    modo_leitura: navigator.onLine === false ? 'OFFLINE_SYNC' : 'ONLINE',
+    inspecionado_em: new Date().toISOString(),
+    nome_abreviado: ver.registro?.nome_abreviado,
+  };
+
+  const filaAtual = lerFilaInspecoesFiscais();
+  filaAtual.push(novoLog);
+  salvarFilaInspecoesFiscais(filaAtual);
+
+  resBox.innerHTML = `
+    <div class="veredito-card ${cls}" data-fiscal-veredito="${escapeHtmlPortal(ver.resultado)}">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <h3>${escapeHtmlPortal(labelVereditoCartorio(ver.resultado))}</h3>
+        <span class="portal-badge ${ver.resultado === 'VALIDA' ? 'badge-ok' : ver.resultado === 'VENCIDA' ? 'badge-warn' : 'badge-err'}">${escapeHtmlPortal(ver.resultado)}</span>
+      </div>
+      <p>${escapeHtmlPortal(ver.mensagem)}</p>
+      ${
+        ver.registro
+          ? `<div class="portal-grid-2">
+              <div><strong>Estudante:</strong> ${escapeHtmlPortal(ver.registro.nome_abreviado)}</div>
+              <div><strong>Protocolo:</strong> ${escapeHtmlPortal(ver.registro.id_aluno)}</div>
+              <div><strong>Rota:</strong> ${escapeHtmlPortal(ver.registro.rota_nome)}</div>
+              <div><strong>Turno / Versão:</strong> ${escapeHtmlPortal(ver.registro.carteira_variante_turno)} (v${escapeHtmlPortal(ver.registro.carteira_versao)})</div>
+            </div>`
+          : ''
+      }
+    </div>
+  `;
+
+  atualizarPainelFiscal();
+  if (navigator.onLine !== false && portalState.sessao?.conta?.papel === 'FISCAL') {
+    void sincronizarFilaFiscal(true);
+  }
+}
+
+function pararCameraFiscal(): void {
+  if (portalState.fiscalScanTimer) {
+    window.clearInterval(portalState.fiscalScanTimer);
+    portalState.fiscalScanTimer = 0;
+  }
+  if (portalState.fiscalCameraStream) {
+    portalState.fiscalCameraStream.getTracks().forEach((t) => t.stop());
+    portalState.fiscalCameraStream = null;
+  }
+  const video = $('fiscalVideoPreview') as HTMLVideoElement | null;
+  if (video) {
+    video.srcObject = null;
+    video.classList.add('hidden');
+  }
+  $('btnFiscalPararCamera')?.classList.add('hidden');
+  $('btnFiscalIniciarCamera')?.classList.remove('hidden');
+}
+
+async function iniciarCameraFiscal(): Promise<void> {
+  const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+  if (!navigator.mediaDevices?.getUserMedia || !BarcodeDetectorCtor) {
+    showToast('Leitura direta por câmera indisponível neste navegador; utilize o campo manual/leitor USB.', true);
+    return;
+  }
+  const video = $('fiscalVideoPreview') as HTMLVideoElement | null;
+  if (!video) return;
+
+  try {
+    pararCameraFiscal();
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: false,
+    });
+    portalState.fiscalCameraStream = stream;
+    video.srcObject = stream;
+    video.classList.remove('hidden');
+    await video.play();
+    $('btnFiscalIniciarCamera')?.classList.add('hidden');
+    $('btnFiscalPararCamera')?.classList.remove('hidden');
+
+    const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+    portalState.fiscalScanTimer = window.setInterval(async () => {
+      if (!portalState.fiscalCameraStream || video.readyState < 2) return;
+      try {
+        const codes = await detector.detect(video);
+        const valor = codes?.[0]?.rawValue;
+        if (valor) {
+          const input = $('fiscalCodigoInput') as HTMLInputElement | null;
+          if (input) input.value = String(valor);
+          pararCameraFiscal();
+          executarValidacaoFiscalOffline(String(valor));
+        }
+      } catch {
+        // aguarda próximo frame
+      }
+    }, 350);
+  } catch (err) {
+    pararCameraFiscal();
+    showToast(`Não foi possível abrir a câmera: ${(err as Error).message}`, true);
+  }
+}
+
+function registrarServiceWorkerPortal(): void {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker
+    .register('./sw.js', { scope: './' })
+    .then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const nextSw = reg.installing;
+        if (!nextSw) return;
+        nextSw.addEventListener('statechange', () => {
+          if (nextSw.state === 'installed' && navigator.serviceWorker.controller) {
+            portalState.swWaiting = nextSw;
+            $('portalSwBanner')?.classList.remove('hidden');
+          }
+        });
+      });
+    })
+    .catch(() => {
+      // ignora em contextos sem HTTPS/SW
+    });
+
+  $('btnPortalSwAtualizar')?.addEventListener('click', () => {
+    portalState.swWaiting?.postMessage({ type: 'SKIP_WAITING' });
+    window.location.reload();
+  });
+}
+
+function bindEventos(): void {
+  try {
+    const savedTheme = localStorage.getItem('olympos_transporte_theme') as 'light' | 'dark' | 'high-contrast' | null;
+    if (savedTheme === 'dark' || savedTheme === 'high-contrast') {
+      aplicarTema(savedTheme);
+    }
+  } catch {
+    // ignore
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const choice = (btn.dataset.themeChoice || 'light') as 'light' | 'dark' | 'high-contrast';
+      aplicarTema(choice);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      alternarAba((btn.dataset.portalTab || 'consulta') as PortalTab);
+    });
+  });
+
+  bindMascaraCpf('consultaCpfInput');
+  bindMascaraCpf('inscCpfInput');
+  bindMascaraCpf('resgateCpfInput');
+  bindMascaraCpf('authRecCpf');
+
+  $('authFirstCpf')?.addEventListener('input', (e) => {
+    const papel = ($('authFirstPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+    if (papel === 'ESTUDANTE') {
+      const inp = e.target as HTMLInputElement;
+      inp.value = formatarCpf(inp.value);
+    }
+  });
+
+  $('authFirstPapel')?.addEventListener('change', (e) => {
+    const isFiscal = (e.target as HTMLSelectElement).value === 'FISCAL';
+    $('authFirstNascBox')?.classList.toggle('hidden', isFiscal);
+    $('authFirstEmailBox')?.classList.toggle('hidden', !isFiscal);
+  });
+
+  $('formCartorioValidar')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const codigo = ($('cartorioCodigoInput') as HTMLInputElement | null)?.value || '';
+    void executarValidacaoCartorio(codigo);
+  });
+
+  $('btnFiscalBaixarSnapshot')?.addEventListener('click', () => void baixarSnapshotFiscal());
+  $('btnFiscalSincronizar')?.addEventListener('click', () => void sincronizarFilaFiscal(false));
+  $('btnFiscalIrLogin')?.addEventListener('click', () => alternarAba('conta'));
+  $('btnFiscalIniciarCamera')?.addEventListener('click', () => void iniciarCameraFiscal());
+  $('btnFiscalPararCamera')?.addEventListener('click', () => pararCameraFiscal());
+  $('btnFiscalLimpar')?.addEventListener('click', () => {
+    const inp = $('fiscalCodigoInput') as HTMLInputElement | null;
+    if (inp) inp.value = '';
+    const box = $('fiscalResultadoBox');
+    if (box) box.innerHTML = '';
+    inp?.focus();
+  });
+  $('formFiscalValidar')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const codigo = ($('fiscalCodigoInput') as HTMLInputElement | null)?.value || '';
+    executarValidacaoFiscalOffline(codigo);
+  });
+
+  $('formConsultaCpf')?.addEventListener('submit', handleConsultarCpf);
+
+  $('inscTipoFluxo')?.addEventListener('change', (e) => {
+    const v = (e.target as HTMLSelectElement).value;
+    $('inscRenovacaoAuthBox')?.classList.toggle('hidden', v !== 'RENOVACAO');
+  });
+
+  $('btnStep1Avancar')?.addEventListener('click', handleValidarStep1);
+  $('btnCarregarRenovacao')?.addEventListener('click', handleCarregarRenovacao);
+  $('btnStep2Avancar')?.addEventListener('click', () => {
+    const reqIds = ['inscNomeCompleto', 'inscDataNasc', 'inscEmail', 'inscTelefone', 'inscInstituicao'];
+    const ok = reqIds.every((id) => Boolean((($(id) as HTMLInputElement | null)?.value || '').trim()));
+    if (!ok) {
+      showToast('Preencha todos os campos obrigatórios da etapa 2.', true);
+      return;
+    }
+    irParaEtapa(3);
+  });
+
+  $('btnStep3Avancar')?.addEventListener('click', () => {
+    const rotaId = ($('inscRotaId') as HTMLSelectElement | null)?.value || '';
+    const turnos = document.querySelectorAll('input[name="inscTurnos"]:checked').length;
+    const dias = document.querySelectorAll('input[name="inscDias"]:checked').length;
+    if (!rotaId || turnos === 0 || dias === 0) {
+      showToast('Selecione uma rota, ao menos um turno e um dia da semana.', true);
+      return;
+    }
+    irParaEtapa(4);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-step-go]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      irParaEtapa(Number(btn.dataset.stepGo || '1'));
+    });
+  });
+
+  $('inscTransp23h')?.addEventListener('change', (e) => {
+    $('inscBairro23hBox')?.classList.toggle('hidden', !(e.target as HTMLInputElement).checked);
+  });
+  $('inscPcd')?.addEventListener('change', (e) => {
+    $('inscCidBox')?.classList.toggle('hidden', !(e.target as HTMLInputElement).checked);
+  });
+  $('inscEstagioAtivo')?.addEventListener('change', (e) => {
+    $('inscEstagioBox')?.classList.toggle('hidden', !(e.target as HTMLInputElement).checked);
+  });
+
+  $('btnSubmeterInscricao')?.addEventListener('click', handleSubmeterInscricao);
+  $('formResgateIdentificar')?.addEventListener('submit', handleCarregarAnexosResgate);
+  $('btnConfirmarResgate')?.addEventListener('click', handleConfirmarResgate);
+  $('btnCarteiraAtualizar')?.addEventListener('click', () => void carregarCarteiraDigital(true));
+  $('btnCarteiraImprimir')?.addEventListener('click', () => window.print());
+  $('btnCarteiraLimparOffline')?.addEventListener('click', () => {
+    try {
+      localStorage.removeItem(OFFLINE_CARTEIRA_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const box = $('carteiraDigitalBox');
+    if (box) box.innerHTML = '<div class="portal-subbox">Cópia offline removida deste dispositivo.</div>';
+    const statusModo = $('carteiraStatusModo');
+    if (statusModo) statusModo.textContent = 'Cache offline da carteirinha limpo.';
+    showToast('Cópia offline da carteirinha removida deste aparelho.');
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-auth-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.authMode || 'login';
+      $('formContaLogin')?.classList.toggle('hidden', mode !== 'login');
+      $('formContaPrimeiroAcesso')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
+      $('formContaRecuperarBox')?.classList.toggle('hidden', mode !== 'recuperar');
+    });
+  });
+
+  $('formContaLogin')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await chamarTransporteAuth('autenticar_campo', {
+        papel: ($('authLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
+        cpf: ($('authLoginIdent') as HTMLInputElement | null)?.value || '',
+        senha: ($('authLoginSenha') as HTMLInputElement | null)?.value || '',
+      });
+      const sess: SessaoCampoArmazenada = {
+        token: res.token,
+        expiraEm: res.expiraEm,
+        conta: res.conta,
+      };
+      salvarSessaoCampoLocal(sess);
+      portalState.sessao = sess;
+      atualizarPainelConta();
+      showToast(`Bem-vindo(a), ${sess.conta.nomeExibicao}!`);
+    } catch (err) {
+      showToast((err as Error).message, true);
+    }
+  });
+
+  $('formContaPrimeiroAcesso')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const papelFirst = ($('authFirstPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+    const novaSenha = ($('authFirstSenha') as HTMLInputElement | null)?.value || '';
+    const check = validarForcaSenha(novaSenha);
+    if (!check.ok) {
+      showToast(check.erro || 'Senha fraca.', true);
+      return;
+    }
+    try {
+      const res = await chamarTransporteAuth('definir_senha_primeiro_acesso', {
+        papel: papelFirst,
+        cpf: ($('authFirstCpf') as HTMLInputElement | null)?.value || '',
+        dataNascimento: papelFirst === 'ESTUDANTE' ? ($('authFirstNasc') as HTMLInputElement | null)?.value || '' : '',
+        email: papelFirst === 'FISCAL' ? ($('authFirstEmail') as HTMLInputElement | null)?.value || '' : '',
+        novaSenha,
+      });
+      const sess: SessaoCampoArmazenada = {
+        token: res.token,
+        expiraEm: res.expiraEm,
+        conta: res.conta,
+      };
+      salvarSessaoCampoLocal(sess);
+      portalState.sessao = sess;
+      atualizarPainelConta();
+      atualizarPainelFiscal();
+      showToast('Conta ativada com sucesso!');
+    } catch (err) {
+      showToast((err as Error).message, true);
+    }
+  });
+
+  $('formSolicitarPin')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await chamarTransporteAuth('solicitar_recuperacao', {
+        papel: 'ESTUDANTE',
+        cpf: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
+      });
+      showToast(String(res.mensagem || 'Solicitação registrada.'));
+    } catch (err) {
+      showToast((err as Error).message, true);
+    }
+  });
+
+  $('formRedefinirPin')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await chamarTransporteAuth('redefinir_com_pin', {
+        papel: 'ESTUDANTE',
+        cpf: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
+        pin: ($('authPinCodigo') as HTMLInputElement | null)?.value || '',
+        novaSenha: ($('authPinNovaSenha') as HTMLInputElement | null)?.value || '',
+      });
+      showToast(String(res.mensagem || 'Senha redefinida com sucesso!'));
+    } catch (err) {
+      showToast((err as Error).message, true);
+    }
+  });
+}
+
+async function initPortal(): Promise<void> {
+  bindEventos();
+  registrarServiceWorkerPortal();
+  await carregarListasPublicas();
+  if (portalState.sessao) {
+    try {
+      const val = await chamarTransporteAuth('validar_sessao', {});
+      portalState.resumoConta = val.resumoInscricao || null;
+    } catch (err) {
+      if ((err as any)?.status === 401) {
+        salvarSessaoCampoLocal(null);
+        portalState.sessao = null;
+      }
+    }
+  }
+  atualizarPainelConta();
+  atualizarPainelFiscal();
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const validarParam = (params.get('validar') || '').trim();
+    if (validarParam) {
+      const inp = $('cartorioCodigoInput') as HTMLInputElement | null;
+      if (inp) inp.value = validarParam;
+      alternarAba('cartorio');
+      void executarValidacaoCartorio(validarParam);
+    }
+  } catch {
+    // ignore URLSearchParams error
+  }
+}
+
+void initPortal();

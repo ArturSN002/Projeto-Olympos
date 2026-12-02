@@ -86,6 +86,13 @@ export const PAGES: Record<string, PageMeta> = {
       'Controle de bens tombados com código único e QR Code, insumos consumíveis, lotações por escola e termos de entrega no Google Drive.',
     category: 'gestao'
   },
+  transporte: {
+    eyebrow: 'TRANSPORTE ESCOLAR & UNIVERSITÁRIO • SMEB CEARÁ-MIRIM',
+    title: 'Gestão do Transporte Estudantil.',
+    subtitle:
+      'Gestão de semestres letivos, cadastro de rotas, frota, paradas georreferenciadas no mapa e integração segura com o Google Drive.',
+    category: 'gestao'
+  },
   calendario: {
     eyebrow: 'CALENDÁRIO ESCOLAR & AGENDA INTERSETORIAL • SMEB 2026–2027',
     title: 'Calendário Escolar e Planejamento.',
@@ -190,6 +197,7 @@ function dispararCarregamentoPagina(pageId: string): void {
     'papiro-cadmo': 'papiroCadmo',
     servidores: 'servidores',
     escolas: 'escolas',
+    transporte: 'transporte',
     calendario: 'calendario',
     personas: 'personas',
     busca: 'busca',

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="description" content="Portal do Transporte Escolar e Universitário — SMEB Ceará-Mirim/RN" />
+  <title>Portal do Transporte — SMEB Ceará-Mirim</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <a href="#portalMain" class="skip-link">Pular para o conteúdo principal</a>
+
+  <header class="portal-header">
+    <div class="portal-header-inner">
+      <div class="portal-brand">
+        <span class="portal-brand-badge" aria-hidden="true">CM</span>
+        <div>
+          <span class="portal-eyebrow">SMEB Ceará-Mirim/RN • Transporte Escolar</span>
+          <h1 class="portal-title">Portal do Transporte</h1>
+        </div>
+      </div>
+
+      <div class="portal-theme-bar" role="group" aria-label="Tema visual do portal">
+        <button type="button" class="theme-btn active" data-theme-choice="light">Claro</button>
+        <button type="button" class="theme-btn" data-theme-choice="dark">Escuro</button>
+        <button type="button" class="theme-btn" data-theme-choice="high-contrast">Alto Contraste</button>
+      </div>
+    </div>
+
+    <nav class="portal-nav" aria-label="Serviços do Portal do Transporte">
+      <div class="portal-tabs" role="tablist" aria-label="Seções disponíveis">
+        <button type="button" id="tabConsulta" class="portal-tab active" role="tab" aria-selected="true" aria-controls="viewConsulta" data-portal-tab="consulta">Consultar CPF</button>
+        <button type="button" id="tabInscricao" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewInscricao" data-portal-tab="inscricao">Inscrição &amp; Renovação</button>
+        <button type="button" id="tabResgate" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewResgate" data-portal-tab="resgate">Substituir Anexos</button>
+        <button type="button" id="tabConta" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewConta" data-portal-tab="conta">Área do Estudante</button>
+        <button type="button" id="tabCarteira" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCarteira" data-portal-tab="carteira">Minha Carteirinha</button>
+        <button type="button" id="tabCartorio" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCartorio" data-portal-tab="cartorio">Cartório Digital</button>
+        <button type="button" id="tabFiscal" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewFiscal" data-portal-tab="fiscal">Fiscalização QR</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="portalMain" class="portal-main">
+    <div id="portalSwBanner" class="portal-alert portal-alert-info hidden" role="status">
+      <span>Nova versão do Portal disponível.</span>
+      <button type="button" id="btnPortalSwAtualizar" class="btn-portal btn-portal-primary btn-portal-sm">Atualizar agora</button>
+    </div>
+
+    <div id="portalToast" class="portal-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ABA 1: CONSULTAR STATUS POR CPF -->
+    <section id="viewConsulta" class="portal-card" role="tabpanel" aria-labelledby="tabConsulta">
+      <div class="portal-section-head">
+        <h2>Consultar Inscrição por CPF</h2>
+        <p class="portal-muted">Verifique situação da inscrição, parecer da auditoria SMEB e anexos enviados com privacidade.</p>
+      </div>
+
+      <form id="formConsultaCpf" class="portal-form-row" novalidate>
+        <div class="portal-field portal-field-grow">
+          <label for="consultaCpfInput">CPF do Estudante *</label>
+          <input id="consultaCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off" required />
+        </div>
+        <div class="portal-field-action">
+          <button type="submit" id="btnConsultarCpf" class="btn-portal btn-portal-primary">Consultar Status</button>
+        </div>
+      </form>
+
+      <div id="consultaResultadoBox" class="portal-result-area" aria-live="polite"></div>
+    </section>
+
+    <!-- ABA 2: INSCRIÇÃO & RENOVAÇÃO (STEPPER 4 ETAPAS) -->
+    <section id="viewInscricao" class="portal-card hidden" role="tabpanel" aria-labelledby="tabInscricao">
+      <div class="portal-section-head">
+        <h2>Inscrição &amp; Renovação Semestral</h2>
+        <p id="inscSemestreBadge" class="portal-muted">Carregando semestre letivo vigente e rotas...</p>
+      </div>
+
+      <ol class="portal-stepper" aria-label="Etapas da inscrição">
+        <li class="stepper-item active" data-step-indicator="1">1. CPF &amp; Renovação</li>
+        <li class="stepper-item" data-step-indicator="2">2. Dados Acadêmicos</li>
+        <li class="stepper-item" data-step-indicator="3">3. Rota &amp; Condicionais</li>
+        <li class="stepper-item" data-step-indicator="4">4. Anexos &amp; Envio</li>
+      </ol>
+
+      <!-- Etapa 1 -->
+      <div id="inscStep1" class="portal-step-pane">
+        <div class="portal-grid-2">
+          <div class="portal-field">
+            <label for="inscCpfInput">CPF do Estudante *</label>
+            <input id="inscCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required />
+          </div>
+          <div class="portal-field">
+            <label for="inscTipoFluxo">Modalidade</label>
+            <select id="inscTipoFluxo">
+              <option value="NOVA">Nova Inscrição</option>
+              <option value="RENOVACAO">Renovação de Semestre</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="inscRenovacaoAuthBox" class="portal-subbox hidden">
+          <p class="portal-subbox-title">Verificação de Posse para Pré-Preenchimento da Renovação</p>
+          <div class="portal-grid-2">
+            <div class="portal-field">
+              <label for="inscRenovDataNasc">Data de Nascimento</label>
+              <input id="inscRenovDataNasc" type="date" />
+            </div>
+            <div class="portal-field">
+              <label for="inscRenovUlt4Tel">Ou 4 últimos dígitos do telefone anterior</label>
+              <input id="inscRenovUlt4Tel" type="text" inputmode="numeric" maxlength="4" placeholder="Ex.: 9988" />
+            </div>
+          </div>
+          <button type="button" id="btnCarregarRenovacao" class="btn-portal btn-portal-secondary btn-portal-sm">Carregar Dados Anteriores</button>
+        </div>
+
+        <div id="inscStep1Feedback" class="portal-inline-msg" aria-live="polite"></div>
+
+        <div class="portal-step-actions">
+          <button type="button" id="btnStep1Avancar" class="btn-portal btn-portal-primary">Validar CPF e Avançar</button>
+        </div>
+      </div>
+
+      <!-- Etapa 2 -->
+      <div id="inscStep2" class="portal-step-pane hidden">
+        <div class="portal-grid-2">
+          <div class="portal-field">
+            <label for="inscNomeCompleto">Nome Completo *</label>
+            <input id="inscNomeCompleto" type="text" maxlength="140" required />
+          </div>
+          <div class="portal-field">
+            <label for="inscDataNasc">Data de Nascimento *</label>
+            <input id="inscDataNasc" type="date" required />
+          </div>
+          <div class="portal-field">
+            <label for="inscEmail">E-mail para Recuperação de Conta *</label>
+            <input id="inscEmail" type="email" maxlength="140" required />
+          </div>
+          <div class="portal-field">
+            <label for="inscTelefone">WhatsApp / Telefone *</label>
+            <input id="inscTelefone" type="tel" maxlength="20" placeholder="(84) 99999-0000" required />
+          </div>
+          <div class="portal-field">
+            <label for="inscInstituicao">Instituição de Ensino *</label>
+            <input id="inscInstituicao" type="text" maxlength="140" placeholder="Ex.: UFRN, IFRN, UnP..." required />
+          </div>
+          <div class="portal-field">
+            <label for="inscMatricula">Matrícula Acadêmica</label>
+            <input id="inscMatricula" type="text" maxlength="40" />
+          </div>
+        </div>
+
+        <div class="portal-step-actions">
+          <button type="button" class="btn-portal btn-portal-ghost" data-step-go="1">Voltar</button>
+          <button type="button" id="btnStep2Avancar" class="btn-portal btn-portal-primary">Continuar para Rota</button>
+        </div>
+      </div>
+
+      <!-- Etapa 3 -->
+      <div id="inscStep3" class="portal-step-pane hidden">
+        <div class="portal-grid-2">
+          <div class="portal-field">
+            <label for="inscRotaId">Rota de Transporte *</label>
+            <select id="inscRotaId" required>
+              <option value="">Selecione uma rota...</option>
+            </select>
+          </div>
+          <div class="portal-field">
+            <label for="inscParadaRef">Ponto de Embarque Preferencial</label>
+            <select id="inscParadaRef">
+              <option value="">Opcional...</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset class="portal-fieldset">
+          <legend>Turnos de Utilização *</legend>
+          <div class="portal-check-row">
+            <label class="portal-check"><input type="checkbox" name="inscTurnos" value="MATUTINO" /> Matutino</label>
+            <label class="portal-check"><input type="checkbox" name="inscTurnos" value="VESPERTINO" /> Vespertino</label>
+            <label class="portal-check"><input type="checkbox" name="inscTurnos" value="NOTURNO" /> Noturno</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="portal-fieldset">
+          <legend>Dias da Semana *</legend>
+          <div class="portal-check-row">
+            <label class="portal-check"><input type="checkbox" name="inscDias" value="SEG" /> Seg</label>
+            <label class="portal-check"><input type="checkbox" name="inscDias" value="TER" /> Ter</label>
+            <label class="portal-check"><input type="checkbox" name="inscDias" value="QUA" /> Qua</label>
+            <label class="portal-check"><input type="checkbox" name="inscDias" value="QUI" /> Qui</label>
+            <label class="portal-check"><input type="checkbox" name="inscDias" value="SEX" /> Sex</label>
+            <label class="portal-check"><input type="checkbox" name="inscDias" value="SAB" /> Sáb</label>
+          </div>
+        </fieldset>
+
+        <div class="portal-grid-2">
+          <label class="portal-check"><input type="checkbox" id="inscTransp23h" /> Retorno 23h</label>
+          <label class="portal-check"><input type="checkbox" id="inscPcd" /> Pessoa com Deficiência (PCD)</label>
+          <label class="portal-check"><input type="checkbox" id="inscMenorIdade" /> Estudante menor de 18 anos</label>
+          <label class="portal-check"><input type="checkbox" id="inscAcompanhadoCrianca" /> Acompanhado de criança</label>
+          <label class="portal-check"><input type="checkbox" id="inscEstagioAtivo" /> Realizo estágio obrigatório</label>
+        </div>
+
+        <div id="inscBairro23hBox" class="portal-field hidden">
+          <label for="inscBairro23h">Bairro / Comunidade do Retorno 23h</label>
+          <input id="inscBairro23h" type="text" maxlength="100" />
+        </div>
+
+        <div id="inscCidBox" class="portal-field hidden">
+          <label for="inscCidCodigo">Código CID / Observação de Acessibilidade</label>
+          <input id="inscCidCodigo" type="text" maxlength="40" />
+        </div>
+
+        <div id="inscEstagioBox" class="portal-subbox hidden">
+          <p class="portal-subbox-title">Detalhes do Estágio (Obrigatório para anexo de estágio)</p>
+          <div class="portal-grid-2">
+            <div class="portal-field">
+              <label for="inscEstagioInicio">Início do Estágio</label>
+              <input id="inscEstagioInicio" type="date" />
+            </div>
+            <div class="portal-field">
+              <label for="inscEstagioFim">Término do Estágio</label>
+              <input id="inscEstagioFim" type="date" />
+            </div>
+            <div class="portal-field">
+              <label for="inscEstagioEmpresa">Empresa / Instituição</label>
+              <input id="inscEstagioEmpresa" type="text" maxlength="120" />
+            </div>
+            <div class="portal-field">
+              <label for="inscEstagioParada">Parada Próxima ao Estágio</label>
+              <input id="inscEstagioParada" type="text" maxlength="120" />
+            </div>
+          </div>
+        </div>
+
+        <div class="portal-step-actions">
+          <button type="button" class="btn-portal btn-portal-ghost" data-step-go="2">Voltar</button>
+          <button type="button" id="btnStep3Avancar" class="btn-portal btn-portal-primary">Ir para Anexos</button>
+        </div>
+      </div>
+
+      <!-- Etapa 4 -->
+      <div id="inscStep4" class="portal-step-pane hidden">
+        <p class="portal-muted">
+          Cada documento é enviado individualmente para o Google Drive seguro da SMEB. Caso erre algum arquivo, clique em <strong>Substituir</strong> apenas no documento desejado sem perder os demais.
+        </p>
+
+        <div id="inscSlotsContainer" class="portal-slots-grid"></div>
+
+        <div class="portal-step-actions">
+          <button type="button" class="btn-portal btn-portal-ghost" data-step-go="3">Voltar</button>
+          <button type="button" id="btnSubmeterInscricao" class="btn-portal btn-portal-primary">Finalizar e Protocolar Inscrição</button>
+        </div>
+      </div>
+
+      <div id="inscProtocoloBox" class="portal-result-area hidden" aria-live="polite"></div>
+    </section>
+
+    <!-- ABA 3: SUBSTITUIR ANEXOS (RESGATE PONTUAL) -->
+    <section id="viewResgate" class="portal-card hidden" role="tabpanel" aria-labelledby="tabResgate">
+      <div class="portal-section-head">
+        <h2>Substituição Pontual de Anexos</h2>
+        <p class="portal-muted">Corrija um documento rejeitado ou desatualizado sem precisar refazer toda a inscrição.</p>
+      </div>
+
+      <form id="formResgateIdentificar" class="portal-grid-3" novalidate>
+        <div class="portal-field">
+          <label for="resgateCpfInput">CPF *</label>
+          <input id="resgateCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required />
+        </div>
+        <div class="portal-field">
+          <label for="resgateDataNascInput">Data de Nascimento *</label>
+          <input id="resgateDataNascInput" type="date" required />
+        </div>
+        <div class="portal-field-action">
+          <button type="submit" id="btnResgateCarregar" class="btn-portal btn-portal-secondary">Carregar Anexos Atuais</button>
+        </div>
+      </form>
+
+      <div id="resgateListaBox" class="portal-result-area"></div>
+
+      <div id="resgateConfirmarWrap" class="portal-subbox hidden">
+        <div class="portal-field">
+          <label for="resgateObsInput">Observação para a equipe de auditoria (opcional)</label>
+          <input id="resgateObsInput" type="text" maxlength="200" placeholder="Ex.: Enviei novo comprovante de residência atualizado." />
+        </div>
+        <button type="button" id="btnConfirmarResgate" class="btn-portal btn-portal-primary">Enviar Substituições para Auditoria</button>
+      </div>
+    </section>
+
+    <!-- ABA 4: ÁREA DO ESTUDANTE (AUTH CAMPO) -->
+    <section id="viewConta" class="portal-card hidden" role="tabpanel" aria-labelledby="tabConta">
+      <div class="portal-section-head">
+        <h2>Área do Estudante &amp; Fiscais</h2>
+        <p class="portal-muted">Acesso com senha própria desacoplada para acompanhar sua inscrição e substituir documentos com rapidez.</p>
+      </div>
+
+      <div id="contaAnonBox">
+        <div class="portal-subtabs" role="group" aria-label="Modos de acesso">
+          <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-auth-mode="login">Entrar</button>
+          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="primeiro-acesso">Primeiro Acesso</button>
+          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="recuperar">Esqueci a Senha (PIN)</button>
+        </div>
+
+        <!-- Entrar -->
+        <form id="formContaLogin" class="portal-stack" novalidate>
+          <div class="portal-grid-2">
+            <div class="portal-field">
+              <label for="authLoginPapel">Perfil de Acesso</label>
+              <select id="authLoginPapel">
+                <option value="ESTUDANTE">Estudante</option>
+                <option value="FISCAL">Fiscal Autorizado</option>
+              </select>
+            </div>
+            <div class="portal-field">
+              <label for="authLoginIdent">CPF ou Identificador *</label>
+              <input id="authLoginIdent" type="text" maxlength="60" placeholder="000.000.000-00" required />
+            </div>
+          </div>
+          <div class="portal-field">
+            <label for="authLoginSenha">Senha *</label>
+            <input id="authLoginSenha" type="password" maxlength="128" required />
+          </div>
+          <button type="submit" id="btnAuthEntrar" class="btn-portal btn-portal-primary">Entrar na Área</button>
+        </form>
+
+        <!-- Primeiro Acesso -->
+        <form id="formContaPrimeiroAcesso" class="portal-stack hidden" novalidate>
+          <div class="portal-grid-3">
+            <div class="portal-field">
+              <label for="authFirstPapel">Perfil de Acesso</label>
+              <select id="authFirstPapel">
+                <option value="ESTUDANTE">Estudante</option>
+                <option value="FISCAL">Fiscal Autorizado</option>
+              </select>
+            </div>
+            <div class="portal-field">
+              <label for="authFirstCpf">CPF ou Identificador *</label>
+              <input id="authFirstCpf" type="text" maxlength="60" placeholder="000.000.000-00 ou FISCAL" required />
+            </div>
+            <div id="authFirstNascBox" class="portal-field">
+              <label for="authFirstNasc">Data de Nascimento *</label>
+              <input id="authFirstNasc" type="date" />
+            </div>
+            <div id="authFirstEmailBox" class="portal-field hidden">
+              <label for="authFirstEmail">E-mail Institucional (Fiscal) *</label>
+              <input id="authFirstEmail" type="email" maxlength="120" placeholder="fiscal@smeb.rn.gov.br" />
+            </div>
+          </div>
+          <div class="portal-field">
+            <label for="authFirstSenha">Definir Nova Senha (mín. 8 caracteres, letra + número) *</label>
+            <input id="authFirstSenha" type="password" maxlength="128" required />
+          </div>
+          <button type="submit" id="btnAuthPrimeiroAcesso" class="btn-portal btn-portal-primary">Ativar Minha Conta</button>
+        </form>
+
+        <!-- Recuperar Senha por PIN -->
+        <div id="formContaRecuperarBox" class="portal-stack hidden">
+          <form id="formSolicitarPin" class="portal-form-row" novalidate>
+            <div class="portal-field portal-field-grow">
+              <label for="authRecCpf">CPF para envio do PIN por e-mail *</label>
+              <input id="authRecCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required />
+            </div>
+            <div class="portal-field-action">
+              <button type="submit" id="btnSolicitarPin" class="btn-portal btn-portal-secondary">Solicitar PIN</button>
+            </div>
+          </form>
+
+          <form id="formRedefinirPin" class="portal-grid-3" novalidate>
+            <div class="portal-field">
+              <label for="authPinCodigo">Código PIN (6 dígitos) *</label>
+              <input id="authPinCodigo" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required />
+            </div>
+            <div class="portal-field">
+              <label for="authPinNovaSenha">Nova Senha *</label>
+              <input id="authPinNovaSenha" type="password" maxlength="128" required />
+            </div>
+            <div class="portal-field-action">
+              <button type="submit" id="btnRedefinirPin" class="btn-portal btn-portal-primary">Redefinir Senha</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="contaLogadaBox" class="portal-stack hidden"></div>
+    </section>
+
+    <!-- ABA 5: CARTEIRINHA DIGITAL OFFLINE (ONDA 28 — ZERO GOOGLE SLIDES) -->
+    <section id="viewCarteira" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCarteira">
+      <div class="portal-section-head">
+        <h2>Minha Carteirinha Digital (Offline)</h2>
+        <p id="carteiraStatusModo" class="portal-muted" aria-live="polite">
+          Sincronize quando estiver conectado para visualizar sua carteirinha e QR Code mesmo sem internet no ônibus.
+        </p>
+      </div>
+
+      <div class="portal-header-actions" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+        <button type="button" id="btnCarteiraAtualizar" class="btn-portal btn-portal-primary btn-portal-sm">Atualizar Carteirinha</button>
+        <button type="button" id="btnCarteiraImprimir" class="btn-portal btn-portal-secondary btn-portal-sm">Imprimir / Salvar PDF</button>
+        <button type="button" id="btnCarteiraLimparOffline" class="btn-portal btn-portal-ghost btn-portal-sm">Limpar Cache Offline</button>
+      </div>
+
+      <div id="carteiraDigitalBox" class="portal-result-area" aria-live="polite"></div>
+    </section>
+
+    <!-- ABA 6: CARTÓRIO DIGITAL PÚBLICO ZERO-PII (ONDA 29) -->
+    <section id="viewCartorio" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCartorio">
+      <div class="portal-section-head">
+        <h2>Cartório Digital Público — Validação de Autenticidade</h2>
+        <p class="portal-muted">Verifique a autenticidade da carteirinha ou declaração de transporte da SMEB com privacidade Zero-PII.</p>
+      </div>
+
+      <form id="formCartorioValidar" class="portal-form-row" novalidate>
+        <div class="portal-field portal-field-grow">
+          <label for="cartorioCodigoInput">Payload QR, Protocolo CM-AAAA-NNNN ou Hash (&gt;= 12 hex) *</label>
+          <input id="cartorioCodigoInput" type="text" maxlength="220" placeholder="OLYMPOS-CM|v1|CM-2026-0001|... ou CM-2026-0001" autocomplete="off" required />
+        </div>
+        <div class="portal-field-action">
+          <button type="submit" id="btnCartorioValidar" class="btn-portal btn-portal-primary">Validar Autenticidade</button>
+        </div>
+      </form>
+
+      <div id="cartorioResultadoBox" class="portal-result-area" aria-live="polite"></div>
+    </section>
+
+    <!-- ABA 7: MÓDULO FISCAL COM LEITOR QR OFFLINE (ONDA 29 — ZERO MOTORISTA / ZERO SOS) -->
+    <section id="viewFiscal" class="portal-card hidden" role="tabpanel" aria-labelledby="tabFiscal">
+      <div class="portal-section-head">
+        <h2>Fiscalização de Embarque — Leitor QR Offline</h2>
+        <p id="fiscalStatusModo" class="portal-muted" aria-live="polite">
+          Baixe o snapshot semestral autenticado como Fiscal para validar carteirinhas 100% offline e sincronizar as vistorias depois.
+        </p>
+      </div>
+
+      <div class="portal-header-actions" style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+        <button type="button" id="btnFiscalBaixarSnapshot" class="btn-portal btn-portal-primary btn-portal-sm">Baixar Base Offline</button>
+        <button type="button" id="btnFiscalSincronizar" class="btn-portal btn-portal-secondary btn-portal-sm">Sincronizar Fila</button>
+        <span id="fiscalContadorFila" class="portal-badge badge-warn">Fila: 0 pendente(s)</span>
+      </div>
+
+      <div id="fiscalAvisoAuth" class="portal-subbox hidden">
+        <p><strong>Acesso de Fiscal necessário para baixar snapshot e sincronizar vistorias.</strong> Entre com uma conta <strong>FISCAL</strong> na Área de Acesso ou utilize a base offline já salva neste aparelho.</p>
+        <button type="button" id="btnFiscalIrLogin" class="btn-portal btn-portal-secondary btn-portal-sm">Ir para Acesso Fiscal</button>
+      </div>
+
+      <div id="fiscalPainelOperacional" class="portal-stack">
+        <div class="portal-header-actions" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+          <button type="button" id="btnFiscalIniciarCamera" class="btn-portal btn-portal-secondary btn-portal-sm">Ler QR com Câmera</button>
+          <button type="button" id="btnFiscalPararCamera" class="btn-portal btn-portal-ghost btn-portal-sm hidden">Parar Câmera</button>
+        </div>
+        <video id="fiscalVideoPreview" class="fiscal-video hidden" autoplay playsinline muted></video>
+
+        <form id="formFiscalValidar" class="portal-form-row" novalidate>
+          <div class="portal-field portal-field-grow">
+            <label for="fiscalCodigoInput">Código QR Lido ou Protocolo CM-AAAA-NNNN *</label>
+            <input id="fiscalCodigoInput" type="text" maxlength="220" placeholder="OLYMPOS-CM|v1|CM-2026-0001|..." autocomplete="off" required />
+          </div>
+          <div class="portal-field-action" style="display:flex; gap:0.4rem;">
+            <button type="submit" id="btnFiscalValidar" class="btn-portal btn-portal-primary">Validar Embarque</button>
+            <button type="button" id="btnFiscalLimpar" class="btn-portal btn-portal-ghost btn-portal-sm">Limpar</button>
+          </div>
+        </form>
+
+        <div id="fiscalResultadoBox" class="portal-result-area" aria-live="polite"></div>
+        <div id="fiscalFilaBox" class="portal-result-area" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="portal-footer">
+    <span>Hub Olympos V6.9.0 • Secretaria Municipal de Educação Básica de Ceará-Mirim/RN</span>
+  </footer>
+
+  <script type="module" src="../src/portal-transporte/main.ts"></script>
+</body>
+</html>

@@ -8,7 +8,7 @@
  * - Atualização controlada via mensagem SKIP_WAITING acionada pelo banner de atualização.
  */
 
-const CACHE_NAME = 'olympos-shell-v6.5.0';
+const CACHE_NAME = 'olympos-shell-v6.9.0';
 
 const SHELL_ASSETS = [
   './',
@@ -41,7 +41,7 @@ self.addEventListener('activate', function(event) {
     caches.keys().then(function(keys) {
       return Promise.all(
         keys.map(function(key) {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key.startsWith('olympos-shell-')) {
             return caches.delete(key);
           }
         })
@@ -61,6 +61,11 @@ self.addEventListener('fetch', function(event) {
   }
 
   const url = new URL(req.url);
+
+  // 1.5 Isolamento Dual-PWA: nunca interceptar escopo do Portal /transporte/
+  if (url.origin === self.location.origin && /(?:^|\/)transporte(?:\/|$)/.test(url.pathname)) {
+    return;
+  }
 
   // 2. Bypass irrestrito para APIs dinâmicas e serviços externos
   const isSupabase = url.hostname.includes('supabase.co');

@@ -9,6 +9,7 @@ const distDir = path.resolve(__dirname, '..', 'dist');
 
 const MAX_INDEX_HTML_BYTES = 25_600;
 const MAX_MAIN_JS_GZIP_BYTES = 122_880;
+const MAX_PORTAL_JS_GZIP_BYTES = 90_000;
 
 function fail(msg) {
   console.error(`[BUDGET FAIL] ${msg}`);
@@ -46,6 +47,11 @@ const mainSource = mainBuf.toString('utf8');
 if (/import[^;\n]*from\s*["']\.\/vendor-ui5-/.test(mainSource)) {
   fail(`${mainEntries[0]} não deve importar estaticamente ./vendor-ui5-*.`);
 }
+for (const leakedToken of ['portal-transporte', 'transporte-publico', 'viewInscricao']) {
+  if (mainSource.includes(leakedToken)) {
+    fail(`${mainEntries[0]} não deve conter código do Portal /transporte/ (${leakedToken}).`);
+  }
+}
 const mainGzipBytes = zlib.gzipSync(mainBuf).length;
 if (mainGzipBytes > MAX_MAIN_JS_GZIP_BYTES) {
   fail(`${mainEntries[0]} gzip (${mainGzipBytes} B) excedeu limite de ${MAX_MAIN_JS_GZIP_BYTES} B.`);
@@ -64,9 +70,46 @@ const swContent = fs.readFileSync(swPath, 'utf8');
 if (!/olympos-shell-v6\.\d+\.\d+-[a-z0-9]+/.test(swContent)) {
   fail('dist/sw.js não contém identificador versionado esperado (olympos-shell-v6.x.x-<hash>).');
 }
+if (!swContent.includes('transporte') || !swContent.includes("olympos-shell-")) {
+  fail('dist/sw.js deve isolar /transporte/ e restringir cleanup ao prefixo olympos-shell-.');
+}
+
+// Dual-PWA Portal /transporte/
+const portalIndexPath = path.join(distDir, 'transporte', 'index.html');
+if (!fs.existsSync(portalIndexPath)) {
+  fail('dist/transporte/index.html não encontrado.');
+}
+const portalIndexBytes = fs.statSync(portalIndexPath).size;
+if (portalIndexBytes > MAX_INDEX_HTML_BYTES) {
+  fail(`dist/transporte/index.html (${portalIndexBytes} B) excedeu limite de ${MAX_INDEX_HTML_BYTES} B.`);
+}
+
+const portalManifestPath = path.join(distDir, 'transporte', 'manifest.json');
+if (!fs.existsSync(portalManifestPath)) {
+  fail('dist/transporte/manifest.json não encontrado.');
+}
+const portalSwPath = path.join(distDir, 'transporte', 'sw.js');
+if (!fs.existsSync(portalSwPath)) {
+  fail('dist/transporte/sw.js não encontrado.');
+}
+const portalSwContent = fs.readFileSync(portalSwPath, 'utf8');
+if (!/olympos-transporte-v6\.\d+\.\d+-[a-z0-9]+/.test(portalSwContent)) {
+  fail('dist/transporte/sw.js não contém identificador versionado esperado (olympos-transporte-v6.x.x-<hash>).');
+}
+
+const portalEntries = fs.readdirSync(assetsDir).filter((f) => /^transportePortal-.*\.js$/.test(f));
+if (portalEntries.length === 0) {
+  fail('Bundle transportePortal-*.js não encontrado em dist/assets/.');
+}
+const portalBuf = fs.readFileSync(path.join(assetsDir, portalEntries[0]));
+const portalGzipBytes = zlib.gzipSync(portalBuf).length;
+if (portalGzipBytes > MAX_PORTAL_JS_GZIP_BYTES) {
+  fail(`${portalEntries[0]} gzip (${portalGzipBytes} B) excedeu limite de ${MAX_PORTAL_JS_GZIP_BYTES} B.`);
+}
 
 console.log(
   `[BUDGET OK] index.html=${indexBytes} B (<= ${MAX_INDEX_HTML_BYTES} B) | ` +
     `${mainEntries[0]} gzip=${mainGzipBytes} B (<= ${MAX_MAIN_JS_GZIP_BYTES} B) | ` +
-    `servidores_consolidados.json=ausente | sw.js=v6.5.0`,
+    `transporte/index.html=${portalIndexBytes} B | ${portalEntries[0]} gzip=${portalGzipBytes} B (<= ${MAX_PORTAL_JS_GZIP_BYTES} B) | ` +
+    `sw.js=v6.9.0`,
 );
