@@ -1,118 +1,113 @@
-# Hub Olympos V6.1 — Frontend SPA (TypeScript Estrito + PWA Offline-First + GitHub Pages)
+# Hub Olympos V7.0.0 — Frontend SPA & Dual-PWA (`/transporte/`)
 
-Interface web moderna, responsiva e modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, escrita em **TypeScript 100% estrito** (`allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`), empacotada com **Vite + Code Splitting**, auditada com **Vitest**, **Biome**, **Playwright E2E** e **`@axe-core/playwright` (WCAG 2.2 AA)**, folha de estilos modular em **13 parciais CSS (`src/styles/`)** + parciais de recursos e **PWA `v6.1.0`** com cache offline Zero-PII.
+Interface web modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, escrita em **TypeScript 100% estrito** (`allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`), empacotada com **Vite + Code Splitting (Dual-Entry Backoffice + Portal `/transporte/`)**, auditada com **Vitest** (`21` suítes / `68` testes), **Biome**, **Playwright E2E** (`19` specs / `64` testes) e **`@axe-core/playwright` (WCAG 2.2 AA)**, folha de estilos modular (`29` arquivos em `src/styles/`), Web Components nativos (`src/components/`), **UI5 Web Components v2 *lazy*** e **Dual-PWA `v7.0.0`** (`olympos-shell-v7.0.0` e `olympos-transporte-v7.0.0`).
 
 ---
 
 ## 🏛️ Arquitetura do Sistema
 
 ```
-                   ┌────────────────────────────────────────┐
-                   │    Frontend Estático (GitHub Pages)    │
-                   │ HTML5 + CSS Modular + TypeScript Strict│
-                   └──────────────────┬─────────────────────┘
-                                      │
-                   Requisições JSON   │ (POST via text/plain
-                     Sem Preflight    │  sem bloqueio CORS)
-                                      ▼
-                   ┌────────────────────────────────────────┐
-                   │       Backend Serverless (GAS)         │
-                   │    doPost() Gateway + SHA-256 Auth     │
-                   └──────┬──────────────────────────┬──────┘
-                          │                          │
-              Operações   │              Automação   │ Gatilho
-              em Lote     │              Contínua    │ de Scraping
-                          ▼                          ▼
-               ┌─────────────────────┐    ┌─────────────────────┐
-               │    Google Drive /   │    │   GitHub Actions    │
-               │ Google Sheets (SMEB)│    │ Fogo de Prometheus  │
-               │  Documentos & Lotes │    │   Papiro de Cadmo   │
-               └─────────────────────┘    └─────────────────────┘
+                   ┌───────────────────────────────────────────────┐
+                   │   Frontend Estático + Dual-PWA (GitHub Pages) │
+                   │   SPA Backoffice (/) + Portal /transporte/    │
+                   │   TS Strict + Web Components + UI5 Lazy       │
+                   └──────────────┬────────────────────────┬───────┘
+                                  │                        │
+               HTTPS REST /       │                        │ Gateway HMAC /
+               Realtime / VAPID   │                        │ GAS WebApp
+                                  ▼                        ▼
+                   ┌─────────────────────────┐  ┌─────────────────────────┐
+                   │ Supabase (PostgreSQL +  │  │ Backend Serverless (GAS)│
+                   │  12 Edge Functions)     │  │  doPost() + Drive Sync  │
+                   └─────────────────────────┘  └──────────┬──────────────┘
+                                                           │
+                                                           ▼
+                                                ┌─────────────────────────┐
+                                                │ Google Workspace &      │
+                                                │ GitHub Actions (ETL/CI) │
+                                                └─────────────────────────┘
 ```
 
 ---
 
-## ✨ Recursos da Versão 2.0
+## ✨ Recursos Consolidados (`V6.1` → `V7.0.0 / Onda 32`)
 
-1. **Paleta Harmônica 60-30-10:**
-   - **60% Dominante:** Telas limpas, fundos neutros (`#f8fafc` / `#ffffff`) ou escuros profundos (`#0f172a` / `#1e293b`).
-   - **30% Estrutural:** Azul-marinho institucional (`#1e293b` / `#334155`) para topbars, cartões e botões primários.
-   - **10% Destaque:** Ouro solar potiguar (`#d97706` / `#f59e0b`) para botões de ação e contadores vitais.
-2. **Modo Escuro Completo:** Alternância suave com persistência via `localStorage` e suporte ao padrão do sistema operacional.
-3. **Identidade Visual por Persona:** Ícones SVG personalizados para cada uma das 17 personas do ecossistema SMEB.
-4. **Sem IDs Técnicos Expostos:** Nomes claros de documentos, planilhas e pastas com botões diretos de "Abrir no Drive ↗".
-5. **Autenticação Integrada (Login):** Autenticação por usuário e senha com hash SHA-256 + salt e permissões baseadas em função (Gabinete, RH, Pedagógico, Jurídico).
-6. **Cadastro Direto de Licenças no Hub:** Inserção de servidores diretamente na planilha de Licenças com cálculo automático da data de término e geração imediata opcional.
-7. **Detecção e Exibição de Links em Lotes:** Quando um lote de portarias ou certificados conclui, os links diretos para cada arquivo gerado são exibidos com botão de cópia com 1 clique.
-8. **Busca Global Multi-Ano Recursiva:** Busca fonética/tokenizada varrendo pastas ativas de 2026 e acervos de 2025.
+1. **Design System 60-30-10 & Temas Sincronizados:** Claro (*Scientific Daylight* `#F8F9FA`), Escuro (*Obsidian Void* `#0B0D12`) e **Alto Contraste WCAG 2.2 AA/AAA**, sincronizados automaticamente com os temas Horizon (`sap_horizon`, `sap_horizon_dark`, `sap_horizon_hcb`) em `src/core/ui5Bridge.ts`.
+2. **UI Modular Lazy & Web Components (`Ondas 23–25`):**
+   - Web Components nativos (`src/components/`: `<olympos-calendar>`, `<olympos-datepicker>`, `<olympos-toast-stack>`, `<olympos-copy-chip>`, `<olympos-dropzone>`), **Vanilla Calendar Pro** (`203` dias LDB), **SortableJS**, **Chart.js**, **Floating UI**, **Tom Select**, **Maska** e **GLightbox**.
+   - **UI5 Web Components v2 sob demanda** em chunks acíclicos (`vendor-ui5-core`, `vendor-ui5-fiori`): `<ui5-tabcontainer>` com as **7 sub-abas de Ajustes** (`#configuracoes`), `<ui5-timeline>`, `<ui5-wizard>`, `<ui5-multi-combobox>` e `<ui5-illustrated-message>`.
+3. **Cibersegurança & Console Hardening (`Onda 24 / V6.4.0`):** Aviso Anti-Self-XSS, redação automática de JWTs/segredos/PII no console (`consoleSecurity.ts`), `safeUrl.ts`, remoção de credenciais/tokens das globais `window`, congelamento de objetos globais, clones defensivos RBAC/Sessão e zero `onclick=` inline ou `sourcemap` em produção.
+4. **Memórias SSOT Supabase & Onboarding Setorial (`Ondas 21–22`):** Central Executiva do Gabinete (Boletim PDF `pdf-lib`), snapshots offline Zero-PII (`offlineCache.ts`), Memórias Operacionais SSOT no Supabase com espelhamento append-only e guias dos setores.
+5. **Transporte Escolar & Universitário Completo (`Ondas 26–32 / V6.6.0 → V7.0.0`):**
+   - **Backoffice (`#transporte`, `src/modules/transporte/`):** Gestão de semestres, Mesa de Auditoria estritamente humana (zero OCR/IA) com visualizador seguro HMAC no Drive e `10` templates pré-prontos, moderação do mural, catálogo de rotas/paradas MapLibre, geração nativa de PDF/carteirinha (`7` combinações de turno, zero Google Slides), governança LGPD (portabilidade e anonimização) e importação histórica **System Maestro V12** com *Dry-Run*.
+   - **Portal Dual-PWA Público (`/transporte/`, `src/portal-transporte/`):** Inscrição, renovação e substituição documental, *Minha Carteirinha* digital offline, rotas disponíveis, mural moderado offline, **Cartório Digital Zero-PII (`?validar=`)**, leitor **Fiscal QR offline** com sync idempotente e notificações **Web Push VAPID W3C** em `transporte/sw.js` (sem módulo de motorista, sem SOS, sem GPS em tempo real e sem FCM).
 
 ---
 
-## 🚀 Como Publicar nas 2 Frentes Unificadas (GitHub Monorepo + GAS)
+## 🚀 Como Publicar & Validar (GitHub Monorepo + Dual-PWA)
 
-### Opção 1 (Recomendada): Monorepo Unificado do Hub Olympos
-Na raiz do projeto (`Projetos Bases/`), a pasta `.github/workflows/` já integra as três automações sem expor códigos Python/GAS no site público:
-- `deploy-hub-pages.yml` — Publica **exclusivamente** a pasta `hub-olympos-frontend/` no GitHub Pages.
-- `fogo_prometheus_cron.yml` — Executa o coletor diário FEMURN (`23:00 BRT` / `0 2 * * 1-5` UTC, com fallback dia seguinte → data atual) e envia para o receptor único no GAS (`hub-olympos-webapp`).
-- `papiro_cadmo_mensal.yml` — Executa o ETL mensal dos 16 portais potiguares (todo dia 12 às `03:00 UTC`).
+### Pipeline Unificado (`deploy_pages.yml` e `e2e_playwright.yml`)
+- **`deploy_pages.yml`** executa `npm audit --omit=dev --audit-level=high`, `npm run lint`, `npx tsc --noEmit`, `npm run test:unit`, `npm run build`, `npm run check:budget` e publica no GitHub Pages.
+- **`e2e_playwright.yml`** valida a suíte Playwright completa com Chromium contra `vite preview` + auditoria **`@axe-core/playwright` (WCAG 2.2 AA)** no Backoffice e no Portal `/transporte/`.
+- **Coleta Diária FEMURN (`fogo_prometheus_cron.yml`):** Coletor automático integrado ao webhook do GAS (`hub-olympos-webapp`, originalmente planejado na janela noturna das `23:00 BRT` e operando em redundância com disparo pontual do GAS sem fila).
 
-### Opção 2: Repositório Dedicado Apenas ao Frontend
-1. Caso versionado isoladamente a partir de `hub-olympos-frontend/`, acesse **Settings > Pages > Source: GitHub Actions**.
-2. A action `hub-olympos-frontend/.github/workflows/deploy-pages.yml` publicará a interface automaticamente no push da branch `main`.
-
----
-
-## 🔌 Conexão com o Backend Google Apps Script
-
-O frontend se comunica via requisições POST para a URL do Web App do Google Apps Script.
-
-1. No editor do projeto GAS (`hub-olympos-webapp`), clique em **Implantar > Nova Implantação**.
-2. Selecione o tipo **Aplicativo da Web**:
-   - **Executar como:** *Eu (seu e-mail de administrador)*
-   - **Quem pode acessar:** *Qualquer pessoa*
-3. Copie a **URL do Aplicativo da Web** gerada (terminada em `/exec`).
-4. Abra a interface do frontend no navegador, clique no ícone de engrenagem **⚙️** no canto superior direito e cole a URL.
-5. Clique em **Testar Conexão** e depois em **Salvar URL**.
+```bash
+npm audit --omit=dev --audit-level=high
+npm run lint
+npx tsc --noEmit
+npm run test:unit
+npm run build
+npm run check:budget
+npm run test:e2e
+```
 
 ---
 
 ## 🔒 Autenticação e Perfis RBAC (Supabase Auth)
 
-A autenticação é gerenciada nativamente pelo **Supabase Auth** com controle de acesso baseado em funções (RBAC):
+A autenticação no backoffice é gerenciada nativamente pelo **Supabase Auth** com matriz RBAC dinâmica (`rbacEngine.ts`: `10` setores e `56` permissões catalogadas, além do login de campo/fiscal isolado via `transporte-auth`):
 
-| Perfil RBAC | Setor / Domínio | Acesso Permitido |
+| Perfil / Setor RBAC | Domínio | Acesso Permitido |
 | :--- | :--- | :--- |
-| `ADMIN_GABINETE` | Gabinete do Secretário | Acesso total a todas as abas, memórias e auditoria |
-| `RH_COMISSAO` | Setor Pessoal / RH | Visão Geral, Portarias, Licenças e Servidores |
-| `PEDAGOGICO_EVENTOS` | Coordenação Pedagógica | Visão Geral, Certificados, Declarações e Eventos |
-| `JURIDICO` | Assessoria Jurídica | Visão Geral, Pareceres, Licenças e Auditoria Legal |
+| `MODERADOR` / `ADMIN_GABINETE` | Moderação & Gabinete | Acesso pleno a expediente, ajustes, memórias, portarias, auditoria e governança LGPD (anonimização exclusiva `MODERADOR`) |
+| `RH_COMISSAO` | Setor Pessoal / RH | Visão Geral, Portarias, Licenças, PSS e Servidores |
+| `PEDAGOGICO_EVENTOS` | Coordenação Pedagógica | Visão Geral, Certificados, Declarações, Eventos, Escolas e Inventário |
+| `JURIDICO` | Assessoria Jurídica | Visão Geral, Pareceres, Ofícios, PSS e Consultas Legais |
+| `TRANSPORTE_ESCOLAR` | Transporte Escolar & Universitário | Backoffice `#transporte`, Mesa de Auditoria, Rotas, Mural, Templates e Importação Maestro |
 
 *Nota de Segurança: O sistema não armazena nem utiliza senhas fixas em texto claro. Novos usuários e credenciais são provisionados via Supabase Auth.*
 
 ---
 
-## 📁 Estrutura de Arquivos Modular (`V6.1`)
+## 📁 Estrutura de Arquivos Modular (`V7.0.0`)
 
 ```
 hub-olympos-frontend/
-├── index.html                    # Shell SPA leve (<= 25.6 kB) + PWA v6.1.0
-├── styles.css                    # Manifesto @import para os 13 parciais CSS
-├── tsconfig.json                 # strict: true, allowJs: false, noUnusedLocals/Parameters: true
-├── vite.config.ts                # Empacotamento Vite com code splitting
-├── vitest.config.ts              # Configuração Vitest + happy-dom (unitários TS)
-├── biome.json                    # Linter estático Biome para src/ e e2e/
-├── playwright.config.ts          # Configuração E2E Chromium + auditoria WCAG 2.2 AA
-├── scripts/check_bundle_budget.mjs # Verificador automático de orçamento (HTML/JS gzip/SW)
-├── sw.js / manifest.json         # Service Worker (olympos-shell-v6.1.0, SKIP_WAITING) & 4 shortcuts
-├── e2e/                          # Suíte Playwright real (>= 25 testes + a11y WCAG 2.2 AA)
+├── index.html                           # Shell SPA principal (<= 25.6 kB) + PWA v7.0.0
+├── styles.css                           # Manifesto @import modular
+├── transporte/                          # Portal Público & Fiscal Dual-PWA isolado (/transporte/)
+│   ├── index.html                       # Shell dedicado Dual-PWA (<= 25.6 kB)
+│   ├── manifest.json                    # Manifest Transporte SMEB (v7.0.0)
+│   └── sw.js                            # Service Worker isolado (olympos-transporte-v7.0.0 + Web Push VAPID)
+├── tsconfig.json                        # strict: true, allowJs: false, noUnusedLocals/Parameters: true
+├── vite.config.ts                       # Code splitting dual-entry + chunks UI5/vendor acíclicos
+├── vitest.config.ts                     # Vitest + happy-dom (21 suítes / 68 testes)
+├── biome.json                           # Linter estático Biome para src/ e e2e/
+├── playwright.config.ts                 # Playwright Chromium E2E + @axe-core/playwright WCAG 2.2 AA
+├── scripts/check_bundle_budget.mjs      # Verificador Dual-PWA (HTML <= 25.6 kB, main <= 122.88 kB, portal <= 90 kB gzip)
+├── sw.js / manifest.json                # Service Worker principal (olympos-shell-v7.0.0) & 4 shortcuts
+├── e2e/                                 # 19 specs E2E (64 testes até a Onda 32)
 ├── src/
-│   ├── main.ts                   # Bootstrap TypeScript da SPA + pwaManager
-│   ├── services/                 # gasApi.ts, supabaseClient.ts
-│   ├── core/                     # appController, authBootstrap, navigationShell, commandPalette, dialogService, draftGuard, deviceTrust, offlineCache, pwaManager, rbacEngine, sessionGuard, slaEngine
-│   ├── data/                     # Catalogação de escolas, memórias Docs, permutas vigentes e fallback Zero-PII
-│   ├── modules/                  # Módulos lazy por rota (escolas/, calendario/, papiro/, pss/, inventario/, painelExecutivoGabinete, onboardingSetorial, diarios, oficios, portarias, ...)
-│   ├── styles/                   # 01-tokens.css .. 13-responsive-modules.css + estilos de recurso (onda21.css)
-│   ├── templates/                # Páginas HTML (pages/) e modais sob demanda (modals/)
-│   └── types/                    # database.types.ts, global.d.ts, olympos.ts
-└── README.md                     # Documentação e instruções de implantação
+│   ├── main.ts                          # Bootstrap SPA + consoleSecurity + pwaManager
+│   ├── components/                      # Web Components nativos (<olympos-*>)
+│   ├── core/                            # appController, authBootstrap, consoleSecurity, deviceTrust, ui5Bridge, rbacEngine, ...
+│   ├── data/                            # Catalogação de escolas, memórias Docs, permutas vigentes e fallbacks Zero-PII
+│   ├── modules/                         # Módulos lazy por rota (transporte/, escolas/, calendario/, papiro/, pss/, inventario/, configuracoes, ...)
+│   ├── portal-transporte/               # Código do Dual-PWA /transporte/ (main, portalApi, cpfUtils, portal.css)
+│   ├── shared/transporte/               # Motores compartilhados (carteira, cartorioFiscal, muralRotas, comunicacaoTemplates, maestroMigracao)
+│   ├── services/                        # gasApi.ts, supabaseClient.ts
+│   ├── styles/                          # 29 arquivos CSS modulares (tokens, layout, ondas e transporte)
+│   ├── templates/                       # Páginas HTML (pages/) e modais sob demanda (modals/)
+│   └── types/                           # database.types.ts, global.d.ts, olympos.ts
+└── README.md                            # Documentação técnica do frontend SPA & Dual-PWA
 ```
