@@ -612,7 +612,7 @@ async function handleValidarStep1(): Promise<void> {
       showToast('CPF já inscrito neste semestre.', true);
       return;
     }
-    if (feedback) feedback.textContent = 'CPF liberado para inscrição neste semestre.';
+    if (feedback) feedback.textContent = 'Continue para preencher os dados da inscrição.';
     irParaEtapa(2);
   } catch (err) {
     if (feedback) feedback.textContent = (err as Error).message;
@@ -622,18 +622,19 @@ async function handleValidarStep1(): Promise<void> {
 
 async function handleCarregarRenovacao(): Promise<void> {
   const cpfRaw = ($('inscCpfInput') as HTMLInputElement | null)?.value || '';
-  const dataNascimento = ($('inscRenovDataNasc') as HTMLInputElement | null)?.value || '';
-  const ultimos4Telefone = ($('inscRenovUlt4Tel') as HTMLInputElement | null)?.value || '';
+  const sessao = obterSessaoCampoLocal();
+  if (sessao?.conta.papel !== 'ESTUDANTE') {
+    showToast('Entre na Área do Estudante para iniciar a renovação.', true);
+    alternarAba('conta');
+    return;
+  }
   if (!validarCpfModulo11(cpfRaw)) {
     showToast('Informe um CPF válido antes de buscar a renovação.', true);
     return;
   }
   try {
-    const res = await chamarTransportePublico('verificarCpfRenovacao', {
-      cpf: cpfRaw,
-      dataNascimento,
-      ultimos4Telefone,
-    });
+    const res = await chamarTransportePublico('verificarCpfRenovacao', { cpf: cpfRaw });
+    if (obterSessaoCampoLocal()?.token !== sessao.token) return;
     const d = res.dadosPreenchimento || {};
     const setVal = (id: string, val: string) => {
       const el = $(id) as HTMLInputElement | HTMLSelectElement | null;
