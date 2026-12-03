@@ -432,6 +432,95 @@ export async function setupOlymposE2EContext(
     },
   ];
 
+  const mockTranspMuralAvisos: Array<Record<string, unknown>> = [
+    {
+      id: 'mural-transp-1',
+      rota_id: 'rota-natal-1',
+      rota_nome: 'Rota Natal — Campus Central',
+      semana_id: '2026-W49',
+      categoria: 'AVISO_GERAL',
+      titulo: 'Embarque Matutino na Praça da Matriz',
+      texto: 'Embarque pontual às 06:00 na parada principal da Praça da Matriz.',
+      autor_papel: 'STAFF_SMEB',
+      autor_exibicao: 'Coordenação Transporte SMEB',
+      status_moderacao: 'APROVADA',
+      fixado: true,
+      ativo: true,
+      votos_positivos: 5,
+      votos_negativos: 0,
+      criado_em: '2026-12-01T09:00:00Z',
+    },
+    {
+      id: 'mural-transp-2',
+      rota_id: 'rota-natal-1',
+      rota_nome: 'Rota Natal — Campus Central',
+      semana_id: '2026-W49',
+      categoria: 'COMUNITARIO',
+      titulo: 'Sugestão de parada adicional no campus',
+      texto: 'Estudantes pedem atenção ao ponto de desembarque no Setor II.',
+      autor_papel: 'ESTUDANTE',
+      autor_exibicao: 'Estudante (Portal)',
+      status_moderacao: 'PENDENTE_MODERACAO',
+      fixado: false,
+      ativo: true,
+      votos_positivos: 0,
+      votos_negativos: 0,
+      criado_em: '2026-12-02T09:00:00Z',
+    },
+  ];
+
+  const mockTranspTemplates: Array<Record<string, unknown>> = [
+    {
+      id: 'tmpl-transp-1',
+      codigo: 'FOTO_ILEGIVEL',
+      titulo: 'Foto 3x4 fora do padrão ou ilegível',
+      categoria_ocorrencia: 'FOTO_INVALIDA',
+      corpo_template:
+        'Olá, {{nome}}. Sua foto 3x4 enviada para o semestre {{semestre}} (protocolo {{protocolo}}) está desfocada. Reenvie pela aba Substituir Anexos.',
+      ativo: true,
+      ordem: 10,
+      atualizado_em: '2026-12-01T10:00:00Z',
+    },
+    {
+      id: 'tmpl-transp-2',
+      codigo: 'APROVACAO_CARTEIRA_LIBERADA',
+      titulo: 'Cadastro aprovado e carteirinha liberada',
+      categoria_ocorrencia: 'APROVACAO',
+      corpo_template:
+        'Parabéns, {{nome}}! Protocolo {{protocolo}} no semestre {{semestre}} ({{rota}}) aprovado. Baixe sua carteirinha offline no Portal.',
+      ativo: true,
+      ordem: 70,
+      atualizado_em: '2026-12-01T10:00:00Z',
+    },
+  ];
+
+  const mockTranspNotificacoesLog: Array<Record<string, unknown>> = [];
+
+  const mockTranspLgpdTitulares: Array<Record<string, unknown>> = [
+    {
+      estudante_id: 'est-aud-1',
+      id_aluno: 'CM-2026-0001',
+      nome_completo: 'Estudante Auditoria E2E',
+      cpf_mascarado: '***.123.456-**',
+      anonimizado_em: null,
+      criado_em: '2026-11-20T10:00:00Z',
+      total_inscricoes: 1,
+      total_anexos_ativos: 1,
+    },
+    {
+      estudante_id: 'est-lgpd-2',
+      id_aluno: 'CM-2026-0099',
+      nome_completo: 'Titular LGPD Revogação E2E',
+      cpf_mascarado: '***.987.654-**',
+      anonimizado_em: null,
+      criado_em: '2026-11-21T10:00:00Z',
+      total_inscricoes: 1,
+      total_anexos_ativos: 1,
+    },
+  ];
+
+  const mockTranspMaestroLotes: Array<Record<string, unknown>> = [];
+
   await page.route(`${SUPABASE_HOST}/**`, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -779,6 +868,139 @@ export async function setupOlymposE2EContext(
           },
         ],
       });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_staff_listar_mural') {
+      const raw = (req.postDataJSON?.() || {}) as { p_status?: string; p_busca?: string };
+      const st = String(raw.p_status || '').trim().toUpperCase();
+      const q = String(raw.p_busca || '').trim().toLowerCase();
+      const avisos = mockTranspMuralAvisos.filter((a) => {
+        const okStatus = !st || String(a.status_moderacao || '').toUpperCase() === st;
+        const okBusca = !q || `${a.titulo} ${a.texto} ${a.rota_nome || ''}`.toLowerCase().includes(q);
+        return okStatus && okBusca;
+      });
+      return jsonOk({ ok: true, avisos });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_staff_salvar_aviso_mural') {
+      const raw = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = raw.p_payload || {};
+      if (p.id) {
+        const idx = mockTranspMuralAvisos.findIndex((a) => a.id === p.id);
+        if (idx >= 0) {
+          mockTranspMuralAvisos[idx] = {
+            ...mockTranspMuralAvisos[idx],
+            ...p,
+          };
+          return jsonOk({ ok: true, aviso: mockTranspMuralAvisos[idx] });
+        }
+      }
+      const rota = mockTranspRotas.find((r) => r.id === p.rota_id);
+      const novo = {
+        id: `mural-transp-${mockTranspMuralAvisos.length + 1}`,
+        rota_id: p.rota_id || null,
+        rota_nome: rota ? rota.nome : null,
+        semana_id: p.semana_id || '2026-W49',
+        categoria: p.categoria || 'AVISO_GERAL',
+        titulo: p.titulo || 'Aviso Oficial',
+        texto: p.texto || 'Texto oficial',
+        autor_papel: 'STAFF_SMEB',
+        autor_exibicao: 'Coordenação Transporte SMEB',
+        status_moderacao: p.status_moderacao || 'APROVADA',
+        fixado: Boolean(p.fixado),
+        ativo: p.ativo !== false,
+        votos_positivos: 0,
+        votos_negativos: 0,
+        criado_em: new Date().toISOString(),
+      };
+      mockTranspMuralAvisos.unshift(novo);
+      return jsonOk({ ok: true, aviso: novo });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_listar_templates_mensagens') {
+      return jsonOk({ ok: true, templates: mockTranspTemplates });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_salvar_template_mensagem') {
+      const raw = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = raw.p_payload || {};
+      const novo = {
+        id: p.id || `tmpl-transp-${mockTranspTemplates.length + 1}`,
+        codigo: String(p.codigo || 'TEMPLATE_CUSTOM').toUpperCase(),
+        titulo: p.titulo || 'Template Personalizado',
+        categoria_ocorrencia: p.categoria_ocorrencia || 'GERAL',
+        corpo_template: p.corpo_template || 'Mensagem padrão SMEB.',
+        ativo: p.ativo !== false,
+        ordem: Number(p.ordem || 100),
+        atualizado_em: new Date().toISOString(),
+      };
+      const idx = mockTranspTemplates.findIndex((t) => t.id === novo.id || t.codigo === novo.codigo);
+      if (idx >= 0) {
+        mockTranspTemplates[idx] = novo;
+      } else {
+        mockTranspTemplates.push(novo);
+      }
+      return jsonOk({ ok: true, template: novo });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_registrar_notificacao_template') {
+      const raw = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const log = {
+        id: `notif-log-${mockTranspNotificacoesLog.length + 1}`,
+        ...(raw.p_payload || {}),
+        status_entrega: 'REGISTRADO',
+        criado_em: new Date().toISOString(),
+      };
+      mockTranspNotificacoesLog.push(log);
+      return jsonOk({ ok: true, notificacao: log });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_lgpd_listar_titulares') {
+      const raw = (req.postDataJSON?.() || {}) as { p_busca?: string };
+      const q = String(raw.p_busca || '').trim().toLowerCase();
+      const titulares = mockTranspLgpdTitulares.filter(
+        (t) => !q || `${t.nome_completo} ${t.id_aluno} ${t.cpf_mascarado}`.toLowerCase().includes(q),
+      );
+      return jsonOk({ ok: true, titulares });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_lgpd_exportar_titular') {
+      const raw = (req.postDataJSON?.() || {}) as { p_estudante_id?: string };
+      const tit = mockTranspLgpdTitulares.find((t) => t.estudante_id === raw.p_estudante_id) || mockTranspLgpdTitulares[0];
+      return jsonOk({
+        ok: true,
+        formato: 'LGPD_PORTABILIDADE_V1',
+        exportado_em: new Date().toISOString(),
+        titular: tit,
+        inscricoes: [{ semestre_codigo: '2026_1', rota: 'Rota Natal — Campus Central', status_validacao: 'EM_ANALISE' }],
+        anexos_metadados: [{ tipo_documento: 'IDENTIDADE', status_upload: 'CONFIRMADO' }],
+        inspecoes_fiscais: [],
+        notificacoes: mockTranspNotificacoesLog,
+      });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_lgpd_anonimizar_titular') {
+      const raw = (req.postDataJSON?.() || {}) as { p_estudante_id?: string };
+      const tit = mockTranspLgpdTitulares.find((t) => t.estudante_id === raw.p_estudante_id);
+      if (tit) {
+        tit.nome_completo = 'Titular Anonimizado (LGPD)';
+        tit.cpf_mascarado = '***.***.***-**';
+        tit.anonimizado_em = new Date().toISOString();
+      }
+      return jsonOk({ ok: true, estudante_id: raw.p_estudante_id, anonimizado: true, anexos_marcados: 1 });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_importar_lote_maestro') {
+      const raw = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = raw.p_payload || {};
+      const registros = Array.isArray(p.registros) ? p.registros : [];
+      const lote = {
+        id: `lote-maestro-${mockTranspMaestroLotes.length + 1}`,
+        origem: 'SYSTEM_MAESTRO_V12',
+        nome_arquivo: p.nome_arquivo || 'maestro_v12.json',
+        semestre_codigo: p.semestre_codigo || '2026_1',
+        total_linhas: registros.length,
+        importados: registros.length,
+        atualizados: 0,
+        ignorados: 0,
+        criado_em: new Date().toISOString(),
+      };
+      mockTranspMaestroLotes.unshift(lote);
+      return jsonOk({ ok: true, lote_id: lote.id, ...lote });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_transporte_listar_lotes_migracao') {
+      return jsonOk({ ok: true, lotes: mockTranspMaestroLotes });
     }
     if (pathname === '/rest/v1/diario_execucoes') {
       return jsonOk(MOCK_DIARIO_EXECUCOES);

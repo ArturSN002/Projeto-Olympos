@@ -29,8 +29,26 @@ import {
   type RegistroSnapshotFiscal,
   type VereditoFiscal,
 } from '../shared/transporte/cartorioFiscalEngine';
+import {
+  agruparParadasPorRota,
+  filtrarRotasCatalogo,
+  OFFLINE_ROTAS_MURAL_KEY,
+  ordenarAvisosMural,
+  sanitizarTextoMural,
+  type AvisoMuralDTO,
+  type ParadaCatalogoDTO,
+  type RotaCatalogoDTO,
+} from '../shared/transporte/muralRotasEngine';
+import { validarSubscriptionWebPushVapid } from '../shared/transporte/comunicacaoTemplatesEngine';
 
-type PortalTab = 'consulta' | 'inscricao' | 'resgate' | 'conta' | 'carteira' | 'cartorio' | 'fiscal';
+type PortalTab = 'consulta' | 'inscricao' | 'resgate' | 'conta' | 'carteira' | 'cartorio' | 'fiscal' | 'rotas-mural';
+
+interface SnapshotCatalogoMural {
+  atualizadoEm: string;
+  rotas: RotaCatalogoDTO[];
+  paradas: ParadaCatalogoDTO[];
+  avisos: AvisoMuralDTO[];
+}
 
 export const FISCAL_SNAPSHOT_STORAGE_KEY = 'olympos_transp_fiscal_snapshot_v1';
 export const FISCAL_QUEUE_STORAGE_KEY = 'olympos_transp_fiscal_fila_v1';
@@ -156,6 +174,7 @@ function alternarAba(tab: PortalTab): void {
     carteira: 'viewCarteira',
     cartorio: 'viewCartorio',
     fiscal: 'viewFiscal',
+    'rotas-mural': 'viewRotasMural',
   };
   (Object.keys(mapaViews) as PortalTab[]).forEach((k) => {
     const sec = $(mapaViews[k]);
@@ -171,6 +190,9 @@ function alternarAba(tab: PortalTab): void {
   }
   if (tab === 'fiscal') {
     atualizarPainelFiscal();
+  }
+  if (tab === 'rotas-mural') {
+    void carregarCatalogoRotasEMural(false);
   }
 }
 
@@ -696,10 +718,26 @@ function atualizarPainelConta(): void {
           ? '<p><button type="button" id="btnAuthIrFiscal" class="btn-portal btn-portal-primary btn-portal-sm">Abrir Módulo de Fiscalização QR</button></p>'
           : ''
       }
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.65rem; align-items:center;">
+        <button type="button" id="btnPushVapidToggle" class="btn-portal btn-portal-secondary btn-portal-sm">Ativar Alertas Push (VAPID)</button>
+        <span id="pushVapidStatusText" class="portal-muted" aria-live="polite"></span>
+      </div>
+    </div>
+    <div id="contaNotificacoesBox" class="portal-subbox">
+      <strong>Comunicados &amp; Pareceres Oficiais SMEB</strong>
+      <p class="portal-muted">Carregando histórico de mensagens padronizadas...</p>
     </div>
   `;
 
   $('btnAuthIrFiscal')?.addEventListener('click', () => alternarAba('fiscal'));
+  $('btnPushVapidToggle')?.addEventListener('click', () => void ativarOuAlternarPushVapid());
+  void atualizarEstadoPushVapid();
+  if (sess.conta.papel === 'ESTUDANTE') {
+    void carregarNotificacoesEstudantePainel();
+  } else {
+    const nb = $('contaNotificacoesBox');
+    if (nb) nb.classList.add('hidden');
+  }
 
   $('btnAuthSair')?.addEventListener('click', async () => {
     try {
@@ -1127,6 +1165,324 @@ async function iniciarCameraFiscal(): Promise<void> {
   }
 }
 
+let catalogoMuralMemoria: SnapshotCatalogoMural | null = null;
+
+function lerCatalogoMuralOffline(): SnapshotCatalogoMural | null {
+  try {
+    const raw = localStorage.getItem(OFFLINE_ROTAS_MURAL_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SnapshotCatalogoMural;
+    if (!parsed || !Array.isArray(parsed.rotas)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function renderizarContribuicaoMural(rotas: readonly RotaCatalogoDTO[]): void {
+  const mount = $('muralContribuirMount');
+  if (!mount) return;
+  if (!portalState.sessao) {
+    mount.innerHTML = '<p class="portal-muted">Entre na Área do Estudante para enviar avisos comunitários ao mural (sujeito à moderação SMEB).</p>';
+    return;
+  }
+  mount.innerHTML = `
+    <form id="formMuralContribuir" class="portal-subbox portal-stack" novalidate>
+      <strong>Enviar Aviso Comunitário para Moderação SMEB</strong>
+      <div class="portal-grid-2">
+        <div class="portal-field">
+          <label for="muralInputTitulo">Título *</label>
+          <input id="muralInputTitulo" type="text" maxlength="120" placeholder="Ex.: Ponto provisório na parada central" required />
+        </div>
+        <div class="portal-field">
+          <label for="muralInputRota">Rota relacionada (opcional)</label>
+          <select id="muralInputRota">
+            <option value="">Aviso geral</option>
+            ${rotas.map((r) => `<option value="${escapeHtmlPortal(r.id)}">${escapeHtmlPortal(r.nome)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="portal-field">
+        <label for="muralInputTexto">Mensagem *</label>
+        <textarea id="muralInputTexto" rows="2" maxlength="800" placeholder="Descreva a informação útil para os colegas da rota..." required></textarea>
+      </div>
+      <div>
+        <button type="submit" id="btnMuralEnviarMsg" class="btn-portal btn-portal-primary btn-portal-sm">Enviar para Moderação</button>
+      </div>
+    </form>
+  `;
+
+  $('formMuralContribuir')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const titulo = sanitizarTextoMural(($('muralInputTitulo') as HTMLInputElement | null)?.value, 120);
+    const texto = sanitizarTextoMural(($('muralInputTexto') as HTMLTextAreaElement | null)?.value, 800);
+    const rotaId = ($('muralInputRota') as HTMLSelectElement | null)?.value || null;
+    if (titulo.length < 4 || texto.length < 8) {
+      showToast('Informe título (>= 4 caracteres) e mensagem (>= 8 caracteres).', true);
+      return;
+    }
+    try {
+      const res = await chamarTransportePublico('publicarMensagemMural', { titulo, texto, rotaId, categoria: 'COMUNITARIO' });
+      showToast(String(res.mensagem || 'Mensagem enviada para moderação!'));
+      ($('formMuralContribuir') as HTMLFormElement | null)?.reset();
+    } catch (err) {
+      showToast((err as Error).message, true);
+    }
+  });
+}
+
+function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
+  const avisosBox = $('muralAvisosBox');
+  const rotasBox = $('catalogoRotasBox');
+  const turnoFiltro = ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value || '';
+  const busca = ($('rotasMuralBusca') as HTMLInputElement | null)?.value || '';
+
+  const avisosOrdenados = ordenarAvisosMural(snap.avisos);
+  if (avisosBox) {
+    if (avisosOrdenados.length === 0) {
+      avisosBox.innerHTML = '<div class="portal-subbox">Nenhum aviso publicado no mural no momento.</div>';
+    } else {
+      avisosBox.innerHTML = `
+        <div class="portal-stack">
+          <h3>Mural de Avisos</h3>
+          ${avisosOrdenados
+            .map(
+              (a) => `
+            <article class="mural-aviso-card ${a.fixado ? 'mural-fixado' : ''}" data-aviso-id="${escapeHtmlPortal(a.id)}">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+                <strong>${a.fixado ? '[FIXADO] ' : ''}${escapeHtmlPortal(a.titulo)}</strong>
+                <span class="portal-badge ${a.categoria === 'URGENTE' ? 'badge-err' : 'badge-ok'}">${escapeHtmlPortal(a.categoria)}</span>
+              </div>
+              <p>${escapeHtmlPortal(a.texto)}</p>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+                <span class="portal-muted">${escapeHtmlPortal(a.autor_exibicao)}${a.rota_nome ? ` • ${escapeHtmlPortal(a.rota_nome)}` : ''}</span>
+                <div style="display:flex; gap:0.4rem;">
+                  <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm mural-btn-voto" data-voto-aviso="${escapeHtmlPortal(a.id)}" data-voto-tipo="POSITIVO">Útil (${Number(a.votos_positivos || 0)})</button>
+                  <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm mural-btn-voto" data-voto-aviso="${escapeHtmlPortal(a.id)}" data-voto-tipo="NEGATIVO">Atenção (${Number(a.votos_negativos || 0)})</button>
+                </div>
+              </div>
+            </article>
+          `,
+            )
+            .join('')}
+        </div>
+      `;
+
+      avisosBox.querySelectorAll<HTMLButtonElement>('.mural-btn-voto').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const avisoId = btn.dataset.votoAviso || '';
+          const tipoVoto = btn.dataset.votoTipo || 'POSITIVO';
+          try {
+            const res = await chamarTransportePublico('votarAvisoMural', { avisoId, tipoVoto });
+            if (catalogoMuralMemoria) {
+              const target = catalogoMuralMemoria.avisos.find((x) => x.id === avisoId);
+              if (target) {
+                target.votos_positivos = Number(res.votosPositivos ?? target.votos_positivos);
+                target.votos_negativos = Number(res.votosNegativos ?? target.votos_negativos);
+                renderizarCatalogoEMural(catalogoMuralMemoria);
+              }
+            }
+          } catch (err) {
+            showToast((err as Error).message, true);
+          }
+        });
+      });
+    }
+  }
+
+  const rotasFiltradas = filtrarRotasCatalogo(snap.rotas, turnoFiltro, busca);
+  const paradasMapa = agruparParadasPorRota(snap.paradas);
+  if (rotasBox) {
+    if (rotasFiltradas.length === 0) {
+      rotasBox.innerHTML = '<div class="portal-subbox">Nenhuma rota encontrada para o filtro selecionado.</div>';
+    } else {
+      rotasBox.innerHTML = `
+        <div class="portal-stack">
+          <h3>Rotas Disponíveis (${rotasFiltradas.length})</h3>
+          ${rotasFiltradas
+            .map((r) => {
+              const paradasRota = paradasMapa.get(r.id) || [];
+              return `
+                <article class="rota-catalogo-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+                    <strong>${escapeHtmlPortal(r.nome)} (${escapeHtmlPortal(r.codigo)})</strong>
+                    <span class="portal-badge badge-ok">${escapeHtmlPortal((r.turnos || []).join(', ') || 'Turno a definir')}</span>
+                  </div>
+                  <p class="portal-muted">
+                    ${r.origem ? `Origem: ${escapeHtmlPortal(r.origem)} • ` : ''}${r.destino ? `Destino: ${escapeHtmlPortal(r.destino)} • ` : ''}Dias: ${escapeHtmlPortal((r.dias_semana || []).join(', ') || 'Seg–Sex')}
+                  </p>
+                  ${
+                    paradasRota.length > 0
+                      ? `<p class="portal-muted"><strong>Paradas (${paradasRota.length}):</strong> ${paradasRota.map((p) => escapeHtmlPortal(p.nome)).join(' → ')}</p>`
+                      : '<p class="portal-muted">Sem paradas cadastradas para esta linha.</p>'
+                  }
+                </article>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+  }
+
+  renderizarContribuicaoMural(snap.rotas);
+}
+
+async function carregarCatalogoRotasEMural(forcarRede = false): Promise<void> {
+  const statusEl = $('rotasMuralStatusModo');
+  const snapLocal = lerCatalogoMuralOffline();
+  if (forcarRede || navigator.onLine !== false) {
+    try {
+      const res = await chamarTransportePublico('obterCatalogoRotasEMural', {});
+      const snap: SnapshotCatalogoMural = {
+        atualizadoEm: String(res.atualizado_em || new Date().toISOString()),
+        rotas: Array.isArray(res.rotas) ? res.rotas : [],
+        paradas: Array.isArray(res.paradas) ? res.paradas : [],
+        avisos: Array.isArray(res.avisos) ? res.avisos : [],
+      };
+      catalogoMuralMemoria = snap;
+      try {
+        localStorage.setItem(OFFLINE_ROTAS_MURAL_KEY, JSON.stringify(snap));
+      } catch {
+        // ignore quota error
+      }
+      renderizarCatalogoEMural(snap);
+      if (statusEl) {
+        statusEl.textContent = `Catálogo sincronizado (${snap.rotas.length} rota(s), ${snap.avisos.length} aviso(s)) e salvo para consulta offline.`;
+      }
+      return;
+    } catch (err) {
+      if (snapLocal) {
+        catalogoMuralMemoria = snapLocal;
+        renderizarCatalogoEMural(snapLocal);
+        if (statusEl) statusEl.textContent = `Exibindo catálogo offline salvo (${(err as Error).message}).`;
+        return;
+      }
+    }
+  }
+  if (snapLocal) {
+    catalogoMuralMemoria = snapLocal;
+    renderizarCatalogoEMural(snapLocal);
+    if (statusEl) statusEl.textContent = 'Modo Offline ativo — exibindo último catálogo de rotas e mural salvo.';
+  } else if (statusEl) {
+    statusEl.textContent = 'Conecte-se ao menos uma vez para carregar e salvar as rotas disponíveis offline.';
+  }
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const out = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i++) {
+    out[i] = rawData.charCodeAt(i);
+  }
+  return out;
+}
+
+async function atualizarEstadoPushVapid(): Promise<void> {
+  const txt = $('pushVapidStatusText');
+  const btn = $('btnPushVapidToggle') as HTMLButtonElement | null;
+  if (!portalState.sessao || !txt) return;
+  try {
+    const st = await chamarTransportePublico('gerenciarPushVapid', { modo: 'status' });
+    const ativas = Number(st.inscricoesAtivas || 0);
+    if (!st.vapidConfigurado) {
+      txt.textContent = ativas > 0 ? `Push inscrito (${ativas})` : 'Alertas visíveis no painel (VAPID servidor opcional)';
+    } else {
+      txt.textContent = ativas > 0 ? `Web Push VAPID ativo (${ativas} dispositivo)` : 'Web Push VAPID pronto para ativação';
+    }
+    if (btn) btn.dataset.pushAtivo = ativas > 0 ? '1' : '0';
+  } catch {
+    txt.textContent = 'Status de alertas indisponível offline.';
+  }
+}
+
+async function ativarOuAlternarPushVapid(): Promise<void> {
+  const txt = $('pushVapidStatusText');
+  if (!portalState.sessao) return;
+  try {
+    const st = await chamarTransportePublico('gerenciarPushVapid', { modo: 'status' });
+    if (Number(st.inscricoesAtivas || 0) > 0 && ($('btnPushVapidToggle')?.dataset.pushAtivo === '1')) {
+      await chamarTransportePublico('gerenciarPushVapid', { modo: 'revogar' });
+      if (txt) txt.textContent = 'Alertas Web Push desativados neste perfil.';
+      showToast('Inscrição Web Push revogada.');
+      await atualizarEstadoPushVapid();
+      return;
+    }
+
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      if (txt) txt.textContent = 'Este navegador não suporta Push API; os comunicados permanecem disponíveis abaixo.';
+      showToast('Navegador sem Push API — acompanhe os comunicados no painel.');
+      return;
+    }
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      showToast('Permissão de notificação negada pelo navegador.', true);
+      return;
+    }
+
+    if (!st.vapidPublicKey) {
+      if (txt) txt.textContent = 'Chave VAPID pública aguardando configuração na SMEB; comunicados ativos no Portal.';
+      showToast('Permissão concedida! Os comunicados já ficam disponíveis no Portal.');
+      return;
+    }
+
+    const reg = await navigator.serviceWorker.ready;
+    const keyBytes = urlBase64ToUint8Array(String(st.vapidPublicKey));
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: keyBytes.buffer.slice(keyBytes.byteOffset, keyBytes.byteOffset + keyBytes.byteLength) as ArrayBuffer,
+    });
+    const subJson = sub.toJSON();
+    const checkSub = validarSubscriptionWebPushVapid(subJson);
+    if (!checkSub.ok) {
+      showToast(checkSub.erro || 'Subscription VAPID inválida.', true);
+      return;
+    }
+    await chamarTransportePublico('gerenciarPushVapid', { modo: 'registrar', subscription: subJson });
+    showToast('Alertas Web Push VAPID ativados com sucesso!');
+    await atualizarEstadoPushVapid();
+  } catch (err) {
+    showToast((err as Error).message, true);
+  }
+}
+
+async function carregarNotificacoesEstudantePainel(): Promise<void> {
+  const box = $('contaNotificacoesBox');
+  if (!box || !portalState.sessao?.conta?.estudanteId) return;
+  try {
+    const res = await chamarTransportePublico('listarNotificacoesEstudante', {});
+    const lista = Array.isArray(res.notificacoes) ? res.notificacoes : [];
+    if (lista.length === 0) {
+      box.innerHTML = '<strong>Comunicados &amp; Pareceres Oficiais SMEB</strong><p class="portal-muted">Nenhuma notificação emitida para sua inscrição até o momento.</p>';
+      return;
+    }
+    box.innerHTML = `
+      <strong>Comunicados &amp; Pareceres Oficiais SMEB (${lista.length})</strong>
+      <div class="portal-stack" style="margin-top:0.45rem;">
+        ${lista
+          .map(
+            (n: Record<string, unknown>) => `
+          <article class="notif-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+              <strong>${escapeHtmlPortal(String(n.titulo || 'Comunicado SMEB'))}</strong>
+              <span class="portal-badge badge-ok">${escapeHtmlPortal(String(n.canal || 'PORTAL_MURAL'))}</span>
+            </div>
+            <p>${escapeHtmlPortal(String(n.mensagem || ''))}</p>
+            <span class="portal-muted">${escapeHtmlPortal(String(n.criado_em || '').slice(0, 16).replace('T', ' '))}</span>
+          </article>
+        `,
+          )
+          .join('')}
+      </div>
+    `;
+  } catch (err) {
+    box.innerHTML = `<strong>Comunicados &amp; Pareceres Oficiais SMEB</strong><p class="portal-muted">${escapeHtmlPortal((err as Error).message)}</p>`;
+  }
+}
+
 function registrarServiceWorkerPortal(): void {
   if (!('serviceWorker' in navigator)) return;
   navigator.serviceWorker
@@ -1217,6 +1573,14 @@ function bindEventos(): void {
     e.preventDefault();
     const codigo = ($('fiscalCodigoInput') as HTMLInputElement | null)?.value || '';
     executarValidacaoFiscalOffline(codigo);
+  });
+
+  $('btnRotasMuralAtualizar')?.addEventListener('click', () => void carregarCatalogoRotasEMural(true));
+  $('rotasMuralTurnoFilter')?.addEventListener('change', () => {
+    if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
+  });
+  $('rotasMuralBusca')?.addEventListener('input', () => {
+    if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
   });
 
   $('formConsultaCpf')?.addEventListener('submit', handleConsultarCpf);

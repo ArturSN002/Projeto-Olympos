@@ -137,8 +137,47 @@
             >
               Mesa de Auditoria
             </button>
+            <button
+              type="button"
+              id="tabBtnTranspMural"
+              class="transp-tab-btn"
+              data-transp-tab="mural"
+              role="tab"
+              aria-selected="false"
+              aria-controls="transpTabMural"
+              data-requires-auth="true"
+              data-perm="transporte.ver"
+            >
+              Mural &amp; Avisos
+            </button>
+            <button
+              type="button"
+              id="tabBtnTranspTemplates"
+              class="transp-tab-btn"
+              data-transp-tab="templates"
+              role="tab"
+              aria-selected="false"
+              aria-controls="transpTabTemplates"
+              data-requires-auth="true"
+              data-perm="transporte.ver"
+            >
+              Respostas Pré-Prontas
+            </button>
+            <button
+              type="button"
+              id="tabBtnTranspLgpdMigracao"
+              class="transp-tab-btn"
+              data-transp-tab="lgpd"
+              role="tab"
+              aria-selected="false"
+              aria-controls="transpTabLgpdMigracao"
+              data-requires-auth="true"
+              data-perm="transporte.auditar"
+            >
+              LGPD &amp; Maestro V12
+            </button>
           </div>
-          <span id="transpViewModeBadge" class="badge badge-info">Onda 29 • Cartório &amp; Fiscalização QR</span>
+          <span id="transpViewModeBadge" class="badge badge-info">V7.0.0 • Transporte Completo (Ondas 26–32)</span>
         </div>
 
         <!-- Aba 1: Painel & Drive -->
@@ -210,8 +249,8 @@
                 <li><strong>Onda 26 (Concluída):</strong> Fundação SQL (`061–062`), RBAC do setor, ponte Drive e gestão de Semestres, Rotas, Frota e Paradas.</li>
                 <li><strong>Onda 27 (Concluída):</strong> Portal Dual-PWA (`/transporte/`), contas externas (`063`), inscrição/renovação nativa com substituição pontual de anexos e consulta pública.</li>
                 <li><strong>Onda 28 (Concluída):</strong> Mesa de auditoria humana, visualizador seguro Drive via Gateway HMAC, carteirinha offline com variações de turno e PDF nativo (sem Google Slides e sem OCR/IA).</li>
-                <li><strong>Onda 29 (Ativa):</strong> Cartório Digital Público Zero-PII (`?validar=`), contas de Fiscal SMEB (`065`), snapshot offline e leitor QR com fila idempotente (zero Motorista e zero SOS).</li>
-                <li><strong>Ondas 30–32:</strong> Catálogo de rotas + mural comunitário, respostas pré-prontas + Web Push VAPID, LGPD e migração histórica de Ceará-Mirim.</li>
+                <li><strong>Onda 29 (Concluída):</strong> Cartório Digital Público Zero-PII (`?validar=`), contas de Fiscal SMEB (`065`), snapshot offline e leitor QR com fila idempotente.</li>
+                <li><strong>Ondas 30–32 (Ativas — V7.0.0):</strong> Catálogo de rotas + mural moderado (`066`), respostas pré-prontas + Web Push VAPID (`067`), governança LGPD e migração Maestro V12 (`068`).</li>
               </ul>
             </div>
           </div>
@@ -405,6 +444,143 @@
                 </tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <!-- Aba 6: Mural & Avisos Oficiais SMEB (Onda 30) -->
+        <div id="transpTabMural" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspMural">
+          <div class="transp-panel-head">
+            <div>
+              <h3>Mural de Avisos &amp; Moderação Comunitária</h3>
+              <p class="transp-submeta">Publique comunicados oficiais e modere contribuições de estudantes antes da exibição pública no Portal.</p>
+            </div>
+            <button type="button" id="btnTranspNovoAvisoMural" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="transporte.operar">+ Novo Aviso Oficial</button>
+          </div>
+          <div class="transp-filter-row">
+            <label for="transpMuralStatusFilter" class="sr-only">Filtrar moderação do mural</label>
+            <select id="transpMuralStatusFilter" class="form-input" style="max-width: 240px;">
+              <option value="">Todos os Status</option>
+              <option value="PENDENTE_MODERACAO">PENDENTE_MODERACAO</option>
+              <option value="APROVADA">APROVADA</option>
+              <option value="REJEITADA">REJEITADA</option>
+            </select>
+            <label for="transpMuralBusca" class="sr-only">Buscar no mural</label>
+            <input type="search" id="transpMuralBusca" class="form-input" style="flex: 1 1 220px;" placeholder="Buscar por título, rota ou texto..." />
+            <button type="button" id="btnTranspMuralAtualizar" class="btn btn-secondary btn-sm">Atualizar Mural</button>
+          </div>
+          <div class="table-responsive">
+            <table id="transpMuralTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>Título / Categoria</th>
+                  <th>Autor / Rota</th>
+                  <th>Status</th>
+                  <th>Votos</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="transpMuralTbody">
+                <tr><td colspan="5" style="text-align:center; padding:1.25rem;">Selecione a aba para carregar o mural.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Aba 7: Respostas Pré-Prontas & Comunicação Padronizada (Onda 31) -->
+        <div id="transpTabTemplates" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspTemplates">
+          <div class="transp-panel-head">
+            <div>
+              <h3>Respostas Pré-Prontas (Auditoria &amp; Atendimento Humano)</h3>
+              <p class="transp-submeta">Modelos determinísticos com placeholders <code>{{nome}}</code>, <code>{{protocolo}}</code>, <code>{{semestre}}</code> e <code>{{rota}}</code> — estritamente sem IA ou OCR.</p>
+            </div>
+            <button type="button" id="btnTranspNovoTemplate" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="transporte.operar">+ Novo Template</button>
+          </div>
+          <div class="table-responsive">
+            <table id="transpTemplatesTable" class="data-table">
+              <thead>
+                <tr>
+                  <th>Código / Título</th>
+                  <th>Categoria</th>
+                  <th>Texto Padrão</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="transpTemplatesTbody">
+                <tr><td colspan="5" style="text-align:center; padding:1.25rem;">Selecione a aba para carregar os templates.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Aba 8: Governança LGPD & Migração System Maestro V12 (Onda 32) -->
+        <div id="transpTabLgpdMigracao" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspLgpdMigracao">
+          <div class="transp-overview-grid">
+            <div class="transp-info-card">
+              <h3>Central LGPD — Portabilidade &amp; Anonimização</h3>
+              <p class="transp-submeta">Exporte portabilidade em JSON estruturado ou execute anonimização irreversível (exclusiva do Moderador).</p>
+              <div class="transp-filter-row">
+                <label for="transpLgpdBusca" class="sr-only">Buscar titular LGPD</label>
+                <input type="search" id="transpLgpdBusca" class="form-input" style="flex: 1 1 200px;" placeholder="Nome, protocolo CM ou CPF mascarado..." />
+                <button type="button" id="btnTranspLgpdBuscar" class="btn btn-secondary btn-sm">Buscar Titular</button>
+              </div>
+              <div>
+                <label for="transpLgpdJustificativa" class="form-label">Justificativa formal para anonimização irreversível (&gt;= 10 caracteres)</label>
+                <input type="text" id="transpLgpdJustificativa" class="form-input" maxlength="240" placeholder="Protocolo SEI / solicitação formal do titular..." />
+              </div>
+              <div class="table-responsive" style="margin-top:0.5rem;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Titular / Protocolo</th>
+                      <th>Situação</th>
+                      <th>Ações LGPD</th>
+                    </tr>
+                  </thead>
+                  <tbody id="transpLgpdTbody">
+                    <tr><td colspan="3" style="text-align:center; padding:1rem;">Busque ou selecione a aba para listar titulares.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="transp-info-card">
+              <h3>Migração Histórica — System Maestro V12</h3>
+              <p class="transp-submeta">Importe JSON (Firestore aninhado) ou CSV legado com pré-validação Dry-Run, mantendo CPFs protegidos.</p>
+              <div class="transp-field-grid-2">
+                <div>
+                  <label for="transpMaestroSemestreCodigo" class="form-label">Semestre Destino *</label>
+                  <input type="text" id="transpMaestroSemestreCodigo" class="form-input" value="2026_1" maxlength="20" />
+                </div>
+                <div>
+                  <label for="transpMaestroSemestreLabel" class="form-label">Rótulo do Semestre *</label>
+                  <input type="text" id="transpMaestroSemestreLabel" class="form-input" value="2026.1" maxlength="20" />
+                </div>
+              </div>
+              <div>
+                <label for="transpMaestroFileInput" class="form-label">Arquivo Exportado Maestro V12 (.json ou .csv)</label>
+                <input type="file" id="transpMaestroFileInput" class="form-input" accept=".json,.csv,application/json,text/csv" />
+              </div>
+              <div class="transp-header-actions" style="margin-top:0.5rem;">
+                <button type="button" id="btnTranspMaestroDryRun" class="btn btn-secondary btn-sm">Simular Dry-Run</button>
+                <button type="button" id="btnTranspMaestroImportar" class="btn btn-primary btn-sm" disabled data-requires-auth="true" data-perm="transporte.operar">Importar Lote Validado</button>
+              </div>
+              <div id="transpMaestroDryRunBox" class="transp-submeta" aria-live="polite" style="margin-top:0.5rem;">Carregue um arquivo .json/.csv para visualizar o resumo Dry-Run.</div>
+              <div class="table-responsive" style="margin-top:0.5rem;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Arquivo / Semestre</th>
+                      <th>Totais</th>
+                      <th>Data</th>
+                    </tr>
+                  </thead>
+                  <tbody id="transpMaestroLotesTbody">
+                    <tr><td colspan="3" style="text-align:center; padding:1rem;">Nenhum lote importado ainda.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
       </div>

@@ -67,8 +67,8 @@ if (!fs.existsSync(swPath)) {
   fail('dist/sw.js não encontrado.');
 }
 const swContent = fs.readFileSync(swPath, 'utf8');
-if (!/olympos-shell-v6\.\d+\.\d+-[a-z0-9]+/.test(swContent)) {
-  fail('dist/sw.js não contém identificador versionado esperado (olympos-shell-v6.x.x-<hash>).');
+if (!/olympos-shell-v(?:6|7)\.\d+\.\d+-[a-z0-9]+/.test(swContent)) {
+  fail('dist/sw.js não contém identificador versionado esperado (olympos-shell-v6/7.x.x-<hash>).');
 }
 if (!swContent.includes('transporte') || !swContent.includes("olympos-shell-")) {
   fail('dist/sw.js deve isolar /transporte/ e restringir cleanup ao prefixo olympos-shell-.');
@@ -93,8 +93,8 @@ if (!fs.existsSync(portalSwPath)) {
   fail('dist/transporte/sw.js não encontrado.');
 }
 const portalSwContent = fs.readFileSync(portalSwPath, 'utf8');
-if (!/olympos-transporte-v6\.\d+\.\d+-[a-z0-9]+/.test(portalSwContent)) {
-  fail('dist/transporte/sw.js não contém identificador versionado esperado (olympos-transporte-v6.x.x-<hash>).');
+if (!/olympos-transporte-v(?:6|7)\.\d+\.\d+-[a-z0-9]+/.test(portalSwContent)) {
+  fail('dist/transporte/sw.js não contém identificador versionado esperado (olympos-transporte-v6/7.x.x-<hash>).');
 }
 
 const portalEntries = fs.readdirSync(assetsDir).filter((f) => /^transportePortal-.*\.js$/.test(f));
@@ -111,5 +111,5 @@ console.log(
   `[BUDGET OK] index.html=${indexBytes} B (<= ${MAX_INDEX_HTML_BYTES} B) | ` +
     `${mainEntries[0]} gzip=${mainGzipBytes} B (<= ${MAX_MAIN_JS_GZIP_BYTES} B) | ` +
     `transporte/index.html=${portalIndexBytes} B | ${portalEntries[0]} gzip=${portalGzipBytes} B (<= ${MAX_PORTAL_JS_GZIP_BYTES} B) | ` +
-    `sw.js=v6.9.0`,
+    `sw.js=v7.0.0`,
 );

@@ -55,14 +55,14 @@ test.describe('Central Executiva, Onboarding Multi-Setor e PWA 6.1', () => {
     const manifestResp = await request.get('/manifest.json');
     expect(manifestResp.ok()).toBe(true);
     const manifest = await manifestResp.json();
-    expect(manifest.version).toMatch(/^6\.[1-9]\.\d+$/);
+    expect(manifest.version).toMatch(/^(?:6\.[1-9]|7\.[0-9]+)\.\d+$/);
     expect(Array.isArray(manifest.shortcuts)).toBe(true);
     expect(manifest.shortcuts).toHaveLength(4);
 
     const swResp = await request.get('/sw.js');
     expect(swResp.ok()).toBe(true);
     const swText = await swResp.text();
-    expect(swText).toMatch(/olympos-shell-v6\.[1-9]\.\d+/);
+    expect(swText).toMatch(/olympos-shell-v(?:6\.[1-9]|7\.[0-9]+)\.\d+/);
   });
 
   test('exibe banner offline e toast de atualização do Service Worker via eventos PWA', async ({ page }) => {

@@ -38,6 +38,7 @@
         <button type="button" id="tabCarteira" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCarteira" data-portal-tab="carteira">Minha Carteirinha</button>
         <button type="button" id="tabCartorio" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCartorio" data-portal-tab="cartorio">Cartório Digital</button>
         <button type="button" id="tabFiscal" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewFiscal" data-portal-tab="fiscal">Fiscalização QR</button>
+        <button type="button" id="tabRotasMural" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewRotasMural" data-portal-tab="rotas-mural">Rotas &amp; Mural</button>
       </div>
     </nav>
   </header>
@@ -467,10 +468,39 @@
         <div id="fiscalFilaBox" class="portal-result-area" aria-live="polite"></div>
       </div>
     </section>
+
+    <!-- ABA 8: CATÁLOGO DE ROTAS DISPONÍVEIS & MURAL MODERADO (ONDA 30 — SEM GPS REAL) -->
+    <section id="viewRotasMural" class="portal-card hidden" role="tabpanel" aria-labelledby="tabRotasMural">
+      <div class="portal-section-head">
+        <h2>Rotas Disponíveis &amp; Mural Oficial</h2>
+        <p id="rotasMuralStatusModo" class="portal-muted" aria-live="polite">Consulte as linhas ativas, pontos de embarque e avisos oficiais da SMEB (disponível offline).</p>
+      </div>
+      <div class="portal-form-row">
+        <div class="portal-field">
+          <label for="rotasMuralTurnoFilter">Turno</label>
+          <select id="rotasMuralTurnoFilter">
+            <option value="">Todos</option>
+            <option value="MATUTINO">Matutino</option>
+            <option value="VESPERTINO">Vespertino</option>
+            <option value="NOTURNO">Noturno</option>
+          </select>
+        </div>
+        <div class="portal-field portal-field-grow">
+          <label for="rotasMuralBusca">Buscar rota ou instituição</label>
+          <input id="rotasMuralBusca" type="search" maxlength="80" placeholder="Ex.: UFRN, IFRN, Natal, Centro..." />
+        </div>
+        <div class="portal-field-action">
+          <button type="button" id="btnRotasMuralAtualizar" class="btn-portal btn-portal-secondary btn-portal-sm">Atualizar</button>
+        </div>
+      </div>
+      <div id="muralContribuirMount" class="portal-result-area"></div>
+      <div id="muralAvisosBox" class="portal-result-area" aria-live="polite"></div>
+      <div id="catalogoRotasBox" class="portal-result-area" aria-live="polite"></div>
+    </section>
   </main>
 
   <footer class="portal-footer">
-    <span>Hub Olympos V6.9.0 • Secretaria Municipal de Educação Básica de Ceará-Mirim/RN</span>
+    <span>Hub Olympos V7.0.0 • Secretaria Municipal de Educação Básica de Ceará-Mirim/RN</span>
   </footer>
 
   <script type="module" src="../src/portal-transporte/main.ts"></script>

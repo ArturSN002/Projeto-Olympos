@@ -690,6 +690,23 @@ body {
   background: var(--surface-alt);
 }
 
+.mural-aviso-card,
+.rota-catalogo-card,
+.notif-card {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  background: var(--surface-alt);
+  color: var(--text);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.mural-fixado {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
 @media print {
   .portal-header,
   .portal-footer,
@@ -701,6 +718,7 @@ body {
   #viewConta,
   #viewCartorio,
   #viewFiscal,
+  #viewRotasMural,
   #viewCarteira .portal-header-actions {
     display: none !important;
   }

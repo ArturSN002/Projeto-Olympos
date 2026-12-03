@@ -372,6 +372,16 @@
           </div>
 
           <div>
+            <label for="transpAudTemplateSelect" class="form-label">Resposta Pré-Pronta (sem IA — Onda 31)</label>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+              <select id="transpAudTemplateSelect" class="form-input" style="flex: 1 1 240px;">
+                <option value="">Selecione um modelo de resposta...</option>
+              </select>
+              <button type="button" id="btnTranspAudAplicarTemplate" class="btn btn-secondary btn-sm">Aplicar Resposta</button>
+            </div>
+          </div>
+
+          <div>
             <label for="transpAudParecer" class="form-label">Parecer para o Estudante (obrigatório ao apontar pendência ou rejeitar)</label>
             <textarea id="transpAudParecer" class="form-input" rows="2" maxlength="500" placeholder="Descreva aprovação, documento faltante ou motivo..."></textarea>
           </div>
@@ -463,5 +473,96 @@
         <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspInspecoesHist">Fechar</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Modal 8: Aviso do Mural SMEB (Onda 30) -->
+<div id="modalTranspMuralAviso" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTranspMuralTitle">
+  <div class="modal-card" style="max-width: 580px; width: 95%;">
+    <div class="modal-header">
+      <h3 id="modalTranspMuralTitle" class="modal-title">Publicar Aviso no Mural</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspMuralAviso" aria-label="Fechar modal">&times;</button>
+    </div>
+    <form id="formTranspMuralAviso" class="modal-body" style="display:grid; gap:12px;">
+      <input type="hidden" id="transpMuralId" value="" />
+      <div>
+        <label for="transpMuralTitulo" class="form-label">Título *</label>
+        <input type="text" id="transpMuralTitulo" class="form-input" maxlength="120" required />
+      </div>
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpMuralCategoria" class="form-label">Categoria</label>
+          <select id="transpMuralCategoria" class="form-input">
+            <option value="AVISO_GERAL">AVISO_GERAL</option>
+            <option value="ALTERACAO_ROTA">ALTERACAO_ROTA</option>
+            <option value="HORARIO">HORARIO</option>
+            <option value="CALENDARIO">CALENDARIO</option>
+            <option value="URGENTE">URGENTE</option>
+          </select>
+        </div>
+        <div>
+          <label for="transpMuralRotaId" class="form-label">Rota (opcional)</label>
+          <select id="transpMuralRotaId" class="form-input">
+            <option value="">Aviso Geral (todas as rotas)</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="transpMuralTexto" class="form-label">Texto do Aviso *</label>
+        <textarea id="transpMuralTexto" class="form-input" rows="3" maxlength="800" required></textarea>
+      </div>
+      <label style="display:flex; gap:0.5rem; align-items:center;">
+        <input type="checkbox" id="transpMuralFixado" /> Fixar no topo do mural
+      </label>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspMuralAviso">Cancelar</button>
+        <button type="submit" id="btnSalvarTranspMural" class="btn btn-primary btn-sm">Publicar no Mural</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 9: Template de Resposta Pré-Pronta (Onda 31) -->
+<div id="modalTranspTemplateMsg" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTranspTemplateTitle">
+  <div class="modal-card" style="max-width: 580px; width: 95%;">
+    <div class="modal-header">
+      <h3 id="modalTranspTemplateTitle" class="modal-title">Template de Resposta Pré-Pronta</h3>
+      <button type="button" class="modal-close-btn" data-transp-close="modalTranspTemplateMsg" aria-label="Fechar modal">&times;</button>
+    </div>
+    <form id="formTranspTemplateMsg" class="modal-body" style="display:grid; gap:12px;">
+      <input type="hidden" id="transpTmplId" value="" />
+      <div class="transp-field-grid-2">
+        <div>
+          <label for="transpTmplCodigo" class="form-label">Código Único *</label>
+          <input type="text" id="transpTmplCodigo" class="form-input" maxlength="60" placeholder="EX.: FOTO_ILEGIVEL" required />
+        </div>
+        <div>
+          <label for="transpTmplCategoria" class="form-label">Categoria</label>
+          <select id="transpTmplCategoria" class="form-input">
+            <option value="ANEXO_PENDENTE">ANEXO_PENDENTE</option>
+            <option value="FOTO_INVALIDA">FOTO_INVALIDA</option>
+            <option value="VINCULO_ACADEMICO">VINCULO_ACADEMICO</option>
+            <option value="ESTAGIO">ESTAGIO</option>
+            <option value="MENOR_IDADE">MENOR_IDADE</option>
+            <option value="APROVACAO">APROVACAO</option>
+            <option value="SUSPENSAO">SUSPENSAO</option>
+            <option value="ROTA_OPERACAO">ROTA_OPERACAO</option>
+            <option value="GERAL">GERAL</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="transpTmplTitulo" class="form-label">Título *</label>
+        <input type="text" id="transpTmplTitulo" class="form-input" maxlength="120" required />
+      </div>
+      <div>
+        <label for="transpTmplCorpo" class="form-label">Corpo do Texto *</label>
+        <textarea id="transpTmplCorpo" class="form-input" rows="3" maxlength="1000" required></textarea>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:0.5rem;">
+        <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspTemplateMsg">Cancelar</button>
+        <button type="submit" id="btnSalvarTranspTemplate" class="btn btn-primary btn-sm">Salvar Template</button>
+      </div>
+    </form>
   </div>
 </div>

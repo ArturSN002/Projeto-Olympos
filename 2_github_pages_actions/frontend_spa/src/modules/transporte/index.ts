@@ -36,6 +36,17 @@ import {
   type CarteiraDigitalDTO
 } from '../../shared/transporte/carteiraEngine';
 import {
+  interpolarTemplateResposta,
+  RESPOSTAS_PRE_PRONTAS_PADRAO,
+  type TemplateMensagemTransporte
+} from '../../shared/transporte/comunicacaoTemplatesEngine';
+import {
+  gerarHashSha256Hex,
+  parsearCsvMaestro,
+  prepararLoteMigracaoMaestro,
+  type ResultadoDryRunMaestro
+} from '../../shared/transporte/maestroMigracaoEngine';
+import {
   base64ParaBlobUrl,
   lerAnexoDriveBase64,
   obterStatusPastaDriveTransporte
@@ -51,7 +62,7 @@ export const routeId = 'transporte';
 export const htmlTemplate = transporteHtml;
 export const modalTemplates = [{ id: 'modalTranspSemestre', html: transporteModalsHtml }];
 
-type TranspTab = 'painel' | 'semestres' | 'rotas' | 'paradas' | 'auditoria';
+type TranspTab = 'painel' | 'semestres' | 'rotas' | 'paradas' | 'auditoria' | 'mural' | 'templates' | 'lgpd';
 
 const state = {
   mounted: false,
@@ -64,7 +75,13 @@ const state = {
   mapaPronto: false,
   auditoriaFila: [] as any[],
   auditoriaDossie: null as { inscricao: any; estudante: any; anexos: any[]; fotoDataUrl?: string | null } | null,
-  viewerBlobUrl: ''
+  viewerBlobUrl: '',
+  muralAvisos: [] as any[],
+  templates: [...RESPOSTAS_PRE_PRONTAS_PADRAO] as TemplateMensagemTransporte[],
+  templateAplicadoCodigo: '' as string,
+  lgpdTitulares: [] as any[],
+  maestroDryRun: null as ResultadoDryRunMaestro | null,
+  maestroNomeArquivo: '' as string
 };
 
 function getSb(): any {
@@ -154,7 +171,7 @@ function popularSelectsRotas(): void {
       .map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.codigo)} — ${escapeHtml(r.nome)}</option>`)
       .join('');
 
-  ['transpVeiculoRotaId', 'transpParadaRotaId', 'transpAudRotaId'].forEach((id) => {
+  ['transpVeiculoRotaId', 'transpParadaRotaId', 'transpAudRotaId', 'transpMuralRotaId'].forEach((id) => {
     const sel = document.getElementById(id) as HTMLSelectElement | null;
     if (sel) {
       const prev = sel.value;
@@ -424,11 +441,22 @@ function switchTab(tab: TranspTab): void {
   document.getElementById('transpTabRotasFrota')?.classList.toggle('hidden', tab !== 'rotas');
   document.getElementById('transpTabParadas')?.classList.toggle('hidden', tab !== 'paradas');
   document.getElementById('transpTabAuditoria')?.classList.toggle('hidden', tab !== 'auditoria');
+  document.getElementById('transpTabMural')?.classList.toggle('hidden', tab !== 'mural');
+  document.getElementById('transpTabTemplates')?.classList.toggle('hidden', tab !== 'templates');
+  document.getElementById('transpTabLgpdMigracao')?.classList.toggle('hidden', tab !== 'lgpd');
 
   if (tab === 'paradas') {
     void garantirMapaQuandoAbaVisivel();
   } else if (tab === 'auditoria') {
     void carregarFilaAuditoria();
+    void carregarTemplatesMensagens(false);
+  } else if (tab === 'mural') {
+    void carregarMuralStaff();
+  } else if (tab === 'templates') {
+    void carregarTemplatesMensagens(true);
+  } else if (tab === 'lgpd') {
+    void carregarLgpdTitulares();
+    void carregarLotesMigracaoMaestro();
   }
 }
 
@@ -745,6 +773,19 @@ function bindEventsOnce(): void {
   });
   bindOnce(document.getElementById('btnTranspAudPdfCarteira'), 'click', () => void baixarPdfAuditoria('CARTEIRA'));
   bindOnce(document.getElementById('btnTranspAudPdfDeclaracao'), 'click', () => void baixarPdfAuditoria('DECLARACAO'));
+  bindOnce(document.getElementById('btnTranspAudAplicarTemplate'), 'click', () => aplicarTemplateNoParecer());
+
+  bindOnce(document.getElementById('btnTranspNovoAvisoMural'), 'click', () => abrirModalMuralAviso());
+  bindOnce(document.getElementById('btnTranspMuralAtualizar'), 'click', () => void carregarMuralStaff());
+  bindOnce(document.getElementById('transpMuralStatusFilter'), 'change', () => void carregarMuralStaff());
+  bindOnce(document.getElementById('formTranspMuralAviso'), 'submit', (e) => void salvarAvisoMuralSubmit(e));
+
+  bindOnce(document.getElementById('btnTranspNovoTemplate'), 'click', () => abrirModalTemplateMensagem());
+  bindOnce(document.getElementById('formTranspTemplateMsg'), 'submit', (e) => void salvarTemplateMensagemSubmit(e));
+
+  bindOnce(document.getElementById('btnTranspLgpdBuscar'), 'click', () => void carregarLgpdTitulares());
+  bindOnce(document.getElementById('btnTranspMaestroDryRun'), 'click', () => void simularDryRunMaestro());
+  bindOnce(document.getElementById('btnTranspMaestroImportar'), 'click', () => void executarImportacaoMaestro());
 
   bindOnce(document.getElementById('formTranspSemestre'), 'submit', (e) => void salvarSemestreSubmit(e));
   bindOnce(document.getElementById('formTranspRota'), 'submit', (e) => void salvarRotaSubmit(e));
@@ -864,8 +905,8 @@ export async function recarregar(): Promise<void> {
   const badge = document.getElementById('transpViewModeBadge');
   if (badge) {
     badge.textContent = temPerm('transporte.operar')
-      ? 'Onda 29 • Cartório & Fiscalização QR'
-      : 'Onda 29 • Somente Leitura';
+      ? 'V7.0.0 • Transporte Completo'
+      : 'V7.0.0 • Somente Leitura';
   }
   (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(document.getElementById('page-transporte'));
 
@@ -1161,6 +1202,8 @@ async function abrirDossieAuditoria(inscricaoId: string): Promise<void> {
     (document.getElementById('transpAudValidaAte') as HTMLInputElement).value = String(i.carteira_valida_ate || i.semestre_data_fim || '').slice(0, 10);
     const selRota = document.getElementById('transpAudRotaId') as HTMLSelectElement | null;
     if (selRota && i.rota_id) selRota.value = String(i.rota_id);
+    state.templateAplicadoCodigo = '';
+    popularSelectTemplatesAuditoria();
 
     const varTurno = resolverVarianteTurnoCarteira(i.turnos);
     const resumo = document.getElementById('transpAudDossieResumo');
@@ -1234,6 +1277,23 @@ async function decidirAuditoria(decisao: string): Promise<void> {
     if (error || !data?.ok) throw error || new Error('Falha ao registrar decisão.');
 
     showToast(`Decisão "${decisao}" aplicada com sucesso!`);
+    if (parecer && state.auditoriaDossie?.estudante?.id) {
+      try {
+        await getSb().rpc('rpc_transporte_registrar_notificacao_template', {
+          p_payload: {
+            estudante_id: state.auditoriaDossie.estudante.id,
+            inscricao_id: inscricaoId,
+            rota_id: rotaId || state.auditoriaDossie.inscricao?.rota_id || null,
+            template_codigo: state.templateAplicadoCodigo || null,
+            titulo: `Atualização da Auditoria (${decisao})`,
+            mensagem: parecer,
+            canal: 'PORTAL_MURAL'
+          }
+        });
+      } catch {
+        // log não bloqueia a auditoria
+      }
+    }
     if (state.auditoriaDossie) {
       state.auditoriaDossie.inscricao.status_atividade = data.status_atividade;
       state.auditoriaDossie.inscricao.status_validacao = data.status_validacao;
@@ -1358,5 +1418,436 @@ async function carregarInspecoesFiscais(): Promise<void> {
       .join('');
   } catch (err: any) {
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1rem;">${escapeHtml(err?.message || 'Erro ao carregar fiscalizações.')}</td></tr>`;
+  }
+}
+
+function popularSelectTemplatesAuditoria(): void {
+  const sel = document.getElementById('transpAudTemplateSelect') as HTMLSelectElement | null;
+  if (!sel) return;
+  const ativos = state.templates.filter((t) => t.ativo !== false);
+  sel.innerHTML =
+    '<option value="">Selecione um modelo de resposta...</option>' +
+    ativos.map((t) => `<option value="${escapeHtml(t.codigo)}">${escapeHtml(t.titulo)} (${escapeHtml(t.categoria_ocorrencia)})</option>`).join('');
+}
+
+function aplicarTemplateNoParecer(): void {
+  const sel = document.getElementById('transpAudTemplateSelect') as HTMLSelectElement | null;
+  const parecerEl = document.getElementById('transpAudParecer') as HTMLTextAreaElement | null;
+  if (!sel || !parecerEl) return;
+  const codigo = sel.value;
+  if (!codigo) {
+    showToast('Selecione uma resposta pré-pronta antes de aplicar.', true);
+    return;
+  }
+  const tmpl = state.templates.find((t) => t.codigo === codigo);
+  if (!tmpl) return;
+  const est = state.auditoriaDossie?.estudante || {};
+  const insc = state.auditoriaDossie?.inscricao || {};
+  const textoInterpolado = interpolarTemplateResposta(tmpl.corpo_template, {
+    nome: est.nome_completo,
+    protocolo: est.id_aluno,
+    semestre: insc.semestre_label || insc.semestre_codigo,
+    rota: insc.rota_nome
+  });
+  parecerEl.value = textoInterpolado.slice(0, 500);
+  state.templateAplicadoCodigo = tmpl.codigo;
+  showToast(`Template "${tmpl.codigo}" aplicado ao parecer.`);
+}
+
+async function carregarMuralStaff(): Promise<void> {
+  const tbody = document.getElementById('transpMuralTbody');
+  if (!tbody) return;
+  const status = (document.getElementById('transpMuralStatusFilter') as HTMLSelectElement | null)?.value || '';
+  const busca = (document.getElementById('transpMuralBusca') as HTMLInputElement | null)?.value || '';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1rem;">Carregando mural...</td></tr>';
+
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_staff_listar_mural', {
+      p_status: status,
+      p_busca: busca
+    });
+    if (error) throw error;
+    const rows: any[] = Array.isArray(data?.avisos) ? data.avisos : [];
+    state.muralAvisos = rows;
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1rem;">Nenhum aviso no mural.</td></tr>';
+      return;
+    }
+
+    const canMod = temPerm('transporte.operar') || temPerm('transporte.auditar');
+    tbody.innerHTML = rows
+      .map(
+        (m) => `
+      <tr>
+        <td>
+          <strong>${m.fixado ? '[FIXADO] ' : ''}${escapeHtml(m.titulo)}</strong><br />
+          <span class="transp-submeta">${escapeHtml(m.categoria)} • ${escapeHtml(String(m.texto || '').slice(0, 70))}</span>
+        </td>
+        <td>
+          ${escapeHtml(m.autor_exibicao)}<br />
+          <span class="transp-submeta">${escapeHtml(m.rota_nome || 'Geral')}</span>
+        </td>
+        <td>
+          <span class="badge ${m.status_moderacao === 'APROVADA' ? 'badge-success' : m.status_moderacao === 'REJEITADA' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(m.status_moderacao)}</span>
+        </td>
+        <td>+${Number(m.votos_positivos || 0)} / -${Number(m.votos_negativos || 0)}</td>
+        <td>
+          ${
+            canMod
+              ? `<div class="transp-header-actions">
+                  ${m.status_moderacao !== 'APROVADA' ? `<button type="button" class="btn btn-primary btn-sm transp-btn-mural-aprovar" data-id="${escapeHtml(m.id)}">Aprovar</button>` : ''}
+                  ${m.status_moderacao !== 'REJEITADA' ? `<button type="button" class="btn btn-ghost btn-sm transp-btn-mural-rejeitar" data-id="${escapeHtml(m.id)}">Rejeitar</button>` : ''}
+                  <button type="button" class="btn btn-secondary btn-sm transp-btn-mural-fixar" data-id="${escapeHtml(m.id)}" data-fixado="${m.fixado ? '1' : '0'}">${m.fixado ? 'Desafixar' : 'Fixar'}</button>
+                </div>`
+              : '<span class="transp-submeta">Somente leitura</span>'
+          }
+        </td>
+      </tr>
+    `
+      )
+      .join('');
+
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-mural-aprovar').forEach((btn) => {
+      btn.addEventListener('click', () => void moderarAvisoMural(btn.dataset.id || '', 'APROVADA'));
+    });
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-mural-rejeitar').forEach((btn) => {
+      btn.addEventListener('click', () => void moderarAvisoMural(btn.dataset.id || '', 'REJEITADA'));
+    });
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-mural-fixar').forEach((btn) => {
+      btn.addEventListener('click', () => void moderarAvisoMural(btn.dataset.id || '', undefined, btn.dataset.fixado !== '1'));
+    });
+  } catch (err: any) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1rem;">${escapeHtml(err?.message || 'Erro ao carregar mural.')}</td></tr>`;
+  }
+}
+
+function abrirModalMuralAviso(): void {
+  const form = document.getElementById('formTranspMuralAviso') as HTMLFormElement | null;
+  if (form) form.reset();
+  (document.getElementById('transpMuralId') as HTMLInputElement).value = '';
+  popularSelectsRotas();
+  openModal('modalTranspMuralAviso');
+}
+
+async function salvarAvisoMuralSubmit(e: Event): Promise<void> {
+  e.preventDefault();
+  try {
+    const id = (document.getElementById('transpMuralId') as HTMLInputElement).value || null;
+    const titulo = (document.getElementById('transpMuralTitulo') as HTMLInputElement).value.trim();
+    const categoria = (document.getElementById('transpMuralCategoria') as HTMLSelectElement).value;
+    const rotaId = (document.getElementById('transpMuralRotaId') as HTMLSelectElement).value || null;
+    const texto = (document.getElementById('transpMuralTexto') as HTMLTextAreaElement).value.trim();
+    const fixado = (document.getElementById('transpMuralFixado') as HTMLInputElement).checked;
+    const { error } = await getSb().rpc('rpc_transporte_staff_salvar_aviso_mural', {
+      p_payload: {
+        id,
+        titulo,
+        categoria,
+        rota_id: rotaId,
+        texto,
+        fixado,
+        status_moderacao: 'APROVADA',
+        ativo: true
+      }
+    });
+    if (error) throw error;
+    closeModal('modalTranspMuralAviso');
+    showToast('Aviso publicado no mural oficial!');
+    await carregarMuralStaff();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao publicar aviso no mural.', true);
+  }
+}
+
+async function moderarAvisoMural(id: string, novoStatus?: string, fixado?: boolean): Promise<void> {
+  if (!id) return;
+  try {
+    const atual = state.muralAvisos.find((x) => x.id === id);
+    const payload: Record<string, unknown> = {
+      id,
+      status_moderacao: novoStatus || atual?.status_moderacao || 'APROVADA'
+    };
+    if (typeof fixado === 'boolean') payload.fixado = fixado;
+    const { error } = await getSb().rpc('rpc_transporte_staff_salvar_aviso_mural', { p_payload: payload });
+    if (error) throw error;
+    showToast('Mural atualizado com sucesso!');
+    await carregarMuralStaff();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao moderar aviso.', true);
+  }
+}
+
+async function carregarTemplatesMensagens(renderTabela = true): Promise<void> {
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_listar_templates_mensagens', { p_apenas_ativos: false });
+    if (!error && Array.isArray(data?.templates) && data.templates.length > 0) {
+      state.templates = data.templates;
+    }
+  } catch {
+    // mantém fallback estático em memória caso offline
+  }
+  popularSelectTemplatesAuditoria();
+  if (!renderTabela) return;
+
+  const tbody = document.getElementById('transpTemplatesTbody');
+  if (!tbody) return;
+  const canEdit = temPerm('transporte.operar') || temPerm('transporte.auditar');
+  tbody.innerHTML = state.templates
+    .map(
+      (t) => `
+    <tr>
+      <td><span class="transp-code-pill">${escapeHtml(t.codigo)}</span><br /><strong>${escapeHtml(t.titulo)}</strong></td>
+      <td>${escapeHtml(t.categoria_ocorrencia)}</td>
+      <td><span class="transp-submeta">${escapeHtml(t.corpo_template)}</span></td>
+      <td><span class="badge ${t.ativo ? 'badge-success' : 'badge-warning'}">${t.ativo ? 'ATIVO' : 'INATIVO'}</span></td>
+      <td>
+        ${
+          canEdit
+            ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-tmpl" data-codigo="${escapeHtml(t.codigo)}">Editar</button>`
+            : '<span class="transp-submeta">Somente leitura</span>'
+        }
+      </td>
+    </tr>
+  `
+    )
+    .join('');
+
+  tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-edit-tmpl').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tmpl = state.templates.find((x) => x.codigo === btn.dataset.codigo);
+      if (tmpl) abrirModalTemplateMensagem(tmpl);
+    });
+  });
+}
+
+function abrirModalTemplateMensagem(tmpl?: TemplateMensagemTransporte): void {
+  const form = document.getElementById('formTranspTemplateMsg') as HTMLFormElement | null;
+  if (form) form.reset();
+  (document.getElementById('transpTmplId') as HTMLInputElement).value = tmpl?.id || '';
+  (document.getElementById('transpTmplCodigo') as HTMLInputElement).value = tmpl?.codigo || '';
+  (document.getElementById('transpTmplCategoria') as HTMLSelectElement).value = tmpl?.categoria_ocorrencia || 'GERAL';
+  (document.getElementById('transpTmplTitulo') as HTMLInputElement).value = tmpl?.titulo || '';
+  (document.getElementById('transpTmplCorpo') as HTMLTextAreaElement).value = tmpl?.corpo_template || '';
+  openModal('modalTranspTemplateMsg');
+}
+
+async function salvarTemplateMensagemSubmit(e: Event): Promise<void> {
+  e.preventDefault();
+  try {
+    const payload = {
+      id: (document.getElementById('transpTmplId') as HTMLInputElement).value || null,
+      codigo: (document.getElementById('transpTmplCodigo') as HTMLInputElement).value.trim().toUpperCase(),
+      categoria_ocorrencia: (document.getElementById('transpTmplCategoria') as HTMLSelectElement).value,
+      titulo: (document.getElementById('transpTmplTitulo') as HTMLInputElement).value.trim(),
+      corpo_template: (document.getElementById('transpTmplCorpo') as HTMLTextAreaElement).value.trim(),
+      ativo: true
+    };
+    const { error } = await getSb().rpc('rpc_transporte_salvar_template_mensagem', { p_payload: payload });
+    if (error) throw error;
+    closeModal('modalTranspTemplateMsg');
+    showToast(`Template ${payload.codigo} salvo!`);
+    await carregarTemplatesMensagens(true);
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao salvar template.', true);
+  }
+}
+
+async function carregarLgpdTitulares(): Promise<void> {
+  const tbody = document.getElementById('transpLgpdTbody');
+  if (!tbody) return;
+  const busca = (document.getElementById('transpLgpdBusca') as HTMLInputElement | null)?.value || '';
+  tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:1rem;">Carregando titulares...</td></tr>';
+
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_lgpd_listar_titulares', { p_busca: busca });
+    if (error) throw error;
+    const rows: any[] = Array.isArray(data?.titulares) ? data.titulares : [];
+    state.lgpdTitulares = rows;
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:1rem;">Nenhum titular localizado.</td></tr>';
+      return;
+    }
+
+    const podeExportar = temPerm('transporte.revelar_pii') || temPerm('transporte.lgpd_excluir');
+    const podeAnonimizar = temPerm('transporte.lgpd_excluir');
+    tbody.innerHTML = rows
+      .map(
+        (t) => `
+      <tr>
+        <td>
+          <strong>${escapeHtml(t.nome_completo)}</strong><br />
+          <span class="transp-submeta">${escapeHtml(t.id_aluno || 'SEM PROTOCOLO')} • ${escapeHtml(t.cpf_mascarado)}</span>
+        </td>
+        <td>
+          <span class="badge ${t.anonimizado_em ? 'badge-warning' : 'badge-success'}">${t.anonimizado_em ? 'ANONIMIZADO' : 'ATIVO'}</span>
+        </td>
+        <td>
+          <div class="transp-header-actions">
+            ${
+              podeExportar
+                ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-lgpd-export" data-id="${escapeHtml(t.estudante_id)}" data-nome="${escapeHtml(t.nome_completo)}">Portabilidade JSON</button>`
+                : ''
+            }
+            ${
+              podeAnonimizar && !t.anonimizado_em
+                ? `<button type="button" class="btn btn-ghost btn-sm transp-btn-lgpd-anon" data-id="${escapeHtml(t.estudante_id)}" data-nome="${escapeHtml(t.nome_completo)}">Anonimizar LGPD</button>`
+                : ''
+            }
+          </div>
+        </td>
+      </tr>
+    `
+      )
+      .join('');
+
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-lgpd-export').forEach((btn) => {
+      btn.addEventListener('click', () => void exportarPortabilidadeLgpd(btn.dataset.id || ''));
+    });
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-lgpd-anon').forEach((btn) => {
+      btn.addEventListener('click', () => void anonimizarTitularLgpd(btn.dataset.id || '', btn.dataset.nome || 'Titular'));
+    });
+  } catch (err: any) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:1rem;">${escapeHtml(err?.message || 'Erro ao listar titulares LGPD.')}</td></tr>`;
+  }
+}
+
+async function exportarPortabilidadeLgpd(estudanteId: string): Promise<void> {
+  if (!estudanteId) return;
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_lgpd_exportar_titular', { p_estudante_id: estudanteId });
+    if (error || !data?.ok) throw error || new Error('Falha ao exportar dados LGPD.');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lgpd_portabilidade_${data.titular?.id_aluno || estudanteId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Portabilidade LGPD exportada em JSON com sucesso!');
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao exportar portabilidade LGPD.', true);
+  }
+}
+
+async function anonimizarTitularLgpd(estudanteId: string, nome: string): Promise<void> {
+  const just = (document.getElementById('transpLgpdJustificativa') as HTMLInputElement | null)?.value.trim() || '';
+  if (just.length < 10) {
+    showToast('Informe justificativa formal (>= 10 caracteres) antes de anonimizar.', true);
+    return;
+  }
+  const ok = await confirmarAcao({
+    title: 'Anonimização Irreversível LGPD',
+    message: `Deseja anonimizar definitivamente os dados pessoais de "${nome}"? Esta ação não pode ser desfeita.`,
+    confirmLabel: 'Anonimizar Definitivamente',
+    danger: true
+  });
+  if (!ok) return;
+  try {
+    const { error } = await getSb().rpc('rpc_transporte_lgpd_anonimizar_titular', {
+      p_estudante_id: estudanteId,
+      p_justificativa: just
+    });
+    if (error) throw error;
+    showToast(`Titular "${nome}" anonimizado definitivamente conforme LGPD.`);
+    await carregarLgpdTitulares();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao executar anonimização LGPD.', true);
+  }
+}
+
+async function simularDryRunMaestro(): Promise<void> {
+  const input = document.getElementById('transpMaestroFileInput') as HTMLInputElement | null;
+  const box = document.getElementById('transpMaestroDryRunBox');
+  const btnImp = document.getElementById('btnTranspMaestroImportar') as HTMLButtonElement | null;
+  const file = input?.files?.[0];
+  if (!file || !box) {
+    showToast('Selecione um arquivo .json ou .csv exportado do System Maestro V12.', true);
+    return;
+  }
+  try {
+    const texto = await file.text();
+    let rows: Record<string, unknown>[] = [];
+    if (file.name.toLowerCase().endsWith('.json')) {
+      const parsed = JSON.parse(texto);
+      rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.registros) ? parsed.registros : [];
+    } else {
+      rows = parsearCsvMaestro(texto);
+    }
+    const dryRun = prepararLoteMigracaoMaestro(rows);
+    state.maestroDryRun = dryRun;
+    state.maestroNomeArquivo = file.name;
+    if (btnImp) btnImp.disabled = dryRun.validos.length === 0 || !temPerm('transporte.operar');
+
+    box.innerHTML = `
+      <strong>Dry-Run (${escapeHtml(file.name)}):</strong>
+      ${dryRun.totalLidos} lido(s) • <strong>${dryRun.validos.length} válido(s)</strong> • ${dryRun.invalidos.length} rejeitado(s)
+      ${dryRun.duplicadosCpf.length > 0 ? ` • ${dryRun.duplicadosCpf.length} duplicado(s)` : ''}
+    `;
+    showToast(`Simulação Dry-Run concluída: ${dryRun.validos.length} registro(s) apto(s).`);
+  } catch (err: any) {
+    box.textContent = `Falha ao ler arquivo Maestro V12: ${err?.message || 'formato inválido'}`;
+    showToast('Erro no Dry-Run do arquivo Maestro V12.', true);
+  }
+}
+
+async function executarImportacaoMaestro(): Promise<void> {
+  if (!state.maestroDryRun || state.maestroDryRun.validos.length === 0) {
+    showToast('Execute primeiro a simulação Dry-Run em um lote válido.', true);
+    return;
+  }
+  const semCod = (document.getElementById('transpMaestroSemestreCodigo') as HTMLInputElement | null)?.value.trim() || '2026_1';
+  const semLbl = (document.getElementById('transpMaestroSemestreLabel') as HTMLInputElement | null)?.value.trim() || '2026.1';
+  try {
+    const registrosPayload = await Promise.all(
+      state.maestroDryRun.validos.map(async (r) => ({
+        ...r,
+        cpf_hash: r.cpf_hash || (await gerarHashSha256Hex(r.cpf_digits))
+      }))
+    );
+    const { data, error } = await getSb().rpc('rpc_transporte_importar_lote_maestro', {
+      p_payload: {
+        semestre_codigo: semCod,
+        semestre_label: semLbl,
+        nome_arquivo: state.maestroNomeArquivo || 'maestro_v12.json',
+        registros: registrosPayload
+      }
+    });
+    if (error || !data?.ok) throw error || new Error('Erro na importação do lote.');
+    showToast(`Migração Maestro concluída: ${data.importados || 0} importado(s), ${data.atualizados || 0} atualizado(s)!`);
+    state.maestroDryRun = null;
+    const btnImp = document.getElementById('btnTranspMaestroImportar') as HTMLButtonElement | null;
+    if (btnImp) btnImp.disabled = true;
+    await carregarLotesMigracaoMaestro();
+  } catch (err: any) {
+    showToast(err?.message || 'Erro ao importar lote do Maestro V12.', true);
+  }
+}
+
+async function carregarLotesMigracaoMaestro(): Promise<void> {
+  const tbody = document.getElementById('transpMaestroLotesTbody');
+  if (!tbody) return;
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_listar_lotes_migracao');
+    if (error) throw error;
+    const lotes: any[] = Array.isArray(data?.lotes) ? data.lotes : [];
+    if (lotes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:1rem;">Nenhum lote importado ainda.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = lotes
+      .map(
+        (l) => `
+      <tr>
+        <td><strong>${escapeHtml(l.nome_arquivo)}</strong><br /><span class="transp-code-pill">${escapeHtml(l.semestre_codigo)}</span></td>
+        <td>+${Number(l.importados || 0)} novos / ${Number(l.atualizados || 0)} atual. (${Number(l.total_linhas || 0)} total)</td>
+        <td><span class="transp-submeta">${escapeHtml(String(l.criado_em || '').slice(0, 16).replace('T', ' '))}</span></td>
+      </tr>
+    `
+      )
+      .join('');
+  } catch {
+    // ignora falha silenciosa de listagem inicial
   }
 }

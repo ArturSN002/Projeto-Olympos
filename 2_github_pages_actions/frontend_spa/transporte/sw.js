@@ -3,7 +3,7 @@
  * Escopo restrito a /transporte/ — nunca limpa caches olympos-shell-*.
  */
 
-const CACHE_NAME = 'olympos-transporte-v6.9.0';
+const CACHE_NAME = 'olympos-transporte-v7.0.0';
 
 const SHELL_ASSETS = [
   './',
@@ -105,6 +105,48 @@ self.addEventListener('fetch', function(event) {
         return cachedResponse;
       });
       return cachedResponse || fetchPromise;
+    })
+  );
+});
+
+self.addEventListener('push', function(event) {
+  if (!event) return;
+  let data = { title: 'Transporte Escolar SMEB', body: 'Você possui uma nova atualização no Portal.', url: './' };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        data = Object.assign(data, parsed);
+      }
+    }
+  } catch {
+    try {
+      if (event.data) {
+        data.body = String(event.data.text() || data.body);
+      }
+    } catch {
+      // ignore
+    }
+  }
+  event.waitUntil(
+    self.registration.showNotification(String(data.title || 'Transporte SMEB'), {
+      body: String(data.body || ''),
+      icon: '../assets/favicon.svg',
+      badge: '../assets/favicon.svg',
+      data: { url: String(data.url || './') }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', function(event) {
+  event.notification.close();
+  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
+      for (const client of clientList) {
+        if ('focus' in client) return client.focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });
