@@ -49,6 +49,7 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
       await page.evaluate((t) => {
         document.documentElement.setAttribute('data-theme', t);
       }, theme);
+      await page.waitForTimeout(300);
       const axe = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();

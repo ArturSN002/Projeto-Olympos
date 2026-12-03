@@ -50,6 +50,7 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
       await page.evaluate((t) => {
         document.documentElement.setAttribute('data-theme', t);
       }, theme);
+      await page.waitForTimeout(300);
       const axe = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
