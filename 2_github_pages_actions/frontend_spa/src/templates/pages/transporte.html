@@ -547,7 +547,11 @@
 
             <div class="transp-info-card">
               <h3>Migração Histórica — System Maestro V12</h3>
-              <p class="transp-submeta">A importação está pausada para conferência dos registros históricos. A prévia local de JSON ou CSV continua disponível.</p>
+              <p class="transp-submeta">A prévia aceita JSON ou CSV. A gravação de lotes depende da liberação operacional e da conferência das identidades.</p>
+              <div>
+                <label for="transpMaestroSemestre" class="form-label">Semestre de destino (AAAA_1 ou AAAA_2)</label>
+                <input type="text" id="transpMaestroSemestre" class="form-input" maxlength="6" />
+              </div>
               <div>
                 <label for="transpMaestroFileInput" class="form-label">Arquivo Exportado Maestro V12 (.json ou .csv)</label>
                 <input type="file" id="transpMaestroFileInput" class="form-input" accept=".json,.csv,application/json,text/csv" />
