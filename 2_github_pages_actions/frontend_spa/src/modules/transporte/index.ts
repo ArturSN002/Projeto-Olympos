@@ -80,6 +80,7 @@ const state = {
   templateAplicadoCodigo: '' as string,
   lgpdTitulares: [] as any[],
   previaMaestro: [] as RegistroMaestroNormalizado[],
+  confirmacaoMaestro: null as { previa: string; semestre: string } | null,
 };
 
 function getSb(): any {
@@ -784,10 +785,12 @@ function bindEventsOnce(): void {
   bindOnce(document.getElementById('btnTranspLgpdBuscar'), 'click', () => void carregarLgpdTitulares());
   bindOnce(document.getElementById('btnTranspMaestroDryRun'), 'click', () => void simularDryRunMaestro());
   bindOnce(document.getElementById('btnTranspMaestroConferir'), 'click', () => void conferirIdentidadesMaestro());
+  bindOnce(document.getElementById('btnTranspMaestroImportar'), 'click', () => void confirmarImportacaoMaestro());
+  bindOnce(document.getElementById('transpMaestroSemestre'), 'input', invalidarConfirmacaoMaestro);
   bindOnce(document.getElementById('transpMaestroFileInput'), 'change', () => {
     state.previaMaestro = [];
     document.getElementById('btnTranspMaestroConferir')?.setAttribute('disabled', '');
-    document.getElementById('transpMaestroConferencia')?.replaceChildren();
+    invalidarConfirmacaoMaestro();
   });
 
   bindOnce(document.getElementById('formTranspSemestre'), 'submit', (e) => void salvarSemestreSubmit(e));
@@ -1822,6 +1825,7 @@ async function simularDryRunMaestro(): Promise<void> {
   const conferir = document.getElementById('btnTranspMaestroConferir') as HTMLButtonElement | null;
   if (conferir) conferir.disabled = true;
   state.previaMaestro = [];
+  invalidarConfirmacaoMaestro();
   const file = input?.files?.[0];
   if (!file || !box) {
     showToast('Selecione um arquivo .json ou .csv exportado do System Maestro V12.', true);
@@ -1854,23 +1858,66 @@ async function simularDryRunMaestro(): Promise<void> {
   }
 }
 
+function invalidarConfirmacaoMaestro(): void {
+  state.confirmacaoMaestro = null;
+  document.getElementById('btnTranspMaestroImportar')?.setAttribute('disabled', '');
+  document.getElementById('transpMaestroConferencia')?.replaceChildren();
+}
+
 async function conferirIdentidadesMaestro(): Promise<void> {
   const registros = state.previaMaestro;
   const box = document.getElementById('transpMaestroConferencia');
   if (!box || registros.length === 0) return;
+  invalidarConfirmacaoMaestro();
+  const campoSemestre = document.getElementById('transpMaestroSemestre') as HTMLInputElement | null;
+  const semestre = campoSemestre?.value.trim() || '';
   box.textContent = 'Conferindo identidades no cadastro do Transporte...';
   try {
     const { data, error } = await getSb().functions.invoke('transporte-publico', {
       body: {
         action: 'preverImportacaoMaestro',
-        payload: { registros: registros.map(({ cpf_digits, id_aluno }) => ({ cpf_digits, id_aluno })) }
+        payload: { semestre_codigo: semestre, registros: registros.map(({ cpf_digits, id_aluno }) => ({ cpf_digits, id_aluno })) }
       }
     });
-    if (registros !== state.previaMaestro) return;
+    if (registros !== state.previaMaestro || semestre !== (campoSemestre?.value.trim() || '')) return;
     if (error || !data?.ok) throw error || new Error('A conferência não foi concluída.');
     box.textContent = `${Number(data.lidos)} conferido(s) • ${Number(data.novos)} novo(s) • ${Number(data.existentes)} existente(s) • ${Number(data.conflitos)} conflito(s).`;
+    if (data.importacaoAtiva && !Number(data.conflitos) && typeof data.previa === 'string' && /^[0-9]{4}_[12]$/.test(semestre)) {
+      state.confirmacaoMaestro = { previa: data.previa, semestre };
+      document.getElementById('btnTranspMaestroImportar')?.removeAttribute('disabled');
+    }
   } catch (err) {
     if (registros === state.previaMaestro) box.textContent = (err as Error).message;
+  }
+}
+
+async function confirmarImportacaoMaestro(): Promise<void> {
+  const confirmacao = state.confirmacaoMaestro;
+  const registros = state.previaMaestro;
+  const botao = document.getElementById('btnTranspMaestroImportar') as HTMLButtonElement | null;
+  if (!confirmacao || !botao || botao.disabled) return;
+  if (!await confirmarAcao({
+    title: 'Confirmar importação do Maestro',
+    message: `Gravar ${registros.length} registro(s) conferido(s) no semestre ${confirmacao.semestre}?`,
+    confirmLabel: 'Gravar lote conferido'
+  })) return;
+  if (confirmacao !== state.confirmacaoMaestro) return;
+  botao.disabled = true;
+  try {
+    const arquivo = (document.getElementById('transpMaestroFileInput') as HTMLInputElement | null)?.files?.[0];
+    const { data, error } = await getSb().functions.invoke('transporte-publico', {
+      body: {
+        action: 'confirmarImportacaoMaestro',
+        payload: { previa: confirmacao.previa, semestre_codigo: confirmacao.semestre, nome_arquivo: arquivo?.name, registros }
+      }
+    });
+    if (error || !data?.ok) throw error || new Error('A importação não foi confirmada.');
+    if (confirmacao === state.confirmacaoMaestro) invalidarConfirmacaoMaestro();
+    showToast(`Lote confirmado. ${Number(data.importados)} novo(s), ${Number(data.atualizados)} atualizado(s), ${Number(data.ignorados)} ignorado(s).`);
+    await carregarLotesMigracaoMaestro();
+  } catch (err) {
+    if (confirmacao === state.confirmacaoMaestro) botao.disabled = false;
+    showToast((err as Error).message, true);
   }
 }
 
