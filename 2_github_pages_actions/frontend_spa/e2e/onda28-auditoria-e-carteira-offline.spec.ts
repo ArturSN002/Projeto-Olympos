@@ -35,6 +35,9 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     await expect(page.locator('#modalTranspAuditoriaDetalhe')).toBeVisible();
     await expect(page.locator('#transpAudDossieResumo')).toContainText('M+N');
 
+    await expect(page.locator('.transp-btn-ver-drive')).toHaveCount(0);
+    await page.fill('#transpAudMotivoRevelacao', 'Validação do comprovante para auditoria.');
+    await page.click('#btnTranspAudRevelar');
     await page.click('.transp-btn-ver-drive');
     await expect(page.locator('#transpDriveViewerPane img')).toBeVisible();
     const viewerHtml = await page.locator('#transpDriveViewerPane').innerHTML();

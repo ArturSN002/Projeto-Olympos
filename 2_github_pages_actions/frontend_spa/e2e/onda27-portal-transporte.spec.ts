@@ -18,7 +18,7 @@ const PNG_1X1 = Buffer.from(
 );
 
 test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', () => {
-  test('executa consulta pública sem vazar Drive URL, inscrição em 4 etapas com substituição pontual, resgate e auth campo em 3 temas AA', async ({ page }) => {
+  test('protege a consulta e o resgate com sessão, preserva a inscrição pública e verifica os três temas', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -27,6 +27,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     let anexoSeq = 1;
     let statusValidacaoAtual = 'PENDENTE';
     const pinRequests: string[] = [];
+    const temporaryUploads = new Map<string, { tentativa: string; chave: string }>();
 
     await page.route('**/functions/v1/transporte-publico', async (route) => {
       const body = route.request().postDataJSON() as { action?: string; payload?: Record<string, any> };
@@ -47,7 +48,9 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
         return;
       }
 
-      if (action === 'consultarStatusCPF') {
+      if (action === 'consultarMinhaInscricao') {
+        expect(route.request().headers()['x-transporte-session']).toBe('session-campo-token-e2e');
+        expect(payload).toEqual({});
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -92,14 +95,26 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
 
       if (action === 'preparar_upload_anexo') {
         const idNum = anexoSeq++;
+        const anexoId = `22222222-2222-4222-8222-22222222220${idNum}`;
         const versao = payload.substituirAnexoId ? 2 : 1;
+        if (!route.request().headers()['x-transporte-session']) {
+          const anterior = temporaryUploads.get(String(payload.substituirAnexoId || ''));
+          if (anterior) {
+            expect(payload.tentativaId).toBe(anterior.tentativa);
+            expect(payload.idempotencyKey).not.toBe(anterior.chave);
+          }
+          temporaryUploads.set(anexoId, {
+            tentativa: String(payload.tentativaId),
+            chave: String(payload.idempotencyKey),
+          });
+        }
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
             ok: true,
             idempotente: false,
-            anexoId: `22222222-2222-4222-8222-22222222220${idNum}`,
+            anexoId,
             tipoDocumento: payload.tipoDocumento,
             versao,
             nomeArquivo: payload.nomeArquivo || 'arquivo.png',
@@ -149,7 +164,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
       const body = route.request().postDataJSON() as { action?: string };
       const action = body?.action || '';
 
-      if (action === 'definir_senha_primeiro_acesso' || action === 'autenticar_campo') {
+      if (action === 'autenticar_campo') {
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -198,12 +213,9 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     await page.goto('/transporte/index.html');
     await expect(page.locator('#viewConsulta')).toBeVisible();
 
-    // 1. Consulta pública por CPF e verificação de ausência de link Drive no DOM
-    await page.fill('#consultaCpfInput', cpfAluno);
+    // Visitantes recebem orientação para entrar na Área do Estudante.
     await page.click('#btnConsultarCpf');
-    await expect(page.locator('#consultaIdAluno')).toHaveText('CM-2026-0001');
-    const htmlConsulta = await page.locator('#consultaResultadoBox').innerHTML();
-    expect(htmlConsulta).not.toContain('drive.google.com');
+    await expect(page.locator('#consultaResultadoBox')).toContainText('Entre na Área do Estudante');
 
     // 2. Stepper de Inscrição (4 etapas + substituição pontual na etapa 4)
     await page.click('#tabInscricao');
@@ -247,10 +259,27 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     await page.click('#btnSubmeterInscricao');
     await expect(page.locator('#protocoloIdAluno')).toHaveText('CM-2026-0001');
 
-    // 3. Resgate / Substituição Pontual pós-protocolo
+    // 3. Recuperação, ativação assistida e login de conta já ativada
+    await page.click('#tabConta');
+    await page.click('[data-auth-mode="recuperar"]');
+    await page.fill('#authRecCpf', cpfAluno);
+    await page.click('#btnSolicitarPin');
+    await expect.poll(() => pinRequests.length).toBe(1);
+
+    await page.click('[data-auth-mode="primeiro-acesso"]');
+    await expect(page.locator('#contaPrimeiroAcessoBox')).toContainText('Procure a equipe do Transporte Escolar');
+    await page.click('[data-auth-mode="login"]');
+    await page.fill('#authLoginIdent', cpfAluno);
+    await page.fill('#authLoginSenha', 'Olympos2027');
+    await page.click('#btnAuthEntrar');
+    await expect(page.locator('#contaLogadaBox')).toContainText('Estudante Exemplo SMEB');
+
+    // 4. Consulta e substituição de anexo com a sessão ativa
+    await page.click('#tabConsulta');
+    await page.click('#btnConsultarCpf');
+    await expect(page.locator('#consultaIdAluno')).toHaveText('CM-2026-0001');
+    await expect(page.locator('#consultaResultadoBox a[href*="drive.google.com"]')).toHaveCount(0);
     await page.click('#tabResgate');
-    await page.fill('#resgateCpfInput', cpfAluno);
-    await page.fill('#resgateDataNascInput', '2004-05-10');
     await page.click('#btnResgateCarregar');
     await expect(page.locator('#resgateFile_COMPROVANTE_RESIDENCIA')).toBeVisible();
     await page.setInputFiles('#resgateFile_COMPROVANTE_RESIDENCIA', {
@@ -260,20 +289,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     });
     await page.click('#btnConfirmarResgate');
     await expect(page.locator('#resgateListaBox')).toContainText('EM_ANALISE');
-
-    // 4. Área do Estudante (PIN anti-enumeração + Primeiro Acesso + Logout)
     await page.click('#tabConta');
-    await page.click('[data-auth-mode="recuperar"]');
-    await page.fill('#authRecCpf', cpfAluno);
-    await page.click('#btnSolicitarPin');
-    expect(pinRequests.length).toBe(1);
-
-    await page.click('[data-auth-mode="primeiro-acesso"]');
-    await page.fill('#authFirstCpf', cpfAluno);
-    await page.fill('#authFirstNasc', '2004-05-10');
-    await page.fill('#authFirstSenha', 'Olympos2027');
-    await page.click('#btnAuthPrimeiroAcesso');
-    await expect(page.locator('#contaLogadaBox')).toContainText('Estudante Exemplo SMEB');
 
     // 5. Auditoria WCAG 2.2 AA nos 3 temas (Claro, Escuro, Alto Contraste)
     for (const choice of ['light', 'dark', 'high-contrast']) {
@@ -287,6 +303,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
 
     await page.click('#btnAuthSair');
     await expect(page.locator('#contaAnonBox')).toBeVisible();
+    await expect(page.locator('#consultaIdAluno')).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
 });
