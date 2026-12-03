@@ -1,14 +1,14 @@
 {
   "name": "Portal do Transporte — SMEB Ceará-Mirim",
   "short_name": "Transporte SMEB",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Portal de inscrição, renovação, substituição documental e acompanhamento do Transporte Escolar e Universitário da SMEB de Ceará-Mirim/RN.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#1d4ed8",
-  "background_color": "#0b1120",
+  "theme_color": "#0B0D12",
+  "background_color": "#0B0D12",
   "icons": [
     {
       "src": "../assets/favicon.svg",

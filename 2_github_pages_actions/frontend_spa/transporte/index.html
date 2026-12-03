@@ -1,13 +1,20 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="theme-color" content="#F8F9FA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Transporte SMEB" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="description" content="Portal do Transporte Escolar e Universitário — SMEB Ceará-Mirim/RN" />
   <title>Portal do Transporte — SMEB Ceará-Mirim</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/favicon.svg" />
 </head>
 <body>
   <a href="#portalMain" class="skip-link">Pular para o conteúdo principal</a>
@@ -15,43 +22,49 @@
   <header class="portal-header">
     <div class="portal-header-inner">
       <div class="portal-brand">
-        <span class="portal-brand-badge" aria-hidden="true">CM</span>
-        <div>
+        <span class="portal-brand-badge" data-portal-icon="temple" aria-hidden="true"></span>
+        <div class="portal-brand-meta">
           <span class="portal-eyebrow">SMEB Ceará-Mirim/RN • Transporte Escolar</span>
-          <h1 class="portal-title">Portal do Transporte</h1>
+          <div class="portal-title-row">
+            <h1 class="portal-title">Portal do Transporte</h1>
+            <span id="portalHeaderSemestrePill" class="portal-edition-pill">SMEB • TRANSPORTE</span>
+          </div>
         </div>
       </div>
 
       <div class="portal-theme-bar" role="group" aria-label="Tema visual do portal">
-        <button type="button" class="theme-btn active" data-theme-choice="light">Claro</button>
-        <button type="button" class="theme-btn" data-theme-choice="dark">Escuro</button>
-        <button type="button" class="theme-btn" data-theme-choice="high-contrast">Alto Contraste</button>
+        <button type="button" class="theme-btn active" data-theme-choice="light" aria-pressed="true"><span data-portal-icon="sun"></span>Claro</button>
+        <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false"><span data-portal-icon="moon"></span>Escuro</button>
+        <button type="button" class="theme-btn" data-theme-choice="high-contrast" aria-pressed="false"><span data-portal-icon="contrast"></span>Alto Contraste</button>
       </div>
     </div>
 
     <nav class="portal-nav" aria-label="Serviços do Portal do Transporte">
-      <div class="portal-tabs" role="tablist" aria-label="Seções disponíveis">
-        <button type="button" id="tabConsulta" class="portal-tab active" role="tab" aria-selected="true" aria-controls="viewConsulta" data-portal-tab="consulta">Consultar CPF</button>
-        <button type="button" id="tabInscricao" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewInscricao" data-portal-tab="inscricao">Inscrição &amp; Renovação</button>
-        <button type="button" id="tabResgate" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewResgate" data-portal-tab="resgate">Substituir Anexos</button>
-        <button type="button" id="tabConta" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewConta" data-portal-tab="conta">Área do Estudante</button>
-        <button type="button" id="tabCarteira" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCarteira" data-portal-tab="carteira">Minha Carteirinha</button>
-        <button type="button" id="tabCartorio" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCartorio" data-portal-tab="cartorio">Cartório Digital</button>
-        <button type="button" id="tabFiscal" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewFiscal" data-portal-tab="fiscal">Fiscalização QR</button>
-        <button type="button" id="tabRotasMural" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewRotasMural" data-portal-tab="rotas-mural">Rotas &amp; Mural</button>
+      <div class="portal-nav-inner">
+        <div class="portal-tabs" role="tablist" aria-label="Seções disponíveis">
+          <button type="button" id="tabConsulta" class="portal-tab active" role="tab" aria-selected="true" aria-controls="viewConsulta" data-portal-tab="consulta"><span data-portal-icon="search"></span>Consultar CPF</button>
+          <button type="button" id="tabInscricao" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewInscricao" data-portal-tab="inscricao"><span data-portal-icon="filePlus"></span>Inscrição &amp; Renovação</button>
+          <button type="button" id="tabResgate" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewResgate" data-portal-tab="resgate"><span data-portal-icon="upload"></span>Substituir Anexos</button>
+          <button type="button" id="tabConta" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewConta" data-portal-tab="conta"><span data-portal-icon="user"></span>Área do Estudante</button>
+          <button type="button" id="tabCarteira" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCarteira" data-portal-tab="carteira"><span data-portal-icon="idCard"></span>Minha Carteirinha</button>
+          <button type="button" id="tabCartorio" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCartorio" data-portal-tab="cartorio"><span data-portal-icon="shieldCheck"></span>Cartório Digital</button>
+          <button type="button" id="tabFiscal" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewFiscal" data-portal-tab="fiscal"><span data-portal-icon="qrCode"></span>Fiscalização QR</button>
+          <button type="button" id="tabRotasMural" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewRotasMural" data-portal-tab="rotas-mural"><span data-portal-icon="route"></span>Rotas &amp; Mural</button>
+        </div>
       </div>
     </nav>
   </header>
 
   <main id="portalMain" class="portal-main">
-    <div id="portalSwBanner" class="portal-alert portal-alert-info hidden" role="status">
+    <section id="portalHero" class="portal-hero" aria-label="Contexto do serviço ativo"></section>
+
+    <div id="portalSwBanner" class="portal-alert hidden" role="status">
       <span>Nova versão do Portal disponível.</span>
       <button type="button" id="btnPortalSwAtualizar" class="btn-portal btn-portal-primary btn-portal-sm">Atualizar agora</button>
     </div>
 
     <div id="portalToast" class="portal-toast hidden" role="status" aria-live="polite"></div>
 
-    <!-- ABA 1: CONSULTAR STATUS POR CPF -->
     <section id="viewConsulta" class="portal-card" role="tabpanel" aria-labelledby="tabConsulta">
       <div class="portal-section-head">
         <h2>Consultar Inscrição por CPF</h2>
@@ -71,7 +84,6 @@
       <div id="consultaResultadoBox" class="portal-result-area" aria-live="polite"></div>
     </section>
 
-    <!-- ABA 2: INSCRIÇÃO & RENOVAÇÃO (STEPPER 4 ETAPAS) -->
     <section id="viewInscricao" class="portal-card hidden" role="tabpanel" aria-labelledby="tabInscricao">
       <div class="portal-section-head">
         <h2>Inscrição &amp; Renovação Semestral</h2>
@@ -79,13 +91,12 @@
       </div>
 
       <ol class="portal-stepper" aria-label="Etapas da inscrição">
-        <li class="stepper-item active" data-step-indicator="1">1. CPF &amp; Renovação</li>
-        <li class="stepper-item" data-step-indicator="2">2. Dados Acadêmicos</li>
-        <li class="stepper-item" data-step-indicator="3">3. Rota &amp; Condicionais</li>
-        <li class="stepper-item" data-step-indicator="4">4. Anexos &amp; Envio</li>
+        <li class="stepper-item active" data-step-indicator="1" data-step-state="active" aria-current="step">1. CPF &amp; Renovação</li>
+        <li class="stepper-item" data-step-indicator="2" data-step-state="pending">2. Dados Acadêmicos</li>
+        <li class="stepper-item" data-step-indicator="3" data-step-state="pending">3. Rota &amp; Condicionais</li>
+        <li class="stepper-item" data-step-indicator="4" data-step-state="pending">4. Anexos &amp; Envio</li>
       </ol>
 
-      <!-- Etapa 1 -->
       <div id="inscStep1" class="portal-step-pane">
         <div class="portal-grid-2">
           <div class="portal-field">
@@ -123,7 +134,6 @@
         </div>
       </div>
 
-      <!-- Etapa 2 -->
       <div id="inscStep2" class="portal-step-pane hidden">
         <div class="portal-grid-2">
           <div class="portal-field">
@@ -158,7 +168,6 @@
         </div>
       </div>
 
-      <!-- Etapa 3 -->
       <div id="inscStep3" class="portal-step-pane hidden">
         <div class="portal-grid-2">
           <div class="portal-field">
@@ -196,7 +205,7 @@
           </div>
         </fieldset>
 
-        <div class="portal-grid-2">
+        <div class="portal-check-row">
           <label class="portal-check"><input type="checkbox" id="inscTransp23h" /> Retorno 23h</label>
           <label class="portal-check"><input type="checkbox" id="inscPcd" /> Pessoa com Deficiência (PCD)</label>
           <label class="portal-check"><input type="checkbox" id="inscMenorIdade" /> Estudante menor de 18 anos</label>
@@ -242,11 +251,8 @@
         </div>
       </div>
 
-      <!-- Etapa 4 -->
       <div id="inscStep4" class="portal-step-pane hidden">
-        <p class="portal-muted">
-          Cada documento é enviado individualmente para o Google Drive seguro da SMEB. Caso erre algum arquivo, clique em <strong>Substituir</strong> apenas no documento desejado sem perder os demais.
-        </p>
+        <p class="portal-muted">Cada documento é enviado individualmente para o repositório seguro da SMEB. Caso erre algum arquivo, substitua apenas o item desejado sem perder os demais.</p>
 
         <div id="inscSlotsContainer" class="portal-slots-grid"></div>
 
@@ -259,7 +265,6 @@
       <div id="inscProtocoloBox" class="portal-result-area hidden" aria-live="polite"></div>
     </section>
 
-    <!-- ABA 3: SUBSTITUIR ANEXOS (RESGATE PONTUAL) -->
     <section id="viewResgate" class="portal-card hidden" role="tabpanel" aria-labelledby="tabResgate">
       <div class="portal-section-head">
         <h2>Substituição Pontual de Anexos</h2>
@@ -291,11 +296,10 @@
       </div>
     </section>
 
-    <!-- ABA 4: ÁREA DO ESTUDANTE (AUTH CAMPO) -->
     <section id="viewConta" class="portal-card hidden" role="tabpanel" aria-labelledby="tabConta">
       <div class="portal-section-head">
         <h2>Área do Estudante &amp; Fiscais</h2>
-        <p class="portal-muted">Acesso com senha própria desacoplada para acompanhar sua inscrição e substituir documentos com rapidez.</p>
+        <p class="portal-muted">Acesso com senha própria desacoplada para acompanhar sua inscrição, alertas e substituir documentos com rapidez.</p>
       </div>
 
       <div id="contaAnonBox">
@@ -305,7 +309,6 @@
           <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="recuperar">Esqueci a Senha (PIN)</button>
         </div>
 
-        <!-- Entrar -->
         <form id="formContaLogin" class="portal-stack" novalidate>
           <div class="portal-grid-2">
             <div class="portal-field">
@@ -324,10 +327,11 @@
             <label for="authLoginSenha">Senha *</label>
             <input id="authLoginSenha" type="password" maxlength="128" required />
           </div>
-          <button type="submit" id="btnAuthEntrar" class="btn-portal btn-portal-primary">Entrar na Área</button>
+          <div>
+            <button type="submit" id="btnAuthEntrar" class="btn-portal btn-portal-primary">Entrar na Área</button>
+          </div>
         </form>
 
-        <!-- Primeiro Acesso -->
         <form id="formContaPrimeiroAcesso" class="portal-stack hidden" novalidate>
           <div class="portal-grid-3">
             <div class="portal-field">
@@ -354,10 +358,11 @@
             <label for="authFirstSenha">Definir Nova Senha (mín. 8 caracteres, letra + número) *</label>
             <input id="authFirstSenha" type="password" maxlength="128" required />
           </div>
-          <button type="submit" id="btnAuthPrimeiroAcesso" class="btn-portal btn-portal-primary">Ativar Minha Conta</button>
+          <div>
+            <button type="submit" id="btnAuthPrimeiroAcesso" class="btn-portal btn-portal-primary">Ativar Minha Conta</button>
+          </div>
         </form>
 
-        <!-- Recuperar Senha por PIN -->
         <div id="formContaRecuperarBox" class="portal-stack hidden">
           <form id="formSolicitarPin" class="portal-form-row" novalidate>
             <div class="portal-field portal-field-grow">
@@ -388,25 +393,21 @@
       <div id="contaLogadaBox" class="portal-stack hidden"></div>
     </section>
 
-    <!-- ABA 5: CARTEIRINHA DIGITAL OFFLINE (ONDA 28 — ZERO GOOGLE SLIDES) -->
     <section id="viewCarteira" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCarteira">
       <div class="portal-section-head">
         <h2>Minha Carteirinha Digital (Offline)</h2>
-        <p id="carteiraStatusModo" class="portal-muted" aria-live="polite">
-          Sincronize quando estiver conectado para visualizar sua carteirinha e QR Code mesmo sem internet no ônibus.
-        </p>
+        <p id="carteiraStatusModo" class="portal-muted" aria-live="polite">Sincronize quando estiver conectado para visualizar sua carteirinha e QR Code mesmo sem internet no ônibus.</p>
       </div>
 
-      <div class="portal-header-actions" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-        <button type="button" id="btnCarteiraAtualizar" class="btn-portal btn-portal-primary btn-portal-sm">Atualizar Carteirinha</button>
-        <button type="button" id="btnCarteiraImprimir" class="btn-portal btn-portal-secondary btn-portal-sm">Imprimir / Salvar PDF</button>
-        <button type="button" id="btnCarteiraLimparOffline" class="btn-portal btn-portal-ghost btn-portal-sm">Limpar Cache Offline</button>
+      <div class="portal-header-actions portal-actions-row">
+        <button type="button" id="btnCarteiraAtualizar" class="btn-portal btn-portal-primary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar Carteirinha</button>
+        <button type="button" id="btnCarteiraImprimir" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="printer"></span>Imprimir / Salvar PDF</button>
+        <button type="button" id="btnCarteiraLimparOffline" class="btn-portal btn-portal-ghost btn-portal-sm"><span data-portal-icon="trash"></span>Limpar Cache Offline</button>
       </div>
 
       <div id="carteiraDigitalBox" class="portal-result-area" aria-live="polite"></div>
     </section>
 
-    <!-- ABA 6: CARTÓRIO DIGITAL PÚBLICO ZERO-PII (ONDA 29) -->
     <section id="viewCartorio" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCartorio">
       <div class="portal-section-head">
         <h2>Cartório Digital Público — Validação de Autenticidade</h2>
@@ -426,29 +427,28 @@
       <div id="cartorioResultadoBox" class="portal-result-area" aria-live="polite"></div>
     </section>
 
-    <!-- ABA 7: MÓDULO FISCAL COM LEITOR QR OFFLINE (ONDA 29 — ZERO MOTORISTA / ZERO SOS) -->
     <section id="viewFiscal" class="portal-card hidden" role="tabpanel" aria-labelledby="tabFiscal">
       <div class="portal-section-head">
         <h2>Fiscalização de Embarque — Leitor QR Offline</h2>
-        <p id="fiscalStatusModo" class="portal-muted" aria-live="polite">
-          Baixe o snapshot semestral autenticado como Fiscal para validar carteirinhas 100% offline e sincronizar as vistorias depois.
-        </p>
+        <p id="fiscalStatusModo" class="portal-muted" aria-live="polite">Baixe o snapshot semestral autenticado como Fiscal para validar carteirinhas 100% offline e sincronizar as vistorias depois.</p>
       </div>
 
-      <div class="portal-header-actions" style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+      <div class="portal-header-actions portal-actions-row">
         <button type="button" id="btnFiscalBaixarSnapshot" class="btn-portal btn-portal-primary btn-portal-sm">Baixar Base Offline</button>
-        <button type="button" id="btnFiscalSincronizar" class="btn-portal btn-portal-secondary btn-portal-sm">Sincronizar Fila</button>
+        <button type="button" id="btnFiscalSincronizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Sincronizar Fila</button>
         <span id="fiscalContadorFila" class="portal-badge badge-warn">Fila: 0 pendente(s)</span>
       </div>
 
       <div id="fiscalAvisoAuth" class="portal-subbox hidden">
         <p><strong>Acesso de Fiscal necessário para baixar snapshot e sincronizar vistorias.</strong> Entre com uma conta <strong>FISCAL</strong> na Área de Acesso ou utilize a base offline já salva neste aparelho.</p>
-        <button type="button" id="btnFiscalIrLogin" class="btn-portal btn-portal-secondary btn-portal-sm">Ir para Acesso Fiscal</button>
+        <div>
+          <button type="button" id="btnFiscalIrLogin" class="btn-portal btn-portal-secondary btn-portal-sm">Ir para Acesso Fiscal</button>
+        </div>
       </div>
 
       <div id="fiscalPainelOperacional" class="portal-stack">
-        <div class="portal-header-actions" style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-          <button type="button" id="btnFiscalIniciarCamera" class="btn-portal btn-portal-secondary btn-portal-sm">Ler QR com Câmera</button>
+        <div class="portal-header-actions portal-actions-row">
+          <button type="button" id="btnFiscalIniciarCamera" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="camera"></span>Ler QR com Câmera</button>
           <button type="button" id="btnFiscalPararCamera" class="btn-portal btn-portal-ghost btn-portal-sm hidden">Parar Câmera</button>
         </div>
         <video id="fiscalVideoPreview" class="fiscal-video hidden" autoplay playsinline muted></video>
@@ -458,7 +458,7 @@
             <label for="fiscalCodigoInput">Código QR Lido ou Protocolo CM-AAAA-NNNN *</label>
             <input id="fiscalCodigoInput" type="text" maxlength="220" placeholder="OLYMPOS-CM|v1|CM-2026-0001|..." autocomplete="off" required />
           </div>
-          <div class="portal-field-action" style="display:flex; gap:0.4rem;">
+          <div class="portal-field-action portal-inline-actions">
             <button type="submit" id="btnFiscalValidar" class="btn-portal btn-portal-primary">Validar Embarque</button>
             <button type="button" id="btnFiscalLimpar" class="btn-portal btn-portal-ghost btn-portal-sm">Limpar</button>
           </div>
@@ -469,7 +469,6 @@
       </div>
     </section>
 
-    <!-- ABA 8: CATÁLOGO DE ROTAS DISPONÍVEIS & MURAL MODERADO (ONDA 30 — SEM GPS REAL) -->
     <section id="viewRotasMural" class="portal-card hidden" role="tabpanel" aria-labelledby="tabRotasMural">
       <div class="portal-section-head">
         <h2>Rotas Disponíveis &amp; Mural Oficial</h2>
@@ -490,7 +489,7 @@
           <input id="rotasMuralBusca" type="search" maxlength="80" placeholder="Ex.: UFRN, IFRN, Natal, Centro..." />
         </div>
         <div class="portal-field-action">
-          <button type="button" id="btnRotasMuralAtualizar" class="btn-portal btn-portal-secondary btn-portal-sm">Atualizar</button>
+          <button type="button" id="btnRotasMuralAtualizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar</button>
         </div>
       </div>
       <div id="muralContribuirMount" class="portal-result-area"></div>
@@ -500,7 +499,8 @@
   </main>
 
   <footer class="portal-footer">
-    <span>Hub Olympos V7.0.0 • Secretaria Municipal de Educação Básica de Ceará-Mirim/RN</span>
+    <span>Hub Olympos V7.1.0 • Secretaria Municipal de Educação Básica de Ceará-Mirim/RN</span>
+    <a href="../" class="portal-footer-link"><span>Voltar ao Hub Olympos</span><span data-portal-icon="externalLink"></span></a>
   </footer>
 
   <script type="module" src="../src/portal-transporte/main.ts"></script>

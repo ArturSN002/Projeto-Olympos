@@ -1,4 +1,5 @@
 import './portal.css';
+import { getPortalIconSvg, hydratePortalIcons, type PortalIconName } from './portalIcons';
 import {
   escapeHtmlPortal,
   formatarCpf,
@@ -131,6 +132,57 @@ const portalState = {
   fiscalScanTimer: 0 as number,
 };
 
+const HERO_CONTEXT: Record<PortalTab, { eyebrow: string; prefixo: string; destaque: string; sub: string }> = {
+  consulta: {
+    eyebrow: 'ATENDIMENTO DIGITAL • TRANSPORTE SMEB',
+    prefixo: 'Acompanhamento de ',
+    destaque: 'Inscrição & Protocolo',
+    sub: 'Consulte a situação do estudante em três dimensões, pareceres e anexos enviados com privacidade.',
+  },
+  inscricao: {
+    eyebrow: 'ETAPAS SEMESTRAIS • CADASTRO ESTUDANTIL',
+    prefixo: 'Solicitação de ',
+    destaque: 'Vaga & Renovação',
+    sub: 'Preencha seus dados em quatro etapas simples e acompanhe cada documento enviado ao repositório SMEB.',
+  },
+  resgate: {
+    eyebrow: 'AJUSTE DOCUMENTAL • SUBSTITUIÇÃO PONTUAL',
+    prefixo: 'Atualização rápida de ',
+    destaque: 'Documentos Pendentes',
+    sub: 'Substitua apenas o comprovante ou documento solicitado sem precisar refazer todo o formulário.',
+  },
+  conta: {
+    eyebrow: 'AUTENTICAÇÃO SEGURA • ESTUDANTES & FISCAIS',
+    prefixo: 'Acesso pessoal à ',
+    destaque: 'Área do Estudante',
+    sub: 'Acompanhe pareceres oficiais, ative alertas Web Push no aparelho ou acesse o painel de fiscalização.',
+  },
+  carteira: {
+    eyebrow: 'CREDENCIAL ESTUDANTIL • MODO OFFLINE',
+    prefixo: 'Emissão digital da ',
+    destaque: 'Minha Carteirinha',
+    sub: 'Sincronize uma vez conectado para apresentar sua credencial e QR Code mesmo sem internet no embarque.',
+  },
+  cartorio: {
+    eyebrow: 'VERIFICAÇÃO PÚBLICA • PRIVACIDADE PRESERVADA',
+    prefixo: 'Autenticação oficial no ',
+    destaque: 'Cartório Digital',
+    sub: 'Confira a autenticidade de carteirinhas e declarações SMEB por QR Code, protocolo ou código de verificação.',
+  },
+  fiscal: {
+    eyebrow: 'INSPEÇÃO DE EMBARQUE • LEITOR QR OFFLINE',
+    prefixo: 'Validação em campo com ',
+    destaque: 'Fiscalização Offline',
+    sub: 'Baixe o snapshot semestral, valide QR Codes no embarque sem sinal e sincronize vistorias ao reconectar.',
+  },
+  'rotas-mural': {
+    eyebrow: 'LINHAS ATIVAS & COMUNICADOS • OFFLINE',
+    prefixo: 'Catálogo público de ',
+    destaque: 'Rotas & Mural SMEB',
+    sub: 'Consulte itinerários, pontos de embarque e avisos oficiais moderados pela Secretaria de Educação.',
+  },
+};
+
 function $(id: string): HTMLElement | null {
   return document.getElementById(id);
 }
@@ -138,16 +190,53 @@ function $(id: string): HTMLElement | null {
 function showToast(msg: string, isError = false): void {
   const el = $('portalToast');
   if (!el) return;
-  el.textContent = msg;
+  el.innerHTML = `${getPortalIconSvg(isError ? 'alertTriangle' : 'check')}<span>${escapeHtmlPortal(msg)}</span>`;
   el.classList.remove('hidden', 'badge-err', 'badge-ok');
   el.classList.add(isError ? 'badge-err' : 'badge-ok');
 }
 
+function atualizarHeroPorAba(tab: PortalTab): void {
+  const cfg = HERO_CONTEXT[tab] || HERO_CONTEXT.consulta;
+  const ey = $('portalHeroEyebrow');
+  const title = $('portalHeroTitle');
+  const sub = $('portalHeroSub');
+  if (ey) ey.textContent = cfg.eyebrow;
+  if (title) {
+    title.innerHTML = `${escapeHtmlPortal(cfg.prefixo)}<span id="portalHeroAccent" class="aurora-text">${escapeHtmlPortal(cfg.destaque)}</span>`;
+  }
+  if (sub) sub.textContent = cfg.sub;
+}
+
+function atualizarBadgeConectividade(): void {
+  const el = $('portalOnlineBadge');
+  if (!el) return;
+  const online = navigator.onLine !== false;
+  el.className = `portal-badge ${online ? 'badge-ok' : 'badge-warn'}`;
+  el.innerHTML = `${getPortalIconSvg(online ? 'wifi' : 'wifiOff')}<span>${online ? 'Online' : 'Modo Offline'}</span>`;
+}
+
+function bindSpotlightCards(): void {
+  const canHover = window.matchMedia?.('(hover: hover)')?.matches;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if (!canHover || reduced) return;
+  document.querySelectorAll<HTMLElement>('.portal-card').forEach((card) => {
+    card.addEventListener(
+      'pointermove',
+      (ev: PointerEvent) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mouse-x', `${Math.round(ev.clientX - rect.left)}px`);
+        card.style.setProperty('--mouse-y', `${Math.round(ev.clientY - rect.top)}px`);
+      },
+      { passive: true },
+    );
+  });
+}
+
 function aplicarTema(tema: 'light' | 'dark' | 'high-contrast'): void {
-  if (tema === 'light') {
-    document.documentElement.removeAttribute('data-theme');
-  } else {
-    document.documentElement.setAttribute('data-theme', tema);
+  document.documentElement.setAttribute('data-theme', tema);
+  const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.content = tema === 'dark' ? '#0B0D12' : tema === 'high-contrast' ? '#000000' : '#F8F9FA';
   }
   document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]').forEach((btn) => {
     const active = btn.dataset.themeChoice === tema;
@@ -185,6 +274,7 @@ function alternarAba(tab: PortalTab): void {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
+  atualizarHeroPorAba(tab);
   if (tab === 'carteira') {
     void carregarCarteiraDigital(false);
   }
@@ -203,7 +293,16 @@ function irParaEtapa(step: number): void {
     if (pane) pane.classList.toggle('hidden', i !== step);
   }
   document.querySelectorAll<HTMLElement>('[data-step-indicator]').forEach((el) => {
-    el.classList.toggle('active', Number(el.dataset.stepIndicator) === step);
+    const num = Number(el.dataset.stepIndicator);
+    const isActive = num === step;
+    const isDone = num < step;
+    el.classList.toggle('active', isActive);
+    el.dataset.stepState = isDone ? 'done' : isActive ? 'active' : 'pending';
+    if (isActive) {
+      el.setAttribute('aria-current', 'step');
+    } else {
+      el.removeAttribute('aria-current');
+    }
   });
   if (step === 4) {
     renderizarSlotsInscricao();
@@ -238,6 +337,10 @@ async function carregarListasPublicas(): Promise<void> {
         ? `Semestre Letivo Vigente: ${portalState.semestreAtual.label} (${portalState.semestreAtual.codigo})`
         : 'Nenhum semestre ativo no momento.';
     }
+    const headerPill = $('portalHeaderSemestrePill');
+    if (headerPill && portalState.semestreAtual?.label) {
+      headerPill.textContent = `SEMESTRE ${portalState.semestreAtual.label}`;
+    }
 
     const selRota = $('inscRotaId') as HTMLSelectElement | null;
     if (selRota) {
@@ -267,6 +370,26 @@ function tiposObrigatoriosEtapa4(): TipoDocPortal[] {
   return lista;
 }
 
+function vincularDropzonesSlots(root: ParentNode, onFile: (input: HTMLInputElement, file: File) => Promise<void>): void {
+  root.querySelectorAll<HTMLElement>('.portal-slot-card').forEach((card) => {
+    const input = card.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) return;
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      card.classList.add('is-dragover');
+    });
+    card.addEventListener('dragleave', () => {
+      card.classList.remove('is-dragover');
+    });
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('is-dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) void onFile(input, file);
+    });
+  });
+}
+
 function renderizarSlotsInscricao(): void {
   const container = $('inscSlotsContainer');
   if (!container) return;
@@ -277,8 +400,8 @@ function renderizarSlotsInscricao(): void {
       const meta = DOC_LABELS[tipo];
       const atual = portalState.uploadsInscricao.get(tipo);
       return `
-        <div class="portal-slot-card" data-slot-tipo="${tipo}">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <div class="portal-slot-card" data-slot-tipo="${tipo}" data-slot-status="${atual ? 'sent' : 'pending'}">
+          <div class="portal-row-between">
             <strong>${escapeHtmlPortal(meta.titulo)}</strong>
             <span class="portal-badge ${atual ? 'badge-ok' : 'badge-warn'}">
               ${atual ? `Enviado v${atual.versao}` : 'Pendente'}
@@ -288,7 +411,7 @@ function renderizarSlotsInscricao(): void {
             ${
               atual
                 ? `${escapeHtmlPortal(atual.nomeArquivo)} (${formatarTamanhoBytes(atual.tamanhoBytes)})`
-                : 'Envie imagem JPG/PNG/WebP ou PDF (até 1,4 MB).'
+                : 'Arraste aqui ou selecione imagem JPG/PNG/WebP ou PDF (até 1,4 MB).'
             }
           </p>
           <label class="portal-field" for="fileSlot_${tipo}">
@@ -307,6 +430,11 @@ function renderizarSlotsInscricao(): void {
       if (!file || !tipo) return;
       await enviarArquivoParaSlotInscricao(tipo, file);
     });
+  });
+
+  vincularDropzonesSlots(container, async (input, file) => {
+    const tipo = input.dataset.uploadTipo as TipoDocPortal | undefined;
+    if (tipo) await enviarArquivoParaSlotInscricao(tipo, file);
   });
 }
 
@@ -355,13 +483,13 @@ async function handleConsultarCpf(e: Event): Promise<void> {
     return;
   }
   const box = $('consultaResultadoBox');
-  if (box) box.textContent = 'Consultando base do Transporte Escolar...';
+  if (box) box.innerHTML = '<div class="portal-skeleton" aria-label="Consultando base do Transporte Escolar"></div>';
 
   try {
     const res = await chamarTransportePublico('consultarStatusCPF', { cpf: cpfRaw });
     if (!box) return;
     if (!res.encontrado || !res.dados) {
-      box.innerHTML = '<div class="portal-subbox">Nenhuma inscrição encontrada para este CPF. Utilize a aba <strong>Inscrição &amp; Renovação</strong>.</div>';
+      box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('search')}</span><p>Nenhuma inscrição encontrada para este CPF. Utilize a aba <strong>Inscrição &amp; Renovação</strong>.</p></div>`;
       return;
     }
 
@@ -370,8 +498,8 @@ async function handleConsultarCpf(e: Event): Promise<void> {
       ? d.anexos
           .map(
             (a: any) => `
-          <div class="portal-slot-card">
-            <div style="display:flex; justify-content:space-between; gap:0.5rem; align-items:center;">
+          <div class="portal-slot-card" data-slot-status="sent">
+            <div class="portal-row-between">
               <strong>${escapeHtmlPortal(a.tipoDocumento)}</strong>
               <span class="portal-badge badge-ok">v${escapeHtmlPortal(a.versao)}</span>
             </div>
@@ -390,14 +518,16 @@ async function handleConsultarCpf(e: Event): Promise<void> {
     box.innerHTML = `
       <div class="portal-subbox">
         <div class="portal-summary-grid">
-          <div><span class="portal-muted">Protocolo</span><br /><strong id="consultaIdAluno">${escapeHtmlPortal(d.idAluno)}</strong></div>
-          <div><span class="portal-muted">Estudante</span><br /><strong>${escapeHtmlPortal(d.nomeExibicao)}</strong> (${escapeHtmlPortal(d.cpfMascarado)})</div>
-          <div><span class="portal-muted">Semestre / Rota</span><br /><strong>${escapeHtmlPortal(d.semestreLabel || '—')}</strong> • ${escapeHtmlPortal(d.rotaNome)}</div>
-          <div>
-            <span class="portal-muted">Situação (3 Dimensões)</span><br />
-            <span class="portal-badge ${badgeClassStatus(d.statusAtividade)}">Atividade: ${escapeHtmlPortal(d.statusAtividade)}</span>
-            <span class="portal-badge ${badgeClassStatus(d.statusValidacao)}">Validação: ${escapeHtmlPortal(d.statusValidacao)}</span>
-            <span class="portal-badge ${badgeClassStatus(d.statusDocs)}">Docs: ${escapeHtmlPortal(d.statusDocs)}</span>
+          <div class="portal-kv-item"><span class="portal-kv-label">Protocolo</span><strong id="consultaIdAluno">${escapeHtmlPortal(d.idAluno)}</strong></div>
+          <div class="portal-kv-item"><span class="portal-kv-label">Estudante</span><div><strong>${escapeHtmlPortal(d.nomeExibicao)}</strong> <span class="portal-muted">(${escapeHtmlPortal(d.cpfMascarado)})</span></div></div>
+          <div class="portal-kv-item"><span class="portal-kv-label">Semestre / Rota</span><div><strong>${escapeHtmlPortal(d.semestreLabel || '—')}</strong> • ${escapeHtmlPortal(d.rotaNome)}</div></div>
+          <div class="portal-kv-item">
+            <span class="portal-kv-label">Situação (3 Dimensões)</span>
+            <div class="portal-actions-row">
+              <span class="portal-badge ${badgeClassStatus(d.statusAtividade)}">Atividade: ${escapeHtmlPortal(d.statusAtividade)}</span>
+              <span class="portal-badge ${badgeClassStatus(d.statusValidacao)}">Validação: ${escapeHtmlPortal(d.statusValidacao)}</span>
+              <span class="portal-badge ${badgeClassStatus(d.statusDocs)}">Docs: ${escapeHtmlPortal(d.statusDocs)}</span>
+            </div>
           </div>
         </div>
         ${d.parecerEstudante ? `<p><strong>Parecer SMEB:</strong> ${escapeHtmlPortal(d.parecerEstudante)}</p>` : ''}
@@ -600,8 +730,8 @@ function renderizarListaResgate(): void {
       const sub = portalState.resgateSubstituicoes.get(tipo);
       const meta = DOC_LABELS[tipo];
       return `
-        <div class="portal-slot-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+        <div class="portal-slot-card" data-slot-status="${sub ? 'sent' : 'pending'}">
+          <div class="portal-row-between">
             <strong>${escapeHtmlPortal(meta.titulo)}</strong>
             <span class="portal-badge ${sub ? 'badge-ok' : 'badge-warn'}">
               ${sub ? `Novo v${sub.versao}` : atual ? `Atual v${atual.versao}` : 'Sem anexo'}
@@ -617,40 +747,46 @@ function renderizarListaResgate(): void {
     })
     .join('')}</div>`;
 
+  const enviarArquivoResgate = async (input: HTMLInputElement, file: File) => {
+    const tipo = input.dataset.resgateTipo as TipoDocPortal | undefined;
+    if (!file || !tipo) return;
+    const substituirAnexoId = input.dataset.antigoId || null;
+    try {
+      const prep = await comprimirArquivoPortal(file);
+      const tentativaId = `res-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      const up = await chamarTransportePublico('preparar_upload_anexo', {
+        cpf: ($('resgateCpfInput') as HTMLInputElement | null)?.value || '',
+        dataNascimento: ($('resgateDataNascInput') as HTMLInputElement | null)?.value || '',
+        tipoDocumento: tipo,
+        mimeType: prep.mimeType,
+        contentBase64: prep.contentBase64,
+        nomeArquivo: prep.nomeArquivo,
+        sha256Hex: prep.sha256Hex,
+        substituirAnexoId,
+        tentativaId,
+        idempotencyKey: `${tipo}:${tentativaId}`,
+      });
+      portalState.resgateSubstituicoes.set(tipo, {
+        novoAnexoId: String(up.anexoId),
+        substituirAnexoId,
+        nomeArquivo: String(up.nomeArquivo || prep.nomeArquivo),
+        versao: Number(up.versao || 1),
+      });
+      renderizarListaResgate();
+      showToast(`Novo arquivo ${metaLabel(tipo)} carregado (v${up.versao}). Clique em Enviar Substituições para concluir.`);
+    } catch (err) {
+      showToast((err as Error).message, true);
+    }
+  };
+
   box.querySelectorAll<HTMLInputElement>('input[data-resgate-tipo]').forEach((input) => {
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
-      const tipo = input.dataset.resgateTipo as TipoDocPortal | undefined;
-      if (!file || !tipo) return;
-      const substituirAnexoId = input.dataset.antigoId || null;
-      try {
-        const prep = await comprimirArquivoPortal(file);
-        const tentativaId = `res-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-        const up = await chamarTransportePublico('preparar_upload_anexo', {
-          cpf: ($('resgateCpfInput') as HTMLInputElement | null)?.value || '',
-          dataNascimento: ($('resgateDataNascInput') as HTMLInputElement | null)?.value || '',
-          tipoDocumento: tipo,
-          mimeType: prep.mimeType,
-          contentBase64: prep.contentBase64,
-          nomeArquivo: prep.nomeArquivo,
-          sha256Hex: prep.sha256Hex,
-          substituirAnexoId,
-          tentativaId,
-          idempotencyKey: `${tipo}:${tentativaId}`,
-        });
-        portalState.resgateSubstituicoes.set(tipo, {
-          novoAnexoId: String(up.anexoId),
-          substituirAnexoId,
-          nomeArquivo: String(up.nomeArquivo || prep.nomeArquivo),
-          versao: Number(up.versao || 1),
-        });
-        renderizarListaResgate();
-        showToast(`Novo arquivo ${metaLabel(tipo)} carregado (v${up.versao}). Clique em Enviar Substituições para concluir.`);
-      } catch (err) {
-        showToast((err as Error).message, true);
-      }
+      if (file) await enviarArquivoResgate(input, file);
     });
   });
+
+  vincularDropzonesSlots(box, enviarArquivoResgate);
 }
 
 function metaLabel(tipo: TipoDocPortal): string {
@@ -686,7 +822,18 @@ async function handleConfirmarResgate(): Promise<void> {
 function atualizarPainelConta(): void {
   const anonBox = $('contaAnonBox');
   const logadaBox = $('contaLogadaBox');
+  const contaPill = $('portalContaPill');
   const sess = portalState.sessao;
+
+  if (contaPill) {
+    if (sess) {
+      contaPill.textContent = `${sess.conta.nomeExibicao} (${sess.conta.papel})`;
+      contaPill.classList.remove('hidden');
+    } else {
+      contaPill.textContent = '';
+      contaPill.classList.add('hidden');
+    }
+  }
 
   if (!anonBox || !logadaBox) return;
   if (!sess) {
@@ -701,7 +848,7 @@ function atualizarPainelConta(): void {
   const resInsc = portalState.resumoConta;
   logadaBox.innerHTML = `
     <div class="portal-subbox">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <div class="portal-row-between">
         <div>
           <h3>${escapeHtmlPortal(sess.conta.nomeExibicao)}</h3>
           <span class="portal-muted">Perfil ${escapeHtmlPortal(sess.conta.papel)} • ${escapeHtmlPortal(sess.conta.identificadorMascarado)}</span>
@@ -718,14 +865,14 @@ function atualizarPainelConta(): void {
           ? '<p><button type="button" id="btnAuthIrFiscal" class="btn-portal btn-portal-primary btn-portal-sm">Abrir Módulo de Fiscalização QR</button></p>'
           : ''
       }
-      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.65rem; align-items:center;">
-        <button type="button" id="btnPushVapidToggle" class="btn-portal btn-portal-secondary btn-portal-sm">Ativar Alertas Push (VAPID)</button>
+      <div class="portal-actions-row">
+        <button type="button" id="btnPushVapidToggle" class="btn-portal btn-portal-secondary btn-portal-sm">${getPortalIconSvg('bell')}<span>Ativar Alertas Push (VAPID)</span></button>
         <span id="pushVapidStatusText" class="portal-muted" aria-live="polite"></span>
       </div>
     </div>
     <div id="contaNotificacoesBox" class="portal-subbox">
       <strong>Comunicados &amp; Pareceres Oficiais SMEB</strong>
-      <p class="portal-muted">Carregando histórico de mensagens padronizadas...</p>
+      <div class="portal-skeleton" aria-label="Carregando histórico de mensagens padronizadas"></div>
     </div>
   `;
 
@@ -789,6 +936,9 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
 
   if (portalState.sessao && (forcarRede || navigator.onLine !== false)) {
     if (statusModo) statusModo.textContent = 'Sincronizando carteirinha digital segura...';
+    if (!snapLocal) {
+      box.innerHTML = '<div class="portal-skeleton" aria-label="Carregando carteirinha digital"></div>';
+    }
     try {
       const res = await chamarTransportePublico('obterCarteiraDigital', { incluirFoto: true });
       const dto = res.carteira as CarteiraDigitalDTO;
@@ -839,13 +989,19 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
   if (statusModo) {
     statusModo.textContent = 'Entre na Área do Estudante estando online ao menos uma vez para baixar sua carteirinha offline.';
   }
-  box.innerHTML = '<div class="portal-subbox">Faça login na aba <strong>Área do Estudante</strong> para baixar e salvar sua carteirinha digital neste dispositivo.</div>';
+  box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('idCard')}</span><p>Faça login na aba <strong>Área do Estudante</strong> para baixar e salvar sua carteirinha digital neste dispositivo.</p></div>`;
 }
 
 function classeVereditoCard(veredito: string): string {
   if (veredito === 'VALIDA') return 'veredito-ok';
   if (veredito === 'VENCIDA') return 'veredito-warn';
   return 'veredito-err';
+}
+
+function iconeVeredito(veredito: string): PortalIconName {
+  if (veredito === 'VALIDA') return 'shieldCheck';
+  if (veredito === 'VENCIDA') return 'alertTriangle';
+  return 'xCircle';
 }
 
 function labelVereditoCartorio(veredito: string): string {
@@ -872,7 +1028,7 @@ async function executarValidacaoCartorio(codigoRaw: string): Promise<void> {
     return;
   }
 
-  box.innerHTML = '<div class="portal-subbox">Consultando autenticidade no Cartório Digital...</div>';
+  box.innerHTML = '<div class="portal-skeleton" aria-label="Consultando autenticidade no Cartório Digital"></div>';
   try {
     const res = await chamarTransportePublico('validarDocumentoPublico', { codigo: parsed.codigoLimpo });
     const veredito = String(res.veredito || 'NAO_ENCONTRADA');
@@ -880,8 +1036,11 @@ async function executarValidacaoCartorio(codigoRaw: string): Promise<void> {
     const cardCls = classeVereditoCard(veredito);
     box.innerHTML = `
       <div class="veredito-card ${cardCls}" data-veredito="${escapeHtmlPortal(veredito)}">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-          <h3>${escapeHtmlPortal(labelVereditoCartorio(veredito))}</h3>
+        <div class="veredito-head">
+          <div class="veredito-title-wrap">
+            ${getPortalIconSvg(iconeVeredito(veredito))}
+            <h3>${escapeHtmlPortal(labelVereditoCartorio(veredito))}</h3>
+          </div>
           <span class="portal-badge ${veredito === 'VALIDA' ? 'badge-ok' : veredito === 'VENCIDA' ? 'badge-warn' : 'badge-err'}">${escapeHtmlPortal(veredito)}</span>
         </div>
         <p>${escapeHtmlPortal(res.mensagem || '')}</p>
@@ -1079,8 +1238,11 @@ function executarValidacaoFiscalOffline(codigoRaw: string): void {
 
   resBox.innerHTML = `
     <div class="veredito-card ${cls}" data-fiscal-veredito="${escapeHtmlPortal(ver.resultado)}">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-        <h3>${escapeHtmlPortal(labelVereditoCartorio(ver.resultado))}</h3>
+      <div class="veredito-head">
+        <div class="veredito-title-wrap">
+          ${getPortalIconSvg(iconeVeredito(ver.resultado))}
+          <h3>${escapeHtmlPortal(labelVereditoCartorio(ver.resultado))}</h3>
+        </div>
         <span class="portal-badge ${ver.resultado === 'VALIDA' ? 'badge-ok' : ver.resultado === 'VENCIDA' ? 'badge-warn' : 'badge-err'}">${escapeHtmlPortal(ver.resultado)}</span>
       </div>
       <p>${escapeHtmlPortal(ver.mensagem)}</p>
@@ -1240,7 +1402,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
   const avisosOrdenados = ordenarAvisosMural(snap.avisos);
   if (avisosBox) {
     if (avisosOrdenados.length === 0) {
-      avisosBox.innerHTML = '<div class="portal-subbox">Nenhum aviso publicado no mural no momento.</div>';
+      avisosBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('megaphone')}</span><p>Nenhum aviso publicado no mural no momento.</p></div>`;
     } else {
       avisosBox.innerHTML = `
         <div class="portal-stack">
@@ -1249,14 +1411,14 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
             .map(
               (a) => `
             <article class="mural-aviso-card ${a.fixado ? 'mural-fixado' : ''}" data-aviso-id="${escapeHtmlPortal(a.id)}">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+              <div class="portal-row-between">
                 <strong>${a.fixado ? '[FIXADO] ' : ''}${escapeHtmlPortal(a.titulo)}</strong>
                 <span class="portal-badge ${a.categoria === 'URGENTE' ? 'badge-err' : 'badge-ok'}">${escapeHtmlPortal(a.categoria)}</span>
               </div>
               <p>${escapeHtmlPortal(a.texto)}</p>
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+              <div class="portal-row-between">
                 <span class="portal-muted">${escapeHtmlPortal(a.autor_exibicao)}${a.rota_nome ? ` • ${escapeHtmlPortal(a.rota_nome)}` : ''}</span>
-                <div style="display:flex; gap:0.4rem;">
+                <div class="portal-inline-actions">
                   <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm mural-btn-voto" data-voto-aviso="${escapeHtmlPortal(a.id)}" data-voto-tipo="POSITIVO">Útil (${Number(a.votos_positivos || 0)})</button>
                   <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm mural-btn-voto" data-voto-aviso="${escapeHtmlPortal(a.id)}" data-voto-tipo="NEGATIVO">Atenção (${Number(a.votos_negativos || 0)})</button>
                 </div>
@@ -1294,7 +1456,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
   const paradasMapa = agruparParadasPorRota(snap.paradas);
   if (rotasBox) {
     if (rotasFiltradas.length === 0) {
-      rotasBox.innerHTML = '<div class="portal-subbox">Nenhuma rota encontrada para o filtro selecionado.</div>';
+      rotasBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('route')}</span><p>Nenhuma rota encontrada para o filtro selecionado.</p></div>`;
     } else {
       rotasBox.innerHTML = `
         <div class="portal-stack">
@@ -1304,7 +1466,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
               const paradasRota = paradasMapa.get(r.id) || [];
               return `
                 <article class="rota-catalogo-card">
-                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+                  <div class="portal-row-between">
                     <strong>${escapeHtmlPortal(r.nome)} (${escapeHtmlPortal(r.codigo)})</strong>
                     <span class="portal-badge badge-ok">${escapeHtmlPortal((r.turnos || []).join(', ') || 'Turno a definir')}</span>
                   </div>
@@ -1313,7 +1475,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
                   </p>
                   ${
                     paradasRota.length > 0
-                      ? `<p class="portal-muted"><strong>Paradas (${paradasRota.length}):</strong> ${paradasRota.map((p) => escapeHtmlPortal(p.nome)).join(' → ')}</p>`
+                      ? `<p class="rota-paradas-line"><strong>Paradas (${paradasRota.length}):</strong> ${paradasRota.map((p) => escapeHtmlPortal(p.nome)).join(' → ')}</p>`
                       : '<p class="portal-muted">Sem paradas cadastradas para esta linha.</p>'
                   }
                 </article>
@@ -1461,12 +1623,12 @@ async function carregarNotificacoesEstudantePainel(): Promise<void> {
     }
     box.innerHTML = `
       <strong>Comunicados &amp; Pareceres Oficiais SMEB (${lista.length})</strong>
-      <div class="portal-stack" style="margin-top:0.45rem;">
+      <div class="portal-stack">
         ${lista
           .map(
             (n: Record<string, unknown>) => `
           <article class="notif-card">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+            <div class="portal-row-between">
               <strong>${escapeHtmlPortal(String(n.titulo || 'Comunicado SMEB'))}</strong>
               <span class="portal-badge badge-ok">${escapeHtmlPortal(String(n.canal || 'PORTAL_MURAL'))}</span>
             </div>
@@ -1650,6 +1812,12 @@ function bindEventos(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-auth-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.authMode || 'login';
+      document.querySelectorAll<HTMLButtonElement>('[data-auth-mode]').forEach((other) => {
+        const isSel = other.dataset.authMode === mode;
+        other.classList.toggle('btn-portal-secondary', isSel);
+        other.classList.toggle('btn-portal-ghost', !isSel);
+        other.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+      });
       $('formContaLogin')?.classList.toggle('hidden', mode !== 'login');
       $('formContaPrimeiroAcesso')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
       $('formContaRecuperarBox')?.classList.toggle('hidden', mode !== 'recuperar');
@@ -1739,8 +1907,42 @@ function bindEventos(): void {
   });
 }
 
+function montarAtmosferaEHero(): void {
+  if (!document.querySelector('.ambient-glow')) {
+    const glow = document.createElement('div');
+    glow.className = 'ambient-glow';
+    glow.setAttribute('aria-hidden', 'true');
+    const grid = document.createElement('div');
+    grid.className = 'subtle-grid';
+    grid.setAttribute('aria-hidden', 'true');
+    document.body.prepend(grid);
+    document.body.prepend(glow);
+  }
+  const hero = $('portalHero');
+  if (hero && !$('portalHeroTitle')) {
+    hero.innerHTML = `
+      <div class="portal-hero-top">
+        <span class="eyebrow-pill"><span class="eyebrow-dot" aria-hidden="true"></span><span id="portalHeroEyebrow">ATENDIMENTO DIGITAL • TRANSPORTE SMEB</span></span>
+        <div class="portal-hero-meta">
+          <span id="portalOnlineBadge" class="portal-badge badge-ok">Online</span>
+          <span id="portalContaPill" class="portal-badge badge-info hidden"></span>
+        </div>
+      </div>
+      <h2 id="portalHeroTitle" class="portal-hero-title">Acompanhamento de <span id="portalHeroAccent" class="aurora-text">Inscrição &amp; Protocolo</span></h2>
+      <p id="portalHeroSub" class="portal-hero-sub"></p>
+    `;
+  }
+}
+
 async function initPortal(): Promise<void> {
+  montarAtmosferaEHero();
+  hydratePortalIcons(document);
+  bindSpotlightCards();
   bindEventos();
+  atualizarHeroPorAba(portalState.tab);
+  atualizarBadgeConectividade();
+  window.addEventListener('online', atualizarBadgeConectividade);
+  window.addEventListener('offline', atualizarBadgeConectividade);
   registrarServiceWorkerPortal();
   await carregarListasPublicas();
   if (portalState.sessao) {

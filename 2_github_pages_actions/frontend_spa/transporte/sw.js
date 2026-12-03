@@ -3,7 +3,7 @@
  * Escopo restrito a /transporte/ — nunca limpa caches olympos-shell-*.
  */
 
-const CACHE_NAME = 'olympos-transporte-v7.0.0';
+const CACHE_NAME = 'olympos-transporte-v7.1.0';
 
 const SHELL_ASSETS = [
   './',

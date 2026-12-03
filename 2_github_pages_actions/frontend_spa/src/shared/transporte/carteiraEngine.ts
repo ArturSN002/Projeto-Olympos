@@ -258,7 +258,7 @@ export function renderizarHtmlCarteiraDigital(
         <div class="carteira-top-row">
           ${fotoHtml}
           <div class="carteira-ident">
-            <div style="display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin-bottom:0.35rem;">
+            <div class="carteira-badges-row">
               <span class="portal-badge ${statusCss}">${escapeFn(vigencia.statusBadge)}</span>
               <span class="carteira-chip">Protocolo: <strong>${escapeFn(dto.idAluno)}</strong></span>
               <span class="carteira-chip">Semestre ${escapeFn(dto.semestreLabel || dto.semestreCodigo)}</span>

@@ -325,11 +325,20 @@
 }
 
 .carteira-card {
-  border: 1.5px solid var(--border-strong, var(--border-hairline));
-  border-radius: 14px;
+  border: 1px solid var(--border-strong, var(--border-hairline));
+  border-radius: 20px;
   overflow: hidden;
   background: var(--bg-surface);
   color: var(--text-primary);
+  box-shadow: var(--shadow-card);
+}
+
+.carteira-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
 }
 
 [data-contrast="high"] .carteira-card {
