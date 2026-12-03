@@ -4,7 +4,6 @@ import {
   escapeHtmlPortal,
   formatarCpf,
   formatarTamanhoBytes,
-  normalizarCpf,
   validarCpfModulo11,
   validarPeriodoEstagioPortal,
 } from './cpfUtils';
@@ -54,6 +53,26 @@ export const FISCAL_SNAPSHOT_STORAGE_KEY = 'olympos_transp_fiscal_snapshot_v1';
 export const FISCAL_QUEUE_STORAGE_KEY = 'olympos_transp_fiscal_fila_v1';
 const OFFLINE_TTL_MS = 24 * 60 * 60 * 1000;
 const OFFLINE_APARELHO_KEY = 'olympos_transporte_aparelho';
+const enviosAnexosPendentes = new Map<string, string>();
+
+function obterEnvioAnexo(escopo: string, tipo: string, anexo: string | null, hash: string): { chave: string; id: string } {
+  const chave = 'olympos_transporte_envio:' + JSON.stringify([escopo, tipo, anexo, hash]);
+  let salvo: string | null | undefined = enviosAnexosPendentes.get(chave);
+  try {
+    salvo ||= sessionStorage.getItem(chave);
+  } catch {
+    // O envio ainda pode ser retomado nesta página.
+  }
+  const id = salvo && /^[a-f0-9-]{36}$/.test(salvo) ? salvo : crypto.randomUUID();
+  enviosAnexosPendentes.set(chave, id);
+  try { sessionStorage.setItem(chave, id); } catch { /* armazenamento indisponível */ }
+  return { chave, id };
+}
+
+function concluirEnvioAnexo(chave: string): void {
+  enviosAnexosPendentes.delete(chave);
+  try { sessionStorage.removeItem(chave); } catch { /* armazenamento indisponível */ }
+}
 
 function chaveOfflinePrivada(base: string, papel: SessaoCampoArmazenada['conta']['papel']): string | null {
   const sessao = obterSessaoCampoLocal();
@@ -477,6 +496,7 @@ function renderizarSlotsInscricao(): void {
       const file = input.files?.[0];
       const tipo = input.dataset.uploadTipo as TipoDocPortal | undefined;
       if (!file || !tipo) return;
+      input.value = '';
       await enviarArquivoParaSlotInscricao(tipo, file);
     });
   });
@@ -494,20 +514,22 @@ async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): 
   try {
     const prep = await comprimirArquivoPortal(file);
     const anterior = portalState.uploadsInscricao.get(tipo);
-    const envioId = crypto.randomUUID();
-    const tentativaId = anterior?.tentativaId || envioId;
+    const semestre = portalState.semestreAtual?.codigo || 'ATUAL';
+    const anteriorId = anterior?.anexoId || null;
+    const envio = obterEnvioAnexo('inscricao:' + semestre, tipo, anteriorId, prep.sha256Hex);
+    const tentativaId = anterior?.tentativaId || envio.id;
     const res = await chamarTransportePublico('preparar_upload_anexo', {
       tipoDocumento: tipo,
       mimeType: prep.mimeType,
       contentBase64: prep.contentBase64,
       nomeArquivo: prep.nomeArquivo,
       sha256Hex: prep.sha256Hex,
-      semestreCodigo: portalState.semestreAtual?.codigo || 'ATUAL',
-      alunoRef: normalizarCpf(($('inscCpfInput') as HTMLInputElement | null)?.value).slice(0, 6) || 'PORTAL',
+      semestreCodigo: semestre,
       tentativaId,
-      idempotencyKey: `${tipo}:${envioId}`,
-      substituirAnexoId: anterior?.anexoId || null,
+      idempotencyKey: `${tipo}:${envio.id}`,
+      substituirAnexoId: anteriorId,
     });
+    concluirEnvioAnexo(envio.chave);
 
     portalState.uploadsInscricao.set(tipo, {
       tipoDocumento: tipo,
@@ -802,8 +824,10 @@ function renderizarListaResgate(): void {
     if (!file || !tipo) return;
     const substituirAnexoId = input.dataset.antigoId || null;
     try {
+      const conta = obterSessaoCampoLocal()?.conta;
+      if (conta?.papel !== 'ESTUDANTE') throw new Error('Entre na Área do Estudante para enviar anexos.');
       const prep = await comprimirArquivoPortal(file);
-      const tentativaId = crypto.randomUUID();
+      const envio = obterEnvioAnexo('resgate:' + conta.id, tipo, substituirAnexoId, prep.sha256Hex);
       const up = await chamarTransportePublico('preparar_upload_anexo', {
         tipoDocumento: tipo,
         mimeType: prep.mimeType,
@@ -811,9 +835,10 @@ function renderizarListaResgate(): void {
         nomeArquivo: prep.nomeArquivo,
         sha256Hex: prep.sha256Hex,
         substituirAnexoId,
-        tentativaId,
-        idempotencyKey: `${tipo}:${tentativaId}`,
+        tentativaId: envio.id,
+        idempotencyKey: `${tipo}:${envio.id}`,
       });
+      concluirEnvioAnexo(envio.chave);
       portalState.resgateSubstituicoes.set(tipo, {
         novoAnexoId: String(up.anexoId),
         substituirAnexoId,
@@ -830,7 +855,10 @@ function renderizarListaResgate(): void {
   box.querySelectorAll<HTMLInputElement>('input[data-resgate-tipo]').forEach((input) => {
     input.addEventListener('change', async () => {
       const file = input.files?.[0];
-      if (file) await enviarArquivoResgate(input, file);
+      if (file) {
+        input.value = '';
+        await enviarArquivoResgate(input, file);
+      }
     });
   });
 
