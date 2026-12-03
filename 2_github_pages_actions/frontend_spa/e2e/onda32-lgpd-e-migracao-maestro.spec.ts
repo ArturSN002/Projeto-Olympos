@@ -14,14 +14,27 @@ function gerarCpfSinteticoO32(base9: string): string {
 }
 
 test.describe('Onda 32 — Governança LGPD & Migração System Maestro V12', () => {
-  test('Backoffice SMEB: exporta portabilidade JSON, anonimiza titular LGPD e importa lote Maestro V12 com Dry-Run (WCAG 2.2 AA)', async ({ page }) => {
+  test('Backoffice SMEB: apresenta a pendência LGPD e oferece só a prévia do Maestro (WCAG 2.2 AA)', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
+    const importRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/rpc/rpc_transporte_importar_lote_maestro')) {
+        importRequests.push(request.url());
+      }
+    });
 
     await setupOlymposE2EContext(page, {
       role: 'MODERADOR',
       setorCodigo: 'GABINETE',
       cargoSetor: 'MODERADOR',
+    });
+    await page.route('**/functions/v1/transporte-publico', async (route) => {
+      const req = route.request().postDataJSON();
+      expect(req.action).toBe('preverImportacaoMaestro');
+      expect(req.payload.registros).toHaveLength(1);
+      expect(req.payload.registros[0]).not.toHaveProperty('cpf_hash');
+      await route.fulfill({ json: { ok: true, lidos: 1, novos: 1, existentes: 0, conflitos: 0 } });
     });
 
     await page.goto('/#transporte');
@@ -43,9 +56,9 @@ test.describe('Onda 32 — Governança LGPD & Migração System Maestro V12', ()
 
     await page.fill('#transpLgpdJustificativa', 'Solicitação formal do titular conforme Art. 18 LGPD.');
     await page.locator('.transp-btn-lgpd-anon').first().click();
-    await page.getByRole('button', { name: 'Anonimizar Definitivamente' }).click();
+    await page.getByRole('button', { name: 'Anonimizar no banco' }).click();
 
-    await expect(page.locator('#transpLgpdTbody')).toContainText('ANONIMIZADO');
+    await expect(page.locator('#transpLgpdTbody')).toContainText('CONFERÊNCIA EXTERNA PENDENTE');
     await expect(page.locator('#transpLgpdTbody')).toContainText('Titular Anonimizado (LGPD)');
 
     const cpfValidoMaestro = gerarCpfSinteticoO32('519283746');
@@ -98,11 +111,10 @@ test.describe('Onda 32 — Governança LGPD & Migração System Maestro V12', ()
     await page.click('#btnTranspMaestroDryRun');
     await expect(page.locator('#transpMaestroDryRunBox')).toContainText('1 válido(s)');
     await expect(page.locator('#transpMaestroDryRunBox')).toContainText('1 rejeitado(s)');
-    await expect(page.locator('#btnTranspMaestroImportar')).toBeEnabled();
-
-    await page.click('#btnTranspMaestroImportar');
-    await expect(page.locator('#transpMaestroLotesTbody')).toContainText('maestro_v12.json');
-    await expect(page.locator('#transpMaestroLotesTbody')).toContainText('+1 novos');
+    await page.click('#btnTranspMaestroConferir');
+    await expect(page.locator('#transpMaestroConferencia')).toContainText('1 novo(s)');
+    await expect(page.locator('#btnTranspMaestroImportar')).toBeDisabled();
+    expect(importRequests).toEqual([]);
 
     for (const theme of ['light', 'dark']) {
       await page.evaluate((t) => {

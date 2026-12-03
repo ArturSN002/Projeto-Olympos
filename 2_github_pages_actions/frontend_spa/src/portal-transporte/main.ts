@@ -6,7 +6,6 @@ import {
   formatarTamanhoBytes,
   normalizarCpf,
   validarCpfModulo11,
-  validarForcaSenha,
   validarPeriodoEstagioPortal,
 } from './cpfUtils';
 import {
@@ -53,6 +52,55 @@ interface SnapshotCatalogoMural {
 
 export const FISCAL_SNAPSHOT_STORAGE_KEY = 'olympos_transp_fiscal_snapshot_v1';
 export const FISCAL_QUEUE_STORAGE_KEY = 'olympos_transp_fiscal_fila_v1';
+const OFFLINE_TTL_MS = 24 * 60 * 60 * 1000;
+const OFFLINE_APARELHO_KEY = 'olympos_transporte_aparelho';
+
+function chaveOfflinePrivada(base: string, papel: SessaoCampoArmazenada['conta']['papel']): string | null {
+  const sessao = obterSessaoCampoLocal();
+  if (sessao?.conta.papel !== papel || !sessao.conta.id) return null;
+  try {
+    let aparelho = localStorage.getItem(OFFLINE_APARELHO_KEY);
+    if (!aparelho) {
+      aparelho = crypto.randomUUID();
+      localStorage.setItem(OFFLINE_APARELHO_KEY, aparelho);
+    }
+    return `${base}:v2:${aparelho}:${sessao.conta.id}`;
+  } catch {
+    return null;
+  }
+}
+
+function limparSnapshotPrivado(base: string, papel: SessaoCampoArmazenada['conta']['papel']): void {
+  const chave = chaveOfflinePrivada(base, papel);
+  if (chave) {
+    try { localStorage.removeItem(chave); } catch { /* armazenamento indisponível */ }
+  }
+}
+
+function lerSnapshotPrivado<T>(chave: string | null, semestreAtual?: string): T | null {
+  if (!chave) return null;
+  try {
+    const raw = localStorage.getItem(chave);
+    if (!raw) return null;
+    const registro = JSON.parse(raw) as { validoAte?: number; semestre?: string; dados: T };
+    if (!registro.validoAte || registro.validoAte <= Date.now() || !registro.semestre ||
+        (semestreAtual && registro.semestre !== semestreAtual)) {
+      localStorage.removeItem(chave);
+      return null;
+    }
+    return registro.dados;
+  } catch {
+    return null;
+  }
+}
+
+function salvarSnapshotPrivado<T>(chave: string | null, semestre: string, dados: T): void {
+  if (!chave || !semestre) return;
+  const expiraEm = Date.parse(obterSessaoCampoLocal()?.expiraEm || '');
+  if (!Number.isFinite(expiraEm)) return;
+  const validoAte = Math.min(expiraEm, Date.now() + OFFLINE_TTL_MS);
+  localStorage.setItem(chave, JSON.stringify({ validoAte, semestre, dados }));
+}
 
 interface SnapshotFiscalArmazenado {
   semestre: { id?: string; codigo: string; label?: string } | null;
@@ -81,6 +129,7 @@ type TipoDocPortal =
 interface SlotUploadEstado {
   tipoDocumento: TipoDocPortal;
   anexoId: string;
+  tentativaId: string;
   nomeArquivo: string;
   tamanhoBytes: number;
   versao: number;
@@ -445,7 +494,8 @@ async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): 
   try {
     const prep = await comprimirArquivoPortal(file);
     const anterior = portalState.uploadsInscricao.get(tipo);
-    const tentativaId = `ins-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const envioId = crypto.randomUUID();
+    const tentativaId = anterior?.tentativaId || envioId;
     const res = await chamarTransportePublico('preparar_upload_anexo', {
       tipoDocumento: tipo,
       mimeType: prep.mimeType,
@@ -455,13 +505,14 @@ async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): 
       semestreCodigo: portalState.semestreAtual?.codigo || 'ATUAL',
       alunoRef: normalizarCpf(($('inscCpfInput') as HTMLInputElement | null)?.value).slice(0, 6) || 'PORTAL',
       tentativaId,
-      idempotencyKey: `${tipo}:${tentativaId}`,
+      idempotencyKey: `${tipo}:${envioId}`,
       substituirAnexoId: anterior?.anexoId || null,
     });
 
     portalState.uploadsInscricao.set(tipo, {
       tipoDocumento: tipo,
       anexoId: String(res.anexoId),
+      tentativaId,
       nomeArquivo: String(res.nomeArquivo || prep.nomeArquivo),
       tamanhoBytes: Number(res.tamanhoBytes || prep.tamanhoBytes),
       versao: Number(res.versao || 1),
@@ -475,21 +526,22 @@ async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): 
   }
 }
 
-async function handleConsultarCpf(e: Event): Promise<void> {
+async function handleConsultarInscricao(e: Event): Promise<void> {
   e.preventDefault();
-  const cpfRaw = ($('consultaCpfInput') as HTMLInputElement | null)?.value || '';
-  if (!validarCpfModulo11(cpfRaw)) {
-    showToast('Informe um CPF válido com 11 dígitos.', true);
+  const box = $('consultaResultadoBox');
+  if (!box) return;
+  const sessao = obterSessaoCampoLocal();
+  if (sessao?.conta.papel !== 'ESTUDANTE') {
+    box.textContent = 'Entre na Área do Estudante para consultar sua inscrição.';
     return;
   }
-  const box = $('consultaResultadoBox');
-  if (box) box.innerHTML = '<div class="portal-skeleton" aria-label="Consultando base do Transporte Escolar"></div>';
+  box.innerHTML = '<div class="portal-skeleton" aria-label="Consultando inscrição"></div>';
 
   try {
-    const res = await chamarTransportePublico('consultarStatusCPF', { cpf: cpfRaw });
-    if (!box) return;
+    const res = await chamarTransportePublico('consultarMinhaInscricao');
+    if (obterSessaoCampoLocal()?.token !== sessao.token) return;
     if (!res.encontrado || !res.dados) {
-      box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('search')}</span><p>Nenhuma inscrição encontrada para este CPF. Utilize a aba <strong>Inscrição &amp; Renovação</strong>.</p></div>`;
+      box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('search')}</span><p>Nenhuma inscrição disponível para sua conta. Utilize a aba <strong>Inscrição &amp; Renovação</strong>.</p></div>`;
       return;
     }
 
@@ -506,7 +558,7 @@ async function handleConsultarCpf(e: Event): Promise<void> {
             <span class="portal-muted">${escapeHtmlPortal(a.nomeArquivo)}</span>
             ${
               d.podeResgatarDocumentos
-                ? `<button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-ir-resgate-cpf="${escapeHtmlPortal(formatarCpf(cpfRaw))}">Substituir este anexo</button>`
+                ? '<button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-ir-resgate>Substituir este anexo</button>'
                 : ''
             }
           </div>
@@ -535,15 +587,11 @@ async function handleConsultarCpf(e: Event): Promise<void> {
       </div>
     `;
 
-    box.querySelectorAll<HTMLButtonElement>('[data-ir-resgate-cpf]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const resgateCpf = $('resgateCpfInput') as HTMLInputElement | null;
-        if (resgateCpf) resgateCpf.value = btn.dataset.irResgateCpf || '';
-        alternarAba('resgate');
-      });
+    box.querySelectorAll<HTMLButtonElement>('[data-ir-resgate]').forEach((btn) => {
+      btn.addEventListener('click', () => alternarAba('resgate'));
     });
   } catch (err) {
-    if (box) box.textContent = '';
+    box.textContent = '';
     showToast((err as Error).message, true);
   }
 }
@@ -692,18 +740,19 @@ async function handleSubmeterInscricao(): Promise<void> {
 
 async function handleCarregarAnexosResgate(e: Event): Promise<void> {
   e.preventDefault();
-  const cpfRaw = ($('resgateCpfInput') as HTMLInputElement | null)?.value || '';
-  if (!validarCpfModulo11(cpfRaw)) {
-    showToast('CPF inválido.', true);
+  const box = $('resgateListaBox');
+  const sessao = obterSessaoCampoLocal();
+  if (sessao?.conta.papel !== 'ESTUDANTE') {
+    if (box) box.textContent = 'Entre na Área do Estudante para consultar seus anexos.';
     return;
   }
-  const box = $('resgateListaBox');
   if (box) box.textContent = 'Carregando anexos da inscrição...';
 
   try {
-    const res = await chamarTransportePublico('consultarStatusCPF', { cpf: cpfRaw });
+    const res = await chamarTransportePublico('consultarMinhaInscricao');
+    if (obterSessaoCampoLocal()?.token !== sessao.token) return;
     if (!res.encontrado || !res.dados) {
-      if (box) box.textContent = 'Nenhuma inscrição localizada para este CPF.';
+      if (box) box.textContent = 'Nenhuma inscrição disponível para sua conta.';
       return;
     }
 
@@ -753,10 +802,8 @@ function renderizarListaResgate(): void {
     const substituirAnexoId = input.dataset.antigoId || null;
     try {
       const prep = await comprimirArquivoPortal(file);
-      const tentativaId = `res-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      const tentativaId = crypto.randomUUID();
       const up = await chamarTransportePublico('preparar_upload_anexo', {
-        cpf: ($('resgateCpfInput') as HTMLInputElement | null)?.value || '',
-        dataNascimento: ($('resgateDataNascInput') as HTMLInputElement | null)?.value || '',
         tipoDocumento: tipo,
         mimeType: prep.mimeType,
         contentBase64: prep.contentBase64,
@@ -800,8 +847,6 @@ async function handleConfirmarResgate(): Promise<void> {
   }
   try {
     const res = await chamarTransportePublico('submeterResgateDocumental', {
-      cpf: ($('resgateCpfInput') as HTMLInputElement | null)?.value || '',
-      dataNascimento: ($('resgateDataNascInput') as HTMLInputElement | null)?.value || '',
       observacao: ($('resgateObsInput') as HTMLInputElement | null)?.value || '',
       substituicoes: Array.from(portalState.resgateSubstituicoes.values()).map((s) => ({
         novoAnexoId: s.novoAnexoId,
@@ -837,6 +882,11 @@ function atualizarPainelConta(): void {
 
   if (!anonBox || !logadaBox) return;
   if (!sess) {
+    $('consultaResultadoBox')?.replaceChildren();
+    $('resgateListaBox')?.replaceChildren();
+    $('resgateConfirmarWrap')?.classList.add('hidden');
+    portalState.resgateAnexosAtuais = [];
+    portalState.resgateSubstituicoes.clear();
     anonBox.classList.remove('hidden');
     logadaBox.classList.add('hidden');
     logadaBox.innerHTML = '';
@@ -892,24 +942,25 @@ function atualizarPainelConta(): void {
     } catch {
       // ignora erro de rede ao encerrar localmente
     }
+    const pendencias = lerFilaInspecoesFiscais().length;
+    limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE');
+    limparSnapshotPrivado(FISCAL_SNAPSHOT_STORAGE_KEY, 'FISCAL');
     salvarSessaoCampoLocal(null);
     portalState.sessao = null;
     portalState.resumoConta = null;
     atualizarPainelConta();
-    showToast('Sessão encerrada.');
+    atualizarPainelFiscal();
+    $('carteiraDigitalBox')?.replaceChildren();
+    $('fiscalResultadoBox')?.replaceChildren();
+    pararCameraFiscal();
+    showToast(pendencias > 0
+      ? 'Sessão encerrada. As vistorias pendentes permanecem neste aparelho para a mesma conta fiscal.'
+      : 'Sessão encerrada. Cópias offline privadas removidas.');
   });
 }
 
 function lerSnapshotCarteiraOffline(): CarteiraOfflineSnapshot | null {
-  try {
-    const raw = localStorage.getItem(OFFLINE_CARTEIRA_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CarteiraOfflineSnapshot;
-    if (!parsed || !parsed.carteira || !parsed.carteira.idAluno) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+  return lerSnapshotPrivado(chaveOfflinePrivada(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE'), portalState.semestreAtual?.codigo);
 }
 
 function salvarSnapshotCarteiraOffline(carteira: CarteiraDigitalDTO, qrDataUrl: string): CarteiraOfflineSnapshot {
@@ -920,7 +971,7 @@ function salvarSnapshotCarteiraOffline(carteira: CarteiraDigitalDTO, qrDataUrl: 
     qrDataUrl,
   };
   try {
-    localStorage.setItem(OFFLINE_CARTEIRA_STORAGE_KEY, JSON.stringify(snap));
+    salvarSnapshotPrivado(chaveOfflinePrivada(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE'), carteira.semestreCodigo, snap);
   } catch {
     // ignore storage quota errors
   }
@@ -933,8 +984,9 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
   if (!box) return;
 
   const snapLocal = lerSnapshotCarteiraOffline();
+  const sessao = obterSessaoCampoLocal();
 
-  if (portalState.sessao && (forcarRede || navigator.onLine !== false)) {
+  if (sessao?.conta.papel === 'ESTUDANTE' && (forcarRede || navigator.onLine !== false)) {
     if (statusModo) statusModo.textContent = 'Sincronizando carteirinha digital segura...';
     if (!snapLocal) {
       box.innerHTML = '<div class="portal-skeleton" aria-label="Carregando carteirinha digital"></div>';
@@ -949,6 +1001,7 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
       } catch {
         qrDataUrl = '';
       }
+      if (obterSessaoCampoLocal()?.token !== sessao.token) return;
       const saved = salvarSnapshotCarteiraOffline(dto, qrDataUrl);
       box.innerHTML = renderizarHtmlCarteiraDigital(saved.carteira, saved.qrDataUrl, escapeHtmlPortal, {
         offlineMode: false,
@@ -959,7 +1012,10 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
       }
       return;
     } catch (err) {
-      if (snapLocal) {
+      if (obterSessaoCampoLocal()?.token !== sessao.token) return;
+      const negado = [401, 403].includes((err as { status?: number }).status || 0);
+      if (negado) limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE');
+      if (snapLocal && !negado) {
         box.innerHTML = renderizarHtmlCarteiraDigital(snapLocal.carteira, snapLocal.qrDataUrl, escapeHtmlPortal, {
           offlineMode: true,
           salvaEmIso: snapLocal.salvaEmIso,
@@ -1065,20 +1121,19 @@ async function executarValidacaoCartorio(codigoRaw: string): Promise<void> {
 }
 
 function lerSnapshotFiscalOffline(): SnapshotFiscalArmazenado | null {
-  try {
-    const raw = localStorage.getItem(FISCAL_SNAPSHOT_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SnapshotFiscalArmazenado;
-    if (!parsed || !Array.isArray(parsed.registros)) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
+  return lerSnapshotPrivado(chaveOfflinePrivada(FISCAL_SNAPSHOT_STORAGE_KEY, 'FISCAL'), portalState.semestreAtual?.codigo);
+}
+
+function chaveFilaFiscal(): string | null {
+  const chave = chaveOfflinePrivada(FISCAL_QUEUE_STORAGE_KEY, 'FISCAL');
+  const semestre = portalState.semestreAtual?.codigo || lerSnapshotFiscalOffline()?.semestre?.codigo;
+  return chave && semestre ? `${chave}:${semestre}` : null;
 }
 
 function lerFilaInspecoesFiscais(): ItemFilaInspecaoFiscal[] {
   try {
-    const raw = localStorage.getItem(FISCAL_QUEUE_STORAGE_KEY);
+    const chave = chaveFilaFiscal();
+    const raw = chave ? localStorage.getItem(chave) : null;
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -1087,11 +1142,13 @@ function lerFilaInspecoesFiscais(): ItemFilaInspecaoFiscal[] {
   }
 }
 
-function salvarFilaInspecoesFiscais(itens: ItemFilaInspecaoFiscal[]): void {
+function salvarFilaInspecoesFiscais(itens: ItemFilaInspecaoFiscal[], chave = chaveFilaFiscal()): boolean {
+  if (!chave) return false;
   try {
-    localStorage.setItem(FISCAL_QUEUE_STORAGE_KEY, JSON.stringify(itens));
+    localStorage.setItem(chave, JSON.stringify(itens));
+    return true;
   } catch {
-    // ignore quota error
+    return false;
   }
 }
 
@@ -1150,18 +1207,20 @@ function atualizarPainelFiscal(): void {
 }
 
 async function baixarSnapshotFiscal(): Promise<void> {
-  if (portalState.sessao?.conta?.papel !== 'FISCAL') {
+  const sessao = obterSessaoCampoLocal();
+  if (sessao?.conta.papel !== 'FISCAL') {
     showToast('Entre com uma conta FISCAL para baixar a base offline.', true);
     return;
   }
   try {
     const res = await chamarTransportePublico('baixarSnapshotFiscalOffline', {});
+    if (obterSessaoCampoLocal()?.token !== sessao.token) return;
     const snap: SnapshotFiscalArmazenado = {
       semestre: res.semestre || null,
       geradoEm: String(res.gerado_em || new Date().toISOString()),
       registros: Array.isArray(res.registros) ? res.registros : [],
     };
-    localStorage.setItem(FISCAL_SNAPSHOT_STORAGE_KEY, JSON.stringify(snap));
+    salvarSnapshotPrivado(chaveOfflinePrivada(FISCAL_SNAPSHOT_STORAGE_KEY, 'FISCAL'), snap.semestre?.codigo || '', snap);
     atualizarPainelFiscal();
     showToast(`Snapshot offline atualizado (${snap.registros.length} registros)!`);
   } catch (err) {
@@ -1170,8 +1229,9 @@ async function baixarSnapshotFiscal(): Promise<void> {
 }
 
 async function sincronizarFilaFiscal(silencioso = false): Promise<void> {
+  const chave = chaveFilaFiscal();
   const fila = lerFilaInspecoesFiscais();
-  if (fila.length === 0) {
+  if (!chave || fila.length === 0) {
     if (!silencioso) showToast('Nenhuma vistoria pendente para sincronizar.');
     return;
   }
@@ -1190,9 +1250,13 @@ async function sincronizarFilaFiscal(silencioso = false): Promise<void> {
       inspecionado_em: item.inspecionado_em,
     }));
     const res = await chamarTransportePublico('sincronizarInspecoesFiscais', { registros: lote });
+    if (chaveFilaFiscal() !== chave) return;
+    if (Number(res.processados) !== lote.length) {
+      throw new Error('Sincronização parcial. A fila foi mantida para nova tentativa.');
+    }
     const idsSincronizados = new Set(lote.map((x) => x.client_event_id));
     const restante = lerFilaInspecoesFiscais().filter((x) => !idsSincronizados.has(x.client_event_id));
-    salvarFilaInspecoesFiscais(restante);
+    if (!salvarFilaInspecoesFiscais(restante, chave)) throw new Error('Não foi possível atualizar a fila local.');
     atualizarPainelFiscal();
     if (!silencioso) {
       showToast(`Sincronização concluída: ${res.processados || lote.length} vistoria(s) registrada(s)!`);
@@ -1222,10 +1286,10 @@ function executarValidacaoFiscalOffline(codigoRaw: string): void {
   const cls = classeVereditoCard(ver.resultado);
 
   const novoLog: ItemFilaInspecaoFiscal = {
-    client_event_id: `fisc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    client_event_id: crypto.randomUUID(),
     codigo_lido: texto.slice(0, 220),
     id_aluno_informado: ver.idAlunoInformado,
-    semestre_codigo: ver.semestreCodigo,
+    semestre_codigo: snap.semestre?.codigo || null,
     resultado: ver.resultado,
     modo_leitura: navigator.onLine === false ? 'OFFLINE_SYNC' : 'ONLINE',
     inspecionado_em: new Date().toISOString(),
@@ -1234,7 +1298,10 @@ function executarValidacaoFiscalOffline(codigoRaw: string): void {
 
   const filaAtual = lerFilaInspecoesFiscais();
   filaAtual.push(novoLog);
-  salvarFilaInspecoesFiscais(filaAtual);
+  if (!salvarFilaInspecoesFiscais(filaAtual)) {
+    showToast('A vistoria não foi salva. Verifique o armazenamento deste aparelho.', true);
+    return;
+  }
 
   resBox.innerHTML = `
     <div class="veredito-card ${cls}" data-fiscal-veredito="${escapeHtmlPortal(ver.resultado)}">
@@ -1694,23 +1761,12 @@ function bindEventos(): void {
     });
   });
 
-  bindMascaraCpf('consultaCpfInput');
   bindMascaraCpf('inscCpfInput');
-  bindMascaraCpf('resgateCpfInput');
-  bindMascaraCpf('authRecCpf');
-
-  $('authFirstCpf')?.addEventListener('input', (e) => {
-    const papel = ($('authFirstPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
-    if (papel === 'ESTUDANTE') {
-      const inp = e.target as HTMLInputElement;
-      inp.value = formatarCpf(inp.value);
+  $('authRecCpf')?.addEventListener('input', (e) => {
+    if (($('authRecPapel') as HTMLSelectElement | null)?.value === 'ESTUDANTE') {
+      const input = e.target as HTMLInputElement;
+      input.value = formatarCpf(input.value);
     }
-  });
-
-  $('authFirstPapel')?.addEventListener('change', (e) => {
-    const isFiscal = (e.target as HTMLSelectElement).value === 'FISCAL';
-    $('authFirstNascBox')?.classList.toggle('hidden', isFiscal);
-    $('authFirstEmailBox')?.classList.toggle('hidden', !isFiscal);
   });
 
   $('formCartorioValidar')?.addEventListener('submit', (e) => {
@@ -1745,7 +1801,7 @@ function bindEventos(): void {
     if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
   });
 
-  $('formConsultaCpf')?.addEventListener('submit', handleConsultarCpf);
+  $('formConsultaInscricao')?.addEventListener('submit', handleConsultarInscricao);
 
   $('inscTipoFluxo')?.addEventListener('change', (e) => {
     const v = (e.target as HTMLSelectElement).value;
@@ -1797,11 +1853,7 @@ function bindEventos(): void {
   $('btnCarteiraAtualizar')?.addEventListener('click', () => void carregarCarteiraDigital(true));
   $('btnCarteiraImprimir')?.addEventListener('click', () => window.print());
   $('btnCarteiraLimparOffline')?.addEventListener('click', () => {
-    try {
-      localStorage.removeItem(OFFLINE_CARTEIRA_STORAGE_KEY);
-    } catch {
-      // ignore
-    }
+    limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE');
     const box = $('carteiraDigitalBox');
     if (box) box.innerHTML = '<div class="portal-subbox">Cópia offline removida deste dispositivo.</div>';
     const statusModo = $('carteiraStatusModo');
@@ -1819,7 +1871,7 @@ function bindEventos(): void {
         other.setAttribute('aria-pressed', isSel ? 'true' : 'false');
       });
       $('formContaLogin')?.classList.toggle('hidden', mode !== 'login');
-      $('formContaPrimeiroAcesso')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
+      $('contaPrimeiroAcessoBox')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
       $('formContaRecuperarBox')?.classList.toggle('hidden', mode !== 'recuperar');
     });
   });
@@ -1846,44 +1898,12 @@ function bindEventos(): void {
     }
   });
 
-  $('formContaPrimeiroAcesso')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const papelFirst = ($('authFirstPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
-    const novaSenha = ($('authFirstSenha') as HTMLInputElement | null)?.value || '';
-    const check = validarForcaSenha(novaSenha);
-    if (!check.ok) {
-      showToast(check.erro || 'Senha fraca.', true);
-      return;
-    }
-    try {
-      const res = await chamarTransporteAuth('definir_senha_primeiro_acesso', {
-        papel: papelFirst,
-        cpf: ($('authFirstCpf') as HTMLInputElement | null)?.value || '',
-        dataNascimento: papelFirst === 'ESTUDANTE' ? ($('authFirstNasc') as HTMLInputElement | null)?.value || '' : '',
-        email: papelFirst === 'FISCAL' ? ($('authFirstEmail') as HTMLInputElement | null)?.value || '' : '',
-        novaSenha,
-      });
-      const sess: SessaoCampoArmazenada = {
-        token: res.token,
-        expiraEm: res.expiraEm,
-        conta: res.conta,
-      };
-      salvarSessaoCampoLocal(sess);
-      portalState.sessao = sess;
-      atualizarPainelConta();
-      atualizarPainelFiscal();
-      showToast('Conta ativada com sucesso!');
-    } catch (err) {
-      showToast((err as Error).message, true);
-    }
-  });
-
   $('formSolicitarPin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
       const res = await chamarTransporteAuth('solicitar_recuperacao', {
-        papel: 'ESTUDANTE',
-        cpf: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
+        papel: ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
+        identificador: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
       });
       showToast(String(res.mensagem || 'Solicitação registrada.'));
     } catch (err) {
@@ -1895,8 +1915,8 @@ function bindEventos(): void {
     e.preventDefault();
     try {
       const res = await chamarTransporteAuth('redefinir_com_pin', {
-        papel: 'ESTUDANTE',
-        cpf: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
+        papel: ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
+        identificador: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
         pin: ($('authPinCodigo') as HTMLInputElement | null)?.value || '',
         novaSenha: ($('authPinNovaSenha') as HTMLInputElement | null)?.value || '',
       });
@@ -1935,6 +1955,12 @@ function montarAtmosferaEHero(): void {
 }
 
 async function initPortal(): Promise<void> {
+  try {
+    localStorage.removeItem(OFFLINE_CARTEIRA_STORAGE_KEY);
+    localStorage.removeItem(FISCAL_SNAPSHOT_STORAGE_KEY);
+  } catch {
+    // A fila legada permanece intocada para triagem da operação.
+  }
   montarAtmosferaEHero();
   hydratePortalIcons(document);
   bindSpotlightCards();

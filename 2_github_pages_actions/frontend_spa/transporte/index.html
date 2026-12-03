@@ -67,18 +67,12 @@
 
     <section id="viewConsulta" class="portal-card" role="tabpanel" aria-labelledby="tabConsulta">
       <div class="portal-section-head">
-        <h2>Consultar Inscrição por CPF</h2>
-        <p class="portal-muted">Verifique situação da inscrição, parecer da auditoria SMEB e anexos enviados com privacidade.</p>
+        <h2>Consultar Minha Inscrição</h2>
+        <p class="portal-muted">Entre na Área do Estudante para ver o status da sua inscrição, os pareceres e os anexos.</p>
       </div>
 
-      <form id="formConsultaCpf" class="portal-form-row" novalidate>
-        <div class="portal-field portal-field-grow">
-          <label for="consultaCpfInput">CPF do Estudante *</label>
-          <input id="consultaCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off" required />
-        </div>
-        <div class="portal-field-action">
-          <button type="submit" id="btnConsultarCpf" class="btn-portal btn-portal-primary">Consultar Status</button>
-        </div>
+      <form id="formConsultaInscricao" class="portal-form-row">
+        <button type="submit" id="btnConsultarCpf" class="btn-portal btn-portal-primary">Consultar Status</button>
       </form>
 
       <div id="consultaResultadoBox" class="portal-result-area" aria-live="polite"></div>
@@ -271,15 +265,7 @@
         <p class="portal-muted">Corrija um documento rejeitado ou desatualizado sem precisar refazer toda a inscrição.</p>
       </div>
 
-      <form id="formResgateIdentificar" class="portal-grid-3" novalidate>
-        <div class="portal-field">
-          <label for="resgateCpfInput">CPF *</label>
-          <input id="resgateCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required />
-        </div>
-        <div class="portal-field">
-          <label for="resgateDataNascInput">Data de Nascimento *</label>
-          <input id="resgateDataNascInput" type="date" required />
-        </div>
+      <form id="formResgateIdentificar" class="portal-form-row">
         <div class="portal-field-action">
           <button type="submit" id="btnResgateCarregar" class="btn-portal btn-portal-secondary">Carregar Anexos Atuais</button>
         </div>
@@ -332,42 +318,23 @@
           </div>
         </form>
 
-        <form id="formContaPrimeiroAcesso" class="portal-stack hidden" novalidate>
-          <div class="portal-grid-3">
-            <div class="portal-field">
-              <label for="authFirstPapel">Perfil de Acesso</label>
-              <select id="authFirstPapel">
-                <option value="ESTUDANTE">Estudante</option>
-                <option value="FISCAL">Fiscal Autorizado</option>
-              </select>
-            </div>
-            <div class="portal-field">
-              <label for="authFirstCpf">CPF ou Identificador *</label>
-              <input id="authFirstCpf" type="text" maxlength="60" placeholder="000.000.000-00 ou FISCAL" required />
-            </div>
-            <div id="authFirstNascBox" class="portal-field">
-              <label for="authFirstNasc">Data de Nascimento *</label>
-              <input id="authFirstNasc" type="date" />
-            </div>
-            <div id="authFirstEmailBox" class="portal-field hidden">
-              <label for="authFirstEmail">E-mail Institucional (Fiscal) *</label>
-              <input id="authFirstEmail" type="email" maxlength="120" placeholder="fiscal@smeb.rn.gov.br" />
-            </div>
-          </div>
-          <div class="portal-field">
-            <label for="authFirstSenha">Definir Nova Senha (mín. 8 caracteres, letra + número) *</label>
-            <input id="authFirstSenha" type="password" maxlength="128" required />
-          </div>
-          <div>
-            <button type="submit" id="btnAuthPrimeiroAcesso" class="btn-portal btn-portal-primary">Ativar Minha Conta</button>
-          </div>
-        </form>
+        <div id="contaPrimeiroAcessoBox" class="portal-subbox hidden">
+          <p>Procure a equipe do Transporte Escolar da SMEB para ativar sua conta.</p>
+          <p>Após a confirmação do e-mail no atendimento, use a opção de senha por PIN para definir sua senha.</p>
+        </div>
 
         <div id="formContaRecuperarBox" class="portal-stack hidden">
           <form id="formSolicitarPin" class="portal-form-row" novalidate>
+            <div class="portal-field">
+              <label for="authRecPapel">Perfil de acesso</label>
+              <select id="authRecPapel">
+                <option value="ESTUDANTE">Estudante</option>
+                <option value="FISCAL">Fiscal autorizado</option>
+              </select>
+            </div>
             <div class="portal-field portal-field-grow">
-              <label for="authRecCpf">CPF para envio do PIN por e-mail *</label>
-              <input id="authRecCpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required />
+              <label for="authRecCpf">CPF ou identificador fiscal para envio do PIN *</label>
+              <input id="authRecCpf" type="text" maxlength="60" required />
             </div>
             <div class="portal-field-action">
               <button type="submit" id="btnSolicitarPin" class="btn-portal btn-portal-secondary">Solicitar PIN</button>

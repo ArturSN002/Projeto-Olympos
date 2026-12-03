@@ -41,10 +41,9 @@ import {
   type TemplateMensagemTransporte
 } from '../../shared/transporte/comunicacaoTemplatesEngine';
 import {
-  gerarHashSha256Hex,
   parsearCsvMaestro,
   prepararLoteMigracaoMaestro,
-  type ResultadoDryRunMaestro
+  type RegistroMaestroNormalizado
 } from '../../shared/transporte/maestroMigracaoEngine';
 import {
   base64ParaBlobUrl,
@@ -80,8 +79,7 @@ const state = {
   templates: [...RESPOSTAS_PRE_PRONTAS_PADRAO] as TemplateMensagemTransporte[],
   templateAplicadoCodigo: '' as string,
   lgpdTitulares: [] as any[],
-  maestroDryRun: null as ResultadoDryRunMaestro | null,
-  maestroNomeArquivo: '' as string
+  previaMaestro: [] as RegistroMaestroNormalizado[],
 };
 
 function getSb(): any {
@@ -785,7 +783,12 @@ function bindEventsOnce(): void {
 
   bindOnce(document.getElementById('btnTranspLgpdBuscar'), 'click', () => void carregarLgpdTitulares());
   bindOnce(document.getElementById('btnTranspMaestroDryRun'), 'click', () => void simularDryRunMaestro());
-  bindOnce(document.getElementById('btnTranspMaestroImportar'), 'click', () => void executarImportacaoMaestro());
+  bindOnce(document.getElementById('btnTranspMaestroConferir'), 'click', () => void conferirIdentidadesMaestro());
+  bindOnce(document.getElementById('transpMaestroFileInput'), 'change', () => {
+    state.previaMaestro = [];
+    document.getElementById('btnTranspMaestroConferir')?.setAttribute('disabled', '');
+    document.getElementById('transpMaestroConferencia')?.replaceChildren();
+  });
 
   bindOnce(document.getElementById('formTranspSemestre'), 'submit', (e) => void salvarSemestreSubmit(e));
   bindOnce(document.getElementById('formTranspRota'), 'submit', (e) => void salvarRotaSubmit(e));
@@ -977,6 +980,9 @@ async function carregarContasCampo(): Promise<void> {
               ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-reset-conta" data-id="${escapeHtml(c.id)}" data-nome="${escapeHtml(c.nome_exibicao)}">Resetar Senha</button>`
               : '<span class="transp-submeta">Somente leitura</span>'
           }
+          ${podeResetar && c.primeiro_acesso && c.email
+            ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-confirmar-contato" data-id="${escapeHtml(c.id)}">Confirmar contato no atendimento</button>`
+            : ''}
         </td>
       </tr>
     `
@@ -1001,12 +1007,32 @@ async function carregarContasCampo(): Promise<void> {
               p_motivo: 'Reset administrativo via Backoffice SMEB'
             });
             if (errReset) throw errReset;
-            showToast(`Senha resetada para ${nome}. Primeiro acesso liberado.`);
+            showToast(`Senha resetada para ${nome}. Oriente a definição de senha por PIN após confirmar o contato.`);
             await carregarContasCampo();
           } catch (err: any) {
             showToast(err?.message || 'Falha ao resetar senha da conta.', true);
           }
         })();
+      });
+    });
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-confirmar-contato').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const confirmado = await confirmarAcao({
+          title: 'Confirmar contato no atendimento',
+          message: 'Confirme que verificou a identidade do titular e que ele controla o e-mail cadastrado. A confirmação exige uma sessão com autenticação em dois fatores.',
+          confirmLabel: 'Confirmar controle do e-mail'
+        });
+        if (!confirmado) return;
+        try {
+          const { data, error } = await getSb().rpc('rpc_transporte_confirmar_contato_campo', {
+            p_conta_id: btn.dataset.id,
+            p_motivo: 'Controle do e-mail confirmado em atendimento SMEB'
+          });
+          if (error || data !== true) throw error || new Error('Não foi possível confirmar o contato.');
+          showToast('Contato confirmado. O titular já pode solicitar um PIN pelo portal.');
+        } catch (err) {
+          showToast((err as Error).message, true);
+        }
       });
     });
   } catch (err: any) {
@@ -1178,7 +1204,7 @@ async function carregarFilaAuditoria(): Promise<void> {
   }
 }
 
-async function abrirDossieAuditoria(inscricaoId: string): Promise<void> {
+async function abrirDossieAuditoria(inscricaoId: string, motivo = ''): Promise<void> {
   limparViewerBlobUrl();
   const pane = document.getElementById('transpDriveViewerPane');
   const meta = document.getElementById('transpDriveViewerMeta');
@@ -1186,15 +1212,28 @@ async function abrirDossieAuditoria(inscricaoId: string): Promise<void> {
   if (meta) meta.textContent = 'Pronto para visualização segura';
 
   try {
-    const { data, error } = await getSb().rpc('rpc_transporte_detalhar_inscricao_auditoria', {
-      p_inscricao_id: inscricaoId
-    });
+    const { data, error } = motivo
+      ? await getSb().rpc('rpc_transporte_revelar_dossie', { p_inscricao_id: inscricaoId, p_motivo: motivo })
+      : await getSb().rpc('rpc_transporte_detalhar_inscricao_auditoria', { p_inscricao_id: inscricaoId });
     if (error || !data?.ok) throw error || new Error('Dossiê indisponível.');
 
     const i = data.inscricao || {};
     const e = data.estudante || {};
     const anexos: any[] = Array.isArray(data.anexos) ? data.anexos : [];
     state.auditoriaDossie = { inscricao: i, estudante: e, anexos, fotoDataUrl: null };
+    const blocoRevelar = document.getElementById('transpAudRevelarBloco');
+    const motivoEl = document.getElementById('transpAudMotivoRevelacao') as HTMLInputElement | null;
+    if (motivoEl) motivoEl.value = '';
+    if (blocoRevelar) blocoRevelar.hidden = Boolean(motivo) || !temPerm('transporte.auditar');
+    const btnRevelar = document.getElementById('btnTranspAudRevelar');
+    if (btnRevelar) btnRevelar.onclick = () => {
+      const justificativa = motivoEl?.value.trim() || '';
+      if (justificativa.length < 10) {
+        showToast('Informe uma justificativa com pelo menos 10 caracteres.', true);
+        return;
+      }
+      void abrirDossieAuditoria(inscricaoId, justificativa);
+    };
 
     (document.getElementById('transpAudInscricaoId') as HTMLInputElement).value = String(i.id || inscricaoId);
     (document.getElementById('transpAudParecer') as HTMLTextAreaElement).value = String(i.parecer_estudante || '');
@@ -1228,9 +1267,7 @@ async function abrirDossieAuditoria(inscricaoId: string): Promise<void> {
               <strong>${escapeHtml(a.tipo_documento)}</strong> <span class="transp-code-pill">v${escapeHtml(String(a.versao || 1))}</span>
               <div class="transp-submeta">${escapeHtml(a.nome_arquivo)} • ${escapeHtml(a.status_upload)}</div>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm transp-btn-ver-drive" data-file-id="${escapeHtml(a.drive_file_id)}" data-nome="${escapeHtml(a.nome_arquivo)}">
-              Visualizar Seguro
-            </button>
+            ${a.drive_file_id ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-ver-drive" data-file-id="${escapeHtml(a.drive_file_id)}" data-nome="${escapeHtml(a.nome_arquivo)}">Visualizar Seguro</button>` : ''}
           </div>`
               )
               .join('');
@@ -1679,15 +1716,18 @@ async function carregarLgpdTitulares(): Promise<void> {
           <span class="transp-submeta">${escapeHtml(t.id_aluno || 'SEM PROTOCOLO')} • ${escapeHtml(t.cpf_mascarado)}</span>
         </td>
         <td>
-          <span class="badge ${t.anonimizado_em ? 'badge-warning' : 'badge-success'}">${t.anonimizado_em ? 'ANONIMIZADO' : 'ATIVO'}</span>
+          <span class="badge ${t.anonimizado_em ? 'badge-warning' : 'badge-success'}">${t.anonimizado_em ? 'ANONIMIZADO NO BANCO · CONFERÊNCIA EXTERNA PENDENTE' : 'ATIVO'}</span>
         </td>
         <td>
           <div class="transp-header-actions">
             ${
-              podeExportar
+              podeExportar && !t.anonimizado_em
                 ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-lgpd-export" data-id="${escapeHtml(t.estudante_id)}" data-nome="${escapeHtml(t.nome_completo)}">Portabilidade JSON</button>`
                 : ''
             }
+            ${podeAnonimizar && t.anonimizado_em
+              ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-lgpd-tratamento" data-id="${escapeHtml(t.estudante_id)}">Conferir destinos</button>`
+              : ''}
             ${
               podeAnonimizar && !t.anonimizado_em
                 ? `<button type="button" class="btn btn-ghost btn-sm transp-btn-lgpd-anon" data-id="${escapeHtml(t.estudante_id)}" data-nome="${escapeHtml(t.nome_completo)}">Anonimizar LGPD</button>`
@@ -1706,8 +1746,27 @@ async function carregarLgpdTitulares(): Promise<void> {
     tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-lgpd-anon').forEach((btn) => {
       btn.addEventListener('click', () => void anonimizarTitularLgpd(btn.dataset.id || '', btn.dataset.nome || 'Titular'));
     });
+    tbody.querySelectorAll<HTMLButtonElement>('.transp-btn-lgpd-tratamento').forEach((btn) => {
+      btn.addEventListener('click', () => void carregarTratamentoLgpd(btn.dataset.id || ''));
+    });
   } catch (err: any) {
     tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; padding:1rem;">${escapeHtml(err?.message || 'Erro ao listar titulares LGPD.')}</td></tr>`;
+  }
+}
+
+async function carregarTratamentoLgpd(estudanteId: string): Promise<void> {
+  const box = document.getElementById('transpLgpdTratamentoBox');
+  if (!box || !estudanteId) return;
+  box.textContent = 'Consultando os destinos do tratamento...';
+  try {
+    const { data, error } = await getSb().rpc('rpc_transporte_tratamento_lgpd', { p_estudante_id: estudanteId });
+    if (error) throw error;
+    const destinos = Array.isArray(data) ? data : [];
+    box.innerHTML = destinos.length
+      ? `<ul>${destinos.map((item) => `<li>${escapeHtml(item.destino)} — ${escapeHtml(item.estado)}</li>`).join('')}</ul>`
+      : '<p>Nenhuma evidência por destino registrada. Encaminhe para a revisão de privacidade.</p>';
+  } catch (err) {
+    box.textContent = (err as Error).message;
   }
 }
 
@@ -1738,19 +1797,19 @@ async function anonimizarTitularLgpd(estudanteId: string, nome: string): Promise
     return;
   }
   const ok = await confirmarAcao({
-    title: 'Anonimização Irreversível LGPD',
-    message: `Deseja anonimizar definitivamente os dados pessoais de "${nome}"? Esta ação não pode ser desfeita.`,
-    confirmLabel: 'Anonimizar Definitivamente',
+    title: 'Anonimizar dados no banco',
+    message: `A anonimização de "${nome}" no banco é irreversível. O tratamento das cópias externas requer conferência.`,
+    confirmLabel: 'Anonimizar no banco',
     danger: true
   });
   if (!ok) return;
   try {
-    const { error } = await getSb().rpc('rpc_transporte_lgpd_anonimizar_titular', {
+    const { data, error } = await getSb().rpc('rpc_transporte_lgpd_anonimizar_titular', {
       p_estudante_id: estudanteId,
       p_justificativa: just
     });
-    if (error) throw error;
-    showToast(`Titular "${nome}" anonimizado definitivamente conforme LGPD.`);
+    if (error || !data?.ok) throw error || new Error('A anonimização no banco não foi confirmada.');
+    showToast('Anonimização registrada no banco. A conferência das cópias externas está pendente.');
     await carregarLgpdTitulares();
   } catch (err: any) {
     showToast(err?.message || 'Erro ao executar anonimização LGPD.', true);
@@ -1760,7 +1819,9 @@ async function anonimizarTitularLgpd(estudanteId: string, nome: string): Promise
 async function simularDryRunMaestro(): Promise<void> {
   const input = document.getElementById('transpMaestroFileInput') as HTMLInputElement | null;
   const box = document.getElementById('transpMaestroDryRunBox');
-  const btnImp = document.getElementById('btnTranspMaestroImportar') as HTMLButtonElement | null;
+  const conferir = document.getElementById('btnTranspMaestroConferir') as HTMLButtonElement | null;
+  if (conferir) conferir.disabled = true;
+  state.previaMaestro = [];
   const file = input?.files?.[0];
   if (!file || !box) {
     showToast('Selecione um arquivo .json ou .csv exportado do System Maestro V12.', true);
@@ -1776,14 +1837,15 @@ async function simularDryRunMaestro(): Promise<void> {
       rows = parsearCsvMaestro(texto);
     }
     const dryRun = prepararLoteMigracaoMaestro(rows);
-    state.maestroDryRun = dryRun;
-    state.maestroNomeArquivo = file.name;
-    if (btnImp) btnImp.disabled = dryRun.validos.length === 0 || !temPerm('transporte.operar');
+    if (input?.files?.[0] !== file) return;
+    state.previaMaestro = dryRun.totalLidos <= 500 ? dryRun.validos : [];
+    if (conferir) conferir.disabled = state.previaMaestro.length === 0;
 
     box.innerHTML = `
       <strong>Dry-Run (${escapeHtml(file.name)}):</strong>
       ${dryRun.totalLidos} lido(s) • <strong>${dryRun.validos.length} válido(s)</strong> • ${dryRun.invalidos.length} rejeitado(s)
       ${dryRun.duplicadosCpf.length > 0 ? ` • ${dryRun.duplicadosCpf.length} duplicado(s)` : ''}
+      ${dryRun.totalLidos > 500 ? '<p>Divida o arquivo em lotes de até 500 linhas para conferir as identidades.</p>' : ''}
     `;
     showToast(`Simulação Dry-Run concluída: ${dryRun.validos.length} registro(s) apto(s).`);
   } catch (err: any) {
@@ -1792,36 +1854,23 @@ async function simularDryRunMaestro(): Promise<void> {
   }
 }
 
-async function executarImportacaoMaestro(): Promise<void> {
-  if (!state.maestroDryRun || state.maestroDryRun.validos.length === 0) {
-    showToast('Execute primeiro a simulação Dry-Run em um lote válido.', true);
-    return;
-  }
-  const semCod = (document.getElementById('transpMaestroSemestreCodigo') as HTMLInputElement | null)?.value.trim() || '2026_1';
-  const semLbl = (document.getElementById('transpMaestroSemestreLabel') as HTMLInputElement | null)?.value.trim() || '2026.1';
+async function conferirIdentidadesMaestro(): Promise<void> {
+  const registros = state.previaMaestro;
+  const box = document.getElementById('transpMaestroConferencia');
+  if (!box || registros.length === 0) return;
+  box.textContent = 'Conferindo identidades no cadastro do Transporte...';
   try {
-    const registrosPayload = await Promise.all(
-      state.maestroDryRun.validos.map(async (r) => ({
-        ...r,
-        cpf_hash: r.cpf_hash || (await gerarHashSha256Hex(r.cpf_digits))
-      }))
-    );
-    const { data, error } = await getSb().rpc('rpc_transporte_importar_lote_maestro', {
-      p_payload: {
-        semestre_codigo: semCod,
-        semestre_label: semLbl,
-        nome_arquivo: state.maestroNomeArquivo || 'maestro_v12.json',
-        registros: registrosPayload
+    const { data, error } = await getSb().functions.invoke('transporte-publico', {
+      body: {
+        action: 'preverImportacaoMaestro',
+        payload: { registros: registros.map(({ cpf_digits, id_aluno }) => ({ cpf_digits, id_aluno })) }
       }
     });
-    if (error || !data?.ok) throw error || new Error('Erro na importação do lote.');
-    showToast(`Migração Maestro concluída: ${data.importados || 0} importado(s), ${data.atualizados || 0} atualizado(s)!`);
-    state.maestroDryRun = null;
-    const btnImp = document.getElementById('btnTranspMaestroImportar') as HTMLButtonElement | null;
-    if (btnImp) btnImp.disabled = true;
-    await carregarLotesMigracaoMaestro();
-  } catch (err: any) {
-    showToast(err?.message || 'Erro ao importar lote do Maestro V12.', true);
+    if (registros !== state.previaMaestro) return;
+    if (error || !data?.ok) throw error || new Error('A conferência não foi concluída.');
+    box.textContent = `${Number(data.lidos)} conferido(s) • ${Number(data.novos)} novo(s) • ${Number(data.existentes)} existente(s) • ${Number(data.conflitos)} conflito(s).`;
+  } catch (err) {
+    if (registros === state.previaMaestro) box.textContent = (err as Error).message;
   }
 }
 

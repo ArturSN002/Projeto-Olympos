@@ -765,7 +765,8 @@ export async function setupOlymposE2EContext(
         itens: mockTranspAuditoria,
       });
     }
-    if (pathname === '/rest/v1/rpc/rpc_transporte_detalhar_inscricao_auditoria') {
+    if (pathname === '/rest/v1/rpc/rpc_transporte_detalhar_inscricao_auditoria' ||
+        pathname === '/rest/v1/rpc/rpc_transporte_revelar_dossie') {
       const raw = (req.postDataJSON?.() || {}) as { p_inscricao_id?: string };
       const item = mockTranspAuditoria.find((i) => i.inscricao_id === raw.p_inscricao_id) || mockTranspAuditoria[0];
       return jsonOk({
@@ -777,7 +778,11 @@ export async function setupOlymposE2EContext(
           cpf_mascarado: item.cpf_mascarado,
           nome_completo: item.nome_completo,
         },
-        anexos: mockTranspAnexosDrive,
+        anexos: pathname.endsWith('_revelar_dossie')
+          ? mockTranspAnexosDrive
+          : mockTranspAnexosDrive.map(({ id, tipo_documento, versao, status_upload }) => ({
+              id, tipo_documento, versao, status_upload,
+            })),
         historico_eventos: [],
       });
     }
