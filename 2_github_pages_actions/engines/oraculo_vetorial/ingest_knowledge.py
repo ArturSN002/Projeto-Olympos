@@ -7,7 +7,7 @@ Fontes indexadas:
 1. publicacoes_diario (FEMURN público -> rbac_min_role='VISITANTE')
 2. documentos_emitidos (Portarias e Ofícios -> 'PEDAGOGICO_EVENTOS')
 3. modelos_snippets (Biblioteca de Minutas -> 'PEDAGOGICO_EVENTOS')
-4. Memórias Google Docs higienizadas via GAS Gateway (when GAS_WEBAPP_URL + OLYMPOS_SECRET_TOKEN configured)
+4. Memórias operacionais do Supabase, com fallback opcional pelo GAS Gateway
 5. Normas municipais locais em JSON/MD/TXT (se presentes em normas_municipais/)
 
 Política estrita de Custo Zero ($0) & LGPD:
@@ -52,6 +52,14 @@ MAX_RPM_FREE_TIER = EMBEDDING_RPM_LIMIT
 _EMBEDDING_RATE_WINDOW: list[tuple[float, int]] = []
 PROTOTYPES_JSON_PATH = SRC_DIR.parent / "fogo_de_prometheus" / "src" / "persona_prototypes.json"
 DEFAULT_NORMAS_DIR = SRC_DIR / "normas_municipais"
+MEMORIA_ROLES = {"PEDAGOGICO_EVENTOS", "RH_COMISSAO", "JURIDICO", "ADMIN_GABINETE", "MODERADOR"}
+
+
+def log_ingest_http_error(etapa: str, status: int, response: Any) -> None:
+    code = str(response.get("code", "")) if isinstance(response, dict) else ""
+    if not re.fullmatch(r"[A-Z0-9]{5}|PGRST[0-9]{3}", code):
+        code = "indisponível"
+    print(f"[ORACULO INGEST WARN] {etapa} HTTP {status}: código={code}")
 
 
 def default_http_json(
@@ -207,7 +215,7 @@ def collect_documents_from_supabase(
             timeout=25,
         )
     if st_diario != 200:
-        print(f"[ORACULO INGEST WARN] publicacoes_diario HTTP {st_diario}: {diario_rows}")
+        log_ingest_http_error("publicacoes_diario", st_diario, diario_rows)
     if st_diario == 200 and isinstance(diario_rows, list):
         for r in diario_rows:
             fid = str(r.get("codigo_femurn") or r.get("id") or "").strip()
@@ -263,7 +271,7 @@ def collect_documents_from_supabase(
             timeout=25,
         )
     if st_docs != 200:
-        print(f"[ORACULO INGEST WARN] documentos_emitidos HTTP {st_docs}: {emitted_rows}")
+        log_ingest_http_error("documentos_emitidos", st_docs, emitted_rows)
     if st_docs == 200 and isinstance(emitted_rows, list):
         for r in emitted_rows:
             num = r.get("numero")
@@ -299,7 +307,7 @@ def collect_documents_from_supabase(
         timeout=25,
     )
     if st_snip != 200:
-        print(f"[ORACULO INGEST WARN] modelos_snippets HTTP {st_snip}: {snip_rows}")
+        log_ingest_http_error("modelos_snippets", st_snip, snip_rows)
     if st_snip == 200 and isinstance(snip_rows, list):
         for r in snip_rows:
             fid = str(r.get("id") or "").strip()
@@ -371,13 +379,13 @@ def collect_memorias_from_supabase(
     status, rows = http_fn(
         "GET",
         f"{supabase_url}/rest/v1/olympos_memorias"
-        "?select=slug,nome,arquivo,google_doc_url,conteudo_md,versao"
+        "?select=slug,nome,google_doc_url,conteudo_md,versao,rbac_min_role"
         "&order=slug.asc&limit=50",
         headers=hdrs,
         timeout=25,
     )
     if status != 200 or not isinstance(rows, list):
-        print(f"[ORACULO INGEST WARN] olympos_memorias HTTP {status}: {rows}")
+        log_ingest_http_error("olympos_memorias", status, rows)
         return []
 
     docs: list[dict[str, Any]] = []
@@ -385,6 +393,7 @@ def collect_memorias_from_supabase(
         slug = str(m.get("slug") or "").strip().lower()
         nome = str(m.get("nome") or slug or "").strip()
         conteudo = str(m.get("conteudo_md") or "").strip()
+        rbac = str(m.get("rbac_min_role") or "").strip().upper()
         if not slug or not conteudo or len(conteudo) < 20:
             continue
         docs.append(
@@ -394,7 +403,7 @@ def collect_memorias_from_supabase(
                 "titulo": f"Memória Operacional {nome} (v{m.get('versao') or 1})",
                 "url_fonte": str(m.get("google_doc_url") or "#personas"),
                 "persona_tag": slug,
-                "rbac_min_role": "PEDAGOGICO_EVENTOS",
+                "rbac_min_role": rbac if rbac in MEMORIA_ROLES else "MODERADOR",
                 "texto": conteudo,
             }
         )
@@ -435,7 +444,7 @@ def collect_memorias_from_gas(
         timeout=25,
     )
     if status != 200 or not isinstance(resp, dict) or resp.get("ok") is False:
-        print(f"[ORACULO INGEST WARN] memorias_listar GAS status={status}, resp={resp}")
+        log_ingest_http_error("memorias_listar GAS", status, resp)
         return []
 
     items = resp.get("memorias") or (resp.get("data") or {}).get("memorias") or []
@@ -634,7 +643,7 @@ def run_incremental_ingestion(
             stats["chunks_upserted"] += len(chunk_batch)
         else:
             stats["erros_upsert"] += len(chunk_batch)
-            print(f"[ORACULO INGEST WARN] upsert batch HTTP {st}: {resp_up}")
+            log_ingest_http_error(f"upsert de {len(chunk_batch)} trechos", st, resp_up)
 
     # Atualiza protótipos das personas de forma incremental quando há chave Gemini
     if gemini_api_key and PROTOTYPES_JSON_PATH.is_file():
