@@ -32,8 +32,8 @@
   --accent-border: rgba(26, 115, 232, 0.28);
   --aurora-start: #1A73E8;
   --aurora-end: #7C3AED;
-  --brand-gold: #B45309;
-  --brand-gold-soft: rgba(180, 83, 9, 0.10);
+  --brand-gold: #92400E;
+  --brand-gold-soft: #FEF3C7;
   --spotlight-color: rgba(26, 115, 232, 0.065);
   --spotlight-border: rgba(26, 115, 232, 0.30);
   --focus-ring: #1557B0;
@@ -413,7 +413,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.2s var(--ease-deepmind);
+  transition: transform 0.2s var(--ease-deepmind), box-shadow 0.2s var(--ease-deepmind), border-color 0.2s var(--ease-deepmind);
   white-space: nowrap;
 }
 
@@ -481,7 +481,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.2s var(--ease-deepmind);
+  transition: transform 0.2s var(--ease-deepmind), box-shadow 0.2s var(--ease-deepmind), border-color 0.2s var(--ease-deepmind);
   flex-shrink: 0;
 }
 
@@ -758,7 +758,7 @@ body {
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 0.95rem;
-  transition: border-color 0.2s var(--ease-deepmind), box-shadow 0.2s var(--ease-deepmind), background-color 0.2s ease;
+  transition: border-color 0.2s var(--ease-deepmind), box-shadow 0.2s var(--ease-deepmind);
 }
 
 .portal-field textarea {
@@ -818,7 +818,7 @@ body {
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s var(--ease-deepmind);
+  transition: transform 0.18s var(--ease-deepmind), border-color 0.18s var(--ease-deepmind);
   user-select: none;
 }
 
@@ -859,7 +859,7 @@ body {
   justify-content: center;
   gap: 0.45rem;
   text-decoration: none;
-  transition: all 0.2s var(--ease-deepmind);
+  transition: transform 0.2s var(--ease-deepmind), box-shadow 0.2s var(--ease-deepmind), border-color 0.2s var(--ease-deepmind);
   white-space: nowrap;
 }
 
@@ -935,7 +935,7 @@ body {
   font-weight: 600;
   font-size: 0.82rem;
   text-align: center;
-  transition: all 0.2s var(--ease-deepmind);
+  transition: transform 0.2s var(--ease-deepmind), box-shadow 0.2s var(--ease-deepmind), border-color 0.2s var(--ease-deepmind);
 }
 
 .stepper-item.active,
@@ -998,7 +998,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  transition: border-color 0.2s var(--ease-deepmind), background-color 0.2s var(--ease-deepmind), transform 0.2s var(--ease-deepmind);
+  transition: border-color 0.2s var(--ease-deepmind), transform 0.2s var(--ease-deepmind);
 }
 
 .portal-slot-card[data-slot-status="sent"] {
@@ -1030,7 +1030,7 @@ body {
   font-weight: 600;
   font-size: 0.82rem;
   cursor: pointer;
-  transition: all 0.18s var(--ease-deepmind);
+  transition: transform 0.18s var(--ease-deepmind), border-color 0.18s var(--ease-deepmind);
 }
 
 .portal-slot-card input[type="file"]::file-selector-button:hover {
