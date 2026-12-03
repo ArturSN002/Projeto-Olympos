@@ -28,6 +28,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     let statusValidacaoAtual = 'PENDENTE';
     const pinRequests: string[] = [];
     const temporaryUploads = new Map<string, { tentativa: string; chave: string }>();
+    let substituicaoPendente = '';
 
     await page.route('**/functions/v1/transporte-publico', async (route) => {
       const body = route.request().postDataJSON() as { action?: string; payload?: Record<string, any> };
@@ -102,6 +103,15 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
           if (anterior) {
             expect(payload.tentativaId).toBe(anterior.tentativa);
             expect(payload.idempotencyKey).not.toBe(anterior.chave);
+            if (!substituicaoPendente) {
+              substituicaoPendente = String(payload.idempotencyKey);
+              await route.fulfill({
+                status: 503,
+                json: { ok: false, code: 'DRIVE_UPLOAD_PENDING', mensagem: 'Reenvie o mesmo arquivo para retomar.' },
+              });
+              return;
+            }
+            expect(payload.idempotencyKey).toBe(substituicaoPendente);
           }
           temporaryUploads.set(anexoId, {
             tentativa: String(payload.tentativaId),
@@ -248,6 +258,12 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     }
 
     // Substituição pontual apenas do comprovante de residência mantendo os demais
+    await page.setInputFiles('#fileSlot_COMPROVANTE_RESIDENCIA', {
+      name: 'residencia_corrigida.png',
+      mimeType: 'image/png',
+      buffer: PNG_1X1,
+    });
+    await expect(page.locator('[data-slot-info="COMPROVANTE_RESIDENCIA"]')).toContainText('Reenvie o mesmo arquivo');
     await page.setInputFiles('#fileSlot_COMPROVANTE_RESIDENCIA', {
       name: 'residencia_corrigida.png',
       mimeType: 'image/png',
