@@ -132,7 +132,7 @@ Olympos/
 │   ├── oraculo_ingestao_vetorial_cron.yml   # Ingestão vetorial incremental pgvector ($0 direto do Supabase)
 │   ├── chat_arquivamento_drive_cron.yml     # Arquivamento incremental de chats no Drive
 │   ├── pendencias_alertas_prazo_cron.yml    # Alertas preventivos 48h/24h de chamados
-│   ├── dr_backup_supabase.yml               # Backup DR semanal criptografado (pg_dump + age + zstd + Drive)
+│   ├── dr_backup_supabase.yml               # Backup PostgreSQL integral semanal para DR_Supabase, com Auth, Transporte e schemas privados
 │   └── deploy_gas_webapp.yml                # Publicação automatizada GAS via clasp
 ├── 1_google_apps_script/hub_webapp/         # Backend unificado Google Apps Script (13 scripts + manifest + redirect)
 │   ├── 01_router_main.gs / 02_config_ids.gs / 03_service_memorias_md.gs
