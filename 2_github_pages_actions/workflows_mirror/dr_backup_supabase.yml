@@ -32,6 +32,9 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
           sudo apt-get update -y
           sudo apt-get install -y postgresql-client-17 || sudo apt-get install -y postgresql-client
+          curl --fail --silent --show-error --proto '=https' --max-time 30 \
+            https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt \
+            -o "$RUNNER_TEMP/olympos-supabase-ca.crt"
           pip install --upgrade pip
           pip install google-api-python-client google-auth
 
@@ -112,6 +115,67 @@ jobs:
                       return str(candidato)
               return "pg_dump"
 
+          def validar_catalogo_dr(catalogo: str) -> dict:
+              tabelas = set(re.findall(
+                  r"^\d+;\s+\d+\s+\d+\s+TABLE DATA\s+(\S+)\s+(\S+)\s",
+                  catalogo,
+                  flags=re.MULTILINE,
+              ))
+              schemas = {schema for schema, _ in tabelas}
+              obrigatorias = {
+                  ("auth", "users"),
+                  ("public", "transporte_estudantes"),
+                  ("public", "transporte_notificacoes_log"),
+                  ("olympos_security", "transporte_push_fila"),
+                  ("storage", "objects"),
+                  ("vault", "secrets"),
+              }
+              faltando = sorted(f"{schema}.{tabela}" for schema, tabela in obrigatorias - tabelas)
+              if "private_config" not in schemas:
+                  faltando.append("schema private_config")
+              if faltando:
+                  raise RuntimeError("Dados obrigatórios ausentes do catálogo do backup: " + ", ".join(faltando))
+              return {
+                  "schemas_com_dados": sorted(schemas),
+                  "tabelas_com_dados": len(tabelas),
+              }
+
+          def gerar_dump_cifrado(pg_dump_bin, pg_uri, pg_env, age_pub, age_dump):
+              # O arquivo sem nome é fechado antes de qualquer envio ou aplicação da retenção.
+              with tempfile.TemporaryFile(dir=age_dump.parent) as raw_dump:
+                  geracao = subprocess.run(
+                      [pg_dump_bin, pg_uri, "--no-password", "--format=custom", "--compress=0",
+                       "--no-owner", "--serializable-deferrable", "--lock-wait-timeout=8s"],
+                      env=pg_env,
+                      stdout=raw_dump,
+                      stderr=subprocess.PIPE,
+                  )
+                  if geracao.returncode:
+                      raise RuntimeError(f"pg_dump integral falhou (código {geracao.returncode})")
+
+                  raw_dump.seek(0)
+                  pg_restore_bin = str(Path(pg_dump_bin).with_name("pg_restore"))
+                  catalogo = subprocess.run(
+                      [pg_restore_bin, "--list"], stdin=raw_dump,
+                      capture_output=True, encoding="utf-8", check=True,
+                  ).stdout
+                  cobertura = validar_catalogo_dr(catalogo)
+
+                  raw_dump.seek(0)
+                  with subprocess.Popen(
+                      ["zstd", "-q", "-T0", "-c"], stdin=raw_dump, stdout=subprocess.PIPE,
+                  ) as compressao:
+                      try:
+                          subprocess.run(
+                              ["age", "-r", age_pub, "-o", str(age_dump)],
+                              stdin=compressao.stdout, check=True,
+                          )
+                      finally:
+                          compressao.stdout.close()
+                      if compressao.wait():
+                          raise RuntimeError("Falha na compressão do backup")
+                  return cobertura
+
           db_url = os.getenv("SUPABASE_DB_BACKUP_URL", "").strip()
           age_pub = os.getenv("DR_AGE_PUBLIC_KEY", "").strip()
           gcp_sa_raw = os.getenv("GCP_SA_KEY", "").strip()
@@ -154,7 +218,7 @@ jobs:
 
           now_utc = datetime.now(timezone.utc)
           stamp = now_utc.strftime("%Y%m%d_%H%M%S")
-          age_filename = f"supabase_dr_public_{stamp}.dump.zst.age"
+          age_filename = f"supabase_dr_completo_{stamp}.dump.zst.age"
 
           def aplicar_retencao_gfs(service, folder_id: str) -> dict:
               resp = service.files().list(
@@ -347,26 +411,25 @@ jobs:
 
           with tempfile.TemporaryDirectory() as tmp_dir:
               tmp_path = Path(tmp_dir)
-              raw_dump = tmp_path / f"supabase_dr_public_{stamp}.dump"
-              zst_dump = tmp_path / f"supabase_dr_public_{stamp}.dump.zst"
               age_dump = tmp_path / age_filename
               raw_secret_pwd = ""
 
               try:
-                  # 1. pg_dump custom + compressão zstd + criptografia assimétrica age
+                  # 1. Backup integral, conferência de cobertura e criptografia.
                   pg_uri, pg_env, raw_secret_pwd = preparar_pg_dump_env(db_url)
+                  if not raw_secret_pwd:
+                      raise RuntimeError("SUPABASE_DB_BACKUP_URL precisa conter a credencial PostgreSQL em formato URI")
+                  partes_uri = urllib.parse.urlsplit(pg_uri)
+                  parametros = [
+                      (chave, valor) for chave, valor in urllib.parse.parse_qsl(partes_uri.query)
+                      if chave not in {"sslmode", "sslrootcert"}
+                  ]
+                  pg_uri = urllib.parse.urlunsplit(partes_uri._replace(query=urllib.parse.urlencode(parametros)))
+                  pg_env["PGSSLMODE"] = "verify-full"
+                  pg_env["PGSSLROOTCERT"] = str(Path(os.environ["RUNNER_TEMP"]) / "olympos-supabase-ca.crt")
                   pg_dump_bin = localizar_pg_dump_bin()
                   print(f"[DR BACKUP] Usando binário: {pg_dump_bin}")
-                  subprocess.run(
-                      [pg_dump_bin, pg_uri, "--format=custom", "--compress=0", "--no-owner", "--schema=public", "-f", str(raw_dump)],
-                      env=pg_env,
-                      check=True,
-                  )
-                  subprocess.run(["zstd", "-q", "-T0", str(raw_dump), "-o", str(zst_dump)], check=True)
-                  raw_dump.unlink(missing_ok=True)
-
-                  subprocess.run(["age", "-r", age_pub, "-o", str(age_dump), str(zst_dump)], check=True)
-                  zst_dump.unlink(missing_ok=True)
+                  cobertura = gerar_dump_cifrado(pg_dump_bin, pg_uri, pg_env, age_pub, age_dump)
 
                   tamanho_bytes = age_dump.stat().st_size
                   sha256_hash = hashlib.sha256()
@@ -451,6 +514,8 @@ jobs:
 
                   # 4. Registro de telemetria em public.backup_runs
                   detalhes_run = {
+                      "escopo_backup": "POSTGRES_COMPLETO",
+                      **cobertura,
                       "pasta_pai_dedalo_id": DEDALO_BACKUP_PARENT_ID,
                       "pasta_pai_efetiva_id": parent_usado,
                       "pasta_dr_supabase_id": dr_folder_id,
