@@ -325,7 +325,7 @@ async function loadEditalDetails(): Promise<void> {
     client.from('pss_etapas_config').select('*').eq('edital_id', edital.id).order('ordem'),
     client
       .from('pss_inscricoes')
-      .select('id,numero_inscricao,segmento_id,submitted_at,source_row_number,status_triagem,motivo_triagem,substituida_por_id,status_documental,certificacoes_validadas_json,pss_candidatos(id,nome_completo,cpf_mascarado,data_nascimento),pss_segmentos(id,cargo_nome,regiao_nome)')
+      .select('id,numero_inscricao,segmento_id,submitted_at,source_row_number,status_triagem,motivo_triagem,substituida_por_id,status_documental,certificacoes_validadas_json,pss_candidatos(id,nome_completo,cpf_mascarado),pss_segmentos(id,cargo_nome,regiao_nome)')
       .eq('edital_id', edital.id)
       .order('submitted_at', { ascending: false })
       .limit(1000),

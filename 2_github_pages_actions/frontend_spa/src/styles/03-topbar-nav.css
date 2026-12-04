@@ -61,7 +61,7 @@
   padding: 3px 9px;
   border-radius: var(--radius-pill);
   background: var(--accent-gold-soft);
-  color: var(--accent-gold);
+  color: var(--text-main);
   border: 1px solid var(--accent-gold-border);
 }
 

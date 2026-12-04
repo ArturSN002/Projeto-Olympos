@@ -136,6 +136,11 @@ export function initPwaManager(): void {
     showUpdateBanner(null);
   });
   attachServiceWorkerUpdateListeners();
+  if (window.isSecureContext && 'serviceWorker' in navigator) {
+    const registrar = () => { void navigator.serviceWorker.register('./sw.js').catch(() => {}); };
+    if (document.readyState === 'complete') registrar();
+    else window.addEventListener('load', registrar, { once: true });
+  }
 }
 
 const pwaApi = {

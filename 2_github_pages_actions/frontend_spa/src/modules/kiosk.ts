@@ -11,6 +11,7 @@ export const routeId = 'kiosk';
 export const htmlTemplate = kioskHtml;
 
 const REFRESH_INTERVAL_MS = 120000;
+const CACHE_MAX_AGE_MS = 2 * REFRESH_INTERVAL_MS;
 
 interface KioskCachedState {
   prazos: Array<{
@@ -44,18 +45,20 @@ interface KioskCachedState {
     publicado_em: string;
   }>;
   telemetria: {
-    oficios: number;
-    portarias: number;
-    pendenciasAbertas: number;
-    slaPct: number;
+    oficios: number | null;
+    portarias: number | null;
+    pendenciasAbertas: number | null;
+    slaPct: number | null;
   };
 }
 
 let refreshTimer: ReturnType<typeof setInterval> | null = null;
 let clockTimer: ReturnType<typeof setInterval> | null = null;
+let cacheExpiryTimer: ReturnType<typeof setTimeout> | null = null;
 let wakeLockSentinel: any = null;
 let hashListenerBound = false;
 let lastGoodData: KioskCachedState | null = null;
+let versaoConsulta = 0;
 
 function esc(v: unknown): string {
   if (v === null || v === undefined) return '';
@@ -68,6 +71,10 @@ function esc(v: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function textoParaTv(v: string | null | undefined): string {
+  return esc(sanitizarTextoSeguroParaTv(v));
 }
 
 function formatarDataCurta(iso: string | null | undefined): string {
@@ -114,6 +121,8 @@ function liberarWakeLock(): void {
 
 function sairModoKiosk(): void {
   document.body.classList.remove('kiosk-mode-active');
+  versaoConsulta++;
+  limparDadosKiosk();
   if (refreshTimer) {
     clearInterval(refreshTimer);
     refreshTimer = null;
@@ -125,6 +134,19 @@ function sairModoKiosk(): void {
   liberarWakeLock();
   if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
     document.exitFullscreen().catch(() => {});
+  }
+}
+
+function limparDadosKiosk(): void {
+  if (cacheExpiryTimer) clearTimeout(cacheExpiryTimer);
+  cacheExpiryTimer = null;
+  lastGoodData = null;
+  for (const id of ['kioskPrazosList', 'kioskFemurnList', 'kioskAgendaList']) {
+    document.getElementById(id)?.replaceChildren();
+  }
+  for (const id of ['kioskKpiOficios', 'kioskKpiPortarias', 'kioskKpiPendencias', 'kioskKpiSlaRate']) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = '—';
   }
 }
 
@@ -144,10 +166,10 @@ function renderizarQuadrantes(st: KioskCachedState): void {
           return (
             `<div class="kiosk-card-row${isUrgent ? ' is-urgent' : ''}">` +
               '<div>' +
-                `<div class="kiosk-card-main">${esc(p.numero_protocolo)} • ${esc(p.assunto_tipo)}</div>` +
-                `<div class="kiosk-card-sub">Setor: ${esc(p.setor)} • Status: ${esc(p.status)}</div>` +
+                `<div class="kiosk-card-main">${textoParaTv(p.numero_protocolo)} • ${textoParaTv(p.assunto_tipo)}</div>` +
+                `<div class="kiosk-card-sub">Setor: ${textoParaTv(p.setor)} • Status: ${textoParaTv(p.status)}</div>` +
               '</div>' +
-              `<span class="kiosk-status-pill${isUrgent ? ' is-warning' : ''}">${isUrgent ? 'URGENTE • ' : ''}${esc(prazo)}</span>` +
+              `<span class="kiosk-status-pill${isUrgent ? ' is-warning' : ''}">${isUrgent ? 'URGENTE • ' : ''}${textoParaTv(prazo)}</span>` +
             '</div>'
           );
         })
@@ -163,10 +185,10 @@ function renderizarQuadrantes(st: KioskCachedState): void {
         .map((f) => (
           '<div class="kiosk-card-row">' +
             '<div>' +
-              `<div class="kiosk-card-main">${esc(f.titulo)}</div>` +
-              `<div class="kiosk-card-sub">${esc(f.ato_tipo)} • Edição ${esc(f.edicao || '--')}</div>` +
+              `<div class="kiosk-card-main">${textoParaTv(f.titulo)}</div>` +
+              `<div class="kiosk-card-sub">${textoParaTv(f.ato_tipo)} • Edição ${textoParaTv(f.edicao || '--')}</div>` +
             '</div>' +
-            `<span class="kiosk-status-pill">${esc(formatarDataCurta(f.data_publicacao))}</span>` +
+            `<span class="kiosk-status-pill">${textoParaTv(formatarDataCurta(f.data_publicacao))}</span>` +
           '</div>'
         ))
         .join('');
@@ -178,10 +200,10 @@ function renderizarQuadrantes(st: KioskCachedState): void {
       .map((a) => (
         '<div class="kiosk-card-row">' +
           '<div>' +
-            `<div class="kiosk-card-main">${esc(a.titulo)}</div>` +
-            `<div class="kiosk-card-sub">${esc(a.setor)}${a.local ? ` • ${esc(a.local)}` : ''}</div>` +
+            `<div class="kiosk-card-main">${textoParaTv(a.titulo)}</div>` +
+            `<div class="kiosk-card-sub">${textoParaTv(a.setor)}${a.local ? ` • ${textoParaTv(a.local)}` : ''}</div>` +
           '</div>' +
-          `<span class="kiosk-status-pill">${esc(formatarDataCurta(a.data_inicio))}${a.horario ? ` ${esc(a.horario)}` : ''}</span>` +
+          `<span class="kiosk-status-pill">${textoParaTv(formatarDataCurta(a.data_inicio))}${a.horario ? ` ${textoParaTv(a.horario)}` : ''}</span>` +
         '</div>'
       ));
 
@@ -195,7 +217,7 @@ function renderizarQuadrantes(st: KioskCachedState): void {
               `<div class="kiosk-card-main">${esc(tituloSeguro)}</div>` +
               `<div class="kiosk-card-sub">Mural SMEB${resumoSeguro ? ` • ${esc(resumoSeguro)}` : ''}</div>` +
             '</div>' +
-            `<span class="kiosk-status-pill">${esc(m.tipo || 'COMUNICADO')}</span>` +
+            `<span class="kiosk-status-pill">${textoParaTv(m.tipo || 'COMUNICADO')}</span>` +
           '</div>'
         );
       });
@@ -213,13 +235,15 @@ function renderizarQuadrantes(st: KioskCachedState): void {
   const elPd = document.getElementById('kioskKpiPendencias');
   const elSla = document.getElementById('kioskKpiSlaRate');
 
-  if (elOf) elOf.textContent = String(st.telemetria.oficios);
-  if (elPt) elPt.textContent = String(st.telemetria.portarias);
-  if (elPd) elPd.textContent = String(st.telemetria.pendenciasAbertas);
-  if (elSla) elSla.textContent = `${st.telemetria.slaPct}%`;
+  if (elOf) elOf.textContent = String(st.telemetria.oficios ?? '—');
+  if (elPt) elPt.textContent = String(st.telemetria.portarias ?? '—');
+  if (elPd) elPd.textContent = String(st.telemetria.pendenciasAbertas ?? '—');
+  if (elSla) elSla.textContent = st.telemetria.slaPct === null ? '—' : `${st.telemetria.slaPct}%`;
 }
 
 async function atualizarPainelKiosk(): Promise<void> {
+  const consulta = ++versaoConsulta;
+  const consultaValida = () => consulta === versaoConsulta && document.body.classList.contains('kiosk-mode-active');
   const statusEl = document.getElementById('kioskSyncStatus');
   const client = window.OlymposSupabase?.getClient?.();
 
@@ -281,39 +305,53 @@ async function atualizarPainelKiosk(): Promise<void> {
         .eq('status', 'RESOLVIDO')
     ]);
 
+    if (!consultaValida()) return;
     const anyFatalError = Boolean(resPend.error && resFemurn.error && resAgenda.error);
     if (anyFatalError) {
       throw new Error('Falha nas consultas principais do painel.');
     }
 
-    const totalPend = typeof resAllPendCount.count === 'number' ? resAllPendCount.count : 0;
-    const totalResolv = typeof resResolvedCount.count === 'number' ? resResolvedCount.count : 0;
-    const prazosList = Array.isArray(resPend.data) ? resPend.data : (lastGoodData?.prazos || []);
+    const totalPend = resAllPendCount.count;
+    const totalResolv = resResolvedCount.count;
+    const prazosList = Array.isArray(resPend.data) ? resPend.data : [];
 
     const nextState: KioskCachedState = {
       prazos: prazosList,
-      femurn: Array.isArray(resFemurn.data) ? resFemurn.data : (lastGoodData?.femurn || []),
-      agenda: Array.isArray(resAgenda.data) ? resAgenda.data : (lastGoodData?.agenda || []),
-      mural: Array.isArray(resMural.data) ? resMural.data : (lastGoodData?.mural || []),
+      femurn: Array.isArray(resFemurn.data) ? resFemurn.data : [],
+      agenda: Array.isArray(resAgenda.data) ? resAgenda.data : [],
+      mural: Array.isArray(resMural.data) ? resMural.data : [],
       telemetria: {
-        oficios: typeof resOficiosCount.count === 'number' ? resOficiosCount.count : (lastGoodData?.telemetria.oficios || 0),
-        portarias: typeof resPortariasCount.count === 'number' ? resPortariasCount.count : (lastGoodData?.telemetria.portarias || 0),
-        pendenciasAbertas: prazosList.length,
-        slaPct: totalPend > 0 ? Math.round((totalResolv / totalPend) * 100) : 100
+        oficios: resOficiosCount.count,
+        portarias: resPortariasCount.count,
+        pendenciasAbertas: resPend.error ? null : prazosList.length,
+        slaPct: typeof totalPend === 'number' && typeof totalResolv === 'number'
+          ? (totalPend > 0 ? Math.round((totalResolv / totalPend) * 100) : 100)
+          : null
       }
     };
 
     lastGoodData = nextState;
     renderizarQuadrantes(nextState);
+    if (cacheExpiryTimer) clearTimeout(cacheExpiryTimer);
+    cacheExpiryTimer = setTimeout(() => {
+      limparDadosKiosk();
+      if (statusEl) {
+        statusEl.textContent = 'Atualização vencida. Aguardando sincronização.';
+        statusEl.classList.add('is-warning');
+      }
+    }, CACHE_MAX_AGE_MS);
 
     if (statusEl) {
       const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      statusEl.textContent = `Última atualização: ${hora}`;
-      statusEl.classList.remove('is-warning');
+      const incompleta = [resPend, resFemurn, resAgenda, resMural, resOficiosCount, resPortariasCount, resAllPendCount, resResolvedCount]
+        .some((res) => Boolean(res.error));
+      statusEl.textContent = `${incompleta ? 'Atualização parcial' : 'Última atualização'}: ${hora}`;
+      statusEl.classList.toggle('is-warning', incompleta);
     }
   } catch {
+    if (!consultaValida()) return;
     if (statusEl) {
-      statusEl.textContent = 'Modo contingência — mantendo último painel';
+      statusEl.textContent = lastGoodData ? 'Modo contingência — exibindo a última atualização disponível' : 'Painel indisponível. Aguardando sincronização.';
       statusEl.classList.add('is-warning');
     }
     if (lastGoodData) renderizarQuadrantes(lastGoodData);
@@ -359,6 +397,12 @@ export async function mount(): Promise<void> {
       if (h !== 'kiosk') {
         sairModoKiosk();
       }
+    });
+    window.addEventListener('olympos:auth-changed', () => {
+      versaoConsulta++;
+      limparDadosKiosk();
+      const statusEl = document.getElementById('kioskSyncStatus');
+      if (statusEl) statusEl.textContent = 'Aguardando dados da sessão atual.';
     });
     document.addEventListener('visibilitychange', () => {
       const h = window.location.hash.replace('#', '').trim();

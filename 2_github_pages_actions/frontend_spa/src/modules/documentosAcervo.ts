@@ -80,10 +80,15 @@ function esc(val: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-function sanitizarUrlSegura(url: string | null | undefined): string {
-  const raw = String(url || '').trim();
-  if (/^https:\/\//i.test(raw)) return raw;
-  return '';
+function urlAcervoGoogle(url: string | null | undefined): string {
+  if (!url) return '';
+  try {
+    const parsed = new URL(url);
+    const origemPermitida = parsed.origin === 'https://docs.google.com' || parsed.origin === 'https://drive.google.com';
+    return origemPermitida && !parsed.username && !parsed.password ? parsed.href : '';
+  } catch {
+    return '';
+  }
 }
 
 function formatarDataHoraCurta(iso: string | null | undefined): string {
@@ -434,13 +439,13 @@ function renderizarTabela(st: AcervoInstanceState): void {
         ? `https://docs.google.com/document/d/${encodeURIComponent(row.drive_file_id)}/edit`
         : `https://drive.google.com/file/d/${encodeURIComponent(row.drive_file_id)}/view`)
       : '';
-    const docsUrl = sanitizarUrlSegura(row.drive_url || fallbackView);
+    const docsUrl = urlAcervoGoogle(row.drive_url) || urlAcervoGoogle(fallbackView);
     const fallbackPdf = row.drive_file_id
       ? (isGdoc
         ? `https://docs.google.com/document/d/${encodeURIComponent(row.drive_file_id)}/export?format=pdf`
         : `https://drive.google.com/uc?export=download&id=${encodeURIComponent(row.drive_file_id)}`)
       : '';
-    const pdfUrl = sanitizarUrlSegura(row.pdf_export_url || fallbackPdf);
+    const pdfUrl = urlAcervoGoogle(row.pdf_export_url) || urlAcervoGoogle(fallbackPdf);
     const openLabel = isGdoc ? 'Abrir Docs' : (String(row.mime_type || '').includes('pdf') ? 'Abrir PDF' : 'Abrir Arquivo');
     const dataFmt = formatarDataHoraCurta(row.modificado_em || row.criado_em || row.sincronizado_em);
     const detalheSec = [row.destinatario_ou_servidor, row.assunto_ou_titulo]

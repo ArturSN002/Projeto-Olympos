@@ -35,7 +35,7 @@ Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continua
   - **Cartório Digital Zero-PII & Módulo Fiscal QR Offline (`Onda 29 / V6.9.0`):** Migration `065`, verificação pública em Cartório Digital (`?validar=`, `cartorioFiscalEngine.ts`) com mascaramento Zero-PII, contas de **Fiscal SMEB**, snapshot semestral offline para fiscalização em campo e leitor de QR Code offline com sincronização idempotente (escopo estritamente sem módulo de motorista e sem botão SOS).
   - **Catálogo de Rotas & Mural Moderado Offline (`Onda 30 / V7.0.0`):** Migration `066`, ações estendidas em `transporte-publico`, motor `muralRotasEngine.ts`, aba pública de catálogo de rotas e mural institucional offline no `/transporte/` com moderação humana pela SMEB no backoffice (sem GPS em tempo real e sem check-in).
   - **Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C (`Onda 31 / V7.0.0`):** Migration `067` (`10` templates padronizados, inscrições VAPID e trilha de notificações), `comunicacaoTemplatesEngine.ts`, seleção de pareceres pré-prontos na mesa de auditoria e assinatura **Web Push VAPID W3C** nativa em `transporte/sw.js` (zero OCR/IA/FCM).
-  - **Governança LGPD & Migração Histórica System Maestro V12 (`Onda 32 / V7.0.0`):** Migration `068` (`transporte_migracao_lotes`, permissão estrita `transporte.lgpd_excluir`, portabilidade JSON e anonimização LGPD do titular), motor `maestroMigracaoEngine.ts`, importador com *Dry-Run* em `#transporte` e utilitário CLI [scripts/migrar_maestro_v12.py](file:///c:/Users/asn03/Downloads/Projetos%20Bases/Olympos/scripts/migrar_maestro_v12.py) com validação de CPF (Módulo 11) sem exposição de CPF bruto.
+  - **Governança LGPD e importação histórica do Transporte (`Onda 32 / V7.0.0`):** Migration `068` (`transporte_migracao_lotes`, permissão `transporte.lgpd_excluir`, portabilidade JSON e anonimização do titular). O módulo `#transporte` do Projeto Olympos oferece simulação e conferência da importação. O motor `maestroMigracaoEngine.ts` mantém a compatibilidade com arquivos históricos do Maestro V12.
 - **Módulos Operacionais Integrados & Infraestrutura Resiliente:**
   - **Atos & Expediente:** Ofícios (Editor TipTap PR/2018 + acervo Drive/Supabase), Portarias & Licenças (*Pincel de Homero*), Certificados autenticáveis com QR Code ECDSA P-256 (*Lira de Orfeu*) e Relatórios Executivos (PDF/XLSX).
   - **Comunicação & Atendimento:** Mural Institucional e Chat Interno em tempo real (Supabase Realtime + anexos privados), Central de Chamados & Pendências (Kanban `SortableJS` + SLA útil de `420 min`/dia) e Calendário Escolar/Agenda Intersetorial (`Vanilla Calendar Pro`).
@@ -92,7 +92,7 @@ Localizada em `2_github_pages_actions/supabase/`:
   * **`public.publicacoes_diario`:** colunas canônicas (`codigo_femurn`, `orgao`, `numero_ato`, `matriculas`, `url_drive`, `url_planilha_backup`) com índice único `uq_publicacoes_diario_codigo_femurn` e RLS de leitura pública.
   * **`public.pendencias_chamados` & `vw_pendencias_chamados_ativas`:** gestão de chamados com auto-promoção de urgência por SLA de 24h.
   * **Governança, Comunicação & Observabilidade (`016–060`):** matriz RBAC de `10` setores, cotas de IA (`RPM`/`TPM`/`RPD`), Mural & Chat Realtime com anexos privados, Inventário Patrimonial, PSS (*Motor Niké*), telemetria (`public.diario_execucoes`, `public.sync_jobs`), **Aparelhos Confiáveis** (`056`), **SSOT Servidores/Permutas** (`058`), **Memórias SSOT Append-Only** (`059`) e saneamento `rpc_arquivar_competencias_folha` (`060`).
-  * **Transporte Escolar & Universitário (`061–068`):** núcleo relacional (`8` tabelas core), permissões RBAC dedicadas, autenticação de campo, mesa de auditoria humana e carteirinha digital, Cartório Digital público + Fiscal QR, catálogo de rotas e mural moderado offline, `10` templates de resposta + assinaturas **Web Push VAPID** e governança LGPD / lotes **System Maestro V12**.
+  * **Transporte Escolar & Universitário (`061–068`):** núcleo relacional (`8` tabelas core), permissões RBAC dedicadas, autenticação de campo, mesa de auditoria humana e carteirinha digital, Cartório Digital público + Fiscal QR, catálogo de rotas e mural moderado offline, `10` templates de resposta, assinaturas **Web Push VAPID**, governança LGPD e importação histórica de registros.
 - **Edge Functions (`functions/`, `12` funções + `_shared/security.ts`):** `gas-gateway`, `device-trust`, `ia-assistente`, `oraculo-busca`, `triagem-vetorial`, `notification-dispatcher`, `telegram-webhook`, `municipal-news`, `memorias-sync-dispatcher`, `olympos-memorias-mcp`, `transporte-auth` e `transporte-publico`, todas protegidas por CORS Allowlist estrito e comparação em tempo constante.
 
 ### 2.3. Camada de Negócios & Automação Serverless (Google Apps Script)
@@ -112,7 +112,7 @@ Localizada em `1_google_apps_script/hub_webapp/` (deploy automatizado via `clasp
 Localizada em `2_github_pages_actions/engines/` e `scripts/`:
 - **`fogo_de_prometheus/src/scraper_femurn.py` + `gemma_cataloger.py`:** Coleta automatizada do Diário Oficial (FEMURN) seg–sex acionada às **`00h10`** via GAS `workflow_dispatch` (com fallback `'10 3 * * 1-5'` e `resolver_datas_tentativa_autonoma`), catalogação sob cotas controladas (**Gemma 4 31B**: 25 RPM / 14k TPM / 12k RPD; **Gemini 3.5 Flash Lite**: 10 RPM / 200k TPM / 400 RPD; **Gemini Embedding 2**: 75 RPM / 25k TPM / 800 RPD), persistência via batch UPSERT (`?on_conflict=codigo_femurn`) e telemetria de SLA (`<= 08:00 BRT`).
 - **`papiro_de_cadmo/`:** Coleta mensal de portais da transparência para cruzamento de vínculos e permutas.
-- **`scripts/migrar_maestro_v12.py`:** CLI Python de migração histórica (**System Maestro V12 → Supabase**), com leitura de JSON/CSV, validação de CPF Módulo 11, *Dry-Run* e payload compatível com `rpc_transporte_importar_lote_maestro` sem vazar CPFs brutos em stdout/logs.
+- **`scripts/migrar_maestro_v12.py`:** utilitário local do Projeto Olympos para analisar arquivos históricos JSON/CSV do Maestro V12, com validação de CPF Módulo 11. A saída detalhada contém dados pessoais e deve ficar em local restrito.
 
 ### 2.5. Pipeline de Espelhos & CI/CD
 - **`sync_mirrors.py`:** Sincronização canônica dos espelhos de workflows e módulos (`hub-olympos-webapp/`, `hub-olympos-frontend/`, `papiro-de-cadmo/`, `workflows_mirror/`).
@@ -162,7 +162,7 @@ Olympos/
 ├── scripts/
 │   ├── deploy_gas_clasp.ps1                 # Deploy automatizado GAS WebApp via clasp
 │   ├── apply_diario_publications.py         # Utilitário auxiliar de publicações do Diário
-│   └── migrar_maestro_v12.py                # CLI de migração histórica System Maestro V12 -> Supabase
+│   └── migrar_maestro_v12.py                # Análise local de arquivos históricos do Transporte
 ├── tests/                                   # Suíte Python automatizada (50 módulos M1–M50 no Quality Gate)
 ├── 5_manuais_instalacao/                    # Manuais operacionais, secrets, GAS, Supabase e multi-setor
 ├── sync_mirrors.py                          # Propagação atômica para espelhos

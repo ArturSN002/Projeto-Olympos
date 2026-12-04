@@ -13,8 +13,8 @@ function gerarCpfSinteticoO32(base9: string): string {
   return nums.join('');
 }
 
-test.describe('Onda 32 — Governança LGPD & Migração System Maestro V12', () => {
-  test('Backoffice SMEB: apresenta a pendência LGPD e oferece só a prévia do Maestro (WCAG 2.2 AA)', async ({ page }) => {
+test.describe('Governança LGPD e importação histórica do Olympos', () => {
+  test('Backoffice SMEB: apresenta a pendência LGPD e oferece a prévia da importação histórica (WCAG 2.2 AA)', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     const importRequests: string[] = [];
@@ -124,7 +124,7 @@ test.describe('Onda 32 — Governança LGPD & Migração System Maestro V12', ()
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
       const blockers = axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
-      expect(blockers, `WCAG Backoffice LGPD & Maestro (${theme}): ${JSON.stringify(blockers.map((b) => b.id))}`).toEqual([]);
+      expect(blockers, `WCAG Backoffice LGPD e importação histórica (${theme}): ${JSON.stringify(blockers.map((b) => b.id))}`).toEqual([]);
     }
 
     expect(pageErrors).toEqual([]);

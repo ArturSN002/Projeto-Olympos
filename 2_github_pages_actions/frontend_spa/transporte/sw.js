@@ -110,43 +110,38 @@ self.addEventListener('fetch', function(event) {
 });
 
 self.addEventListener('push', function(event) {
-  if (!event) return;
-  let data = { title: 'Transporte Escolar SMEB', body: 'Você possui uma nova atualização no Portal.', url: './' };
-  try {
-    if (event.data) {
-      const parsed = event.data.json();
-      if (parsed && typeof parsed === 'object') {
-        data = Object.assign(data, parsed);
-      }
-    }
-  } catch {
-    try {
-      if (event.data) {
-        data.body = String(event.data.text() || data.body);
-      }
-    } catch {
-      // ignore
-    }
-  }
-  event.waitUntil(
-    self.registration.showNotification(String(data.title || 'Transporte SMEB'), {
-      body: String(data.body || ''),
+  event.waitUntil((async function() {
+    let recibo;
+    try { recibo = event.data?.json()?.recibo; } catch { /* Alerta sem recibo. */ }
+    const reciboValido = typeof recibo === 'string' && /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(recibo);
+    await self.registration.showNotification('Transporte Escolar SMEB', {
+      body: 'Há uma atualização disponível no Portal do Transporte.',
       icon: '../assets/favicon.svg',
       badge: '../assets/favicon.svg',
-      data: { url: String(data.url || './') }
-    })
-  );
+      ...(reciboValido ? { tag: `transporte-${recibo}` } : {})
+    });
+    if (reciboValido) {
+      await fetch('https://rbwizevjvbvjwtbwwyif.supabase.co/functions/v1/transporte-push', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'receber', recibo }),
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000)
+      }).catch(function() {});
+    }
+  })());
 });
 
 self.addEventListener('notificationclick', function(event) {
   event.notification.close();
-  const targetUrl = (event.notification && event.notification.data && event.notification.data.url) || './';
+  const portalUrl = new URL('./', self.registration.scope);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
       for (const client of clientList) {
-        if ('focus' in client) return client.focus();
+        const url = new URL(client.url);
+        if (url.origin === portalUrl.origin && url.pathname.startsWith(portalUrl.pathname)) return client.focus();
       }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      return self.clients.openWindow(portalUrl.href);
     })
   );
 });

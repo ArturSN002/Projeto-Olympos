@@ -28,7 +28,6 @@ export interface PssInscricaoResumo {
     id: string;
     nome_completo: string;
     cpf_mascarado: string;
-    data_nascimento?: string | null;
   } | null;
   pss_segmentos?: {
     id: string;
