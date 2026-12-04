@@ -184,10 +184,14 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
     await expect(page.locator('#contaLogadaBox')).toContainText('Estudante Notificações E2E');
     await expect(page.locator('#contaNotificacoesBox')).toContainText('Atualização na auditoria documental');
     await expect(page.locator('#contaNotificacoesBox')).toContainText('Reenvie sua foto 3x4');
-    await expect(page.locator('#pushVapidStatusText')).toContainText('Web Push VAPID ativo');
+    await expect(page.locator('#contaNotificacoesBox')).toContainText('Publicado no painel');
+    await expect(page.locator('#pushVapidStatusText')).toContainText('1 assinatura registrada neste perfil');
+    await expect(page.locator('#btnPushVapidToggle')).toHaveAccessibleName('Desativar alertas do perfil');
 
     await page.click('#btnPushVapidToggle');
-    await expect(page.locator('#pushVapidStatusText')).toContainText('Web Push VAPID pronto para ativação');
+    await expect(page.locator('#pushVapidStatusText')).toContainText('Ative os alertas para registrar este navegador.');
+    await expect(page.locator('#btnPushVapidToggle')).toHaveAccessibleName('Ativar alertas');
+    await expect(page.locator('#contaNotificacoesBox')).toContainText('Atualização na auditoria documental');
 
     const pageContent = (await page.content()).toLowerCase();
     expect(pageContent).not.toContain('firebase-messaging');

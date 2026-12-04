@@ -945,7 +945,7 @@ function atualizarPainelConta(): void {
           : ''
       }
       <div class="portal-actions-row">
-        <button type="button" id="btnPushVapidToggle" class="btn-portal btn-portal-secondary btn-portal-sm">${getPortalIconSvg('bell')}<span>Ativar Alertas Push (VAPID)</span></button>
+        <button type="button" id="btnPushVapidToggle" class="btn-portal btn-portal-secondary btn-portal-sm" disabled>${getPortalIconSvg('bell')}<span data-push-label>Ativar alertas</span></button>
         <span id="pushVapidStatusText" class="portal-muted" aria-live="polite"></span>
       </div>
     </div>
@@ -1641,31 +1641,52 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 async function atualizarEstadoPushVapid(): Promise<void> {
   const txt = $('pushVapidStatusText');
   const btn = $('btnPushVapidToggle') as HTMLButtonElement | null;
-  if (!portalState.sessao || !txt) return;
+  const sessao = portalState.sessao;
+  if (!sessao || !txt || !btn) return;
+  btn.disabled = true;
   try {
     const st = await chamarTransportePublico('gerenciarPushVapid', { modo: 'status' });
+    if (sessao !== portalState.sessao || !btn.isConnected) return;
     const ativas = Number(st.inscricoesAtivas || 0);
-    if (!st.vapidConfigurado) {
-      txt.textContent = ativas > 0 ? `Push inscrito (${ativas})` : 'Alertas visíveis no painel (VAPID servidor opcional)';
-    } else {
-      txt.textContent = ativas > 0 ? `Web Push VAPID ativo (${ativas} dispositivo)` : 'Web Push VAPID pronto para ativação';
-    }
-    if (btn) btn.dataset.pushAtivo = ativas > 0 ? '1' : '0';
+    const inscrito = ativas > 0;
+    txt.textContent = inscrito
+      ? `${ativas} ${ativas === 1 ? 'assinatura registrada' : 'assinaturas registradas'} neste perfil. O recebimento no aparelho depende do envio.`
+      : st.vapidConfigurado
+        ? 'Ative os alertas para registrar este navegador.'
+        : 'A inscrição para alertas aguarda configuração. Os comunicados ficam disponíveis no painel.';
+    btn.dataset.pushAtivo = inscrito ? '1' : '0';
+    const rotulo = btn.querySelector('[data-push-label]');
+    if (rotulo) rotulo.textContent = inscrito ? 'Desativar alertas do perfil' : 'Ativar alertas';
+    btn.disabled = !inscrito && !st.vapidConfigurado;
   } catch {
-    txt.textContent = 'Status de alertas indisponível offline.';
+    if (sessao !== portalState.sessao || !btn.isConnected) return;
+    txt.textContent = 'Não foi possível consultar as assinaturas. Os comunicados ficam disponíveis no painel.';
+    btn.disabled = false;
   }
 }
 
 async function ativarOuAlternarPushVapid(): Promise<void> {
   const txt = $('pushVapidStatusText');
-  if (!portalState.sessao) return;
+  const btn = $('btnPushVapidToggle') as HTMLButtonElement | null;
+  const sessao = portalState.sessao;
+  if (!sessao || !btn || btn.disabled) return;
+  const mesmaVisualizacao = () => sessao === portalState.sessao && btn.isConnected;
+  const revogar = btn.dataset.pushAtivo === '1';
+  let atualizarEstado = false;
+  btn.disabled = true;
   try {
     const st = await chamarTransportePublico('gerenciarPushVapid', { modo: 'status' });
-    if (Number(st.inscricoesAtivas || 0) > 0 && ($('btnPushVapidToggle')?.dataset.pushAtivo === '1')) {
-      await chamarTransportePublico('gerenciarPushVapid', { modo: 'revogar' });
-      if (txt) txt.textContent = 'Alertas Web Push desativados neste perfil.';
-      showToast('Inscrição Web Push revogada.');
-      await atualizarEstadoPushVapid();
+    if (!mesmaVisualizacao()) return;
+    if (revogar) {
+      if (Number(st.inscricoesAtivas || 0) > 0) {
+        await chamarTransportePublico('gerenciarPushVapid', { modo: 'revogar' });
+      }
+      atualizarEstado = true;
+      return;
+    }
+
+    if (!st.vapidPublicKey) {
+      atualizarEstado = true;
       return;
     }
 
@@ -1676,23 +1697,20 @@ async function ativarOuAlternarPushVapid(): Promise<void> {
     }
 
     const perm = await Notification.requestPermission();
+    if (!mesmaVisualizacao()) return;
     if (perm !== 'granted') {
       showToast('Permissão de notificação negada pelo navegador.', true);
       return;
     }
 
-    if (!st.vapidPublicKey) {
-      if (txt) txt.textContent = 'Chave VAPID pública aguardando configuração na SMEB; comunicados ativos no Portal.';
-      showToast('Permissão concedida! Os comunicados já ficam disponíveis no Portal.');
-      return;
-    }
-
     const reg = await navigator.serviceWorker.ready;
+    if (!mesmaVisualizacao()) return;
     const keyBytes = urlBase64ToUint8Array(String(st.vapidPublicKey));
     const sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: keyBytes.buffer.slice(keyBytes.byteOffset, keyBytes.byteOffset + keyBytes.byteLength) as ArrayBuffer,
     });
+    if (!mesmaVisualizacao()) return;
     const subJson = sub.toJSON();
     const checkSub = validarSubscriptionWebPushVapid(subJson);
     if (!checkSub.ok) {
@@ -1700,10 +1718,36 @@ async function ativarOuAlternarPushVapid(): Promise<void> {
       return;
     }
     await chamarTransportePublico('gerenciarPushVapid', { modo: 'registrar', subscription: subJson });
-    showToast('Alertas Web Push VAPID ativados com sucesso!');
-    await atualizarEstadoPushVapid();
+    if (!mesmaVisualizacao()) return;
+    showToast('Assinatura deste navegador registrada.');
+    atualizarEstado = true;
   } catch (err) {
-    showToast((err as Error).message, true);
+    if (mesmaVisualizacao()) showToast((err as Error).message, true);
+  } finally {
+    if (mesmaVisualizacao()) {
+      if (atualizarEstado) await atualizarEstadoPushVapid();
+      else btn.disabled = false;
+    }
+  }
+}
+
+function rotuloEntregaComunicado(canal: unknown, estado: unknown): string {
+  switch (estado) {
+    case 'REGISTRADO': return canal === 'PORTAL_MURAL' ? 'Publicado no painel' : 'Comunicado registrado';
+    case 'ENVIADO': return 'Envio registrado';
+    case 'LIDO': return 'Leitura registrada';
+    case 'FALHA': return 'Falha no envio';
+    default: return 'Estado de envio indisponível';
+  }
+}
+
+function rotuloPushComunicado(estado: unknown): string {
+  switch (estado) {
+    case 'RECEBIDO': return 'Alerta exibido no aparelho';
+    case 'ACEITO': return 'Alerta aceito pelo serviço de envio';
+    case 'PENDENTE': return 'Alerta aguardando envio';
+    case 'FALHA': return 'Alerta não entregue';
+    default: return '';
   }
 }
 
@@ -1726,9 +1770,10 @@ async function carregarNotificacoesEstudantePainel(): Promise<void> {
           <article class="notif-card">
             <div class="portal-row-between">
               <strong>${escapeHtmlPortal(String(n.titulo || 'Comunicado SMEB'))}</strong>
-              <span class="portal-badge badge-ok">${escapeHtmlPortal(String(n.canal || 'PORTAL_MURAL'))}</span>
+              <span class="portal-badge">${rotuloEntregaComunicado(n.canal || 'PORTAL_MURAL', n.status_entrega)}</span>
             </div>
             <p>${escapeHtmlPortal(String(n.mensagem || ''))}</p>
+            ${n.push_estado ? `<p class="portal-muted">${rotuloPushComunicado(n.push_estado)}</p>` : ''}
             <span class="portal-muted">${escapeHtmlPortal(String(n.criado_em || '').slice(0, 16).replace('T', ' '))}</span>
           </article>
         `,

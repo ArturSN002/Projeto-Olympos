@@ -174,7 +174,7 @@
               data-requires-auth="true"
               data-perm="transporte.auditar"
             >
-              LGPD &amp; Maestro V12
+              LGPD e importação histórica
             </button>
           </div>
           <span id="transpViewModeBadge" class="badge badge-info">V7.0.0 • Transporte Completo (Ondas 26–32)</span>
@@ -250,7 +250,7 @@
                 <li><strong>Onda 27 (Concluída):</strong> Portal Dual-PWA (`/transporte/`), contas externas (`063`), inscrição/renovação nativa com substituição pontual de anexos e consulta pública.</li>
                 <li><strong>Onda 28 (Concluída):</strong> Mesa de auditoria humana, visualizador seguro Drive via Gateway HMAC, carteirinha offline com variações de turno e PDF nativo (sem Google Slides e sem OCR/IA).</li>
                 <li><strong>Onda 29 (Concluída):</strong> Cartório Digital Público Zero-PII (`?validar=`), contas de Fiscal SMEB (`065`), snapshot offline e leitor QR com fila idempotente.</li>
-                <li><strong>Ondas 30–32 (Ativas — V7.0.0):</strong> Catálogo de rotas + mural moderado (`066`), respostas pré-prontas + Web Push VAPID (`067`), governança LGPD e migração Maestro V12 (`068`).</li>
+                <li><strong>Ondas 30–32 (Ativas — V7.0.0):</strong> Catálogo de rotas + mural moderado (`066`), respostas pré-prontas + Web Push VAPID (`067`), governança LGPD e importação histórica no Olympos (`068`).</li>
               </ul>
             </div>
           </div>
@@ -513,7 +513,7 @@
           </div>
         </div>
 
-        <!-- Aba 8: Governança LGPD & Migração System Maestro V12 (Onda 32) -->
+        <!-- Aba 8: Governança LGPD e importação histórica do Transporte -->
         <div id="transpTabLgpdMigracao" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspLgpdMigracao">
           <div class="transp-overview-grid">
             <div class="transp-info-card">
@@ -546,14 +546,14 @@
             </div>
 
             <div class="transp-info-card">
-              <h3>Migração Histórica — System Maestro V12</h3>
+              <h3>Importação histórica de registros do Transporte</h3>
               <p class="transp-submeta">A prévia aceita JSON ou CSV. A gravação de lotes depende da liberação operacional e da conferência das identidades.</p>
               <div>
                 <label for="transpMaestroSemestre" class="form-label">Semestre de destino (AAAA_1 ou AAAA_2)</label>
                 <input type="text" id="transpMaestroSemestre" class="form-input" maxlength="6" />
               </div>
               <div>
-                <label for="transpMaestroFileInput" class="form-label">Arquivo Exportado Maestro V12 (.json ou .csv)</label>
+                <label for="transpMaestroFileInput" class="form-label">Arquivo de origem (.json ou .csv)</label>
                 <input type="file" id="transpMaestroFileInput" class="form-input" accept=".json,.csv,application/json,text/csv" />
               </div>
               <div class="transp-header-actions" style="margin-top:0.5rem;">

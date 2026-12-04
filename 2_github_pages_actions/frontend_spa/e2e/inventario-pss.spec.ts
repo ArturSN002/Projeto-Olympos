@@ -36,10 +36,14 @@ test.describe('Inventário Patrimonial & Processos Seletivos (Zero-PII)', () => 
 
   test('garante proteção Zero-PII sem expor CPFs brutos nas views de inventário e PSS', async ({ page }) => {
     await setupOlymposE2EContext(page);
+    const inscricoes = page.waitForRequest((r) => new URL(r.url()).pathname === '/rest/v1/pss_inscricoes');
     await page.goto('/#processos-seletivos');
     await expect(page.locator('#page-processos-seletivos')).toBeVisible();
 
     const bodyText = await page.locator('#page-processos-seletivos').innerText();
     expect(bodyText).not.toMatch(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/);
+    const campos = new URL((await inscricoes).url()).searchParams.get('select');
+    expect(campos).toContain('cpf_mascarado');
+    expect(campos).not.toContain('data_nascimento');
   });
 });

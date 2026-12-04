@@ -48,6 +48,19 @@ jobs:
           npm run test:unit
           npm run build
           npm run check:budget
+          node --input-type=module <<'JS'
+          import { createHash } from 'node:crypto';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const arquivos = ['index.html', 'sw.js', 'transporte/index.html', 'transporte/sw.js'];
+          const hashes = Object.fromEntries(arquivos.map((arquivo) => [arquivo,
+            createHash('sha256').update(readFileSync(`dist/${arquivo}`)).digest('hex')]));
+          writeFileSync('dist/build-info.json', JSON.stringify({
+            commit: process.env.GITHUB_SHA,
+            execucao: process.env.GITHUB_RUN_ID,
+            geradoEm: new Date().toISOString(),
+            sha256: hashes,
+          }, null, 2) + '\n');
+          JS
 
       - name: 5. Empacotar Bundle Otimizado (dist/)
         uses: actions/upload-pages-artifact@v5

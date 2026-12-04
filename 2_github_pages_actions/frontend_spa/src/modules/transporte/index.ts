@@ -1828,7 +1828,7 @@ async function simularDryRunMaestro(): Promise<void> {
   invalidarConfirmacaoMaestro();
   const file = input?.files?.[0];
   if (!file || !box) {
-    showToast('Selecione um arquivo .json ou .csv exportado do System Maestro V12.', true);
+    showToast('Selecione um arquivo histórico do Transporte em .json ou .csv.', true);
     return;
   }
   try {
@@ -1853,8 +1853,8 @@ async function simularDryRunMaestro(): Promise<void> {
     `;
     showToast(`Simulação Dry-Run concluída: ${dryRun.validos.length} registro(s) apto(s).`);
   } catch (err: any) {
-    box.textContent = `Falha ao ler arquivo Maestro V12: ${err?.message || 'formato inválido'}`;
-    showToast('Erro no Dry-Run do arquivo Maestro V12.', true);
+    box.textContent = `Falha ao ler o arquivo de origem (${err?.message || 'formato inválido'}).`;
+    showToast('Erro ao simular a importação histórica.', true);
   }
 }
 
@@ -1897,7 +1897,7 @@ async function confirmarImportacaoMaestro(): Promise<void> {
   const botao = document.getElementById('btnTranspMaestroImportar') as HTMLButtonElement | null;
   if (!confirmacao || !botao || botao.disabled) return;
   if (!await confirmarAcao({
-    title: 'Confirmar importação do Maestro',
+    title: 'Confirmar importação histórica',
     message: `Gravar ${registros.length} registro(s) conferido(s) no semestre ${confirmacao.semestre}?`,
     confirmLabel: 'Gravar lote conferido'
   })) return;
