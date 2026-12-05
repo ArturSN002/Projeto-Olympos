@@ -96,6 +96,18 @@ export function alternarTema(): void {
   definirTema(current === 'dark' ? 'light' : 'dark');
 }
 
+export function definirMenuMovel(aberto: boolean): void {
+  const gaveta = document.getElementById('mobileSidebar');
+  const botao = document.getElementById('mobileMenuToggleBtn');
+  if (!gaveta || !botao || document.body.classList.contains('nav-drawer-open') === aberto) return;
+  if (aberto) botao.focus({ preventScroll: true });
+  gaveta.inert = !aberto;
+  gaveta.setAttribute('aria-hidden', String(!aberto));
+  botao.setAttribute('aria-expanded', String(aberto));
+  botao.setAttribute('aria-label', aberto ? 'Fechar navegação' : 'Abrir navegação');
+  document.body.classList.toggle('nav-drawer-open', aberto);
+}
+
 export function fecharDropdowns(): void {
   document.querySelectorAll('.nav-dropdown').forEach((dd) => {
     dd.classList.remove('open');

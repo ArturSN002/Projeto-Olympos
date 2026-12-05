@@ -547,18 +547,6 @@ export function aplicarSessaoNaInterface(sessao: Record<string, any> | null): vo
       window.OlymposViews.papiroCadmo.atualizarPermissoesMapa();
     }
   }
-  if (window.OlymposRouter && typeof window.OlymposRouter.getPaginaAtual === 'function' && window.OlymposRouter.getPaginaAtual() === 'visao-geral') {
-    const vgMeta = window.OlymposRouter.PAGES && window.OlymposRouter.PAGES['visao-geral'];
-    if (vgMeta) {
-      const eb = document.getElementById('pageHeaderEyebrow');
-      const tt = document.getElementById('pageHeaderTitle');
-      const sb = document.getElementById('pageHeaderSubtitle');
-      if (eb) eb.textContent = vgMeta.eyebrow;
-      if (tt) tt.textContent = vgMeta.title;
-      if (sb) sb.textContent = vgMeta.subtitle;
-    }
-  }
-
   if (window.OlymposIcons && typeof window.OlymposIcons.hydrateAll === 'function') {
     window.OlymposIcons.hydrateAll();
   }

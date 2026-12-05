@@ -264,6 +264,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
       buffer: PNG_1X1,
     });
     await expect(page.locator('[data-slot-info="COMPROVANTE_RESIDENCIA"]')).toContainText('Reenvie o mesmo arquivo');
+    await expect(page.locator('[data-slot-tipo="COMPROVANTE_RESIDENCIA"]')).toHaveAttribute('data-slot-status', 'error');
     await page.setInputFiles('#fileSlot_COMPROVANTE_RESIDENCIA', {
       name: 'residencia_corrigida.png',
       mimeType: 'image/png',
@@ -274,6 +275,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
 
     await page.click('#btnSubmeterInscricao');
     await expect(page.locator('#protocoloIdAluno')).toHaveText('CM-2026-0001');
+    await expect(page.getByRole('heading', { name: 'Inscrição protocolada' })).toBeFocused();
 
     // 3. Recuperação, ativação assistida e login de conta já ativada
     await page.click('#tabConta');

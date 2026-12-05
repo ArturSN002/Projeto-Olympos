@@ -465,7 +465,7 @@ body {
 }
 
 .portal-tab {
-  min-height: 38px;
+  min-height: 44px;
   padding: 0.42rem 0.74rem;
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
@@ -1008,6 +1008,24 @@ body {
   border-color: var(--accent-ok-text);
 }
 
+.portal-slot-card[data-slot-status="uploading"] {
+  border-color: var(--accent-border);
+  background: var(--accent-info-bg);
+}
+
+.portal-slot-card[data-slot-status="error"] {
+  border-color: var(--accent-err-text);
+}
+
+.portal-slot-card[data-slot-status="error"] [data-slot-info] {
+  color: var(--accent-err-text);
+}
+
+.portal-slot-card input[aria-disabled="true"] {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
 .portal-slot-card.is-dragover {
   border-color: var(--accent-primary);
   background: var(--accent-soft);
@@ -1145,7 +1163,37 @@ body {
 .portal-inline-msg {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--accent-text);
+  line-height: 1.45;
+  color: var(--accent-info-text);
+  overflow-wrap: anywhere;
+}
+
+.portal-inline-msg:not(:empty) {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-info-bg);
+}
+
+.portal-inline-msg[data-estado="erro"]:not(:empty) {
+  color: var(--accent-err-text);
+  background: var(--accent-err-bg);
+}
+
+.portal-inline-msg[data-estado="sucesso"]:not(:empty) {
+  color: var(--accent-ok-text);
+  background: var(--accent-ok-bg);
+}
+
+.portal-etapa-titulo {
+  margin: 0 0 0.5rem;
+  color: var(--text-primary);
+  font: 700 1rem/1.35 var(--font-display);
+}
+
+.portal-etapa-titulo[tabindex],
+#inscProtocoloBox h3[tabindex],
+#contaLogadaBox h3[tabindex] {
+  scroll-margin-top: 10rem;
 }
 
 .portal-empty-state {
@@ -1595,6 +1643,38 @@ body {
 }
 
 @media (max-width: 640px) {
+  .portal-header {
+    position: static;
+  }
+
+  .portal-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+    padding: 0;
+  }
+
+  .portal-tab {
+    justify-content: flex-start;
+    min-width: 0;
+    padding: 0.45rem 0.55rem;
+    border-color: var(--border-hairline);
+    border-radius: var(--radius-md);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .portal-tab [data-portal-icon] {
+    flex: 0 0 15px;
+  }
+
+  .portal-etapa-titulo[tabindex],
+  #inscProtocoloBox h3[tabindex],
+  #contaLogadaBox h3[tabindex] {
+    scroll-margin-top: 1rem;
+  }
+
   .portal-toast {
     left: 16px;
     right: 16px;

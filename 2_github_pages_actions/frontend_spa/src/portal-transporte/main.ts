@@ -195,6 +195,7 @@ const portalState = {
   rotas: [] as RotaPublica[],
   paradas: [] as ParadaPublica[],
   uploadsInscricao: new Map<TipoDocPortal, SlotUploadEstado>(),
+  enviosInscricao: new Map<TipoDocPortal, symbol>(),
   resgateAnexosAtuais: [] as AnexoAtualResgate[],
   resgateSubstituicoes: new Map<string, { novoAnexoId: string; substituirAnexoId: string | null; nomeArquivo: string; versao: number }>(),
   sessao: obterSessaoCampoLocal(true),
@@ -216,6 +217,7 @@ function encerrarSessaoLocal(): void {
   portalState.sessao = null;
   portalState.resumoConta = null;
   portalState.uploadsInscricao.clear();
+  portalState.enviosInscricao.clear();
   enviosAnexosPendentes.clear();
   try {
     for (const chave of Object.keys(sessionStorage)) {
@@ -238,8 +240,9 @@ function encerrarSessaoLocal(): void {
     $(id)?.classList.add('hidden');
   }
   $('inscStep1Feedback')?.replaceChildren();
+  $('inscStep2Feedback')?.replaceChildren();
   $('carteiraStatusModo')?.replaceChildren();
-  irParaEtapa(1);
+  irParaEtapa(1, false);
   atualizarPainelConta();
   atualizarPainelFiscal();
   pararCameraFiscal();
@@ -310,6 +313,13 @@ const HERO_CONTEXT: Record<PortalTab, { eyebrow: string; prefixo: string; destaq
 
 function $(id: string): HTMLElement | null {
   return document.getElementById(id);
+}
+
+function informarNoFormulario(id: string, mensagem: string, estado: 'info' | 'erro' | 'sucesso' = 'info'): void {
+  const aviso = $(id);
+  if (!aviso) return;
+  aviso.dataset.estado = estado;
+  aviso.textContent = mensagem;
 }
 
 function showToast(msg: string, isError = false): void {
@@ -398,6 +408,7 @@ function alternarAba(tab: PortalTab): void {
     const active = btn.dataset.portalTab === tab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    btn.tabIndex = active ? 0 : -1;
   });
   atualizarHeroPorAba(tab);
   if (tab === 'carteira') {
@@ -411,7 +422,7 @@ function alternarAba(tab: PortalTab): void {
   }
 }
 
-function irParaEtapa(step: number): void {
+function irParaEtapa(step: number, moverFoco = true): void {
   portalState.step = step;
   for (let i = 1; i <= 4; i++) {
     const pane = $(`inscStep${i}`);
@@ -431,6 +442,9 @@ function irParaEtapa(step: number): void {
   });
   if (step === 4) {
     renderizarSlotsInscricao();
+  }
+  if (moverFoco && portalState.tab === 'inscricao') {
+    $(`inscStep${step}`)?.querySelector<HTMLElement>('.portal-etapa-titulo')?.focus();
   }
 }
 
@@ -523,30 +537,22 @@ function renderizarSlotsInscricao(): void {
   container.innerHTML = tipos
     .map((tipo) => {
       const meta = DOC_LABELS[tipo];
-      const atual = portalState.uploadsInscricao.get(tipo);
       return `
-        <div class="portal-slot-card" data-slot-tipo="${tipo}" data-slot-status="${atual ? 'sent' : 'pending'}">
+        <div class="portal-slot-card" data-slot-tipo="${tipo}">
           <div class="portal-row-between">
             <strong>${escapeHtmlPortal(meta.titulo)}</strong>
-            <span class="portal-badge ${atual ? 'badge-ok' : 'badge-warn'}">
-              ${atual ? `Enviado v${atual.versao}` : 'Pendente'}
-            </span>
+            <span class="portal-badge" data-slot-badge></span>
           </div>
-          <p class="portal-muted" data-slot-info="${tipo}" aria-live="polite">
-            ${
-              atual
-                ? `${escapeHtmlPortal(atual.nomeArquivo)} (${formatarTamanhoBytes(atual.tamanhoBytes)})`
-                : 'Arraste aqui ou selecione imagem JPG/PNG/WebP ou PDF (até 1,4 MB).'
-            }
-          </p>
+          <p class="portal-muted" id="fileSlotInfo_${tipo}" data-slot-info="${tipo}" role="status"></p>
           <label class="portal-field" for="fileSlot_${tipo}">
-            <span>${atual ? 'Substituir somente este arquivo' : 'Selecionar arquivo'}</span>
-            <input id="fileSlot_${tipo}" type="file" accept="${meta.aceita}" data-upload-tipo="${tipo}" />
+            <span data-slot-label></span>
+            <input id="fileSlot_${tipo}" type="file" accept="${meta.aceita}" aria-describedby="fileSlotInfo_${tipo}" data-upload-tipo="${tipo}" />
           </label>
         </div>
       `;
     })
     .join('');
+  tipos.forEach((tipo) => atualizarCartaoAnexo(tipo));
 
   container.querySelectorAll<HTMLInputElement>('input[data-upload-tipo]').forEach((input) => {
     input.addEventListener('change', async () => {
@@ -564,14 +570,40 @@ function renderizarSlotsInscricao(): void {
   });
 }
 
+function atualizarCartaoAnexo(tipo: TipoDocPortal, erro?: string): void {
+  const cartao = document.querySelector<HTMLElement>(`[data-slot-tipo="${tipo}"]`);
+  if (!cartao) return;
+  const atual = portalState.uploadsInscricao.get(tipo);
+  const emEnvio = portalState.enviosInscricao.has(tipo);
+  cartao.dataset.slotStatus = emEnvio ? 'uploading' : erro ? 'error' : atual ? 'sent' : 'pending';
+  const badge = cartao.querySelector<HTMLElement>('[data-slot-badge]');
+  const info = cartao.querySelector('[data-slot-info]');
+  const label = cartao.querySelector('[data-slot-label]');
+  const campo = cartao.querySelector('input');
+  if (badge) {
+    badge.className = 'portal-badge ' + (erro ? 'badge-err' : atual && !emEnvio ? 'badge-ok' : 'badge-warn');
+    badge.textContent = emEnvio ? 'Enviando' : erro ? 'Falha no envio' : atual ? `Enviado v${atual.versao}` : 'Pendente';
+  }
+  if (info) {
+    const formatos = tipo === 'FOTO_3X4' ? 'JPG, PNG ou WebP' : 'JPG, PNG, WebP ou PDF';
+    const enviado = atual ? `${atual.nomeArquivo} (${formatarTamanhoBytes(atual.tamanhoBytes)})` : '';
+    info.textContent = emEnvio ? 'Preparando e enviando o arquivo…' : erro || enviado || `${formatos}. Limite de 1,4 MB após o preparo.`;
+  }
+  if (label) label.textContent = atual ? 'Substituir arquivo' : 'Selecionar arquivo';
+  campo?.setAttribute('aria-disabled', String(emEnvio));
+}
+
 async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): Promise<void> {
-  const infoEl = document.querySelector(`[data-slot-info="${tipo}"]`);
+  if (portalState.enviosInscricao.has(tipo)) return;
+  const pedido = Symbol(tipo);
   const token = obterSessaoCampoLocal()?.token;
-  if (infoEl) infoEl.textContent = 'Compactando e enviando arquivo para o Drive...';
+  portalState.enviosInscricao.set(tipo, pedido);
+  atualizarCartaoAnexo(tipo);
+  let falha: string | undefined;
 
   try {
     const prep = await comprimirArquivoPortal(file);
-    if (obterSessaoCampoLocal()?.token !== token) return;
+    if (obterSessaoCampoLocal()?.token !== token || portalState.enviosInscricao.get(tipo) !== pedido) return;
     if (tipo === 'FOTO_3X4' && prep.mimeType === 'application/pdf') throw new Error('Selecione uma imagem para a foto 3x4.');
     const anterior = portalState.uploadsInscricao.get(tipo);
     const semestre = portalState.semestreAtual?.codigo || 'ATUAL';
@@ -589,7 +621,7 @@ async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): 
       idempotencyKey: `${tipo}:${envio.id}`,
       substituirAnexoId: anteriorId,
     });
-    if (obterSessaoCampoLocal()?.token !== token) return;
+    if (obterSessaoCampoLocal()?.token !== token || portalState.enviosInscricao.get(tipo) !== pedido) return;
     concluirEnvioAnexo(envio.chave);
 
     portalState.uploadsInscricao.set(tipo, {
@@ -601,12 +633,13 @@ async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): 
       versao: Number(res.versao || 1),
     });
 
-    renderizarSlotsInscricao();
-    showToast(`Anexo ${DOC_LABELS[tipo].titulo} salvo (v${Number(res.versao || 1)}).`);
   } catch (err) {
-    if (obterSessaoCampoLocal()?.token !== token) return;
-    if (infoEl) infoEl.textContent = `Erro no upload: ${(err as Error).message}`;
-    showToast((err as Error).message, true);
+    falha = (err as Error).message;
+  } finally {
+    if (portalState.enviosInscricao.get(tipo) === pedido) {
+      portalState.enviosInscricao.delete(tipo);
+      if (obterSessaoCampoLocal()?.token === token) atualizarCartaoAnexo(tipo, falha);
+    }
   }
 }
 
@@ -616,7 +649,11 @@ async function handleConsultarInscricao(e: Event): Promise<void> {
   if (!box) return;
   const sessao = obterSessaoCampoLocal();
   if (sessao?.conta.papel !== 'ESTUDANTE') {
-    box.textContent = 'Entre na Área do Estudante para consultar sua inscrição.';
+    box.innerHTML = '<p>Entre na Área do Estudante para consultar sua inscrição.</p><button type="button" class="btn-portal btn-portal-secondary">Entrar na Área do Estudante</button>';
+    box.querySelector('button')?.addEventListener('click', () => {
+      alternarAba('conta');
+      $('authLoginIdent')?.focus();
+    });
     return;
   }
   box.innerHTML = '<div class="portal-skeleton" aria-label="Consultando inscrição"></div>';
@@ -681,38 +718,57 @@ async function handleConsultarInscricao(e: Event): Promise<void> {
   }
 }
 
+function sincronizarAcaoIdentificacao(): void {
+  const renovacao = ($('inscTipoFluxo') as HTMLSelectElement | null)?.value === 'RENOVACAO';
+  const estudante = obterSessaoCampoLocal()?.conta.papel === 'ESTUDANTE';
+  $('inscRenovacaoAuthBox')?.classList.toggle('hidden', !renovacao);
+  const orientacao = $('inscRenovacaoOrientacao');
+  if (orientacao) orientacao.textContent = estudante
+    ? 'Informe seu CPF para carregar os dados da inscrição anterior.'
+    : 'Entre na Área do Estudante para carregar seus dados do semestre anterior.';
+  const acao = $('btnStep1Avancar');
+  if (acao) acao.textContent = renovacao
+    ? estudante ? 'Carregar meus dados' : 'Entrar para renovar'
+    : 'Validar CPF e avançar';
+}
+
 async function handleValidarStep1(): Promise<void> {
-  if (($('inscTipoFluxo') as HTMLSelectElement | null)?.value === 'RENOVACAO') {
-    await handleCarregarRenovacao();
-    return;
-  }
-  const cpfRaw = ($('inscCpfInput') as HTMLInputElement | null)?.value || '';
-  const feedback = $('inscStep1Feedback');
-  if (!validarCpfModulo11(cpfRaw)) {
-    if (feedback) feedback.textContent = 'CPF inválido. Verifique os dígitos.';
-    return;
-  }
+  const botao = $('btnStep1Avancar') as HTMLButtonElement | null;
+  if (botao?.disabled) return;
+  if (botao) botao.disabled = true;
+  const tipo = $('inscTipoFluxo') as HTMLSelectElement | null;
+  const cpf = $('inscCpfInput') as HTMLInputElement | null;
+  const cpfRaw = cpf?.value || '';
   try {
+    if (tipo?.value === 'RENOVACAO') {
+      await handleCarregarRenovacao();
+      return;
+    }
+    if (!validarCpfModulo11(cpfRaw)) {
+      informarNoFormulario('inscStep1Feedback', 'CPF inválido. Verifique os dígitos.', 'erro');
+      cpf?.setAttribute('aria-invalid', 'true');
+      cpf?.focus();
+      return;
+    }
+    informarNoFormulario('inscStep1Feedback', 'Consultando o CPF…');
     const res = await chamarTransportePublico('verificarDuplicidadeCPF', { cpf: cpfRaw });
+    if (cpf?.value !== cpfRaw || tipo?.value === 'RENOVACAO') return;
     if (res.duplicado) {
-      if (feedback) {
-        feedback.textContent = 'Já existe inscrição ativa para este CPF neste semestre. Utilize a aba Substituir Anexos se precisar corrigir documentos.';
-      }
-      showToast('CPF já inscrito neste semestre.', true);
+      informarNoFormulario('inscStep1Feedback', 'Já existe inscrição para este CPF no semestre. Para atualizar um documento, use Substituir anexos.', 'erro');
       return;
     }
     if (res.estudanteExistente) {
-      const tipo = $('inscTipoFluxo') as HTMLSelectElement | null;
       if (tipo) tipo.value = 'RENOVACAO';
-      $('inscRenovacaoAuthBox')?.classList.remove('hidden');
-      if (feedback) feedback.textContent = 'Cadastro anterior localizado. Use a renovação na Área do Estudante.';
+      sincronizarAcaoIdentificacao();
+      informarNoFormulario('inscStep1Feedback', 'Cadastro anterior localizado. Continue pela opção de renovação.');
       return;
     }
-    if (feedback) feedback.textContent = 'Continue para preencher os dados da inscrição.';
+    informarNoFormulario('inscStep1Feedback', '');
     irParaEtapa(2);
   } catch (err) {
-    if (feedback) feedback.textContent = (err as Error).message;
-    showToast((err as Error).message, true);
+    informarNoFormulario('inscStep1Feedback', (err as Error).message, 'erro');
+  } finally {
+    if (botao) botao.disabled = false;
   }
 }
 
@@ -721,15 +777,19 @@ async function handleCarregarRenovacao(): Promise<void> {
   const cpfRaw = cpfInput?.value || '';
   const sessao = obterSessaoCampoLocal();
   if (sessao?.conta.papel !== 'ESTUDANTE') {
-    showToast('Entre na Área do Estudante para iniciar a renovação.', true);
     alternarAba('conta');
+    informarNoFormulario('authLoginFeedback', 'Entre com sua conta de estudante para continuar a renovação.');
+    $('authLoginIdent')?.focus();
     return;
   }
   if (!validarCpfModulo11(cpfRaw)) {
-    showToast('Informe um CPF válido antes de buscar a renovação.', true);
+    informarNoFormulario('inscStep1Feedback', 'Informe um CPF válido para carregar a renovação.', 'erro');
+    cpfInput?.setAttribute('aria-invalid', 'true');
+    cpfInput?.focus();
     return;
   }
   try {
+    informarNoFormulario('inscStep1Feedback', 'Carregando os dados da inscrição anterior…');
     const res = await chamarTransportePublico('verificarCpfRenovacao', { cpf: cpfRaw });
     if (obterSessaoCampoLocal()?.token !== sessao.token || cpfInput?.value !== cpfRaw ||
         ($('inscTipoFluxo') as HTMLSelectElement | null)?.value !== 'RENOVACAO') return;
@@ -771,16 +831,20 @@ async function handleCarregarRenovacao(): Promise<void> {
       cb.checked = diasSet.has(cb.value);
     });
 
-    showToast('Dados anteriores carregados! Revise suas informações e envie apenas os novos anexos do semestre.');
+    informarNoFormulario('inscStep2Feedback', 'Revise os dados preenchidos com a inscrição anterior.');
     irParaEtapa(2);
   } catch (err) {
-    showToast((err as Error).message, true);
+    if (obterSessaoCampoLocal()?.token === sessao.token) informarNoFormulario('inscStep1Feedback', (err as Error).message, 'erro');
   }
 }
 
 async function handleSubmeterInscricao(): Promise<void> {
   const botao = $('btnSubmeterInscricao') as HTMLButtonElement | null;
   if (botao?.disabled) return;
+  if (portalState.enviosInscricao.size) {
+    showToast('Aguarde a conclusão do envio dos anexos.', true);
+    return;
+  }
   const obrigatorios = tiposObrigatoriosEtapa4();
   const faltando = obrigatorios.filter((t) => !portalState.uploadsInscricao.has(t));
   if (faltando.length > 0) {
@@ -846,11 +910,12 @@ async function handleSubmeterInscricao(): Promise<void> {
       box.classList.remove('hidden');
       box.innerHTML = `
         <div class="portal-subbox">
-          <h3>Inscrição Protocolada com Sucesso!</h3>
+          <h3 tabindex="-1">Inscrição protocolada</h3>
           <p>Protocolo do Estudante: <strong id="protocoloIdAluno">${escapeHtmlPortal(res.idAluno)}</strong></p>
           <p>${escapeHtmlPortal(res.mensagem)}</p>
         </div>
       `;
+      if (portalState.tab === 'inscricao') box.querySelector('h3')?.focus();
     }
     showToast(`Inscrição protocolada: ${res.idAluno}`);
   } catch (err) {
@@ -1010,6 +1075,7 @@ async function handleConfirmarResgate(): Promise<void> {
 }
 
 function atualizarPainelConta(): void {
+  sincronizarAcaoIdentificacao();
   const anonBox = $('contaAnonBox');
   const logadaBox = $('contaLogadaBox');
   const contaPill = $('portalContaPill');
@@ -1045,7 +1111,7 @@ function atualizarPainelConta(): void {
     <div class="portal-subbox">
       <div class="portal-row-between">
         <div>
-          <h3>${escapeHtmlPortal(sess.conta.nomeExibicao)}</h3>
+          <h3 tabindex="-1">${escapeHtmlPortal(sess.conta.nomeExibicao)}</h3>
           <span class="portal-muted">Perfil ${escapeHtmlPortal(sess.conta.papel)} • ${escapeHtmlPortal(sess.conta.identificadorMascarado)}</span>
         </div>
         <button type="button" id="btnAuthSair" class="btn-portal btn-portal-ghost btn-portal-sm">Sair</button>
@@ -1947,13 +2013,34 @@ function bindEventos(): void {
     });
   });
 
-  document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      alternarAba((btn.dataset.portalTab || 'consulta') as PortalTab);
+  const abas = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]'));
+  abas.forEach((btn, indice) => {
+    btn.addEventListener('click', () => alternarAba((btn.dataset.portalTab || 'consulta') as PortalTab));
+    btn.addEventListener('keydown', (e) => {
+      const destinos = new Map([
+        ['ArrowLeft', (indice - 1 + abas.length) % abas.length],
+        ['ArrowRight', (indice + 1) % abas.length],
+        ['Home', 0],
+        ['End', abas.length - 1],
+      ]);
+      const destino = destinos.get(e.key);
+      if (destino === undefined) return;
+      e.preventDefault();
+      abas.forEach((aba, i) => { aba.tabIndex = i === destino ? 0 : -1; });
+      abas[destino]?.focus();
     });
+  });
+  abas[0]?.parentElement?.addEventListener('focusout', (e) => {
+    const proximo = e.relatedTarget;
+    if (proximo instanceof Node && abas[0]?.parentElement?.contains(proximo)) return;
+    abas.forEach((aba) => { aba.tabIndex = aba.dataset.portalTab === portalState.tab ? 0 : -1; });
   });
 
   bindMascaraCpf('inscCpfInput');
+  $('inscCpfInput')?.addEventListener('input', (e) => {
+    (e.target as HTMLInputElement).removeAttribute('aria-invalid');
+    informarNoFormulario('inscStep1Feedback', '');
+  });
   for (const [papelId, campoId] of [['authLoginPapel', 'authLoginIdent'], ['authRecPapel', 'authRecCpf']]) {
     const papel = $(papelId) as HTMLSelectElement | null;
     const campo = $(campoId) as HTMLInputElement | null;
@@ -2002,21 +2089,29 @@ function bindEventos(): void {
 
   $('formConsultaInscricao')?.addEventListener('submit', handleConsultarInscricao);
 
-  $('inscTipoFluxo')?.addEventListener('change', (e) => {
-    const v = (e.target as HTMLSelectElement).value;
-    $('inscRenovacaoAuthBox')?.classList.toggle('hidden', v !== 'RENOVACAO');
+  $('inscTipoFluxo')?.addEventListener('change', () => {
+    sincronizarAcaoIdentificacao();
+    informarNoFormulario('inscStep1Feedback', '');
   });
 
   $('btnStep1Avancar')?.addEventListener('click', handleValidarStep1);
-  $('btnCarregarRenovacao')?.addEventListener('click', handleCarregarRenovacao);
   $('btnStep2Avancar')?.addEventListener('click', () => {
     const reqIds = ['inscNomeCompleto', 'inscDataNasc', 'inscEmail', 'inscTelefone', 'inscInstituicao'];
-    const ok = reqIds.every((id) => Boolean((($(id) as HTMLInputElement | null)?.value || '').trim()));
-    if (!ok) {
-      showToast('Preencha todos os campos obrigatórios da etapa 2.', true);
+    const invalido = reqIds.map((id) => $(id) as HTMLInputElement | null)
+      .find((campo) => campo && (!campo.value.trim() || !campo.validity.valid));
+    if (invalido) {
+      const nome = invalido.labels?.[0]?.textContent?.replace(/\s*\*$/, '').trim() || 'campo indicado';
+      informarNoFormulario('inscStep2Feedback', `Revise o campo ${nome}.`, 'erro');
+      invalido.setAttribute('aria-invalid', 'true');
+      invalido.setAttribute('aria-describedby', 'inscStep2Feedback');
+      invalido.focus();
       return;
     }
+    informarNoFormulario('inscStep2Feedback', '');
     irParaEtapa(3);
+  });
+  $('inscStep2')?.addEventListener('input', (e) => {
+    if (e.target instanceof HTMLInputElement) e.target.removeAttribute('aria-invalid');
   });
 
   $('btnStep3Avancar')?.addEventListener('click', () => {
@@ -2082,14 +2177,21 @@ function bindEventos(): void {
   $('formContaLogin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const botao = $('btnAuthEntrar') as HTMLButtonElement | null;
+    const ident = $('authLoginIdent') as HTMLInputElement | null;
     const senha = $('authLoginSenha') as HTMLInputElement | null;
     if (botao?.disabled || portalState.sessao) return;
+    if (!ident?.value.trim() || !senha?.value) {
+      informarNoFormulario('authLoginFeedback', 'Informe seu CPF ou identificador e a senha.', 'erro');
+      (ident?.value.trim() ? senha : ident)?.focus();
+      return;
+    }
     if (botao) botao.disabled = true;
+    informarNoFormulario('authLoginFeedback', 'Verificando seu acesso…');
     try {
       const res = await chamarTransporteAuth('autenticar_campo', {
         papel: ($('authLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
-        cpf: ($('authLoginIdent') as HTMLInputElement | null)?.value || '',
-        senha: senha?.value || '',
+        cpf: ident.value,
+        senha: senha.value,
       });
       const sess: SessaoCampoArmazenada = {
         token: res.token,
@@ -2101,9 +2203,18 @@ function bindEventos(): void {
       if (senha) senha.value = '';
       agendarExpiracaoSessao();
       atualizarPainelConta();
+      informarNoFormulario('authLoginFeedback', '');
+      if (portalState.tab === 'conta') {
+        if (sess.conta.papel === 'ESTUDANTE' && ($('inscTipoFluxo') as HTMLSelectElement | null)?.value === 'RENOVACAO') {
+          alternarAba('inscricao');
+          $('inscCpfInput')?.focus();
+        } else {
+          $('contaLogadaBox')?.querySelector<HTMLElement>('h3')?.focus();
+        }
+      }
       showToast(`Bem-vindo(a), ${sess.conta.nomeExibicao}!`);
     } catch (err) {
-      showToast((err as Error).message, true);
+      informarNoFormulario('authLoginFeedback', (err as Error).message, 'erro');
     } finally {
       if (botao) botao.disabled = false;
     }
@@ -2111,39 +2222,69 @@ function bindEventos(): void {
 
   $('formSolicitarPin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const botao = $('btnSolicitarPin') as HTMLButtonElement | null;
+    const ident = $('authRecCpf') as HTMLInputElement | null;
+    if (botao?.disabled) return;
+    if (!ident?.value.trim()) {
+      informarNoFormulario('authSolicitarFeedback', 'Informe seu CPF ou identificador para solicitar o PIN.', 'erro');
+      ident?.focus();
+      return;
+    }
+    if (botao) botao.disabled = true;
+    informarNoFormulario('authSolicitarFeedback', 'Solicitando o código…');
     try {
       const res = await chamarTransporteAuth('solicitar_recuperacao', {
         papel: ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
-        identificador: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
+        identificador: ident.value,
       });
-      showToast(String(res.mensagem || 'Solicitação registrada.'));
+      informarNoFormulario('authSolicitarFeedback', String(res.mensagem || 'Solicitação registrada.'), 'sucesso');
     } catch (err) {
-      showToast((err as Error).message, true);
+      informarNoFormulario('authSolicitarFeedback', (err as Error).message, 'erro');
+    } finally {
+      if (botao) botao.disabled = false;
     }
   });
 
   $('formRedefinirPin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const botao = $('btnRedefinirPin') as HTMLButtonElement | null;
+    const papelRecuperacao = ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+    const ident = $('authRecCpf') as HTMLInputElement | null;
+    const pin = $('authPinCodigo') as HTMLInputElement | null;
+    const senha = $('authPinNovaSenha') as HTMLInputElement | null;
+    if (botao?.disabled) return;
+    if (!ident?.value.trim() || !/^\d{6}$/.test(pin?.value || '') || !senha?.value) {
+      informarNoFormulario('authRedefinirFeedback', 'Confira o CPF ou identificador, os seis dígitos do PIN e a nova senha.', 'erro');
+      (!ident?.value.trim() ? ident : !/^\d{6}$/.test(pin?.value || '') ? pin : senha)?.focus();
+      return;
+    }
+    const idRecuperacao = ident.value;
+    if (botao) botao.disabled = true;
+    informarNoFormulario('authRedefinirFeedback', 'Validando o código…');
     try {
       const res = await chamarTransporteAuth('redefinir_com_pin', {
-        papel: ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
-        identificador: ($('authRecCpf') as HTMLInputElement | null)?.value || '',
-        pin: ($('authPinCodigo') as HTMLInputElement | null)?.value || '',
-        novaSenha: ($('authPinNovaSenha') as HTMLInputElement | null)?.value || '',
+        papel: papelRecuperacao,
+        identificador: idRecuperacao,
+        pin: pin?.value || '',
+        novaSenha: senha.value,
       });
       ($('formRedefinirPin') as HTMLFormElement | null)?.reset();
       document.querySelector<HTMLButtonElement>('[data-auth-mode="login"]')?.click();
       const papel = $('authLoginPapel') as HTMLSelectElement | null;
       const identificador = $('authLoginIdent') as HTMLInputElement | null;
       if (papel) {
-        papel.value = ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+        papel.value = papelRecuperacao;
         papel.dispatchEvent(new Event('change'));
       }
-      if (identificador) identificador.value = ($('authRecCpf') as HTMLInputElement | null)?.value || '';
+      if (identificador) identificador.value = idRecuperacao;
+      informarNoFormulario('authRedefinirFeedback', '');
+      informarNoFormulario('authSolicitarFeedback', '');
+      informarNoFormulario('authLoginFeedback', String(res.mensagem || 'Senha redefinida. Entre com a nova senha.'), 'sucesso');
       $('authLoginSenha')?.focus();
-      showToast(String(res.mensagem || 'Senha redefinida com sucesso!'));
     } catch (err) {
-      showToast((err as Error).message, true);
+      informarNoFormulario('authRedefinirFeedback', (err as Error).message, 'erro');
+    } finally {
+      if (botao) botao.disabled = false;
     }
   });
 }
