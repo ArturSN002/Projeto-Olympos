@@ -287,15 +287,16 @@
 
         <!-- Aba 3: Rotas & Frota -->
         <div id="transpTabRotasFrota" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspRotasFrota">
-          <div class="transp-filter-row">
-            <label for="transpSearchRotasFrota" class="sr-only">Pesquisar rotas ou veículos</label>
-            <input
-              type="search"
-              id="transpSearchRotasFrota"
-              class="form-input"
-              style="flex: 1 1 240px;"
-              placeholder="Filtrar por código, nome da rota, destino ou placa..."
-            />
+          <div class="transp-filter-row hub-filter-bar" role="group" aria-label="Filtros de rotas e frota">
+            <div class="filter-select-field">
+              <label for="transpSearchRotasFrota" class="filter-select-label">Pesquisar rotas ou veículos</label>
+              <input
+                type="search"
+                id="transpSearchRotasFrota"
+                class="form-input"
+                placeholder="Filtrar por código, nome da rota, destino ou placa..."
+              />
+            </div>
           </div>
           <div class="transp-split-grid">
             <div>
@@ -403,31 +404,34 @@
             </div>
           </div>
 
-          <div class="transp-filter-row">
-            <label for="transpAuditoriaStatusFilter" class="sr-only">Filtrar status da auditoria</label>
-            <select id="transpAuditoriaStatusFilter" class="form-input" style="max-width: 220px;">
-              <option value="">Todos os Status</option>
-              <option value="PENDENTE">PENDENTE</option>
-              <option value="EM_ANALISE">EM_ANALISE</option>
-              <option value="PENDENCIA">PENDENCIA</option>
-              <option value="APROVADO">APROVADO</option>
-              <option value="REJEITADO">REJEITADO</option>
-              <option value="SUSPENSO">SUSPENSO</option>
-            </select>
-            <label for="transpAuditoriaBusca" class="sr-only">Buscar estudante na auditoria</label>
-            <input
-              type="search"
-              id="transpAuditoriaBusca"
-              class="form-input"
-              style="flex: 1 1 240px;"
-              placeholder="Buscar por nome, protocolo CM-YYYY-NNNN ou CPF mascarado..."
-            />
-            <button type="button" id="btnTranspAuditoriaAtualizar" class="btn btn-secondary btn-sm">
+          <form id="formTranspFiltroAuditoria" class="transp-filter-row hub-filter-bar" role="group" aria-label="Filtros da auditoria">
+            <div class="filter-select-field">
+              <label for="transpAuditoriaStatusFilter" class="filter-select-label">Status da auditoria</label>
+              <select id="transpAuditoriaStatusFilter" class="form-input">
+                <option value="">Todos os Status</option>
+                <option value="PENDENTE">PENDENTE</option>
+                <option value="EM_ANALISE">EM_ANALISE</option>
+                <option value="PENDENCIA">PENDENCIA</option>
+                <option value="APROVADO">APROVADO</option>
+                <option value="REJEITADO">REJEITADO</option>
+                <option value="SUSPENSO">SUSPENSO</option>
+              </select>
+            </div>
+            <div class="filter-select-field">
+              <label for="transpAuditoriaBusca" class="filter-select-label">Buscar estudante na auditoria</label>
+              <input
+                type="search"
+                id="transpAuditoriaBusca"
+                class="form-input"
+                placeholder="Buscar por nome, protocolo CM-YYYY-NNNN ou CPF mascarado..."
+              />
+            </div>
+            <button type="submit" id="btnTranspAuditoriaAtualizar" class="btn btn-secondary btn-sm">
               Atualizar Fila
             </button>
-          </div>
+          </form>
 
-          <div class="table-responsive">
+          <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela da fila de auditoria">
             <table id="transpAuditoriaTable" class="data-table">
               <thead>
                 <tr>
@@ -456,18 +460,22 @@
             </div>
             <button type="button" id="btnTranspNovoAvisoMural" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="transporte.operar">+ Novo Aviso Oficial</button>
           </div>
-          <div class="transp-filter-row">
-            <label for="transpMuralStatusFilter" class="sr-only">Filtrar moderação do mural</label>
-            <select id="transpMuralStatusFilter" class="form-input" style="max-width: 240px;">
-              <option value="">Todos os Status</option>
-              <option value="PENDENTE_MODERACAO">PENDENTE_MODERACAO</option>
-              <option value="APROVADA">APROVADA</option>
-              <option value="REJEITADA">REJEITADA</option>
-            </select>
-            <label for="transpMuralBusca" class="sr-only">Buscar no mural</label>
-            <input type="search" id="transpMuralBusca" class="form-input" style="flex: 1 1 220px;" placeholder="Buscar por título, rota ou texto..." />
-            <button type="button" id="btnTranspMuralAtualizar" class="btn btn-secondary btn-sm">Atualizar Mural</button>
-          </div>
+          <form id="formTranspFiltroMural" class="transp-filter-row hub-filter-bar" role="group" aria-label="Filtros do mural">
+            <div class="filter-select-field">
+              <label for="transpMuralStatusFilter" class="filter-select-label">Status da moderação</label>
+              <select id="transpMuralStatusFilter" class="form-input">
+                <option value="">Todos os Status</option>
+                <option value="PENDENTE_MODERACAO">PENDENTE_MODERACAO</option>
+                <option value="APROVADA">APROVADA</option>
+                <option value="REJEITADA">REJEITADA</option>
+              </select>
+            </div>
+            <div class="filter-select-field">
+              <label for="transpMuralBusca" class="filter-select-label">Buscar no mural</label>
+              <input type="search" id="transpMuralBusca" class="form-input" placeholder="Buscar por título, rota ou texto..." />
+            </div>
+            <button type="submit" id="btnTranspMuralAtualizar" class="btn btn-secondary btn-sm">Atualizar Mural</button>
+          </form>
           <div class="table-responsive">
             <table id="transpMuralTable" class="data-table">
               <thead>
@@ -519,11 +527,13 @@
             <div class="transp-info-card">
               <h3>Central LGPD — Portabilidade &amp; Anonimização</h3>
               <p class="transp-submeta">Exporte portabilidade em JSON estruturado ou execute anonimização irreversível (exclusiva do Moderador).</p>
-              <div class="transp-filter-row">
-                <label for="transpLgpdBusca" class="sr-only">Buscar titular LGPD</label>
-                <input type="search" id="transpLgpdBusca" class="form-input" style="flex: 1 1 200px;" placeholder="Nome, protocolo CM ou CPF mascarado..." />
-                <button type="button" id="btnTranspLgpdBuscar" class="btn btn-secondary btn-sm">Buscar Titular</button>
-              </div>
+              <form id="formTranspFiltroLgpd" class="transp-filter-row hub-filter-bar" role="group" aria-label="Pesquisa de titulares">
+                <div class="filter-select-field">
+                  <label for="transpLgpdBusca" class="filter-select-label">Buscar titular LGPD</label>
+                  <input type="search" id="transpLgpdBusca" class="form-input" placeholder="Nome, protocolo CM ou CPF mascarado..." />
+                </div>
+                <button type="submit" id="btnTranspLgpdBuscar" class="btn btn-secondary btn-sm">Buscar Titular</button>
+              </form>
               <div>
                 <label for="transpLgpdJustificativa" class="form-label">Justificativa formal para anonimização irreversível (&gt;= 10 caracteres)</label>
                 <input type="text" id="transpLgpdJustificativa" class="form-input" maxlength="240" placeholder="Protocolo SEI / solicitação formal do titular..." />

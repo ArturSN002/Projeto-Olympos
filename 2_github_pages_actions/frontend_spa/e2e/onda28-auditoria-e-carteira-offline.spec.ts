@@ -159,7 +159,10 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
     });
 
-    await page.goto('/transporte/index.html');
+    await page.goto('./transporte/');
+    await page.click('#tabCarteira');
+    await expect(page.locator('#btnCarteiraImprimir')).toBeDisabled();
+    await expect(page.locator('#btnCarteiraLimparOffline')).toBeDisabled();
     await page.click('#tabConta');
     await page.fill('#authLoginIdent', cpfAluno);
     await page.fill('#authLoginSenha', 'Olympos2028');
@@ -169,6 +172,9 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     await page.click('#tabCarteira');
     await expect(page.locator('#carteiraDigitalBox')).toContainText('M+N');
     await expect(page.locator('#carteiraDigitalBox .carteira-qr-img')).toBeVisible();
+    await expect(page.locator('#carteiraStatusModo')).toContainText('disponível offline');
+    await expect(page.locator('#btnCarteiraImprimir')).toBeEnabled();
+    await expect(page.locator('#btnCarteiraLimparOffline')).toBeEnabled();
 
     // Simula perda total de rede (modo ônibus) e recarrega o Portal
     simularOffline = true;
@@ -176,7 +182,9 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     await page.click('#tabCarteira');
     await expect(page.locator('#carteiraDigitalBox')).toContainText('CM-2026-0001');
     await expect(page.locator('#carteiraDigitalBox')).toContainText('Modo Offline');
+    await expect(page.locator('#carteiraStatusModo')).toContainText('Cópia offline');
     await expect(page.locator('#carteiraDigitalBox .carteira-qr-img')).toBeVisible();
+    expect(await page.locator('.carteira-card').evaluate((card) => card.scrollWidth - card.clientWidth)).toBeLessThanOrEqual(1);
 
     for (const choice of ['light', 'dark', 'high-contrast']) {
       await page.click(`[data-theme-choice="${choice}"]`);
@@ -187,6 +195,11 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
       expect(blockers, `WCAG Carteira (${choice}): ${JSON.stringify(blockers.map((b) => b.id))}`).toEqual([]);
     }
 
+    await page.click('#btnCarteiraLimparOffline');
+    await expect(page.locator('#carteiraStatusModo')).toContainText('Cópia offline removida');
+    await expect(page.locator('.carteira-card')).toHaveCount(0);
+    await expect(page.locator('#btnCarteiraImprimir')).toBeDisabled();
+    await expect(page.locator('#btnCarteiraAtualizar')).toBeFocused();
     expect(pageErrors).toEqual([]);
   });
 });

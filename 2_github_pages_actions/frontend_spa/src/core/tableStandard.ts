@@ -66,21 +66,20 @@ export function enhanceTable(table: HTMLTableElement | null): void {
   if (table.classList.contains('table-clean')) {
     table.classList.remove('table-clean');
   }
-  table.classList.add('clean-table', 'table-responsive-cards');
-
   const parent = table.parentElement;
-  if (parent) {
-    if (parent.classList.contains('table-wrapper')) {
-      parent.classList.add('table-responsive');
-    } else if (parent.classList.contains('pss-table-scroll')) {
-      parent.classList.add('table-wrapper', 'table-responsive');
-    }
+  table.classList.add('clean-table');
+  table.classList.toggle('table-responsive-cards', !parent?.hasAttribute('data-table-scroll'));
+  if (parent?.matches('.table-wrapper, .table-responsive, .pss-table-scroll')) {
+    parent.classList.add('table-wrapper', 'table-responsive');
   }
 
   const headRow = table.tHead && table.tHead.rows && table.tHead.rows[0] ? table.tHead.rows[0] : null;
   if (!headRow) return;
 
-  const thList = Array.from(headRow.cells) as HTMLElement[];
+  const thList = Array.from(headRow.cells);
+  thList.forEach((th) => {
+    if (th.tagName === 'TH' && th.colSpan === 1 && !th.scope) th.scope = 'col';
+  });
   const headers = thList.map(limparTextoCabecalho);
 
   const tbodies = Array.from(table.tBodies || []);
@@ -104,22 +103,23 @@ export function enhanceTable(table: HTMLTableElement | null): void {
 
   thList.forEach((th, colIdx) => {
     const label = headers[colIdx] || '';
-    if (!label || SKIP_SORT_COL_RE.test(label) || th.querySelector('button, select, input')) {
+    if (!label || th.colSpan > 1 || SKIP_SORT_COL_RE.test(label) || th.querySelector('button, a, select, input')) {
       return;
     }
 
     th.classList.add('th-sortable');
-    th.setAttribute('tabindex', '0');
-    if (!th.getAttribute('aria-sort')) {
-      th.setAttribute('aria-sort', 'none');
-    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'table-sort-btn';
+    button.append(...Array.from(th.childNodes));
+    th.appendChild(button);
 
-    if (!th.querySelector('.th-sort-indicator')) {
+    if (!button.querySelector('.th-sort-indicator')) {
       const ind = document.createElement('span');
       ind.className = 'th-sort-indicator';
       ind.setAttribute('aria-hidden', 'true');
       ind.textContent = '↕';
-      th.appendChild(ind);
+      button.appendChild(ind);
     }
 
     const sortColumn = () => {
@@ -128,19 +128,16 @@ export function enhanceTable(table: HTMLTableElement | null): void {
       const rows = Array.from(tbody.rows).filter((r) => !(r.cells.length === 1 && r.cells[0].hasAttribute('colspan')));
       if (rows.length <= 1) return;
 
-      const cur = th.getAttribute('aria-sort') === 'ascending' ? 'ascending' : 'descending';
-      const nextDir: 'asc' | 'desc' = cur === 'ascending' && th.dataset.sortedOnce === '1' ? 'desc' : 'asc';
+      const nextDir: 'asc' | 'desc' = th.getAttribute('aria-sort') === 'ascending' ? 'desc' : 'asc';
       const factor = nextDir === 'asc' ? 1 : -1;
 
       thList.forEach((other) => {
-        other.setAttribute('aria-sort', 'none');
-        delete other.dataset.sortedOnce;
+        other.removeAttribute('aria-sort');
         const indEl = other.querySelector('.th-sort-indicator');
         if (indEl) indEl.textContent = '↕';
       });
 
       th.setAttribute('aria-sort', nextDir === 'asc' ? 'ascending' : 'descending');
-      th.dataset.sortedOnce = '1';
       const activeInd = th.querySelector('.th-sort-indicator');
       if (activeInd) activeInd.textContent = nextDir === 'asc' ? '▲' : '▼';
 
@@ -163,13 +160,7 @@ export function enhanceTable(table: HTMLTableElement | null): void {
       tbody.appendChild(frag);
     };
 
-    th.addEventListener('click', sortColumn);
-    th.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        sortColumn();
-      }
-    });
+    button.addEventListener('click', sortColumn);
   });
 }
 

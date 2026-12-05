@@ -367,17 +367,17 @@
 
     <section id="viewCarteira" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCarteira">
       <div class="portal-section-head">
-        <h2>Minha Carteirinha Digital (Offline)</h2>
-        <p id="carteiraStatusModo" class="portal-muted" aria-live="polite">Sincronize quando estiver conectado para visualizar sua carteirinha e QR Code mesmo sem internet no ônibus.</p>
+        <h2>Minha carteirinha digital</h2>
+        <p id="carteiraStatusModo" class="portal-muted carteira-status" role="status"></p>
       </div>
 
       <div class="portal-header-actions portal-actions-row">
-        <button type="button" id="btnCarteiraAtualizar" class="btn-portal btn-portal-primary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar Carteirinha</button>
-        <button type="button" id="btnCarteiraImprimir" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="printer"></span>Imprimir / Salvar PDF</button>
-        <button type="button" id="btnCarteiraLimparOffline" class="btn-portal btn-portal-ghost btn-portal-sm"><span data-portal-icon="trash"></span>Limpar Cache Offline</button>
+        <button type="button" id="btnCarteiraAtualizar" class="btn-portal btn-portal-primary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar carteirinha</button>
+        <button type="button" id="btnCarteiraImprimir" class="btn-portal btn-portal-secondary btn-portal-sm" disabled><span data-portal-icon="printer"></span>Imprimir ou salvar PDF</button>
+        <button type="button" id="btnCarteiraLimparOffline" class="btn-portal btn-portal-ghost btn-portal-sm" disabled><span data-portal-icon="trash"></span>Remover cópia offline</button>
       </div>
 
-      <div id="carteiraDigitalBox" class="portal-result-area" aria-live="polite"></div>
+      <div id="carteiraDigitalBox" class="portal-result-area"></div>
     </section>
 
     <section id="viewCartorio" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCartorio">

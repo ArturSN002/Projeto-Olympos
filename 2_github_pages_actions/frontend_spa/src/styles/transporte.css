@@ -265,10 +265,6 @@
 }
 
 .transp-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
   margin-bottom: 0.75rem;
 }
 
@@ -526,6 +522,11 @@ html.light-theme .carteira-card .badge-err {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   gap: 0.55rem;
+  margin: 0;
+}
+
+.carteira-grid-details dd {
+  margin: 0;
 }
 
 .carteira-footer-qr {

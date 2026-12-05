@@ -553,12 +553,15 @@
    GRIDS RESPONSIVOS DE FILTROS EM DROPDOWNS (SERVIDORES E ESCOLAS)
    ========================================================================= */
 
-.servidor-selects-grid,
 .escolas-selects-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   width: 100%;
+  margin-bottom: 16px;
+}
+
+.servidor-selects-grid {
   margin-bottom: 16px;
 }
 
@@ -605,39 +608,39 @@
   padding: 8px;
 }
 
-.diario-controls-toolbar {
+.hub-filter-bar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(140px, 1fr)) minmax(200px, 1.8fr);
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
   width: 100%;
-  align-items: center;
+  align-items: end;
 }
 
-.diario-controls-toolbar > * {
+.hub-filter-bar > * {
   min-width: 0;
+}
+
+.hub-filter-bar .filter-select-label {
+  white-space: normal;
+}
+
+.hub-filter-bar :is(.input-clean, .form-input) {
   width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.hub-filter-bar .filter-select-field .olympos-ts-wrapper .ts-control {
+  min-height: 44px;
+}
+
+.hub-filter-bar > .btn {
+  min-height: 44px;
+  justify-self: start;
+  white-space: normal;
 }
 
 @media (max-width: 1024px) {
-  .diario-controls-toolbar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .diario-controls-toolbar > #prometheusSearchInput,
-  .diario-controls-toolbar > .diario-search-input {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 640px) {
-  .diario-controls-toolbar {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-}
-
-@media (max-width: 1024px) {
-  .servidor-selects-grid,
   .escolas-selects-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
@@ -645,7 +648,6 @@
 }
 
 @media (max-width: 600px) {
-  .servidor-selects-grid,
   .escolas-selects-grid {
     grid-template-columns: 1fr;
     gap: 8px;

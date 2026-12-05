@@ -152,29 +152,14 @@ function bindEvents(): void {
     renderizarTabela();
   });
 
-  const thData = document.getElementById('thDiarioData') as BoundElement | null;
-  if (thData && !thData._bound) {
-    thData._bound = true;
-    thData.addEventListener('click', () => {
-      const sortSelect = document.getElementById('prometheusSortFilter') as HTMLSelectElement | null;
-      if (!sortSelect) return;
-      sortSelect.value = sortSelect.value === 'DATA_DESC' ? 'DATA_ASC' : 'DATA_DESC';
-      paginaAtual = 1;
-      renderizarTabela();
-    });
-  }
-
-  const thSetor = document.getElementById('thDiarioSetor') as BoundElement | null;
-  if (thSetor && !thSetor._bound) {
-    thSetor._bound = true;
-    thSetor.addEventListener('click', () => {
-      const sortSelect = document.getElementById('prometheusSortFilter') as HTMLSelectElement | null;
-      if (!sortSelect) return;
-      sortSelect.value = sortSelect.value === 'NOME_AZ' ? 'NOME_ZA' : 'NOME_AZ';
-      paginaAtual = 1;
-      renderizarTabela();
-    });
-  }
+  const ordenarPeloCabecalho = (primeiraOrdem: string, segundaOrdem: string) => {
+    const sortSelect = document.getElementById('prometheusSortFilter') as HTMLSelectElement | null;
+    if (!sortSelect) return;
+    sortSelect.value = sortSelect.value === primeiraOrdem ? segundaOrdem : primeiraOrdem;
+    filtrarERenderizar();
+  };
+  bind('btnDiarioOrdenarData', 'click', () => ordenarPeloCabecalho('DATA_DESC', 'DATA_ASC'));
+  bind('btnDiarioOrdenarAto', 'click', () => ordenarPeloCabecalho('NOME_AZ', 'NOME_ZA'));
 
   bind('diarioSalvarBoletimEmailBtn', 'click', () => {
     const inEl = document.getElementById('diarioBoletimEmailInput') as HTMLInputElement | null;
@@ -586,6 +571,13 @@ function renderizarTabela(): void {
 
   const indData = document.getElementById('sortIndicatorData');
   const indNome = document.getElementById('sortIndicatorNome');
+  const atualizarOrdemCabecalho = (indicador: HTMLElement | null, ordem: string | null) => {
+    const cabecalho = indicador?.closest('th');
+    if (ordem) cabecalho?.setAttribute('aria-sort', ordem);
+    else cabecalho?.removeAttribute('aria-sort');
+  };
+  atualizarOrdemCabecalho(indData, sortFilter === 'DATA_DESC' ? 'descending' : sortFilter === 'DATA_ASC' ? 'ascending' : null);
+  atualizarOrdemCabecalho(indNome, sortFilter === 'NOME_AZ' ? 'ascending' : sortFilter === 'NOME_ZA' ? 'descending' : null);
   if (indData) {
     indData.innerHTML = window.OlymposIcons
       ? window.OlymposIcons.ui(sortFilter === 'DATA_DESC' ? 'chevronDown' : sortFilter === 'DATA_ASC' ? 'chevronUp' : 'arrowUpDown')

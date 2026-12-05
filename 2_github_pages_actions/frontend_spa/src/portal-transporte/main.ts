@@ -242,6 +242,7 @@ function encerrarSessaoLocal(): void {
   $('inscStep1Feedback')?.replaceChildren();
   $('inscStep2Feedback')?.replaceChildren();
   $('carteiraStatusModo')?.replaceChildren();
+  atualizarAcoesCarteira(false, false);
   irParaEtapa(1, false);
   atualizarPainelConta();
   atualizarPainelFiscal();
@@ -1131,20 +1132,24 @@ function atualizarPainelConta(): void {
         <span id="pushVapidStatusText" class="portal-muted" aria-live="polite"></span>
       </div>
     </div>
-    <div id="contaNotificacoesBox" class="portal-subbox">
-      <strong>Comunicados &amp; Pareceres Oficiais SMEB</strong>
-      <div class="portal-skeleton" aria-label="Carregando histórico de mensagens padronizadas"></div>
-    </div>
+    ${sess.conta.papel === 'ESTUDANTE' && sess.conta.estudanteId ? `
+      <section id="contaNotificacoesBox" class="portal-subbox" aria-labelledby="contaNotificacoesTitulo">
+        <div class="portal-row-between">
+          <h3 id="contaNotificacoesTitulo">Comunicados e pareceres da SMEB</h3>
+          <button type="button" id="btnContaNotificacoesAtualizar" class="btn-portal btn-portal-secondary btn-portal-sm">Atualizar comunicados</button>
+        </div>
+        <p id="contaNotificacoesStatus" class="portal-muted" role="status"></p>
+        <ul id="contaNotificacoesLista" class="portal-stack notif-list" role="list"></ul>
+      </section>
+    ` : ''}
   `;
 
   $('btnAuthIrFiscal')?.addEventListener('click', () => alternarAba('fiscal'));
   $('btnPushVapidToggle')?.addEventListener('click', () => void ativarOuAlternarPushVapid());
   void atualizarEstadoPushVapid();
-  if (sess.conta.papel === 'ESTUDANTE') {
+  if (sess.conta.papel === 'ESTUDANTE' && sess.conta.estudanteId) {
+    $('btnContaNotificacoesAtualizar')?.addEventListener('click', () => void carregarNotificacoesEstudantePainel());
     void carregarNotificacoesEstudantePainel();
-  } else {
-    const nb = $('contaNotificacoesBox');
-    if (nb) nb.classList.add('hidden');
   }
 
   $('btnAuthSair')?.addEventListener('click', async () => {
@@ -1167,7 +1172,7 @@ function lerSnapshotCarteiraOffline(): CarteiraOfflineSnapshot | null {
   return lerSnapshotPrivado(chaveOfflinePrivada(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE'), portalState.semestreAtual?.codigo);
 }
 
-function salvarSnapshotCarteiraOffline(carteira: CarteiraDigitalDTO, qrDataUrl: string): CarteiraOfflineSnapshot {
+function salvarSnapshotCarteiraOffline(carteira: CarteiraDigitalDTO, qrDataUrl: string): boolean {
   const snap: CarteiraOfflineSnapshot = {
     versaoSchema: 1,
     salvaEmIso: new Date().toISOString(),
@@ -1176,24 +1181,46 @@ function salvarSnapshotCarteiraOffline(carteira: CarteiraDigitalDTO, qrDataUrl: 
   };
   try {
     salvarSnapshotPrivado(chaveOfflinePrivada(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE'), carteira.semestreCodigo, snap);
+    return lerSnapshotCarteiraOffline()?.salvaEmIso === snap.salvaEmIso;
   } catch {
-    // ignore storage quota errors
+    return false;
   }
-  return snap;
 }
+
+function atualizarAcoesCarteira(exibida: boolean, copiaOffline: boolean, carregando = false): void {
+  $('carteiraDigitalBox')?.setAttribute('aria-busy', String(carregando));
+  ($('btnCarteiraAtualizar') as HTMLButtonElement).disabled = carregando;
+  ($('btnCarteiraImprimir') as HTMLButtonElement).disabled = carregando || !exibida;
+  ($('btnCarteiraLimparOffline') as HTMLButtonElement).disabled = carregando || !copiaOffline;
+}
+
+const formatoDataHoraPortal = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'America/Fortaleza',
+});
 
 async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
   const box = $('carteiraDigitalBox');
   const statusModo = $('carteiraStatusModo');
-  if (!box) return;
+  if (!box || !statusModo || box.getAttribute('aria-busy') === 'true') return;
 
   const snapLocal = lerSnapshotCarteiraOffline();
   const sessao = obterSessaoCampoLocal();
+  const exibirCopiaOffline = (snap: CarteiraOfflineSnapshot) => {
+    box.innerHTML = renderizarHtmlCarteiraDigital(snap.carteira, snap.qrDataUrl, escapeHtmlPortal, { offlineMode: true });
+    const salvaEm = new Date(snap.salvaEmIso);
+    statusModo.textContent = Number.isFinite(salvaEm.getTime())
+      ? `Cópia offline • Salva em ${formatoDataHoraPortal.format(salvaEm)}.`
+      : 'Exibindo a cópia offline deste aparelho.';
+    atualizarAcoesCarteira(true, true);
+  };
 
   if (sessao?.conta.papel === 'ESTUDANTE' && (forcarRede || navigator.onLine !== false)) {
-    if (statusModo) statusModo.textContent = 'Sincronizando carteirinha digital segura...';
-    if (!snapLocal) {
-      box.innerHTML = '<div class="portal-skeleton" aria-label="Carregando carteirinha digital"></div>';
+    atualizarAcoesCarteira(false, !!snapLocal, true);
+    statusModo.textContent = 'Atualizando carteirinha…';
+    if (!box.querySelector('.carteira-card')) {
+      box.innerHTML = '<div class="portal-skeleton" aria-hidden="true"></div>';
     }
     try {
       const res = await chamarTransportePublico('obterCarteiraDigital', { incluirFoto: true });
@@ -1201,55 +1228,44 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
       let qrDataUrl = '';
       try {
         const QRCode = await import('qrcode');
-        qrDataUrl = await QRCode.toDataURL(construirPayloadQrCarteira(dto), { width: 180, margin: 1 });
+        qrDataUrl = await QRCode.toDataURL(construirPayloadQrCarteira(dto), { width: 224, margin: 4 });
       } catch {
         qrDataUrl = '';
       }
       if (obterSessaoCampoLocal()?.token !== sessao.token) return;
-      const saved = salvarSnapshotCarteiraOffline(dto, qrDataUrl);
-      box.innerHTML = renderizarHtmlCarteiraDigital(saved.carteira, saved.qrDataUrl, escapeHtmlPortal, {
-        offlineMode: false,
-        salvaEmIso: saved.salvaEmIso,
-      });
-      if (statusModo) {
-        statusModo.textContent = `Carteirinha sincronizada e salva neste aparelho (${saved.salvaEmIso.slice(0, 16).replace('T', ' ')}).`;
-      }
+      const salva = salvarSnapshotCarteiraOffline(dto, qrDataUrl);
+      box.innerHTML = renderizarHtmlCarteiraDigital(dto, qrDataUrl, escapeHtmlPortal);
+      statusModo.textContent = salva
+        ? 'Carteirinha atualizada e disponível offline neste aparelho.'
+        : 'Carteirinha atualizada. Não foi possível salvar esta versão para uso offline.';
+      atualizarAcoesCarteira(true, salva || !!lerSnapshotCarteiraOffline());
       return;
     } catch (err) {
       if (obterSessaoCampoLocal()?.token !== sessao.token) return;
       const negado = [401, 403].includes((err as { status?: number }).status || 0);
       if (negado) limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE');
       if (snapLocal && !negado) {
-        box.innerHTML = renderizarHtmlCarteiraDigital(snapLocal.carteira, snapLocal.qrDataUrl, escapeHtmlPortal, {
-          offlineMode: true,
-          salvaEmIso: snapLocal.salvaEmIso,
-        });
-        if (statusModo) {
-          statusModo.textContent = `Sem conexão no momento — exibindo cópia offline salva (${(err as Error).message}).`;
-        }
+        exibirCopiaOffline(snapLocal);
         return;
       }
-      box.innerHTML = `<div class="portal-subbox">${escapeHtmlPortal((err as Error).message)}</div>`;
-      if (statusModo) statusModo.textContent = 'Não foi possível carregar sua carteirinha.';
+      box.innerHTML = `<div class="portal-subbox"><p>${escapeHtmlPortal((err as Error).message)}</p></div>`;
+      statusModo.textContent = 'Não foi possível atualizar sua carteirinha.';
+      atualizarAcoesCarteira(false, false);
       return;
     }
   }
 
   if (snapLocal) {
-    box.innerHTML = renderizarHtmlCarteiraDigital(snapLocal.carteira, snapLocal.qrDataUrl, escapeHtmlPortal, {
-      offlineMode: true,
-      salvaEmIso: snapLocal.salvaEmIso,
-    });
-    if (statusModo) {
-      statusModo.textContent = 'Modo Offline ativo — exibindo carteirinha salva localmente.';
-    }
+    exibirCopiaOffline(snapLocal);
     return;
   }
 
-  if (statusModo) {
-    statusModo.textContent = 'Entre na Área do Estudante estando online ao menos uma vez para baixar sua carteirinha offline.';
-  }
-  box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('idCard')}</span><p>Faça login na aba <strong>Área do Estudante</strong> para baixar e salvar sua carteirinha digital neste dispositivo.</p></div>`;
+  statusModo.textContent = 'Nenhuma carteirinha disponível neste aparelho.';
+  const orientacao = sessao?.conta.papel === 'ESTUDANTE'
+    ? 'Conecte-se à internet e atualize a carteirinha para salvá-la neste aparelho.'
+    : 'Entre com sua conta de estudante para baixar a carteirinha.';
+  box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('idCard')}</span><p>${orientacao}</p></div>`;
+  atualizarAcoesCarteira(false, false);
 }
 
 function classeVereditoCard(veredito: string): string {
@@ -1927,40 +1943,51 @@ function rotuloPushComunicado(estado: unknown): string {
 }
 
 async function carregarNotificacoesEstudantePainel(): Promise<void> {
-  const box = $('contaNotificacoesBox');
+  const listaBox = $('contaNotificacoesLista');
+  const status = $('contaNotificacoesStatus');
+  const atualizar = $('btnContaNotificacoesAtualizar') as HTMLButtonElement | null;
   const sessao = obterSessaoCampoLocal();
-  if (!box || !sessao?.conta.estudanteId) return;
+  if (!listaBox || !status || !atualizar || atualizar.disabled || !sessao?.conta.estudanteId) return;
+  atualizar.disabled = true;
+  listaBox.setAttribute('aria-busy', 'true');
+  status.textContent = 'Buscando comunicados…';
+  const painelAtivo = () => obterSessaoCampoLocal()?.token === sessao.token && listaBox.isConnected;
   try {
     const res = await chamarTransportePublico('listarNotificacoesEstudante', {});
-    if (obterSessaoCampoLocal()?.token !== sessao.token || !box.isConnected) return;
+    if (!painelAtivo()) return;
     const lista = Array.isArray(res.notificacoes) ? res.notificacoes : [];
-    if (lista.length === 0) {
-      box.innerHTML = '<strong>Comunicados &amp; Pareceres Oficiais SMEB</strong><p class="portal-muted">Nenhuma notificação emitida para sua inscrição até o momento.</p>';
-      return;
-    }
-    box.innerHTML = `
-      <strong>Comunicados &amp; Pareceres Oficiais SMEB (${lista.length})</strong>
-      <div class="portal-stack">
-        ${lista
-          .map(
-            (n: Record<string, unknown>) => `
+    status.textContent = lista.length === 0 ? 'Nenhum comunicado para sua inscrição até o momento.'
+      : lista.length === 1 ? '1 comunicado' : `${lista.length} comunicados`;
+    listaBox.innerHTML = lista.map((n: Record<string, unknown>) => {
+      const data = new Date(String(n.criado_em || ''));
+      const dataValida = Number.isFinite(data.getTime());
+      const push = rotuloPushComunicado(n.push_estado);
+      return `
+        <li>
           <article class="notif-card">
-            <div class="portal-row-between">
-              <strong>${escapeHtmlPortal(String(n.titulo || 'Comunicado SMEB'))}</strong>
+            <header class="notif-card-header">
+              <h4>${escapeHtmlPortal(String(n.titulo || 'Comunicado SMEB'))}</h4>
+              ${dataValida ? `<time class="portal-muted" datetime="${data.toISOString()}">${formatoDataHoraPortal.format(data)}</time>` : ''}
+            </header>
+            <p class="notif-card-message">${escapeHtmlPortal(String(n.mensagem || ''))}</p>
+            <footer class="notif-card-status">
               <span class="portal-badge">${rotuloEntregaComunicado(n.canal || 'PORTAL_MURAL', n.status_entrega)}</span>
-            </div>
-            <p>${escapeHtmlPortal(String(n.mensagem || ''))}</p>
-            ${n.push_estado ? `<p class="portal-muted">${rotuloPushComunicado(n.push_estado)}</p>` : ''}
-            <span class="portal-muted">${escapeHtmlPortal(String(n.criado_em || '').slice(0, 16).replace('T', ' '))}</span>
+              ${push ? `<span class="portal-muted">${push}</span>` : ''}
+            </footer>
           </article>
-        `,
-          )
-          .join('')}
-      </div>
-    `;
+        </li>`;
+    }).join('');
   } catch (err) {
-    if (obterSessaoCampoLocal()?.token !== sessao.token || !box.isConnected) return;
-    box.innerHTML = `<strong>Comunicados &amp; Pareceres Oficiais SMEB</strong><p class="portal-muted">${escapeHtmlPortal((err as Error).message)}</p>`;
+    if (!painelAtivo()) return;
+    if ([401, 403].includes((err as { status?: number }).status || 0)) listaBox.replaceChildren();
+    status.textContent = listaBox.childElementCount
+      ? 'Falha ao atualizar. Exibindo os comunicados já carregados.'
+      : 'Não foi possível carregar os comunicados. Tente atualizar.';
+  } finally {
+    if (painelAtivo()) {
+      atualizar.disabled = false;
+      listaBox.setAttribute('aria-busy', 'false');
+    }
   }
 }
 
@@ -2148,11 +2175,16 @@ function bindEventos(): void {
   $('btnCarteiraImprimir')?.addEventListener('click', () => window.print());
   $('btnCarteiraLimparOffline')?.addEventListener('click', () => {
     limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE');
+    if (lerSnapshotCarteiraOffline()) {
+      showToast('Não foi possível remover a cópia offline.', true);
+      return;
+    }
     const box = $('carteiraDigitalBox');
-    if (box) box.innerHTML = '<div class="portal-subbox">Cópia offline removida deste dispositivo.</div>';
+    box?.replaceChildren();
     const statusModo = $('carteiraStatusModo');
-    if (statusModo) statusModo.textContent = 'Cache offline da carteirinha limpo.';
-    showToast('Cópia offline da carteirinha removida deste aparelho.');
+    if (statusModo) statusModo.textContent = 'Cópia offline removida deste aparelho.';
+    atualizarAcoesCarteira(false, false);
+    $('btnCarteiraAtualizar')?.focus();
   });
 
   document.querySelectorAll<HTMLButtonElement>('[data-auth-mode]').forEach((btn) => {
