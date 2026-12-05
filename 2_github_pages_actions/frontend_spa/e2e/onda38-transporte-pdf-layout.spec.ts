@@ -16,7 +16,7 @@ async function abrirDossie(page: Page): Promise<void> {
   await expect(page.locator('.transp-btn-ver-drive')).toBeVisible();
 }
 
-test('abre PDF autorizado com CSP ativa e encerra a URL temporária ao fechar o dossiê', async ({ page }) => {
+test('oferece PDF autorizado com CSP ativa e encerra a URL temporária ao fechar o dossiê', async ({ page }) => {
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
       if (event.effectiveDirective === 'frame-src') document.documentElement.dataset.frameBlocked = 'true';
@@ -56,11 +56,19 @@ test('abre PDF autorizado com CSP ativa e encerra a URL temporária ao fechar o 
 
   await page.locator('.transp-btn-ver-drive').click();
   const frame = page.locator('#transpDriveViewerPane iframe');
-  await expect(frame).toBeVisible();
-  const blobUrl = await frame.getAttribute('src');
-  expect(blobUrl).toMatch(/^blob:/);
-  await expect.poll(() => page.frames().some((child) => child.url() === blobUrl)).toBe(true);
-  await expect(page.getByRole('link', { name: 'Abrir PDF em nova aba' })).toHaveAttribute('href', blobUrl!);
+  const abrir = page.getByRole('link', { name: 'Abrir PDF em nova aba' });
+  await expect(abrir).toHaveAttribute('href', /^blob:/);
+  await expect(abrir).toHaveAttribute('target', '_blank');
+  const blobUrl = (await abrir.getAttribute('href'))!;
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]'))
+    .toHaveAttribute('content', /(?:^|;)\s*frame-src\s+[^;]*\bblob:/);
+  if (await page.evaluate(() => navigator.pdfViewerEnabled !== false)) {
+    await expect(frame).toBeVisible();
+    await expect(frame).toHaveAttribute('src', blobUrl);
+    await expect.poll(() => page.frames().some((child) => child.url() === blobUrl)).toBe(true);
+  } else {
+    await expect(frame).toHaveCount(0);
+  }
   await expect(page.locator('html')).toHaveAttribute('data-pdf-bytes', String(bytes.byteLength));
   await expect(page.locator('html')).not.toHaveAttribute('data-frame-blocked', 'true');
 
