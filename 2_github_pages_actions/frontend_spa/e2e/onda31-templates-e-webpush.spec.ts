@@ -165,6 +165,7 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
                 mensagem: 'Olá, Estudante Notificações E2E. Reenvie sua foto 3x4 pela aba Substituir Anexos.',
                 canal: 'PORTAL_MURAL',
                 status_entrega: 'REGISTRADO',
+                push_estado: 'ACEITO',
                 criado_em: '2026-12-02T11:15:00Z',
               },
             ],
@@ -175,7 +176,7 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
     });
 
-    await page.goto('/transporte/');
+    await page.goto('./transporte/');
     await page.click('#tabConta');
     await page.fill('#authLoginIdent', cpfEstudante);
     await page.fill('#authLoginSenha', 'SenhaForte@2026');
@@ -185,6 +186,9 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
     await expect(page.locator('#contaNotificacoesBox')).toContainText('Atualização na auditoria documental');
     await expect(page.locator('#contaNotificacoesBox')).toContainText('Reenvie sua foto 3x4');
     await expect(page.locator('#contaNotificacoesBox')).toContainText('Publicado no painel');
+    await expect(page.locator('#contaNotificacoesBox')).toContainText('Alerta aceito pelo serviço de envio');
+    await expect(page.locator('#contaNotificacoesLista time')).toHaveAttribute('datetime', '2026-12-02T11:15:00.000Z');
+    await expect(page.getByRole('status').filter({ hasText: '1 comunicado' })).toBeVisible();
     await expect(page.locator('#pushVapidStatusText')).toContainText('1 assinatura registrada neste perfil');
     await expect(page.locator('#btnPushVapidToggle')).toHaveAccessibleName('Desativar alertas do perfil');
 
@@ -192,6 +196,21 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
     await expect(page.locator('#pushVapidStatusText')).toContainText('Ative os alertas para registrar este navegador.');
     await expect(page.locator('#btnPushVapidToggle')).toHaveAccessibleName('Ativar alertas');
     await expect(page.locator('#contaNotificacoesBox')).toContainText('Atualização na auditoria documental');
+
+    let falhaNaAtualizacao = true;
+    await page.route('**/functions/v1/transporte-publico', async (route) => {
+      if (route.request().method() !== 'POST' || route.request().postDataJSON()?.action !== 'listarNotificacoesEstudante') {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill(falhaNaAtualizacao
+        ? { status: 503, json: { ok: false, mensagem: 'Serviço indisponível' } }
+        : { json: { ok: true, notificacoes: [] } });
+    });
+    const atualizarComunicados = page.getByRole('button', { name: 'Atualizar comunicados' });
+    await atualizarComunicados.click();
+    await expect(page.locator('#contaNotificacoesStatus')).toContainText('Exibindo os comunicados já carregados');
+    await expect(page.locator('#contaNotificacoesLista article')).toHaveCount(1);
 
     const pageContent = (await page.content()).toLowerCase();
     expect(pageContent).not.toContain('firebase-messaging');
@@ -207,6 +226,12 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
       const blockers = axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
       expect(blockers, `WCAG Dual-PWA Push & Notificações (${theme}): ${JSON.stringify(blockers.map((b) => b.id))}`).toEqual([]);
     }
+
+    falhaNaAtualizacao = false;
+    await atualizarComunicados.click();
+    await expect(page.locator('#contaNotificacoesStatus')).toContainText('Nenhum comunicado');
+    await expect(page.locator('#contaNotificacoesLista article')).toHaveCount(0);
+    expect(await page.locator('#contaNotificacoesBox').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 
     expect(pageErrors).toEqual([]);
   });

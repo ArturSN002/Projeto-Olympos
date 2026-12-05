@@ -16,6 +16,7 @@
 }
 
 .modal-card {
+  --modal-inline-padding: clamp(0.875rem, 3vw, 1.625rem);
   width: 100%;
   max-width: 660px;
   max-height: calc(100vh - 32px);
@@ -39,11 +40,12 @@
 }
 
 .modal-header {
-  padding: 20px 26px;
+  padding: 1rem var(--modal-inline-padding, 1rem);
   border-bottom: 1px solid var(--border-hairline);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   position: sticky;
   top: 0;
   z-index: 4;
@@ -51,20 +53,40 @@
 }
 
 .modal-body {
-  padding: 22px 26px;
+  padding: 1.25rem var(--modal-inline-padding, 1rem);
 }
 
 .modal-footer {
-  padding: 16px 26px;
+  padding: 1rem var(--modal-inline-padding, 1rem);
   border-top: 1px solid var(--border-hairline);
   background: var(--bg-surface);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   position: sticky;
   bottom: 0;
   z-index: 4;
+}
+
+.modal-footer-end {
+  justify-content: flex-end;
+}
+
+.modal-header > :is(h2, h3, h4) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.modal-header > :is(.modal-close-btn, .icon-capsule-btn) {
+  flex-shrink: 0;
+}
+
+.modal-footer-end > .btn {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  white-space: normal;
 }
 
 .demo-profiles-grid {

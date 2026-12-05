@@ -172,3 +172,65 @@ test('mantém abas e painéis operacionais do Hub dentro da largura disponível'
     }
   }
 });
+
+test('Onda 40: agrupa os filtros e mantém tabela e modal do Transporte operáveis em tela estreita', async ({ page }) => {
+  await setupOlymposE2EContext(page, {
+    role: 'PEDAGOGICO_EVENTOS',
+    setorCodigo: 'TRANSPORTE_ESCOLAR',
+    cargoSetor: 'ENCARREGADO',
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('./#transporte');
+  await page.getByRole('tab', { name: /Auditoria/ }).click();
+  const filtros = page.getByRole('group', { name: 'Filtros da auditoria' });
+  await expect(filtros.getByLabel('Status da auditoria')).toBeVisible();
+  const busca = filtros.getByRole('searchbox', { name: 'Buscar estudante na auditoria' });
+  await busca.fill('sem-correspondencia-qa');
+  const consulta = page.waitForRequest((request) => request.url().endsWith('/rpc_transporte_listar_fila_auditoria') &&
+    request.method() === 'POST' && request.postDataJSON()?.p_busca === 'sem-correspondencia-qa');
+  await busca.press('Enter');
+  await consulta;
+
+  const tabela = page.getByRole('region', { name: 'Tabela da fila de auditoria' });
+  const ordenar = tabela.getByRole('button', { name: 'Protocolo / Estudante' });
+  await expect(ordenar).toBeVisible();
+  await tabela.focus();
+  await expect(tabela).toBeFocused();
+  expect(await tabela.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+
+  const abrirRota = page.getByRole('button', { name: /Nova rota/i });
+  await abrirRota.press('Enter');
+  const modal = page.locator('#modalTranspRota');
+  await expect(modal).toBeVisible();
+  const rodape = modal.locator('.modal-footer');
+  await expect(rodape).toHaveCSS('flex-wrap', 'wrap');
+  expect(await rodape.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await expect(abrirRota).toBeFocused();
+});
+
+test('Onda 40: Diário Oficial mantém os filtros rotulados e a ordenação por teclado', async ({ page }) => {
+  await setupOlymposE2EContext(page);
+  await page.goto('./#diario-oficial');
+  const filtros = page.getByRole('group', { name: 'Filtros do Diário Oficial' });
+  await expect(filtros.getByLabel('Período', { exact: true })).toBeVisible();
+  await expect(filtros.getByRole('combobox', { name: 'Secretaria' })).toBeVisible();
+  await expect(filtros.getByRole('searchbox', { name: 'Pesquisar publicações' })).toBeVisible();
+  const ordenarData = page.locator('#btnDiarioOrdenarData');
+  const ordenarAto = page.locator('#btnDiarioOrdenarAto');
+  const ordem = filtros.getByLabel('Ordenar por', { exact: true });
+  if (await ordenarData.isVisible()) {
+    await ordenarData.press('Enter');
+    await expect(ordem).toHaveValue('DATA_ASC');
+    await expect(ordenarData.locator('..')).toHaveAttribute('aria-sort', 'ascending');
+    await ordenarAto.press('Space');
+  } else {
+    await ordem.selectOption('NOME_AZ');
+  }
+  await expect(ordem).toHaveValue('NOME_AZ');
+  await expect(ordenarAto.locator('..')).toHaveAttribute('aria-sort', 'ascending');
+  await expect(ordenarData.locator('..')).not.toHaveAttribute('aria-sort', /.+/);
+  await filtros.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(ordenarData.locator('..')).toHaveAttribute('aria-sort', 'descending');
+});

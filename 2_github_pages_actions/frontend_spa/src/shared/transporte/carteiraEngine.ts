@@ -242,7 +242,7 @@ export function renderizarHtmlCarteiraDigital(
   const qrHtml =
     qrDataUrl && /^data:image\/png;base64,/i.test(qrDataUrl)
       ? `<img src="${qrDataUrl}" alt="QR Code de validação da carteirinha ${escapeFn(dto.idAluno)}" class="carteira-qr-img" />`
-      : `<div class="carteira-qr-fallback">${escapeFn(dto.idAluno)}</div>`;
+      : '<p class="carteira-meta">QR Code indisponível. Atualize a carteirinha quando estiver online.</p>';
 
   return `
     <article class="carteira-card" data-variante="${escapeFn(variante.id)}" aria-label="Carteirinha Digital Estudantil">
@@ -269,12 +269,12 @@ export function renderizarHtmlCarteiraDigital(
           </div>
         </div>
 
-        <div class="carteira-grid-details">
-          <div><span class="carteira-lbl">Rota Autorizada</span><strong>${escapeFn(dto.rotaNome)}</strong></div>
-          <div><span class="carteira-lbl">Turnos</span><strong>${escapeFn((dto.turnos || []).join(' • ') || 'A definir')}</strong></div>
-          <div><span class="carteira-lbl">Dias da Semana</span><strong>${escapeFn((dto.diasSemana || []).join(', ') || '—')}</strong></div>
-          <div><span class="carteira-lbl">Validade</span><strong>${escapeFn(formatarDataBrCurta(dto.carteiraValidaAte))} (v${escapeFn(dto.carteiraVersao)})</strong></div>
-        </div>
+        <dl class="carteira-grid-details">
+          <div><dt class="carteira-lbl">Rota autorizada</dt><dd><strong>${escapeFn(dto.rotaNome || 'A definir')}</strong></dd></div>
+          <div><dt class="carteira-lbl">Turnos</dt><dd><strong>${escapeFn((dto.turnos || []).join(' • ') || 'A definir')}</strong></dd></div>
+          <div><dt class="carteira-lbl">Dias da semana</dt><dd><strong>${escapeFn((dto.diasSemana || []).join(', ') || '—')}</strong></dd></div>
+          <div><dt class="carteira-lbl">Validade</dt><dd><strong>${escapeFn(formatarDataBrCurta(dto.carteiraValidaAte))}</strong> <span class="carteira-meta">Versão ${escapeFn(dto.carteiraVersao)}</span></dd></div>
+        </dl>
 
         <div class="carteira-footer-qr">
           <div class="carteira-qr-wrap">${qrHtml}</div>
@@ -284,7 +284,7 @@ export function renderizarHtmlCarteiraDigital(
             <p class="carteira-meta">${escapeFn(vigencia.motivo)}</p>
             ${
               opts?.offlineMode
-                ? `<p class="carteira-offline-tag">Modo Offline • Salva em ${escapeFn(opts.salvaEmIso ? opts.salvaEmIso.slice(0, 16).replace('T', ' ') : 'dispositivo')}</p>`
+                ? `<p class="carteira-offline-tag">Modo Offline${opts.salvaEmIso ? ` • Salva em ${escapeFn(opts.salvaEmIso.slice(0, 16).replace('T', ' '))}` : ''}</p>`
                 : ''
             }
           </div>

@@ -3,12 +3,16 @@
    ========================================================================== */
 .table-wrapper {
   overflow-x: auto;
+  max-inline-size: 100%;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border-hairline);
   border-radius: 18px;
   background: var(--bg-elevated);
-  border: 1px solid var(--border-hairline);
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.table-wrapper[data-table-scroll] > table {
+  min-inline-size: 44rem;
 }
 
 .clean-table,
@@ -80,10 +84,33 @@ html.light-theme .table-clean tbody tr:nth-child(even) {
 }
 
 .clean-table th.th-sortable:hover,
-.clean-table th.th-sortable:focus-visible {
+.clean-table th.th-sortable:focus-within {
   color: var(--text-main);
   background: var(--bg-tonal);
-  outline: none;
+}
+
+.table-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 32px;
+  margin-block: -5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.table-sort-btn:focus-visible,
+.table-wrapper[data-table-scroll]:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
 .clean-table th.th-sortable[aria-sort="ascending"],

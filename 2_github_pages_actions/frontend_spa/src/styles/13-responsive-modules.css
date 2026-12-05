@@ -34,8 +34,6 @@
 }
 
 @media (max-width: 1024px) {
-  #thDiarioData,
-  #thDiarioSetor,
   #page-diario-oficial th.text-right,
   .col-diario-data,
   .col-diario-setor,
@@ -2338,14 +2336,6 @@ body.is-visitante .hero-telemetry-grid {
     padding-left: 10px;
     padding-right: 10px;
   }
-}
-
-/* Grids Responsivos Complementares (Diário Oficial, Ofícios & Mapa Escolas) */
-.diario-controls-toolbar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 10px;
-  width: 100%;
 }
 
 .oficio-meta-grid {

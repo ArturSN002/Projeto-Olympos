@@ -56,7 +56,10 @@ export async function enhanceSearchableSelect(
       selectEl.parentElement.classList.add('olympos-ts-host');
     }
 
-    const labelText = selectEl.getAttribute('aria-label') || opts.placeholder || 'Filtrar opção...';
+    const labelText = selectEl.getAttribute('aria-label')
+      || selectEl.labels?.[0]?.textContent?.trim()
+      || opts.placeholder
+      || 'Filtrar opção...';
 
     const ts = new TomSelectCtor(selectEl, {
       create: false,
@@ -66,7 +69,7 @@ export async function enhanceSearchableSelect(
       dropdownParent: 'body',
       wrapperClass: 'ts-wrapper olympos-ts-wrapper',
       dropdownClass: 'ts-dropdown olympos-ts-dropdown',
-      controlInput: `<input aria-label="${labelText.replace(/"/g, '&quot;')}" />`,
+      controlInput: `<input aria-label="${labelText.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" />`,
       onDropdownOpen: () => {
         closeAllSearchableSelects(ts);
       },
@@ -78,6 +81,8 @@ export async function enhanceSearchableSelect(
       },
     });
 
+    // Tom Select redireciona o <label> para o controle pesquisável.
+    selectEl.setAttribute('aria-label', labelText);
     instanceMap.set(selectEl, ts);
     activeInstances.add(ts);
     return true;

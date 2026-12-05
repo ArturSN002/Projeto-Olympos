@@ -769,14 +769,11 @@ function bindEventsOnce(): void {
     }
   });
   bindOnce(document.getElementById('transpSearchRotasFrota'), 'input', () => renderTabelaRotasEFrota());
-  bindOnce(document.getElementById('btnTranspAuditoriaAtualizar'), 'click', () => void carregarFilaAuditoria());
-  bindOnce(document.getElementById('transpAuditoriaStatusFilter'), 'change', () => void carregarFilaAuditoria());
-  bindOnce(document.getElementById('transpAuditoriaBusca'), 'keydown', (e: Event) => {
-    if ((e as KeyboardEvent).key === 'Enter') {
-      e.preventDefault();
-      void carregarFilaAuditoria();
-    }
+  bindOnce(document.getElementById('formTranspFiltroAuditoria'), 'submit', (e) => {
+    e.preventDefault();
+    void carregarFilaAuditoria();
   });
+  bindOnce(document.getElementById('transpAuditoriaStatusFilter'), 'change', () => void carregarFilaAuditoria());
   document.querySelectorAll<HTMLButtonElement>('[data-aud-decisao]').forEach((btn) => {
     bindOnce(btn, 'click', () => {
       const dec = btn.dataset.audDecisao;
@@ -788,14 +785,20 @@ function bindEventsOnce(): void {
   bindOnce(document.getElementById('btnTranspAudAplicarTemplate'), 'click', () => aplicarTemplateNoParecer());
 
   bindOnce(document.getElementById('btnTranspNovoAvisoMural'), 'click', () => abrirModalMuralAviso());
-  bindOnce(document.getElementById('btnTranspMuralAtualizar'), 'click', () => void carregarMuralStaff());
+  bindOnce(document.getElementById('formTranspFiltroMural'), 'submit', (e) => {
+    e.preventDefault();
+    void carregarMuralStaff();
+  });
   bindOnce(document.getElementById('transpMuralStatusFilter'), 'change', () => void carregarMuralStaff());
   bindOnce(document.getElementById('formTranspMuralAviso'), 'submit', (e) => void salvarAvisoMuralSubmit(e));
 
   bindOnce(document.getElementById('btnTranspNovoTemplate'), 'click', () => abrirModalTemplateMensagem());
   bindOnce(document.getElementById('formTranspTemplateMsg'), 'submit', (e) => void salvarTemplateMensagemSubmit(e));
 
-  bindOnce(document.getElementById('btnTranspLgpdBuscar'), 'click', () => void carregarLgpdTitulares());
+  bindOnce(document.getElementById('formTranspFiltroLgpd'), 'submit', (e) => {
+    e.preventDefault();
+    void carregarLgpdTitulares();
+  });
   bindOnce(document.getElementById('btnTranspMaestroDryRun'), 'click', () => void simularDryRunMaestro());
   bindOnce(document.getElementById('btnTranspMaestroConferir'), 'click', () => void conferirIdentidadesMaestro());
   bindOnce(document.getElementById('btnTranspMaestroImportar'), 'click', () => void confirmarImportacaoMaestro());
