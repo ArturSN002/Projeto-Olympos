@@ -242,10 +242,12 @@ export async function setupOlymposE2EContext(
     },
   ])];
 
+  const agora = Date.now();
+  const diaEmMs = 24 * 60 * 60 * 1000;
   const mockPublicacoesDiario = options.publicacoesDiario || [
     {
       id: 'diario-1',
-      data_publicacao: '2026-11-28',
+      data_publicacao: new Date(agora - diaEmMs).toISOString().slice(0, 10),
       codigo_femurn: 'A24F91B2',
       titulo: 'PORTARIA Nº 045/2026 - DESIGNA COMISSÃO DE AVALIAÇÃO SMEB',
       ato_tipo: 'PORTARIA',
@@ -258,7 +260,7 @@ export async function setupOlymposE2EContext(
     },
     {
       id: 'diario-2',
-      data_publicacao: '2026-11-27',
+      data_publicacao: new Date(agora - 2 * diaEmMs).toISOString().slice(0, 10),
       codigo_femurn: 'B81C33E0',
       titulo: 'EXTRATO DE CONTRATO TRANSPORTE ESCOLAR RURAL',
       ato_tipo: 'CONTRATO',
