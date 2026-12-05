@@ -8,6 +8,7 @@ const DEFAULT_SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJid2l6ZXZqdmJ2and0Ynd3eWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0NjA1NDgsImV4cCI6MjEwOTAzNjU0OH0.R5WH_n4EXZqO7x1GMIhH1LV4F5DvYnMMsnsdzoQGjIk';
 
 const SESSION_STORAGE_KEY = 'olympos_transporte_campo_session';
+export const EVENTO_SESSAO_CAMPO_ENCERRADA = 'olympos:transporte-sessao-encerrada';
 const MAX_UPLOAD_BYTES = 1_450_000;
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf']);
 
@@ -42,16 +43,13 @@ function getEndpointConfig(): { url: string; anonKey: string } {
   return { url, anonKey };
 }
 
-export function obterSessaoCampoLocal(): SessaoCampoArmazenada | null {
+export function obterSessaoCampoLocal(incluirExpirada = false): SessaoCampoArmazenada | null {
   try {
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SessaoCampoArmazenada;
-    if (!parsed || !parsed.token) return null;
-    if (parsed.expiraEm && new Date(parsed.expiraEm).getTime() <= Date.now()) {
-      sessionStorage.removeItem(SESSION_STORAGE_KEY);
-      return null;
-    }
+    if (!parsed?.token || !parsed.conta?.id) return null;
+    if (!incluirExpirada && !(Date.parse(parsed.expiraEm) > Date.now())) return null;
     return parsed;
   } catch {
     return null;
@@ -98,6 +96,14 @@ async function chamarEdgePortal<T = any>(
   }));
 
   if (!resp.ok || (data && data.ok === false)) {
+    const acessoPrivadoRecusado = data?.code === 'AUTH_REQUIRED' &&
+      ['obterCarteiraDigital', 'listarNotificacoesEstudante'].includes(action);
+    const sessaoRecusada = acessoPrivadoRecusado || ['SESSION_INVALID', 'ACCOUNT_INACTIVE'].includes(data?.code) ||
+      (sessao?.conta.papel === 'ESTUDANTE' && action !== 'submeterInscricaoNativa' &&
+        data?.code === 'STUDENT_SESSION_REQUIRED');
+    if (resp.status === 401 && sessao && sessaoRecusada) {
+      window.dispatchEvent(new CustomEvent(EVENTO_SESSAO_CAMPO_ENCERRADA, { detail: sessao.token }));
+    }
     const err: any = new Error(String(data?.mensagem || data?.error || `Falha em ${action}.`));
     err.code = data?.code;
     err.duplicado = Boolean(data?.duplicado);
@@ -174,6 +180,9 @@ export async function comprimirArquivoPortal(file: File): Promise<{
       throw new Error('O PDF excede o limite de 1,4 MB.');
     }
     const buf = await file.arrayBuffer();
+    if (new TextDecoder().decode(buf.slice(0, 5)) !== '%PDF-') {
+      throw new Error('O arquivo selecionado não é um PDF válido.');
+    }
     return {
       contentBase64: arrayBufferToBase64(buf),
       mimeType: 'application/pdf',

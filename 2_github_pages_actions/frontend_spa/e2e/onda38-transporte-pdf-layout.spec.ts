@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
 
@@ -62,7 +62,8 @@ test('oferece PDF autorizado com CSP ativa e encerra a URL temporária ao fechar
   const blobUrl = (await abrir.getAttribute('href'))!;
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]'))
     .toHaveAttribute('content', /(?:^|;)\s*frame-src\s+[^;]*\bblob:/);
-  if (await page.evaluate(() => navigator.pdfViewerEnabled !== false)) {
+  const usaLeitorExterno = await page.evaluate(() => navigator.pdfViewerEnabled === false || navigator.userAgent.includes('iPhone'));
+  if (!usaLeitorExterno) {
     await expect(frame).toBeVisible();
     await expect(frame).toHaveAttribute('src', blobUrl);
     await expect.poll(() => page.frames().some((child) => child.url() === blobUrl)).toBe(true);
@@ -76,6 +77,47 @@ test('oferece PDF autorizado com CSP ativa e encerra a URL temporária ao fechar
   await expect(page.locator('#modalTranspAuditoriaDetalhe')).toBeHidden();
   await expect(frame).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('data-pdf-revogado', 'true');
+});
+
+
+test('descarta um PDF que chega após fechar o dossiê e mantém a prévia vazia quando a sessão é recusada', async ({ page }) => {
+  await abrirDossie(page);
+  const pdf = await PDFDocument.create();
+  pdf.addPage();
+  const base64 = Buffer.from(await pdf.save()).toString('base64');
+  let entregarPdf!: () => void;
+  const pendente = new Promise<void>((resolve) => { entregarPdf = resolve; });
+  let atrasar = false;
+  const requisicaoAnexo = (r: Request) => r.method() === 'POST' && r.url().includes('/functions/v1/gas-gateway') &&
+    r.postDataJSON()?.action === 'transporte_drive_ler_base64';
+  await page.route('**/functions/v1/gas-gateway', async (route) => {
+    if (!requisicaoAnexo(route.request())) {
+      await route.fallback();
+      return;
+    }
+    const headers = { 'access-control-allow-origin': '*' };
+    if (!atrasar) {
+      await route.fulfill({ status: 401, json: { ok: false, mensagem: 'Sessão expirada.' }, headers });
+      return;
+    }
+    await pendente;
+    await route.fulfill({ json: { ok: true, nomeArquivo: 'tardio.pdf', mimeType: 'application/pdf', base64 }, headers });
+  });
+  const painel = page.locator('#transpDriveViewerPane');
+  await page.locator('.transp-btn-ver-drive').click();
+  await expect(page.locator('#transpDriveViewerMeta')).toContainText(/sess|HTTP 401/i);
+  await expect(painel).toBeEmpty();
+
+  atrasar = true;
+  const resposta = page.waitForResponse((r) => requisicaoAnexo(r.request()));
+  await page.locator('.transp-btn-ver-drive').click();
+  await expect(painel).toHaveAttribute('aria-busy', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#modalTranspAuditoriaDetalhe')).toBeHidden();
+  entregarPdf();
+  await (await resposta).finished();
+  await expect(painel).toBeEmpty();
+  await expect(page.locator('#transpDriveViewerMeta')).toBeEmpty();
 });
 
 test('organiza o dossiê pela largura do conteúdo e mantém as ações dentro do modal', async ({ page }) => {

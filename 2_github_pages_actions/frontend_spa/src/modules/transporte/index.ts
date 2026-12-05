@@ -1137,7 +1137,9 @@ async function visualizarAnexoSeguroDrive(fileId: string, nomeArquivo: string): 
       abrir.target = '_blank';
       abrir.rel = 'noopener noreferrer';
       abrir.textContent = 'Abrir PDF em nova aba';
-      if (navigator.pdfViewerEnabled !== false) {
+      const dispositivoAppleMovel = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (navigator.pdfViewerEnabled !== false && !dispositivoAppleMovel) {
         const frame = document.createElement('iframe');
         frame.src = url;
         frame.title = 'Visualização segura de PDF';

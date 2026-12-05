@@ -281,9 +281,9 @@
 
       <div id="contaAnonBox">
         <div class="portal-subtabs" role="group" aria-label="Modos de acesso">
-          <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-auth-mode="login">Entrar</button>
-          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="primeiro-acesso">Primeiro Acesso</button>
-          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="recuperar">Esqueci a Senha (PIN)</button>
+          <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-auth-mode="login" aria-pressed="true">Entrar</button>
+          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="primeiro-acesso" aria-pressed="false">Primeiro Acesso</button>
+          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="recuperar" aria-pressed="false">Esqueci a Senha (PIN)</button>
         </div>
 
         <form id="formContaLogin" class="portal-stack" novalidate>
@@ -297,12 +297,12 @@
             </div>
             <div class="portal-field">
               <label for="authLoginIdent">CPF ou Identificador *</label>
-              <input id="authLoginIdent" type="text" maxlength="60" placeholder="000.000.000-00" required />
+              <input id="authLoginIdent" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
             </div>
           </div>
           <div class="portal-field">
             <label for="authLoginSenha">Senha *</label>
-            <input id="authLoginSenha" type="password" maxlength="128" required />
+            <input id="authLoginSenha" type="password" autocomplete="current-password" maxlength="128" required />
           </div>
           <div>
             <button type="submit" id="btnAuthEntrar" class="btn-portal btn-portal-primary">Entrar na Área</button>
@@ -312,6 +312,7 @@
         <div id="contaPrimeiroAcessoBox" class="portal-subbox hidden">
           <p>Procure a equipe do Transporte Escolar da SMEB para ativar sua conta.</p>
           <p>Após a confirmação do e-mail no atendimento, use a opção de senha por PIN para definir sua senha.</p>
+          <button type="button" id="btnPrimeiroAcessoPin" class="btn-portal btn-portal-primary btn-portal-sm">Definir senha por PIN</button>
         </div>
 
         <div id="formContaRecuperarBox" class="portal-stack hidden">
@@ -325,7 +326,7 @@
             </div>
             <div class="portal-field portal-field-grow">
               <label for="authRecCpf">CPF ou identificador fiscal para envio do PIN *</label>
-              <input id="authRecCpf" type="text" maxlength="60" required />
+              <input id="authRecCpf" type="text" inputmode="numeric" autocomplete="username" maxlength="60" required />
             </div>
             <div class="portal-field-action">
               <button type="submit" id="btnSolicitarPin" class="btn-portal btn-portal-secondary">Solicitar PIN</button>
@@ -335,11 +336,11 @@
           <form id="formRedefinirPin" class="portal-grid-3" novalidate>
             <div class="portal-field">
               <label for="authPinCodigo">Código PIN (6 dígitos) *</label>
-              <input id="authPinCodigo" type="text" inputmode="numeric" maxlength="6" placeholder="000000" required />
+              <input id="authPinCodigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required />
             </div>
             <div class="portal-field">
               <label for="authPinNovaSenha">Nova Senha *</label>
-              <input id="authPinNovaSenha" type="password" maxlength="128" required />
+              <input id="authPinNovaSenha" type="password" autocomplete="new-password" maxlength="128" required />
             </div>
             <div class="portal-field-action">
               <button type="submit" id="btnRedefinirPin" class="btn-portal btn-portal-primary">Redefinir Senha</button>
