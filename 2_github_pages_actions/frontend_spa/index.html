@@ -65,12 +65,12 @@
     <header class="top-masthead topbar">
       <div class="masthead-upper">
         <div class="masthead-brand-group">
-          <button id="mobileMenuToggleBtn" class="icon-capsule-btn mobile-menu-btn" aria-label="Alternar navegação"></button>
-          <div class="brand-lockup" id="brandHomeLink">
+          <button id="mobileMenuToggleBtn" type="button" class="icon-capsule-btn mobile-menu-btn" aria-label="Abrir navegação" aria-expanded="false" aria-controls="mobileSidebar"></button>
+          <a href="#visao-geral" class="brand-lockup" id="brandHomeLink" aria-label="Olympos — Visão Geral">
             <span class="brand-mark" id="brandMarkSvg" aria-hidden="true"></span>
             <span class="brand-wordmark">Olympos</span>
             <span class="brand-edition-pill">SMEB 2026</span>
-          </div>
+          </a>
         </div>
 
         <div class="masthead-controls">
@@ -155,11 +155,9 @@
 
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-    <aside id="mobileSidebar" class="sidebar mobile-drawer" aria-label="Navegação móvel Olympos">
+    <aside id="mobileSidebar" class="sidebar mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="mobileDrawerTitle" aria-hidden="true" inert>
       <div class="drawer-header">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span class="drawer-title">Navegação Olympos</span>
-        </div>
+        <span id="mobileDrawerTitle" class="drawer-title">Navegação Olympos</span>
         <button type="button" class="drawer-close-btn" aria-label="Fechar menu"><span class="svg-icon-inline" data-icon="close"></span></button>
       </div>
       <div class="nav-rail-inner mobile-nav-inner">
@@ -248,30 +246,22 @@
       <div class="ambient-glow" aria-hidden="true"></div>
       <section class="editorial-hero subtle-grid hero-section-editorial">
         <div class="eyebrow eyebrow-pill hero-eyebrow-pill">
-          <span class="animate-ping dot hero-ping-dot" aria-hidden="true"></span>
-          <span id="pageHeaderEyebrow">SMEB Hub Olympos • SECRETARIA MUNICIPAL DE EDUCAÇÃO BÁSICA</span>
+          <span id="pageHeaderEyebrow">SMEB · Ceará-Mirim</span>
         </div>
         <h1 id="pageHeaderTitle" class="hero-display-title">
-          Inteligência documental e <span class="aurora-text">Gestão Pública Transparente</span>.
+          Portal da Educação de Ceará-Mirim
         </h1>
         <p id="pageHeaderSubtitle" class="hero-lead-subtitle">
-          Painel central da Secretaria Municipal de Educação Básica de Ceará-Mirim: numeração sequencial oficial, atalhos operacionais e calendário escolar.
+          Acesse os serviços da rede municipal de ensino, acompanhe os atos oficiais e consulte as escolas.
         </p>
 
-        <div id="heroDualActions" class="hero-dual-actions">
-          <a href="#chamados" id="heroBtnCentralChamados" class="btn btn-primary hero-pill-btn" data-requires-auth="true">
-            <span>Abrir Central de Chamados</span>
-            <span class="arrow-shift">↗</span>
-          </a>
-          <a href="#escolas" id="heroBtnMapaEscolas" class="btn btn-primary hero-pill-btn" data-visitante-only="true">
-            <span>Consultar Mapa de Escolas</span>
-            <span class="arrow-shift">↗</span>
-          </a>
-          <a href="#diario-oficial" class="btn btn-ghost hero-pill-btn">
-            <span>Consultar Diário Oficial</span>
-            <span class="arrow-shift">↗</span>
-          </a>
-        </div>
+        <nav id="heroDualActions" class="hero-dual-actions" aria-label="Acessos rápidos">
+          <a href="#chamados" class="btn btn-primary hero-pill-btn hidden" data-requires-auth="true" data-access-page="chamados">Pendências</a>
+          <a href="#oficios" class="btn btn-secondary hero-pill-btn hidden" data-requires-auth="true" data-access-page="oficios">Ofícios</a>
+          <a href="#transporte" class="btn btn-secondary hero-pill-btn hidden" data-requires-auth="true" data-access-page="transporte">Gestão do Transporte</a>
+          <a href="./transporte/" class="btn btn-primary hero-pill-btn" data-visitante-only="true">Transporte do Estudante</a>
+          <a href="#diario-oficial" class="btn btn-secondary hero-pill-btn">Diário Oficial</a>
+        </nav>
 
         <div id="heroTelemetryStrip" class="telemetry-strip grid grid-cols-2 hero-telemetry-grid hidden">
           <div class="telemetry-card spotlight-card col-1" id="heroTelemetryChamadosCard" data-requires-auth="true">
@@ -286,7 +276,6 @@
           </div>
         </div>
 
-        <div class="hero-shortcuts-bar hide-mobile" style="display: none !important;" aria-hidden="true"></div>
       </section>
 
       <main class="app-main" id="view-root">

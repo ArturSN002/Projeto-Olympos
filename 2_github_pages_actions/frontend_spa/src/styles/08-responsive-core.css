@@ -66,6 +66,10 @@
   }
 
   .drawer-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--bg-elevated);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -80,8 +84,8 @@
     color: var(--text-main);
   }
   .drawer-close-btn {
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: 1px solid var(--border-hairline);
     background: var(--bg-surface);

@@ -12,6 +12,36 @@ function gerarCpfSinteticoO33(base9: string): string {
   return nums.join('');
 }
 
+test('Onda 41 mantém as seções visíveis no celular e orienta CPF e PIN no formulário', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route('**/functions/v1/transporte-publico', async (route) => {
+    await route.fulfill({ json: { ok: true, rotas: [], paradas: [] } });
+  });
+  await page.goto('./transporte/');
+  const abas = page.getByRole('tablist', { name: 'Seções disponíveis' });
+  await expect(abas.locator('[tabindex="0"], [role="tab"]:not([tabindex])')).toHaveCount(1);
+  expect(await abas.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const consulta = page.locator('#tabConsulta');
+  await consulta.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#tabInscricao')).toBeFocused();
+  await expect(consulta).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#viewInscricao')).toBeVisible();
+  await page.locator('#btnStep1Avancar').click();
+  await expect(page.locator('#inscStep1Feedback')).toContainText('CPF inválido');
+  await expect(page.locator('#inscCpfInput')).toBeFocused();
+  await page.locator('#inscTipoFluxo').selectOption('RENOVACAO');
+  await expect(page.locator('#btnStep1Avancar')).toHaveText('Entrar para renovar');
+  await page.locator('#btnStep1Avancar').click();
+  await expect(page.locator('#viewConta')).toBeVisible();
+  await expect(page.locator('#authLoginFeedback')).toContainText('continuar a renovação');
+  await page.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
+  await page.locator('#btnSolicitarPin').click();
+  await expect(page.locator('#authSolicitarFeedback')).toContainText('Informe seu CPF');
+  await expect(page.locator('#authRecCpf')).toBeFocused();
+});
+
 test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (/transporte/)', () => {
   test('paridade de tokens, hero dinâmico, stepper, responsividade e WCAG 2.2 AA em 3 temas', async ({ page }) => {
     const pageErrors: string[] = [];

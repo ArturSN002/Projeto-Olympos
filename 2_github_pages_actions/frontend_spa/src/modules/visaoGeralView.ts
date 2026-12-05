@@ -22,14 +22,6 @@ function atualizarSaudacaoVisitante(): void {
   const sessao = window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
   const isAuth = Boolean(sessao && sessao.perfil);
 
-  const hora = new Date().getHours();
-  const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
-
-  const titleEl = document.getElementById('visitanteGreetingTitle');
-  if (titleEl) {
-    titleEl.textContent = `${saudacao}! Seja bem-vindo(a) ao Portal da Educação.`;
-  }
-
   const agendaDescEl = document.getElementById('widgetAgendaDesc');
   if (agendaDescEl) {
     agendaDescEl.textContent = isAuth

@@ -43,7 +43,7 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
     if (node.closest('.hidden')) return false;
     if (node.style && node.style.display === 'none') return false;
     if (node.hasAttribute('disabled')) return false;
-    return true;
+    return node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
   });
 }
 
@@ -150,7 +150,7 @@ export function openModal(el: HTMLElement): void {
 }
 
 function syncVisibleModals(): void {
-  const allDialogs = Array.from(document.querySelectorAll<HTMLElement>('.modal-backdrop'));
+  const allDialogs = Array.from(document.querySelectorAll<HTMLElement>('.modal-backdrop, #mobileSidebar[role="dialog"]'));
   const currentlyVisible = new Set<HTMLElement>(allDialogs.filter(isElementVisible));
 
   // Remover da pilha modais que fecharam ou saíram do DOM

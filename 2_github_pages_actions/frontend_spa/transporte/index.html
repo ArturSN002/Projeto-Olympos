@@ -42,14 +42,14 @@
     <nav class="portal-nav" aria-label="Serviços do Portal do Transporte">
       <div class="portal-nav-inner">
         <div class="portal-tabs" role="tablist" aria-label="Seções disponíveis">
-          <button type="button" id="tabConsulta" class="portal-tab active" role="tab" aria-selected="true" aria-controls="viewConsulta" data-portal-tab="consulta"><span data-portal-icon="search"></span>Consultar CPF</button>
-          <button type="button" id="tabInscricao" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewInscricao" data-portal-tab="inscricao"><span data-portal-icon="filePlus"></span>Inscrição &amp; Renovação</button>
-          <button type="button" id="tabResgate" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewResgate" data-portal-tab="resgate"><span data-portal-icon="upload"></span>Substituir Anexos</button>
-          <button type="button" id="tabConta" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewConta" data-portal-tab="conta"><span data-portal-icon="user"></span>Área do Estudante</button>
-          <button type="button" id="tabCarteira" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCarteira" data-portal-tab="carteira"><span data-portal-icon="idCard"></span>Minha Carteirinha</button>
-          <button type="button" id="tabCartorio" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewCartorio" data-portal-tab="cartorio"><span data-portal-icon="shieldCheck"></span>Cartório Digital</button>
-          <button type="button" id="tabFiscal" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewFiscal" data-portal-tab="fiscal"><span data-portal-icon="qrCode"></span>Fiscalização QR</button>
-          <button type="button" id="tabRotasMural" class="portal-tab" role="tab" aria-selected="false" aria-controls="viewRotasMural" data-portal-tab="rotas-mural"><span data-portal-icon="route"></span>Rotas &amp; Mural</button>
+          <button type="button" id="tabConsulta" class="portal-tab active" role="tab" aria-selected="true" aria-controls="viewConsulta" data-portal-tab="consulta"><span data-portal-icon="search"></span>Consultar inscrição</button>
+          <button type="button" id="tabInscricao" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewInscricao" data-portal-tab="inscricao"><span data-portal-icon="filePlus"></span>Inscrição e renovação</button>
+          <button type="button" id="tabResgate" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewResgate" data-portal-tab="resgate"><span data-portal-icon="upload"></span>Substituir anexos</button>
+          <button type="button" id="tabConta" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewConta" data-portal-tab="conta"><span data-portal-icon="user"></span>Área do Estudante</button>
+          <button type="button" id="tabCarteira" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewCarteira" data-portal-tab="carteira"><span data-portal-icon="idCard"></span>Minha carteirinha</button>
+          <button type="button" id="tabCartorio" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewCartorio" data-portal-tab="cartorio"><span data-portal-icon="shieldCheck"></span>Cartório Digital</button>
+          <button type="button" id="tabFiscal" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewFiscal" data-portal-tab="fiscal"><span data-portal-icon="qrCode"></span>Fiscalização QR</button>
+          <button type="button" id="tabRotasMural" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewRotasMural" data-portal-tab="rotas-mural"><span data-portal-icon="route"></span>Rotas e mural</button>
         </div>
       </div>
     </nav>
@@ -85,17 +85,18 @@
       </div>
 
       <ol class="portal-stepper" aria-label="Etapas da inscrição">
-        <li class="stepper-item active" data-step-indicator="1" data-step-state="active" aria-current="step">1. CPF &amp; Renovação</li>
-        <li class="stepper-item" data-step-indicator="2" data-step-state="pending">2. Dados Acadêmicos</li>
-        <li class="stepper-item" data-step-indicator="3" data-step-state="pending">3. Rota &amp; Condicionais</li>
-        <li class="stepper-item" data-step-indicator="4" data-step-state="pending">4. Anexos &amp; Envio</li>
+        <li class="stepper-item active" data-step-indicator="1" data-step-state="active" aria-current="step">1. Identificação</li>
+        <li class="stepper-item" data-step-indicator="2" data-step-state="pending">2. Seus dados</li>
+        <li class="stepper-item" data-step-indicator="3" data-step-state="pending">3. Rota e dias</li>
+        <li class="stepper-item" data-step-indicator="4" data-step-state="pending">4. Anexos</li>
       </ol>
 
       <div id="inscStep1" class="portal-step-pane">
+        <h3 class="portal-etapa-titulo" tabindex="-1">Identificação</h3>
         <div class="portal-grid-2">
           <div class="portal-field">
             <label for="inscCpfInput">CPF do Estudante *</label>
-            <input id="inscCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required />
+            <input id="inscCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="inscStep1Feedback" required />
           </div>
           <div class="portal-field">
             <label for="inscTipoFluxo">Modalidade</label>
@@ -108,11 +109,10 @@
 
         <div id="inscRenovacaoAuthBox" class="portal-subbox hidden">
           <p class="portal-subbox-title">Renovação com a conta do estudante</p>
-          <p>Entre na Área do Estudante para carregar seus dados do semestre anterior.</p>
-          <button type="button" id="btnCarregarRenovacao" class="btn-portal btn-portal-secondary btn-portal-sm">Carregar Dados Anteriores</button>
+          <p id="inscRenovacaoOrientacao">Entre na Área do Estudante para carregar seus dados do semestre anterior.</p>
         </div>
 
-        <div id="inscStep1Feedback" class="portal-inline-msg" aria-live="polite"></div>
+        <div id="inscStep1Feedback" class="portal-inline-msg" role="status"></div>
 
         <div class="portal-step-actions">
           <button type="button" id="btnStep1Avancar" class="btn-portal btn-portal-primary">Validar CPF e Avançar</button>
@@ -120,6 +120,7 @@
       </div>
 
       <div id="inscStep2" class="portal-step-pane hidden">
+        <h3 class="portal-etapa-titulo" tabindex="-1">Seus dados</h3>
         <div class="portal-grid-2">
           <div class="portal-field">
             <label for="inscNomeCompleto">Nome Completo *</label>
@@ -147,6 +148,7 @@
           </div>
         </div>
 
+        <div id="inscStep2Feedback" class="portal-inline-msg" role="status"></div>
         <div class="portal-step-actions">
           <button type="button" class="btn-portal btn-portal-ghost" data-step-go="1">Voltar</button>
           <button type="button" id="btnStep2Avancar" class="btn-portal btn-portal-primary">Continuar para Rota</button>
@@ -154,6 +156,7 @@
       </div>
 
       <div id="inscStep3" class="portal-step-pane hidden">
+        <h3 class="portal-etapa-titulo" tabindex="-1">Rota e dias de uso</h3>
         <div class="portal-grid-2">
           <div class="portal-field">
             <label for="inscRotaId">Rota de Transporte *</label>
@@ -237,7 +240,8 @@
       </div>
 
       <div id="inscStep4" class="portal-step-pane hidden">
-        <p class="portal-muted">Cada documento é enviado individualmente para o repositório seguro da SMEB. Caso erre algum arquivo, substitua apenas o item desejado sem perder os demais.</p>
+        <h3 class="portal-etapa-titulo" tabindex="-1">Anexos</h3>
+        <p class="portal-muted">Envie cada documento e confira a situação ao lado do nome. Você pode substituir um arquivo antes de protocolar a inscrição.</p>
 
         <div id="inscSlotsContainer" class="portal-slots-grid"></div>
 
@@ -307,6 +311,7 @@
           <div>
             <button type="submit" id="btnAuthEntrar" class="btn-portal btn-portal-primary">Entrar na Área</button>
           </div>
+          <div id="authLoginFeedback" class="portal-inline-msg" role="status"></div>
         </form>
 
         <div id="contaPrimeiroAcessoBox" class="portal-subbox hidden">
@@ -316,6 +321,8 @@
         </div>
 
         <div id="formContaRecuperarBox" class="portal-stack hidden">
+          <div class="portal-subbox portal-stack">
+          <h3 class="portal-etapa-titulo">1. Solicitar o PIN</h3>
           <form id="formSolicitarPin" class="portal-form-row" novalidate>
             <div class="portal-field">
               <label for="authRecPapel">Perfil de acesso</label>
@@ -332,7 +339,11 @@
               <button type="submit" id="btnSolicitarPin" class="btn-portal btn-portal-secondary">Solicitar PIN</button>
             </div>
           </form>
+          <div id="authSolicitarFeedback" class="portal-inline-msg" role="status"></div>
+          </div>
 
+          <div class="portal-subbox portal-stack">
+          <h3 class="portal-etapa-titulo">2. Usar o PIN recebido</h3>
           <form id="formRedefinirPin" class="portal-grid-3" novalidate>
             <div class="portal-field">
               <label for="authPinCodigo">Código PIN (6 dígitos) *</label>
@@ -346,6 +357,8 @@
               <button type="submit" id="btnRedefinirPin" class="btn-portal btn-portal-primary">Redefinir Senha</button>
             </div>
           </form>
+          <div id="authRedefinirFeedback" class="portal-inline-msg" role="status"></div>
+          </div>
         </div>
       </div>
 

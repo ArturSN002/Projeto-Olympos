@@ -2,6 +2,7 @@
  * Hub Olympos V6.4 — Roteador Modular SPA (Hash Routing)
  */
 import { defineImmutableGlobal } from './consoleSecurity';
+import { definirMenuMovel } from './navigationShell';
 export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
 export interface PageMeta {
@@ -342,6 +343,8 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     const linkPage = link.getAttribute('data-page');
     if (linkPage) {
       link.classList.toggle('active', linkPage === pageId);
+      if (linkPage === pageId) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     }
   });
 
@@ -358,55 +361,9 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     window.OlymposApp.fecharDropdowns();
   }
 
-  const meta = PAGES[pageId];
-  const eyebrowElem = document.getElementById('pageHeaderEyebrow');
-  const titleElem = document.getElementById('pageHeaderTitle');
-  const subtitleElem = document.getElementById('pageHeaderSubtitle');
+  atualizarCabecalho(pageId);
 
-  const sessaoAtual =
-    window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
-  const isAuth = Boolean(sessaoAtual && sessaoAtual.perfil);
-
-  if (pageId === 'visao-geral' && !isAuth) {
-    if (eyebrowElem) eyebrowElem.textContent = 'SECRETARIA MUNICIPAL DE EDUCAÇÃO BÁSICA • CEARÁ-MIRIM/RN';
-    if (titleElem) titleElem.textContent = 'Bem-vindo ao Portal Olympos da Educação.';
-    if (subtitleElem)
-      subtitleElem.textContent =
-        'Acompanhe o Diário Oficial do município, localize escolas da rede municipal no mapa, consulte o calendário letivo e leia os informes oficiais.';
-  } else if (pageId === 'visao-geral' && isAuth) {
-    const appMod = window.OlymposApp;
-    const roleId = appMod && typeof appMod.obterRoleIdSessao === 'function' ? appMod.obterRoleIdSessao(sessaoAtual) : '';
-    const setorCod = (sessaoAtual?.profile && sessaoAtual.profile.setor_codigo) || '';
-    const roleLabel =
-      appMod && typeof appMod.obterLabelPerfilOrganico === 'function'
-        ? appMod.obterLabelPerfilOrganico(roleId, sessaoAtual?.profile)
-        : (sessaoAtual?.perfil && sessaoAtual.perfil.nome) || 'Operador Setorial';
-    if (roleId === 'MODERADOR') {
-      if (eyebrowElem) eyebrowElem.textContent = 'PAINEL DO MODERADOR • GOVERNANÇA DO SISTEMA';
-      if (titleElem) titleElem.textContent = 'Administração Geral & Conformidade.';
-      if (subtitleElem)
-        subtitleElem.textContent =
-          'Supervisão completa de usuários, permissões por setor, auditoria de dados, automações e parâmetros de operação da SMEB.';
-    } else if (setorCod === 'GABINETE' || roleId === 'ADMIN_GABINETE') {
-      if (eyebrowElem) eyebrowElem.textContent = 'GABINETE DA SECRETARIA • SMEB CEARÁ-MIRIM';
-      if (titleElem) titleElem.textContent = 'Direção Executiva & Atos Oficiais.';
-      if (subtitleElem)
-        subtitleElem.textContent =
-          'Painel executivo do Gabinete: expedição e controle de ofícios, portarias, demandas prioritárias e indicadores da rede municipal.';
-    } else {
-      if (eyebrowElem) eyebrowElem.textContent = 'AMBIENTE SETORIAL • ' + String(roleLabel).toUpperCase();
-      if (titleElem) titleElem.textContent = 'Painel Operacional do Setor.';
-      if (subtitleElem)
-        subtitleElem.textContent =
-          'Acesso direto ao expediente do seu setor, tramitação de pendências, consultas funcionais e comunicação interna da SMEB.';
-    }
-  } else {
-    if (eyebrowElem) eyebrowElem.textContent = meta.eyebrow;
-    if (titleElem) titleElem.textContent = meta.title;
-    if (subtitleElem) subtitleElem.textContent = meta.subtitle;
-  }
-
-  document.body.classList.remove('nav-drawer-open');
+  definirMenuMovel(false);
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
 
@@ -449,7 +406,58 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
   }
 }
 
+function atualizarCabecalho(pageId: string): void {
+  const meta = PAGES[pageId];
+  const eyebrowElem = document.getElementById('pageHeaderEyebrow');
+  const titleElem = document.getElementById('pageHeaderTitle');
+  const subtitleElem = document.getElementById('pageHeaderSubtitle');
+
+  const sessaoAtual =
+    window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
+  const isAuth = Boolean(sessaoAtual && sessaoAtual.perfil);
+
+  if (pageId === 'visao-geral' && !isAuth) {
+    if (eyebrowElem) eyebrowElem.textContent = 'SMEB · Ceará-Mirim';
+    if (titleElem) titleElem.textContent = 'Portal da Educação de Ceará-Mirim';
+    if (subtitleElem)
+      subtitleElem.textContent =
+        'Acesse os serviços da rede municipal de ensino, acompanhe os atos oficiais e consulte as escolas.';
+  } else if (pageId === 'visao-geral' && isAuth) {
+    const appMod = window.OlymposApp;
+    const roleId = appMod && typeof appMod.obterRoleIdSessao === 'function' ? appMod.obterRoleIdSessao(sessaoAtual) : '';
+    const setorCod = (sessaoAtual?.profile && sessaoAtual.profile.setor_codigo) || '';
+    const roleLabel =
+      appMod && typeof appMod.obterLabelPerfilOrganico === 'function'
+        ? appMod.obterLabelPerfilOrganico(roleId, sessaoAtual?.profile)
+        : (sessaoAtual?.perfil && sessaoAtual.perfil.nome) || 'Operador Setorial';
+    if (roleId === 'MODERADOR') {
+      if (eyebrowElem) eyebrowElem.textContent = 'Moderação · SMEB';
+      if (titleElem) titleElem.textContent = 'Administração do Olympos';
+      if (subtitleElem)
+        subtitleElem.textContent =
+          'Gerencie usuários, permissões e configurações do Hub.';
+    } else if (setorCod === 'GABINETE' || roleId === 'ADMIN_GABINETE') {
+      if (eyebrowElem) eyebrowElem.textContent = 'Gabinete · SMEB Ceará-Mirim';
+      if (titleElem) titleElem.textContent = 'Painel do Gabinete';
+      if (subtitleElem)
+        subtitleElem.textContent =
+          'Acompanhe documentos oficiais, pendências e indicadores da rede municipal.';
+    } else {
+      if (eyebrowElem) eyebrowElem.textContent = 'SMEB · ' + String(roleLabel);
+      if (titleElem) titleElem.textContent = 'Área de trabalho do setor';
+      if (subtitleElem)
+        subtitleElem.textContent =
+          'Acesse a agenda, os documentos e as demandas do seu setor.';
+    }
+  } else {
+    if (eyebrowElem) eyebrowElem.textContent = meta.eyebrow;
+    if (titleElem) titleElem.textContent = meta.title;
+    if (subtitleElem) subtitleElem.textContent = meta.subtitle;
+  }
+}
+
 export function init(): void {
+  window.addEventListener('olympos:auth-changed', () => atualizarCabecalho(activePage));
   window.addEventListener('hashchange', () => {
     if (suppressNextHashChange) {
       suppressNextHashChange = false;

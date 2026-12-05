@@ -8,6 +8,7 @@ import {
   atualizarStatusConexao,
   copiarKpi,
   copiarTexto,
+  definirMenuMovel,
   definirTema,
   escapeHtml,
   fecharDropdowns,
@@ -83,7 +84,7 @@ export function bindDynamicControls(): void {
     }
     bindOnce(el, 'click', () => {
       const target = el.getAttribute('data-nav-target');
-      document.body.classList.remove('nav-drawer-open');
+      definirMenuMovel(false);
       if (target) window.OlymposRouter.navegarPara(target);
     });
     if (el.tagName !== 'A' && el.tagName !== 'BUTTON') {
@@ -92,7 +93,7 @@ export function bindDynamicControls(): void {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           const target = el.getAttribute('data-nav-target');
-          document.body.classList.remove('nav-drawer-open');
+          definirMenuMovel(false);
           if (target) window.OlymposRouter.navegarPara(target);
         }
       });
@@ -182,7 +183,8 @@ function bindGlobalElements(): void {
 
   const brandHome = document.getElementById('brandHomeLink');
   if (brandHome) {
-    brandHome.addEventListener('click', () => {
+    brandHome.addEventListener('click', (e) => {
+      e.preventDefault();
       window.OlymposRouter.navegarPara('visao-geral');
     });
   }
@@ -224,22 +226,16 @@ function bindGlobalElements(): void {
   }
 
   document.getElementById('mobileMenuToggleBtn')?.addEventListener('click', () => {
-    document.body.classList.toggle('nav-drawer-open');
+    definirMenuMovel(!document.body.classList.contains('nav-drawer-open'));
   });
 
   document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
-    document.body.classList.remove('nav-drawer-open');
+    definirMenuMovel(false);
   });
 
-  document.querySelectorAll('.drawer-close-btn').forEach((btn) => {
-    btn.addEventListener('click', () => document.body.classList.remove('nav-drawer-open'));
-  });
-
-  document.querySelectorAll('.mobile-nav-inner .nav-link').forEach((link) => {
-    link.addEventListener('click', () => {
-      if (link.classList.contains('nav-dropdown-trigger') || !link.getAttribute('data-page')) return;
-      document.body.classList.remove('nav-drawer-open');
-    });
+  document.querySelector('#mobileSidebar .drawer-close-btn')?.addEventListener('click', () => definirMenuMovel(false));
+  window.matchMedia('(max-width: 860px)').addEventListener('change', (e) => {
+    if (!e.matches) definirMenuMovel(false);
   });
 
   const btnMobileReset = document.getElementById('mobileResetSiteBtn');
@@ -272,7 +268,7 @@ function bindGlobalElements(): void {
       const page = link.getAttribute('data-page');
       if (!page) return;
       e.preventDefault();
-      document.body.classList.remove('nav-drawer-open');
+      definirMenuMovel(false);
       fecharDropdowns();
       window.OlymposRouter.navegarPara(page);
     });
@@ -398,7 +394,7 @@ function bindGlobalElements(): void {
 
   document.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
-      document.body.classList.remove('nav-drawer-open');
+      definirMenuMovel(false);
       fecharDropdowns();
       const modalLogin = document.getElementById('loginScreen');
       if (modalLogin && !modalLogin.classList.contains('hidden')) {
@@ -441,17 +437,6 @@ function bindGlobalElements(): void {
     }
   });
 
-  const closeDrawer = () => document.body?.classList.remove('nav-drawer-open');
-  const sidebarBackdropEl = document.getElementById('sidebarBackdrop') as (HTMLElement & { _boundClose?: boolean }) | null;
-  if (sidebarBackdropEl && !sidebarBackdropEl._boundClose) {
-    sidebarBackdropEl._boundClose = true;
-    sidebarBackdropEl.addEventListener('click', closeDrawer);
-  }
-  const drawerCloseBtnEl = document.querySelector('#mobileSidebar .drawer-close-btn') as (HTMLElement & { _boundClose?: boolean }) | null;
-  if (drawerCloseBtnEl && !drawerCloseBtnEl._boundClose) {
-    drawerCloseBtnEl._boundClose = true;
-    drawerCloseBtnEl.addEventListener('click', closeDrawer);
-  }
   const mobileResetBtnEl = document.getElementById('mobileResetSiteBtn') as (HTMLElement & { _boundReset?: boolean }) | null;
   if (mobileResetBtnEl && !mobileResetBtnEl._boundReset) {
     mobileResetBtnEl._boundReset = true;

@@ -1635,8 +1635,7 @@ html[data-theme][data-contrast="high"] .btn-mini-accent {
 .hero-section-editorial {
   position: relative;
   overflow: hidden;
-  padding-top: 32px;
-  padding-bottom: 24px;
+  padding-block: clamp(16px, 3.2vw, 32px) clamp(14px, 2.4vw, 24px);
 }
 
 .hero-eyebrow-pill {
@@ -1645,32 +1644,29 @@ html[data-theme][data-contrast="high"] .btn-mini-accent {
   gap: 8px;
 }
 
-.hero-ping-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background: var(--accent-primary);
-}
-
 .hero-dual-actions {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
-  margin: 18px 0 20px;
+  margin: 16px 0 0;
   flex-wrap: wrap;
 }
 
 .hero-pill-btn {
   border-radius: 9999px;
-  padding: 10px 22px;
+  padding: 9px 16px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
 .hero-telemetry-grid {
-  margin-top: 20px;
+  margin-top: 16px;
+}
+
+.hero-telemetry-grid .telemetry-label {
+  overflow-wrap: anywhere;
 }
 
 .setup-modal-dialog {
@@ -2202,27 +2198,12 @@ body.has-active-toast .back-to-top-fab {
 }
 
 .visitante-welcome-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
-  gap: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   align-items: center;
-  margin-bottom: 24px;
-}
-
-.visitante-welcome-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--bg-tonal);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-hairline);
+  justify-content: space-between;
+  margin-bottom: 16px;
 }
 
 .visitante-welcome-title {
@@ -2232,40 +2213,11 @@ body.has-active-toast .back-to-top-fab {
   line-height: 1.22;
   letter-spacing: -0.02em;
   color: var(--text-main);
-  margin: 12px 0 10px;
-}
-
-.visitante-welcome-lead {
-  font-size: 0.98rem;
-  line-height: 1.62;
-  color: var(--text-secondary);
-  max-width: 64ch;
   margin: 0;
 }
 
-.visitante-welcome-cta-box {
-  background: var(--bg-tonal);
-  border: 1px solid var(--border-hairline);
-  border-radius: 18px;
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.visitante-cta-title {
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.visitante-cta-sub {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
+#btnVisitanteEntrarConta {
+  min-height: 44px;
 }
 
 .visitante-quick-grid {
@@ -2279,8 +2231,8 @@ body.has-active-toast .back-to-top-fab {
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
-  min-height: 168px;
-  padding: 20px;
+  min-height: 150px;
+  padding: clamp(14px, 2vw, 20px);
   border-radius: 18px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-hairline);
@@ -2289,12 +2241,14 @@ body.has-active-toast .back-to-top-fab {
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.visitante-quick-card:hover,
-.visitante-quick-card:focus-visible {
-  transform: translateY(-3px);
+.visitante-quick-card:hover {
   border-color: var(--accent-gold-border, var(--accent-primary));
   box-shadow: var(--shadow-card);
-  outline: none;
+}
+
+.visitante-quick-card:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
 }
 
 .visitante-qc-icon {
@@ -2341,12 +2295,6 @@ body.is-visitante .hero-telemetry-grid {
 @media (max-width: 1024px) {
   .visitante-quick-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 900px) {
-  .visitante-welcome-top {
-    grid-template-columns: 1fr;
   }
 }
 

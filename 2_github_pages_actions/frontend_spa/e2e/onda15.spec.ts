@@ -101,6 +101,43 @@ test.describe('Onda 15 — Suíte E2E Browser Real (Modais, Ofícios, Sessão 6h
     await expect(page.locator('#iaGovWebhooksHealth')).toBeVisible();
   });
 
+  test('Onda 40 mantém as ações operacionais vinculadas ao acesso do perfil', async ({ page }) => {
+    await setupOlymposE2EContext(page, { authenticated: false });
+    await page.goto('./#visao-geral');
+    const acessos = page.getByRole('navigation', { name: 'Acessos rápidos' });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Portal da Educação de Ceará-Mirim');
+    await expect(acessos.getByRole('link', { name: 'Transporte do Estudante' })).toHaveAttribute('href', './transporte/');
+    await expect(acessos.locator('a[href="#transporte"]')).toBeHidden();
+    await expect(acessos.locator('a[href="#chamados"]')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Entrar com Conta Institucional' })).toBeVisible();
+  });
+
+  test('Onda 40 sinaliza a página atual e devolve o foco ao fechar a navegação móvel', async ({ page }) => {
+    await setupOlymposE2EContext(page);
+    await page.setViewportSize({ width: 390, height: 780 });
+    await page.goto('./#visao-geral');
+    const acessos = page.getByRole('navigation', { name: 'Acessos rápidos' });
+    await expect(acessos.getByRole('link', { name: 'Gestão do Transporte' })).toBeVisible();
+    await expect(acessos.locator('a[href="./transporte/"]')).toBeHidden();
+    const abrir = page.getByRole('button', { name: 'Abrir navegação' });
+    const gaveta = page.locator('#mobileSidebar');
+    await expect(gaveta).toHaveAttribute('inert', '');
+    await abrir.click();
+    await expect(gaveta).toHaveAttribute('aria-hidden', 'false');
+    await expect(gaveta.getByRole('button', { name: 'Fechar menu' })).toBeFocused();
+    await expect(gaveta.getByRole('link', { name: 'Visão Geral' })).toHaveAttribute('aria-current', 'page');
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(() => gaveta.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(abrir).toBeFocused();
+    await expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    await abrir.click();
+    await gaveta.getByRole('link', { name: 'Transporte', exact: true }).click();
+    await expect(page).toHaveURL(/#transporte$/);
+    await expect(gaveta.locator('a[href="#transporte"]')).toHaveAttribute('aria-current', 'page');
+    await expect(gaveta).toHaveAttribute('inert', '');
+  });
+
   test('5. Responsividade sem overflow horizontal em 360px, 768px e 1280px', async ({ page }) => {
     await setupOlymposE2EContext(page);
     const viewports = [
