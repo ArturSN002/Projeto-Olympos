@@ -13,7 +13,7 @@ function gerarCpfSinteticoO33(base9: string): string {
 }
 
 test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (/transporte/)', () => {
-  test('paridade de tokens, hero dinâmico, stepper conectado, zero overflow (360/768/1280px) e WCAG 2.2 AA em 3 temas', async ({ page }) => {
+  test('paridade de tokens, hero dinâmico, stepper, responsividade e WCAG 2.2 AA em 3 temas', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -76,12 +76,24 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     for (const vp of [
       { width: 1280, height: 800 },
       { width: 768, height: 1024 },
+      { width: 390, height: 800 },
       { width: 360, height: 800 },
+      { width: 320, height: 640 },
     ]) {
       await page.setViewportSize(vp);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `Overflow horizontal no viewport ${vp.width}x${vp.height}`).toBeLessThanOrEqual(1);
     }
+
+    await page.click('#tabConta');
+    const painelConta = page.locator('#viewConta');
+    await expect(painelConta).toBeVisible();
+    await painelConta.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
+    await page.locator('#btnSolicitarPin').scrollIntoViewIfNeeded();
+    await expect(page.locator('#btnSolicitarPin')).toBeInViewport();
+    const excessoConta = await painelConta.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(excessoConta).toBeLessThanOrEqual(1);
+    await page.click('#tabInscricao');
 
     for (const vp of [
       { width: 1280, height: 800 },

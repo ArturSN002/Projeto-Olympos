@@ -26,6 +26,7 @@ export interface UploadAnexoTransporteParams {
 }
 
 const MAX_GAS_UPLOAD_BYTES = 1_450_000;
+const MAX_GAS_READ_BYTES = 4 * 1024 * 1024;
 const ALLOWED_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf']);
 
 function chamarGasAction<T = any>(action: string, dados: Record<string, unknown>): Promise<T> {
@@ -196,14 +197,26 @@ export async function lerAnexoDriveBase64(fileId: string): Promise<AnexoDriveBas
   return chamarGasAction<AnexoDriveBase64Response>('transporte_drive_ler_base64', { fileId: cleanId });
 }
 
-export function base64ParaBlobUrl(base64: string, mimeType: string): string {
-  const bin = atob(String(base64 || '').replace(/\s+/g, ''));
+export function criarPreviaAnexoDrive({ base64, mimeType }: AnexoDriveBase64Response): { url: string; pdf: boolean } {
+  const mime = String(mimeType || '').trim().toLowerCase();
+  if (!ALLOWED_MIMES.has(mime)) throw new Error('Este formato não tem visualização. Use PDF, JPEG, PNG ou WebP.');
+  const encoded = base64.replace(/\s+/g, '');
+  if (encoded.length > Math.ceil(MAX_GAS_READ_BYTES / 3) * 4) {
+    throw new Error('O anexo excede o limite de visualização de 4 MB.');
+  }
+  const bin = atob(encoded);
+  if (bin.length > MAX_GAS_READ_BYTES) throw new Error('O anexo excede o limite de visualização de 4 MB.');
+  const pdf = mime === 'application/pdf';
+  const assinaturaValida = pdf ? bin.startsWith('%PDF-')
+    : mime === 'image/png' ? bin.startsWith('\x89PNG\r\n\x1a\n')
+    : mime === 'image/webp' ? bin.startsWith('RIFF') && bin.slice(8, 12) === 'WEBP'
+    : bin.startsWith('\xff\xd8\xff');
+  if (!assinaturaValida) throw new Error('O conteúdo do arquivo é incompatível com o formato indicado.');
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) {
     bytes[i] = bin.charCodeAt(i);
   }
-  const blob = new Blob([bytes], { type: mimeType || 'application/octet-stream' });
-  return URL.createObjectURL(blob);
+  return { url: URL.createObjectURL(new Blob([bytes], { type: mime })), pdf };
 }
 
 export async function enviarAnexoTransporteDrive(params: UploadAnexoTransporteParams): Promise<Record<string, unknown>> {

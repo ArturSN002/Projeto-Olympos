@@ -341,12 +341,12 @@
   aria-modal="true"
   aria-labelledby="modalTranspAuditoriaTitle"
 >
-  <div class="modal-card" style="max-width: 1080px; width: 96%; max-height: 92vh; overflow-y: auto;">
+  <div class="modal-card transp-dossie-card">
     <div class="modal-header">
       <h3 id="modalTranspAuditoriaTitle" class="modal-title">Dossiê de Auditoria Documental</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspAuditoriaDetalhe" aria-label="Fechar dossiê de auditoria">&times;</button>
     </div>
-    <div class="modal-body" style="display: grid; gap: 14px;">
+    <div class="modal-body">
       <input type="hidden" id="transpAudInscricaoId" value="" />
       <div class="transp-auditoria-split">
         <!-- Coluna Esquerda: Dossiê e Anexos -->
@@ -408,11 +408,9 @@
         <div class="transp-info-card">
           <div class="transp-panel-head" style="margin-bottom:0.25rem;">
             <h3>Visualizador Seguro (Drive HMAC)</h3>
-            <span id="transpDriveViewerMeta" class="transp-submeta">Selecione um anexo à esquerda</span>
+            <span id="transpDriveViewerMeta" class="transp-submeta" role="status">Selecione um anexo para visualizar.</span>
           </div>
-          <div id="transpDriveViewerPane" class="transp-viewer-pane" role="region" aria-label="Pré-visualização segura de anexo">
-            <p class="transp-submeta">Clique em <strong>Visualizar Seguro</strong> em qualquer anexo para carregar o arquivo via Gateway HMAC sem links públicos.</p>
-          </div>
+          <div id="transpDriveViewerPane" class="transp-viewer-pane" role="region" aria-label="Pré-visualização segura de anexo"></div>
 
           <div class="transp-panel-head" style="margin:0.5rem 0 0.25rem;">
             <h3>Prévia da Carteirinha Digital</h3>
