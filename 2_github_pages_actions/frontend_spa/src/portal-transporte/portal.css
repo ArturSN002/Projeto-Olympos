@@ -991,6 +991,8 @@ body {
 }
 
 .portal-slot-card {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   border: 1.5px dashed var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 1rem;
@@ -1014,6 +1016,8 @@ body {
 
 .portal-slot-card input[type="file"] {
   width: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   font-size: 0.84rem;
   color: var(--text-secondary);
   cursor: pointer;
@@ -1561,6 +1565,8 @@ body {
 
   .portal-theme-bar {
     align-self: flex-start;
+    flex-wrap: wrap;
+    max-inline-size: 100%;
   }
 
   .portal-form-row,
@@ -1569,7 +1575,7 @@ body {
   .portal-slots-grid,
   .portal-summary-grid,
   .carteira-grid-details {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .portal-stepper {
@@ -1578,6 +1584,13 @@ body {
 
   .portal-field-action:not(.portal-inline-actions) .btn-portal {
     width: 100%;
+  }
+
+  :is(#viewInscricao, #viewResgate, #viewConta) .btn-portal {
+    max-inline-size: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
 }
 

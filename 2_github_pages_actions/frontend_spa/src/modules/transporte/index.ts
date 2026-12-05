@@ -46,7 +46,7 @@ import {
   type RegistroMaestroNormalizado
 } from '../../shared/transporte/maestroMigracaoEngine';
 import {
-  base64ParaBlobUrl,
+  criarPreviaAnexoDrive,
   lerAnexoDriveBase64,
   obterStatusPastaDriveTransporte
 } from './transporteDriveClient';
@@ -74,7 +74,9 @@ const state = {
   mapaPronto: false,
   auditoriaFila: [] as any[],
   auditoriaDossie: null as { inscricao: any; estudante: any; anexos: any[]; fotoDataUrl?: string | null } | null,
+  auditoriaRevisao: 0,
   viewerBlobUrl: '',
+  viewerRevisao: 0,
   muralAvisos: [] as any[],
   templates: [...RESPOSTAS_PRE_PRONTAS_PADRAO] as TemplateMensagemTransporte[],
   templateAplicadoCodigo: '' as string,
@@ -94,7 +96,7 @@ function temPerm(perm: string): boolean {
   return Boolean(rbac && typeof rbac.temPermissao === 'function' && rbac.temPermissao(perm));
 }
 
-function bindOnce(el: Element | null, evt: string, fn: EventListenerOrEventListenerObject): void {
+function bindOnce(el: EventTarget | null, evt: string, fn: EventListenerOrEventListenerObject): void {
   if (!el) return;
   const tagged = el as unknown as Record<string, boolean>;
   const key = `_transpBound_${evt}`;
@@ -110,20 +112,27 @@ function openModal(id: string): void {
   (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(el);
 }
 
-function limparViewerBlobUrl(): void {
-  if (state.viewerBlobUrl) {
-    try {
-      URL.revokeObjectURL(state.viewerBlobUrl);
-    } catch {
-      // ignore
-    }
-    state.viewerBlobUrl = '';
-  }
+function limparVisualizador(): void {
+  state.viewerRevisao++;
+  if (state.viewerBlobUrl) URL.revokeObjectURL(state.viewerBlobUrl);
+  state.viewerBlobUrl = '';
+  document.getElementById('transpDriveViewerPane')?.replaceChildren();
+  document.getElementById('transpDriveViewerPane')?.removeAttribute('aria-busy');
+  document.getElementById('transpDriveViewerMeta')?.replaceChildren();
 }
 
 function closeModal(id: string): void {
   if (id === 'modalTranspAuditoriaDetalhe') {
-    limparViewerBlobUrl();
+    state.auditoriaRevisao++;
+    state.auditoriaDossie = null;
+    limparVisualizador();
+    for (const elementoId of ['transpAudDossieResumo', 'transpAudAnexosList', 'transpAudCarteiraPreview']) {
+      document.getElementById(elementoId)?.replaceChildren();
+    }
+    for (const campoId of ['transpAudMotivoRevelacao', 'transpAudInscricaoId', 'transpAudParecer', 'transpAudObsInternas']) {
+      const campo = document.getElementById(campoId) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (campo) campo.value = '';
+    }
   }
   const el = document.getElementById(id);
   if (el) el.classList.add('hidden');
@@ -723,6 +732,10 @@ async function salvarParadaSubmit(evt: Event): Promise<void> {
 }
 
 function bindEventsOnce(): void {
+  bindOnce(window, 'olympos:auth-changed', () => closeModal('modalTranspAuditoriaDetalhe'));
+  bindOnce(window, 'hashchange', () => {
+    if (window.location.hash.split('?')[0] !== '#transporte') closeModal('modalTranspAuditoriaDetalhe');
+  });
   document.querySelectorAll<HTMLButtonElement>('[data-transp-tab]').forEach((btn) => {
     bindOnce(btn, 'click', () => {
       const target = btn.dataset.transpTab as TranspTab | undefined;
@@ -1084,6 +1097,7 @@ function construirDtoCarteiraAuditoria(): CarteiraDigitalDTO | null {
 async function renderizarPreviaCarteiraAuditoria(): Promise<void> {
   const box = document.getElementById('transpAudCarteiraPreview');
   if (!box) return;
+  const dossie = state.auditoriaDossie;
   const dto = construirDtoCarteiraAuditoria();
   if (!dto) {
     box.innerHTML = '';
@@ -1096,34 +1110,51 @@ async function renderizarPreviaCarteiraAuditoria(): Promise<void> {
   } catch {
     qrDataUrl = '';
   }
-  box.innerHTML = renderizarHtmlCarteiraDigital(dto, qrDataUrl, escapeHtml);
+  if (state.auditoriaDossie === dossie) box.innerHTML = renderizarHtmlCarteiraDigital(dto, qrDataUrl, escapeHtml);
 }
 
 async function visualizarAnexoSeguroDrive(fileId: string, nomeArquivo: string): Promise<void> {
   const pane = document.getElementById('transpDriveViewerPane');
   const meta = document.getElementById('transpDriveViewerMeta');
-  if (!pane) return;
-  limparViewerBlobUrl();
-  if (meta) meta.textContent = `Decodificando ${nomeArquivo} via Gateway HMAC...`;
-  pane.innerHTML = '<p class="transp-submeta">Carregando arquivo seguro do Google Drive...</p>';
+  const dossie = document.getElementById('modalTranspAuditoriaDetalhe');
+  if (!pane || !meta || !dossie || dossie.classList.contains('hidden')) return;
+  limparVisualizador();
+  const revisao = state.viewerRevisao;
+  meta.textContent = `Carregando ${nomeArquivo}…`;
+  pane.setAttribute('aria-busy', 'true');
 
   try {
     const res = await lerAnexoDriveBase64(fileId);
-    const mime = String(res.mimeType || 'application/octet-stream').toLowerCase();
-    const blobUrl = base64ParaBlobUrl(res.base64, mime);
-    state.viewerBlobUrl = blobUrl;
-    if (meta) meta.textContent = `${res.nomeArquivo || nomeArquivo} (${mime})`;
+    if (state.viewerRevisao !== revisao || dossie.classList.contains('hidden')) return;
+    const { url, pdf } = criarPreviaAnexoDrive(res);
+    state.viewerBlobUrl = url;
+    meta.textContent = res.nomeArquivo || nomeArquivo;
 
-    if (mime.startsWith('image/')) {
-      pane.innerHTML = `<img src="${blobUrl}" alt="Anexo ${escapeHtml(res.nomeArquivo || nomeArquivo)}" />`;
-    } else if (mime === 'application/pdf') {
-      pane.innerHTML = `<iframe src="${blobUrl}" title="Visualização segura de PDF"></iframe>`;
+    if (pdf) {
+      const abrir = document.createElement('a');
+      abrir.className = 'btn btn-secondary btn-sm';
+      abrir.href = url;
+      abrir.target = '_blank';
+      abrir.rel = 'noopener noreferrer';
+      abrir.textContent = 'Abrir PDF em nova aba';
+      if (navigator.pdfViewerEnabled !== false) {
+        const frame = document.createElement('iframe');
+        frame.src = url;
+        frame.title = 'Visualização segura de PDF';
+        pane.append(frame);
+      }
+      pane.append(abrir);
     } else {
-      pane.innerHTML = `<p class="transp-submeta">Formato ${escapeHtml(mime)} recebido (${escapeHtml(String(res.tamanhoBytes || 0))} bytes).</p>`;
+      const img = document.createElement('img');
+      img.alt = `Anexo ${res.nomeArquivo || nomeArquivo}`;
+      img.src = url;
+      pane.append(img);
     }
-  } catch (err: any) {
-    if (meta) meta.textContent = 'Erro ao carregar anexo';
-    pane.innerHTML = `<p class="transp-submeta">Falha no visualizador seguro: ${escapeHtml(err?.message || 'Erro desconhecido')}</p>`;
+  } catch (err) {
+    if (state.viewerRevisao !== revisao || dossie.classList.contains('hidden')) return;
+    meta.textContent = err instanceof Error ? err.message : 'Não foi possível visualizar o anexo. Tente novamente.';
+  } finally {
+    if (state.viewerRevisao === revisao) pane.removeAttribute('aria-busy');
   }
 }
 
@@ -1208,16 +1239,17 @@ async function carregarFilaAuditoria(): Promise<void> {
 }
 
 async function abrirDossieAuditoria(inscricaoId: string, motivo = ''): Promise<void> {
-  limparViewerBlobUrl();
-  const pane = document.getElementById('transpDriveViewerPane');
+  const revisao = ++state.auditoriaRevisao;
+  limparVisualizador();
+  document.getElementById('transpAudAnexosList')?.replaceChildren();
   const meta = document.getElementById('transpDriveViewerMeta');
-  if (pane) pane.innerHTML = '<p class="transp-submeta">Selecione um anexo à esquerda para visualizar.</p>';
-  if (meta) meta.textContent = 'Pronto para visualização segura';
+  if (meta) meta.textContent = 'Selecione um anexo para visualizar.';
 
   try {
     const { data, error } = motivo
       ? await getSb().rpc('rpc_transporte_revelar_dossie', { p_inscricao_id: inscricaoId, p_motivo: motivo })
       : await getSb().rpc('rpc_transporte_detalhar_inscricao_auditoria', { p_inscricao_id: inscricaoId });
+    if (state.auditoriaRevisao !== revisao) return;
     if (error || !data?.ok) throw error || new Error('Dossiê indisponível.');
 
     const i = data.inscricao || {};
@@ -1287,6 +1319,7 @@ async function abrirDossieAuditoria(inscricaoId: string, motivo = ''): Promise<v
     openModal('modalTranspAuditoriaDetalhe');
     await renderizarPreviaCarteiraAuditoria();
   } catch (err: any) {
+    if (state.auditoriaRevisao !== revisao) return;
     showToast(err?.message || 'Falha ao abrir dossiê de auditoria.', true);
   }
 }
