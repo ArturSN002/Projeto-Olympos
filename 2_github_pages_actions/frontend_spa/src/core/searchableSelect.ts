@@ -83,6 +83,7 @@ export async function enhanceSearchableSelect(
 
     // Tom Select redireciona o <label> para o controle pesquisável.
     selectEl.setAttribute('aria-label', labelText);
+    selectEl.setAttribute('aria-hidden', 'true');
     instanceMap.set(selectEl, ts);
     activeInstances.add(ts);
     return true;
