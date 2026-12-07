@@ -8,6 +8,7 @@ export default defineConfig({
   ...local,
   testMatch: '**/b1-github-pages.spec.ts',
   testIgnore: [],
+  projects: process.env.GITHUB_ACTIONS === 'true' ? [{ name: 'chrome', use: { channel: 'chrome' } }] : local.projects,
   timeout: 90_000,
   webServer: undefined,
   use: { ...local.use, baseURL: pagesUrl.href, trace: 'off', screenshot: 'off' },
