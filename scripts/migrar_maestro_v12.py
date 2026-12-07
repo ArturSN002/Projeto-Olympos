@@ -135,8 +135,8 @@ def normalizar_registro_maestro(raw: dict[str, Any], pepper: str = "") -> dict[s
     }
 
 
-def carregar_registros_arquivo(path: Path) -> list[dict[str, Any]]:
-    raw_txt = path.read_text(encoding="utf-8-sig")
+def carregar_registros_arquivo(path: Path, conteudo: bytes | None = None) -> list[dict[str, Any]]:
+    raw_txt = (path.read_bytes() if conteudo is None else conteudo).decode("utf-8-sig")
     if path.suffix.lower() == ".json":
         parsed = json.loads(raw_txt)
         if isinstance(parsed, dict) and isinstance(parsed.get("registros"), list):
@@ -154,10 +154,12 @@ def carregar_registros_arquivo(path: Path) -> list[dict[str, Any]]:
 
 
 def processar_lote(path: Path, semestre_codigo: str, pepper: str = "") -> dict[str, Any]:
-    brutos = carregar_registros_arquivo(path)
+    conteudo = path.read_bytes()
+    brutos = carregar_registros_arquivo(path, conteudo)
     validos: list[dict[str, Any]] = []
     invalidos: list[dict[str, Any]] = []
     vistos: set[str] = set()
+    duplicados = 0
 
     for idx, row in enumerate(brutos, start=1):
         norm = normalizar_registro_maestro(row, pepper=pepper)
@@ -165,6 +167,7 @@ def processar_lote(path: Path, semestre_codigo: str, pepper: str = "") -> dict[s
             invalidos.append({"linha": idx, "motivo": "CPF inválido ou nome ausente"})
             continue
         if norm["cpf_hash"] in vistos:
+            duplicados += 1
             invalidos.append({"linha": idx, "motivo": "CPF duplicado no lote", "cpf_mascarado": norm["cpf_mascarado"]})
             continue
         vistos.add(norm["cpf_hash"])
@@ -173,9 +176,11 @@ def processar_lote(path: Path, semestre_codigo: str, pepper: str = "") -> dict[s
     return {
         "semestre_codigo": semestre_codigo,
         "nome_arquivo": path.name,
+        "arquivo_sha256": hashlib.sha256(conteudo).hexdigest(),
         "total_lidos": len(brutos),
         "total_validos": len(validos),
         "total_invalidos": len(invalidos),
+        "total_duplicados": duplicados,
         "registros": validos,
         "erros": invalidos,
     }
@@ -185,9 +190,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Migração Histórica System Maestro V12 -> Hub Olympos")
     parser.add_argument("--input", required=True, help="Caminho para export .json ou .csv do Maestro V12")
     parser.add_argument("--semestre", default="2026_1", help="Código do semestre destino (ex.: 2026_1)")
-    parser.add_argument("--output-json", default="", help="Arquivo de saída sanitizado para importação RPC")
+    parser.add_argument("--output-json", default="", help="Arquivo restrito para a saída detalhada com dados pessoais")
     parser.add_argument("--dry-run", action="store_true", default=True, help="Executa apenas simulação local")
     args = parser.parse_args()
+    if not re.fullmatch(r"[0-9]{4}_[12]", args.semestre):
+        parser.error("--semestre deve ter o formato AAAA_1 ou AAAA_2")
 
     pepper = os.environ.get("TRANSPORTE_CPF_PEPPER") or os.environ.get("OLYMPOS_SECRET_TOKEN") or ""
     resumo = processar_lote(Path(args.input), args.semestre, pepper=pepper)
@@ -201,9 +208,11 @@ def main() -> int:
                 "ok": True,
                 "dry_run": bool(args.dry_run),
                 "semestre_codigo": resumo["semestre_codigo"],
+                "arquivo_sha256": resumo["arquivo_sha256"],
                 "total_lidos": resumo["total_lidos"],
                 "total_validos": resumo["total_validos"],
                 "total_invalidos": resumo["total_invalidos"],
+                "total_duplicados": resumo["total_duplicados"],
             },
             ensure_ascii=False,
         )

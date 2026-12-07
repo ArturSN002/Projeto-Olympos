@@ -112,7 +112,7 @@ Localizada em `1_google_apps_script/hub_webapp/` (deploy automatizado via `clasp
 Localizada em `2_github_pages_actions/engines/` e `scripts/`:
 - **`fogo_de_prometheus/src/scraper_femurn.py` + `gemma_cataloger.py`:** Coleta automatizada do Diário Oficial (FEMURN) seg–sex acionada às **`00h10`** via GAS `workflow_dispatch` (com fallback `'10 3 * * 1-5'` e `resolver_datas_tentativa_autonoma`), catalogação sob cotas controladas (**Gemma 4 31B**: 25 RPM / 14k TPM / 12k RPD; **Gemini 3.5 Flash Lite**: 10 RPM / 200k TPM / 400 RPD; **Gemini Embedding 2**: 75 RPM / 25k TPM / 800 RPD), persistência via batch UPSERT (`?on_conflict=codigo_femurn`) e telemetria de SLA (`<= 08:00 BRT`).
 - **`papiro_de_cadmo/`:** Coleta mensal de portais da transparência para cruzamento de vínculos e permutas.
-- **`scripts/migrar_maestro_v12.py`:** utilitário local do Projeto Olympos para analisar arquivos históricos JSON/CSV do Maestro V12, com validação de CPF Módulo 11. A saída detalhada contém dados pessoais e deve ficar em local restrito.
+- **`scripts/migrar_maestro_v12.py`:** utilitário local para analisar exportações JSON ou CSV do Maestro V12. A saída padrão registra o semestre, o SHA-256 da fonte e as contagens do lote, incluindo duplicatas. O arquivo solicitado com `--output-json` contém dados pessoais e deve ficar em local restrito.
 
 ### 2.5. Pipeline de Espelhos & CI/CD
 - **`sync_mirrors.py`:** Sincronização canônica dos espelhos de workflows e módulos (`hub-olympos-webapp/`, `hub-olympos-frontend/`, `papiro-de-cadmo/`, `workflows_mirror/`).
