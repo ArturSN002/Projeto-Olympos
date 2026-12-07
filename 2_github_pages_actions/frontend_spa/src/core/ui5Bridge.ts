@@ -16,6 +16,16 @@ let themeObserverInstalled = false;
 let assetsRegistered = false;
 let currentAppliedTheme: Ui5ThemeId = 'sap_horizon';
 
+function ensureUi5NoDefaultFontConfig(): void {
+  if (typeof document === 'undefined') return;
+  if (document.querySelector('[data-ui5-config], [data-id="sap-ui-config"]')) return;
+  const configEl = document.createElement('script');
+  configEl.type = 'application/json';
+  configEl.setAttribute('data-ui5-config', '');
+  configEl.textContent = JSON.stringify({ defaultFontLoading: false });
+  (document.head || document.documentElement).appendChild(configEl);
+}
+
 async function registerSelectiveUi5Assets(): Promise<void> {
   if (assetsRegistered) return;
   assetsRegistered = true;
@@ -136,6 +146,7 @@ export async function syncUi5ThemeFromDom(): Promise<Ui5ThemeId> {
   if (typeof document === 'undefined') {
     return currentAppliedTheme;
   }
+  ensureUi5NoDefaultFontConfig();
   const root = document.documentElement;
   const target = resolveUi5ThemeName(
     root?.getAttribute('data-theme'),
@@ -167,12 +178,20 @@ function ensureThemeObserver(): void {
 
 export async function initUi5Runtime(): Promise<void> {
   if (typeof window === 'undefined') return;
+  ensureUi5NoDefaultFontConfig();
   if (!runtimeInitPromise) {
     runtimeInitPromise = (async () => {
       await Promise.all([
         import('../styles/onda25_ui5.css'),
         registerSelectiveUi5Assets(),
       ]);
+
+      try {
+        const { setDefaultFontLoading } = await import('@ui5/webcomponents-base/dist/config/Fonts.js');
+        setDefaultFontLoading(false);
+      } catch {
+        // fallback silencioso em ambientes sem DOM completo
+      }
 
       try {
         const { setLanguage } = await import('@ui5/webcomponents-base/dist/config/Language.js');

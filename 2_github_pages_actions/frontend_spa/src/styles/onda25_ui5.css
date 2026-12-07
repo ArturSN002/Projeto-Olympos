@@ -3,6 +3,16 @@
    Carregado exclusivamente sob demanda por src/core/ui5Bridge.ts.
    ========================================================================== */
 
+:root {
+  --sapFontFamily: var(--font-body);
+  --sapFontHeaderFamily: var(--font-display);
+  --sapFontBoldFamily: var(--font-body);
+  --sapFontSemiboldFamily: var(--font-body);
+  --sapFontSemiboldDuplexFamily: var(--font-body);
+  --sapFontLightFamily: var(--font-body);
+  --sapFontBlackFamily: var(--font-display);
+}
+
 :root:not([data-contrast="high"]),
 [data-theme="light"]:not([data-contrast="high"]),
 [data-theme="dark"]:not([data-contrast="high"]) {

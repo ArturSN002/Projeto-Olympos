@@ -11,8 +11,7 @@ test.describe('Ondas F5–F8 — Modernização Nativa (Top Layer, <dialog>, Vie
     page.addListener('console', (msg) => {
       if (
         msg.type() === 'error' &&
-        /content security policy|violates/i.test(msg.text()) &&
-        !/theming-base-content|@sap-theming/i.test(msg.text())
+        /content security policy|violates/i.test(msg.text())
       ) {
         cspErrors.push(msg.text());
       }
