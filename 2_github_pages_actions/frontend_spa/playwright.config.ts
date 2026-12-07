@@ -9,6 +9,7 @@ const localChannel =
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: '**/b1-github-pages.spec.ts',
   timeout: 30_000,
   expect: {
     timeout: 8_000,

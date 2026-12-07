@@ -53,6 +53,7 @@ Interface web modular do **Hub Olympos** da Secretaria Municipal de Educação B
 
 ### Pipeline Unificado (`deploy_pages.yml` e `e2e_playwright.yml`)
 - **`deploy_pages.yml`** executa `npm audit --omit=dev --audit-level=high`, `npm run lint`, `npx tsc --noEmit`, `npm run test:unit`, `npm run build`, `npm run check:budget` e publica no GitHub Pages.
+- Após o deploy, `npm run test:e2e:pages` confere a revisão e os hashes publicados, abre o Portal do Transporte pelo Hub e verifica os bloqueios de acesso sem sessão no Supabase. O teste também abre a tela de PIN sem solicitar envio. A execução local do comando usa a URL pública e requer Chromium do Playwright ou o Chrome já instalado.
 - **`e2e_playwright.yml`** valida a suíte Playwright completa com Chromium contra `vite preview` + auditoria **`@axe-core/playwright` (WCAG 2.2 AA)** no Backoffice e no Portal `/transporte/`.
 - **Coleta Diária FEMURN (`fogo_prometheus_cron.yml`):** Coletor automático integrado ao webhook do GAS (`hub-olympos-webapp`, originalmente planejado na janela noturna das `23:00 BRT` e operando em redundância com disparo pontual do GAS sem fila).
 

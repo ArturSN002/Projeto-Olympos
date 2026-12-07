@@ -12,6 +12,7 @@
     "check:budget": "node scripts/check_bundle_budget.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "test:e2e:pages": "playwright test --config playwright.pages.config.ts",
     "test:e2e:list": "playwright test --list"
   },
   "dependencies": {
