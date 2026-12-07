@@ -28,6 +28,8 @@
   border-radius: var(--radius-card);
   padding: clamp(20px, 2.8vw, 32px);
   margin-bottom: 24px;
+  container-type: inline-size;
+  container-name: surface-card;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
@@ -507,5 +509,280 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+@supports (container-type: inline-size) {
+  @container surface-card (max-width: 540px) {
+    .card-header-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .stat-card {
+      padding: 18px 20px;
+    }
+  }
+
+  @container surface-card (max-width: 420px) {
+    .memoria-card {
+      padding: 16px;
+    }
+
+    .home-persona-footer {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+/* Grids Intrínsecos & Corpo Rolável de Modais (Onda F9) */
+.hub-filter-bar {
+  container-type: inline-size;
+  container-name: filter-bar;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.modal-body-scroll {
+  padding: clamp(14px, 3vw, 22px) clamp(14px, 3.5vw, 24px);
+  max-height: min(72dvh, 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@supports (container-type: inline-size) {
+  @container modal-card (max-width: 500px) {
+    .form-grid-2,
+    .form-grid-3 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container surface-card (max-width: 720px) {
+    .form-grid-3 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container surface-card (max-width: 520px) {
+    .form-grid-2,
+    .form-grid-3 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 560px) {
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Strip de Retomada de Rascunhos (Onda F10) */
+.olympos-drafts-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid var(--accent-gold-border, rgba(212, 175, 55, 0.35));
+  background: var(--bg-surface);
+}
+
+.olympos-drafts-strip-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+}
+
+.olympos-drafts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  min-block-size: 36px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-tonal);
+  color: var(--text-main);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.olympos-drafts-chip:hover {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+}
+
+/* Modo Densidade Compacta restrito a ponteiro fino (Onda F10) */
+@media (pointer: fine) {
+  :root[data-density="compact"] .surface-card {
+    padding: clamp(14px, 2vw, 22px);
+    margin-bottom: 16px;
+  }
+
+  :root[data-density="compact"] .stat-card {
+    padding: 14px 18px;
+  }
+
+  :root[data-density="compact"] .card-header-row {
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+}
+
+/* Chips de Filtros Ativos, Empty States, Skeleton e Busy State (Onda F11) */
+.olympos-filter-chips-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin: 10px 0 14px;
+  border-radius: var(--radius-md, 12px);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-tonal);
+}
+
+.olympos-filter-chips-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.olympos-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 500;
+  max-inline-size: 100%;
+}
+
+.olympos-filter-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-inline-size: 240px;
+}
+
+.olympos-filter-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.olympos-filter-chip-remove:hover,
+.olympos-filter-chip-remove:focus-visible {
+  background: var(--accent-gold-soft);
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+.olympos-filter-chips-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.olympos-filter-chips-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.olympos-filter-chips-clear {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-radius: var(--radius-pill, 999px);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.olympos-filter-chips-clear:hover,
+.olympos-filter-chips-clear:focus-visible {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+.olympos-empty-state-cell {
+  padding: 28px 12px;
+  border: none;
+}
+
+.olympos-empty-state .empty-state-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+@keyframes olymposSkeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.olympos-skeleton-line {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg-tonal) 25%, var(--border-hairline) 50%, var(--bg-tonal) 75%);
+  background-size: 200% 100%;
+  animation: olymposSkeletonShimmer 1.4s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .olympos-skeleton-line {
+    animation: none;
+  }
+}
+
+.btn.is-busy {
+  opacity: 0.78;
+  cursor: progress;
 }
 

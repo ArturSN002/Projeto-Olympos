@@ -9,6 +9,7 @@
     <link rel="alternate icon" href="favicon.ico" />
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#0B1120" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,50 +17,14 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="apple-touch-icon" href="assets/favicon.svg" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
   </head>
   <body data-active-page="visao-geral">
     <a href="#view-root" class="skip-to-content">Pular para o conteúdo principal</a>
     <div id="srLivePolite" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="srLiveAssertive" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
-    <div id="loginScreen" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
-      <div class="modal-card login-modal-card">
-        <div class="modal-body login-modal-body">
-          <div class="login-header-row">
-            <div class="login-header-meta">
-              <span class="eyebrow-pill">ACESSO INSTITUCIONAL • SMEB</span>
-              <h2 id="loginModalTitle" class="login-modal-title">Entrar no Hub Olympos</h2>
-            </div>
-            <button type="button" id="closeLoginScreenXBtn" class="icon-capsule-btn" aria-label="Fechar janela de login e continuar como visitante" title="Fechar e continuar como visitante">
-              <span class="svg-icon-inline" data-icon="close"></span>
-            </button>
-          </div>
-
-          <form id="loginForm">
-            <div class="field-group login-field">
-              <label for="loginUserInput">Identificador ou E-mail Institucional</label>
-              <input type="text" id="loginUserInput" name="loginEmail" class="input-clean" placeholder="Ex: servidor@cearamirim.rn.gov.br" required autocomplete="username" />
-            </div>
-            <div class="field-group login-field-last">
-              <label for="loginPasswordInput">Senha de Acesso</label>
-              <input type="password" id="loginPasswordInput" name="loginSenha" class="input-clean" placeholder="••••••••" required autocomplete="current-password" />
-            </div>
-
-            <button type="submit" id="loginSubmitBtn" class="btn btn-primary login-submit-btn">
-              Acessar Ambiente Olympos
-            </button>
-            <button type="button" id="closeLoginModalBtn" class="btn btn-secondary login-guest-btn">
-              Continuar como Visitante
-            </button>
-          </form>
-
-          <div class="login-footer-row">
-            <button type="button" id="openSetupModalFromLoginBtn" class="btn btn-secondary btn-sm login-setup-btn">
-              <span class="svg-icon-inline" data-icon="settingsGear"></span> Configurar Instância Supabase
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <!-- MASTHEAD EDITORIAL TRANSLÚCIDA -->
     <header class="top-masthead topbar">
@@ -284,43 +249,6 @@
     </div>
 
     <div id="modal-root"></div>
-
-    <!-- MODAL DE CONFIGURAÇÃO SUPABASE (CHAVE ÚNICA) -->
-    <div id="supabaseSetupModal" class="modal-backdrop setup-modal-dialog hidden" role="dialog" aria-labelledby="setupModalTitle" aria-modal="true">
-      <div class="modal-card setup-modal-card">
-        <div class="modal-header">
-          <div class="modal-title-wrap">
-            <span class="badge badge-purple setup-modal-badge">Ambiente Seguro Olympos</span>
-            <h3 id="setupModalTitle" class="setup-modal-title">Configuração da Instância Supabase</h3>
-          </div>
-          <button id="closeSetupModalBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
-        </div>
-        <div class="modal-body setup-modal-body">
-          <p class="setup-modal-desc">
-            Informe apenas a <strong>Chave Pública (Anon Key)</strong> do projeto Supabase.
-            A URL da instância e o Gateway Google Apps Script são resolvidos e vinculados automaticamente.
-          </p>
-          <form id="supabaseSetupForm">
-            <input type="text" name="username" autocomplete="username" class="sr-only" tabindex="-1" aria-hidden="true" value="admin-smeb" />
-            <label for="setupSupabaseUrl" class="sr-only">URL do Projeto Supabase (Derivada Automaticamente)</label>
-            <input type="url" id="setupSupabaseUrl" class="sr-only" tabindex="-1" aria-hidden="true" value="https://rbwizevjvbvjwtbwwyif.supabase.co" autocomplete="url" />
-            <div class="field-group setup-key-group">
-              <label for="setupSupabaseAnonKey">Chave Pública do Supabase (Anon / Public Key)</label>
-              <input type="password" id="setupSupabaseAnonKey" class="input-clean" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required autocomplete="new-password" />
-              <small class="setup-key-hint">Disponível em Project Settings &gt; API &gt; Project API keys (anon public)</small>
-            </div>
-            <div id="setupModalDetectedInfo" class="setup-detected-info">
-              <span class="svg-icon-inline" data-icon="lock"></span> Endpoint Supabase e Gateway GAS serão detectados automaticamente a partir da chave pública.
-            </div>
-            <div id="setupModalFeedback" class="setup-feedback-box"></div>
-            <div class="setup-actions-row">
-              <button type="button" id="testSupabaseConnectionBtn" class="btn btn-secondary">Testar Conexão</button>
-              <button type="submit" id="saveSupabaseConfigBtn" class="btn btn-primary">Salvar Configuração</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
 
     <!-- Supabase JS v2 CDN — Fixado em v2.119.0 com Proteção Subresource Integrity (SRI) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>

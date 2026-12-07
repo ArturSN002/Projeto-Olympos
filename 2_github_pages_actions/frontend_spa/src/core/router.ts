@@ -3,6 +3,7 @@
  */
 import { defineImmutableGlobal } from './consoleSecurity';
 import { definirMenuMovel } from './navigationShell';
+import { runViewTransition } from './viewTransition';
 export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
 export interface PageMeta {
@@ -168,6 +169,7 @@ export const PAGES: Record<string, PageMeta> = {
 let activePage = 'visao-geral';
 let suppressNextHashChange = false;
 let navSequence = 0;
+let hasCompletedInitialRoute = false;
 
 function extrairRotaEQueryHash(rawHash: string): { route: string; query: string } {
   const clean = String(rawHash || '').replace(/^#/, '').trim();
@@ -297,6 +299,7 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     }
   }
 
+  const prevPage = activePage;
   activePage = pageId;
   if (document.body) {
     document.body.setAttribute('data-active-page', pageId);
@@ -314,29 +317,6 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
       suppressNextHashChange = true;
       window.location.hash = nextHash;
     }
-  }
-
-  document.querySelectorAll('.page-view').forEach((view) => {
-    const isTarget = view.id === 'page-' + pageId;
-    view.classList.toggle('active', isTarget);
-    view.classList.toggle('hidden', !isTarget);
-  });
-
-  const heroDualActions = (document.getElementById('heroDualActions') ||
-    document.querySelector('.hero-dual-actions')) as HTMLElement | null;
-  if (heroDualActions) {
-    const showHeroActions = pageId === 'visao-geral';
-    heroDualActions.classList.toggle('hidden', !showHeroActions);
-    heroDualActions.style.display = showHeroActions ? 'flex' : 'none';
-    heroDualActions.setAttribute('aria-hidden', showHeroActions ? 'false' : 'true');
-  }
-
-  const telemetryStrip = (document.getElementById('heroTelemetryStrip') ||
-    document.querySelector('.telemetry-strip')) as HTMLElement | null;
-  if (telemetryStrip) {
-    const showTelemetry = pageId === 'visao-geral' && Boolean(sessaoAtiva && sessaoAtiva.perfil);
-    telemetryStrip.classList.toggle('hidden', !showTelemetry);
-    telemetryStrip.style.display = showTelemetry ? '' : 'none';
   }
 
   document.querySelectorAll('.nav-link').forEach((link) => {
@@ -361,42 +341,70 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     window.OlymposApp.fecharDropdowns();
   }
 
-  atualizarCabecalho(pageId);
-
   definirMenuMovel(false);
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
 
   const currentSeq = ++navSequence;
 
-  function ativarPaginaMontada(): void {
-    if (currentSeq !== navSequence) return;
-
+  function applyVisualSwap(): void {
     document.querySelectorAll('.page-view').forEach((view) => {
       const isTarget = view.id === 'page-' + pageId;
       view.classList.toggle('active', isTarget);
       view.classList.toggle('hidden', !isTarget);
     });
 
-    if (pageId === 'portarias') {
-      if (window.OlymposViews?.portarias && typeof window.OlymposViews.portarias.alternarSubtab === 'function') {
-        window.OlymposViews.portarias.alternarSubtab(targetSubtab || 'lote');
-      }
+    const heroDualActions = (document.getElementById('heroDualActions') ||
+      document.querySelector('.hero-dual-actions')) as HTMLElement | null;
+    if (heroDualActions) {
+      const showHeroActions = pageId === 'visao-geral';
+      heroDualActions.classList.toggle('hidden', !showHeroActions);
+      heroDualActions.style.display = showHeroActions ? 'flex' : 'none';
+      heroDualActions.setAttribute('aria-hidden', showHeroActions ? 'false' : 'true');
     }
 
-    if (pageId === 'configuracoes') {
-      if (window.OlymposViews?.configuracoes && typeof window.OlymposViews.configuracoes.init === 'function') {
-        window.OlymposViews.configuracoes.init(targetSubtab || 'conexao');
-      }
+    const telemetryStrip = (document.getElementById('heroTelemetryStrip') ||
+      document.querySelector('.telemetry-strip')) as HTMLElement | null;
+    if (telemetryStrip) {
+      const showTelemetry = pageId === 'visao-geral' && Boolean(sessaoAtiva && sessaoAtiva.perfil);
+      telemetryStrip.classList.toggle('hidden', !showTelemetry);
+      telemetryStrip.style.display = showTelemetry ? '' : 'none';
     }
 
-    if (window.OlymposApp && typeof window.OlymposApp.aplicarControleAcessoModularEDrive === 'function') {
-      window.OlymposApp.aplicarControleAcessoModularEDrive();
-    }
-    if (window.OlymposRbac && typeof window.OlymposRbac.aplicarAtributosPermissaoDom === 'function') {
-      window.OlymposRbac.aplicarAtributosPermissaoDom();
-    }
-    dispararCarregamentoPagina(pageId);
+    atualizarCabecalho(pageId);
+  }
+
+  function ativarPaginaMontada(): void {
+    if (currentSeq !== navSequence) return;
+    const shouldSkipTransition = !hasCompletedInitialRoute || prevPage === pageId;
+    hasCompletedInitialRoute = true;
+
+    void runViewTransition(
+      () => {
+        applyVisualSwap();
+
+        if (pageId === 'portarias') {
+          if (window.OlymposViews?.portarias && typeof window.OlymposViews.portarias.alternarSubtab === 'function') {
+            window.OlymposViews.portarias.alternarSubtab(targetSubtab || 'lote');
+          }
+        }
+
+        if (pageId === 'configuracoes') {
+          if (window.OlymposViews?.configuracoes && typeof window.OlymposViews.configuracoes.init === 'function') {
+            window.OlymposViews.configuracoes.init(targetSubtab || 'conexao');
+          }
+        }
+
+        if (window.OlymposApp && typeof window.OlymposApp.aplicarControleAcessoModularEDrive === 'function') {
+          window.OlymposApp.aplicarControleAcessoModularEDrive();
+        }
+        if (window.OlymposRbac && typeof window.OlymposRbac.aplicarAtributosPermissaoDom === 'function') {
+          window.OlymposRbac.aplicarAtributosPermissaoDom();
+        }
+        dispararCarregamentoPagina(pageId);
+      },
+      { skip: shouldSkipTransition }
+    );
   }
 
   if (window.OlymposRouteLoader && typeof window.OlymposRouteLoader.loadRoute === 'function') {

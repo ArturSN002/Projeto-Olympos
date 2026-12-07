@@ -349,7 +349,12 @@
   line-height: 1.25;
 }
 
+dialog.olympos-batch-preview-dialog {
+  max-width: min(calc(100vw - 32px), 820px);
+}
+
 .batch-preview-modal-card {
+  width: 100%;
   max-width: 820px;
 }
 

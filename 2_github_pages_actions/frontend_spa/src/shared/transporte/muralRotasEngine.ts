@@ -131,7 +131,7 @@ export function agruparParadasPorRota(
  * Ordena avisos priorizando avisos fixados e depois data de criação mais recente.
  */
 export function ordenarAvisosMural(avisos: readonly AvisoMuralDTO[]): AvisoMuralDTO[] {
-  return [...avisos].sort((a, b) => {
+  return avisos.toSorted((a, b) => {
     if (Boolean(a.fixado) !== Boolean(b.fixado)) {
       return a.fixado ? -1 : 1;
     }

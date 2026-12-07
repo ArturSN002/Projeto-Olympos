@@ -41,6 +41,7 @@ import { initNotifications } from './core/notifications';
 import { initChatBadge } from './core/chatBadge';
 import { bindNavPrefetch } from './core/routeLoader';
 import { initTableStandard } from './core/tableStandard';
+import { initAccessibleFormValidation } from './core/formValidationA11y';
 import './core/dialogService';
 import './core/draftGuard';
 import './core/deviceTrust';
@@ -61,6 +62,7 @@ initNotifications();
 initChatBadge();
 bindNavPrefetch();
 initTableStandard();
+initAccessibleFormValidation();
 initPwaManager();
 initDeclarativeTooltips();
 

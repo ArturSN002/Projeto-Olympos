@@ -4,6 +4,8 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  container-type: inline-size;
+  container-name: transp-shell;
 }
 
 .transp-shell,
@@ -550,4 +552,14 @@ html.light-theme .carteira-card .badge-err {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8rem;
   font-weight: 700;
+}
+
+@supports (container-type: inline-size) {
+  @container transp-shell (max-width: 600px) {
+    .transp-tabs-bar,
+    .transp-panel-head {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
 }

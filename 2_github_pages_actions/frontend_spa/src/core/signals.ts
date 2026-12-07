@@ -168,7 +168,7 @@ function computeTicketState(ticket: TicketRecord, nowDt?: Date | string | number
 }
 
 function sortChronologicalAsc(list: TicketRecord[]): TicketRecord[] {
-  return list.slice().sort((a, b) => {
+  return list.toSorted((a, b) => {
     const da = parseDateSafe(a.criado_em || a.carimbo_data_hora || a.created_at || a.data_abertura).getTime();
     const db = parseDateSafe(b.criado_em || b.carimbo_data_hora || b.created_at || b.data_abertura).getTime();
     return da - db;

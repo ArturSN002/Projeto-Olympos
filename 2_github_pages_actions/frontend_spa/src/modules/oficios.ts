@@ -166,6 +166,8 @@ export async function mount(): Promise<void> {
   aplicarPendingDispatchContextOficio();
   window.OlymposDraftGuard?.bindFormDraft?.({
     key: 'oficio_novo',
+    title: 'Ofício em rascunho',
+    route: 'oficios',
     fields: [
       { id: 'oficioDestinatarioInput' },
       { id: 'oficioAssuntoInput' },

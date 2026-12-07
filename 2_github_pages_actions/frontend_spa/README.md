@@ -1,6 +1,6 @@
-# Hub Olympos V7.0.0 — Frontend SPA & Dual-PWA (`/transporte/`)
+# Hub Olympos V7.1.0 — Frontend SPA & Dual-PWA (`/transporte/`)
 
-Interface web modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, escrita em **TypeScript 100% estrito** (`allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`), empacotada com **Vite + Code Splitting (Dual-Entry Backoffice + Portal `/transporte/`)**, auditada com **Vitest** (`21` suítes / `68` testes), **Biome**, **Playwright E2E** (`19` specs / `64` testes) e **`@axe-core/playwright` (WCAG 2.2 AA)**, folha de estilos modular (`29` arquivos em `src/styles/`), Web Components nativos (`src/components/`), **UI5 Web Components v2 *lazy*** e **Dual-PWA `v7.0.0`** (`olympos-shell-v7.0.0` e `olympos-transporte-v7.0.0`).
+Interface web modular do **Hub Olympos** da Secretaria Municipal de Educação Básica (SMEB) de Ceará-Mirim/RN, escrita em **TypeScript 100% estrito** (`allowJs: false`, `noUnusedLocals: true`, `noUnusedParameters: true`), empacotada com **Vite + Code Splitting (Dual-Entry Backoffice + Portal `/transporte/`)**, auditada com **Modern Web Guidance (`legacy-scan = 0 findings`)**, **Vitest** (`35` suítes / `111` testes), **Biome** (`214` arquivos), **Playwright E2E** (`25` specs / `84` testes) e **`@axe-core/playwright` (WCAG 2.2 AA)**, folha de estilos modular (`29` arquivos em `src/styles/`), Web Components nativos (`src/components/`), **UI5 Web Components v2 *lazy*** e **Dual-PWA `v7.0.0`** (`olympos-shell-v7.0.0` e `olympos-transporte-v7.0.0`).
 
 ---
 
@@ -30,7 +30,7 @@ Interface web modular do **Hub Olympos** da Secretaria Municipal de Educação B
 
 ---
 
-## ✨ Recursos Consolidados (`V6.1` → `V7.0.0 / Onda 32`)
+## ✨ Recursos Consolidados (`V6.1` → `V7.1.0 / Ondas 20–41 & F1–F12`)
 
 1. **Design System 60-30-10 & Temas Sincronizados:** Claro (*Scientific Daylight* `#F8F9FA`), Escuro (*Obsidian Void* `#0B0D12`) e **Alto Contraste WCAG 2.2 AA/AAA**, sincronizados automaticamente com os temas Horizon (`sap_horizon`, `sap_horizon_dark`, `sap_horizon_hcb`) em `src/core/ui5Bridge.ts`.
 2. **UI Modular Lazy & Web Components (`Ondas 23–25`):**
@@ -41,6 +41,11 @@ Interface web modular do **Hub Olympos** da Secretaria Municipal de Educação B
 5. **Transporte Escolar & Universitário Completo (`Ondas 26–32 / V6.6.0 → V7.0.0`):**
    - **Backoffice (`#transporte`, `src/modules/transporte/`):** Gestão de semestres, Mesa de Auditoria estritamente humana (zero OCR/IA) com visualizador seguro HMAC no Drive e `10` templates pré-prontos, moderação do mural, catálogo de rotas/paradas MapLibre, geração nativa de PDF/carteirinha (`7` combinações de turno, zero Google Slides), governança LGPD (portabilidade e anonimização) e importação histórica **System Maestro V12** com *Dry-Run*.
    - **Portal Dual-PWA Público (`/transporte/`, `src/portal-transporte/`):** Inscrição, renovação e substituição documental, *Minha Carteirinha* digital offline, rotas disponíveis, mural moderado offline, **Cartório Digital Zero-PII (`?validar=`)**, leitor **Fiscal QR offline** com sync idempotente e notificações **Web Push VAPID W3C** em `transporte/sw.js` (sem módulo de motorista, sem SOS, sem GPS em tempo real e sem FCM).
+6. **Modernização Web Nativa, Responsividade & Produtividade (`Ondas F1–F12 / V7.1.0`):**
+   - **Plataforma Nativa (`F1–F8`):** `37` modais em `<dialog>` nativo no Top Layer (`modalManager.ts` / `dialogService.ts`), toasts `popover="manual"`, **View Transitions API** (`viewTransition.ts`), switches nativos (`role="switch"`), validação acessível (`formValidationA11y.ts`), `fetchTimeout.ts` e `tableStandard.ts` com `0 findings` no `modern-web-guidance legacy-scan`.
+   - **Responsividade Intrínseca (`F9`):** Container Queries (`@container modal-card` / `surface-card`), grids fluidos `.form-grid-2` / `.form-grid-3` e `.modal-body-scroll`, sombras CSS em tabelas roláveis e filtros retráteis mobile no Diário Oficial.
+   - **Produtividade no Hub (`F10–F11`):** **Command Palette 2.0** (`Ctrl+K` com categorias e histórico Zero-PII), envio rápido `Ctrl+Enter` (com exclusão de ações destrutivas), **Densidade Compacta** restrita a `@media (pointer: fine)`, `DraftGuard` expandido com strip *Retomar rascunhos* na Visão Geral, `filterState.ts` + `uiStates.ts` (chips removíveis, persistência limpa no logout, empty states acionáveis, `setButtonBusy` e `<olympos-copy-chip>` nas 5 telas de consulta).
+   - **UX Mobile de Campo no `/transporte/` (`F12`):** Abas horizontais `scroll-snap` (`<= 640px`), barra sticky no wizard de inscrição, progresso de anexos na Etapa 4, **Modo Embarque QR** com alto contraste e rolagem automática no Fiscal QR em `<= 480px`, validados em matriz `320px–1440px`.
 
 ---
 
@@ -79,7 +84,7 @@ A autenticação no backoffice é gerenciada nativamente pelo **Supabase Auth** 
 
 ---
 
-## 📁 Estrutura de Arquivos Modular (`V7.0.0`)
+## 📁 Estrutura de Arquivos Modular (`V7.1.0`)
 
 ```
 hub-olympos-frontend/
@@ -91,16 +96,16 @@ hub-olympos-frontend/
 │   └── sw.js                            # Service Worker isolado (olympos-transporte-v7.0.0 + Web Push VAPID)
 ├── tsconfig.json                        # strict: true, allowJs: false, noUnusedLocals/Parameters: true
 ├── vite.config.ts                       # Code splitting dual-entry + chunks UI5/vendor acíclicos
-├── vitest.config.ts                     # Vitest + happy-dom (21 suítes / 68 testes)
-├── biome.json                           # Linter estático Biome para src/ e e2e/
+├── vitest.config.ts                     # Vitest + happy-dom (35 suítes / 111 testes)
+├── biome.json                           # Linter estático Biome para src/ e e2e/ (214 arquivos)
 ├── playwright.config.ts                 # Playwright Chromium E2E + @axe-core/playwright WCAG 2.2 AA
 ├── scripts/check_bundle_budget.mjs      # Verificador Dual-PWA (HTML <= 25.6 kB, main <= 122.88 kB, portal <= 90 kB gzip)
 ├── sw.js / manifest.json                # Service Worker principal (olympos-shell-v7.0.0) & 4 shortcuts
-├── e2e/                                 # 19 specs E2E (64 testes até a Onda 32)
+├── e2e/                                 # 25 specs E2E (84 testes, incluindo ondas F1–F12 multi-viewport)
 ├── src/
 │   ├── main.ts                          # Bootstrap SPA + consoleSecurity + pwaManager
 │   ├── components/                      # Web Components nativos (<olympos-*>)
-│   ├── core/                            # appController, authBootstrap, consoleSecurity, deviceTrust, ui5Bridge, rbacEngine, ...
+│   ├── core/                            # appController, authBootstrap, commandPalette, filterState, uiStates, shortcuts, draftGuard, deviceTrust, ui5Bridge, rbacEngine, ...
 │   ├── data/                            # Catalogação de escolas, memórias Docs, permutas vigentes e fallbacks Zero-PII
 │   ├── modules/                         # Módulos lazy por rota (transporte/, escolas/, calendario/, papiro/, pss/, inventario/, configuracoes, ...)
 │   ├── portal-transporte/               # Código do Dual-PWA /transporte/ (main, portalApi, cpfUtils, portal.css)

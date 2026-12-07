@@ -1,14 +1,14 @@
-    <div id="contadoresModal" class="modal-backdrop hidden">
+    <dialog id="contadoresModal" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="contadoresModalTitulo">
       <div class="modal-card" style="max-width: 560px;">
         <div class="modal-header">
-          <h3 style="font-size: 1.08rem;">Ajuste de Numeração Sequencial 2026 (Apolo)</h3>
+          <h3 id="contadoresModalTitulo" style="font-size: 1.08rem;">Ajuste de Numeração Sequencial 2026 (Apolo)</h3>
           <button id="closeContadoresModalBtn" class="icon-capsule-btn" type="button" aria-label="Fechar"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
         <div class="modal-body">
           <p class="section-desc" style="margin-bottom: 16px;">
             Atualiza diretamente a seção de estado oficial em <code>_memoria_apolo.md</code> com registro auditável no histórico.
           </p>
-          <div class="controls-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="controls-grid form-grid-2">
             <div class="field-group">
               <label for="inputProximoOficioMd">Próximo Ofício 2026</label>
               <input type="number" id="inputProximoOficioMd" class="input-clean" min="1" placeholder="--" value="" />
@@ -34,4 +34,4 @@
           <button id="saveContadoresMdBtn" class="btn btn-primary btn-sm">Gravar Numeração</button>
         </div>
       </div>
-    </div>
+    </dialog>

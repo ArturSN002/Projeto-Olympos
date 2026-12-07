@@ -81,7 +81,7 @@ function buildPopupsAndHolidays(events: CalendarioEvento[]): {
   const popups: Record<string, { modifier?: string; html?: string }> = {};
   const holidaysSet = new Set<string>();
 
-  const sorted = (events || []).slice().sort((a, b) => {
+  const sorted = (events || []).toSorted((a, b) => {
     const aCustom = a.custom ? 1 : 0;
     const bCustom = b.custom ? 1 : 0;
     return aCustom - bCustom;
@@ -203,7 +203,7 @@ export async function mountOrUpdateVanillaCalendar(
     import('vanilla-calendar-pro/styles/index.css'),
   ]);
 
-  inner.innerHTML = '';
+  inner.replaceChildren();
   const mountNode = document.createElement('div');
   inner.appendChild(mountNode);
   innerMountEl = inner;

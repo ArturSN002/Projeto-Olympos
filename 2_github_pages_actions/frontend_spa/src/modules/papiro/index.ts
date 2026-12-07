@@ -425,14 +425,6 @@ function bindEvents(): void {
     formEdicaoSec.addEventListener('submit', (e: Event) => salvarEdicaoSecretaria(e));
   }
 
-  const modalSec = document.getElementById('modalEdicaoSecretaria') as BoundEl | null;
-  if (modalSec && !modalSec._bound) {
-    modalSec._bound = true;
-    modalSec.addEventListener('click', (e: Event) => {
-      if (e.target === modalSec) fecharModalEdicaoSecretaria();
-    });
-  }
-
   const btnSyncServidores = document.getElementById('btnSincronizarCadmoServidores') as BoundEl | null;
   if (btnSyncServidores && !btnSyncServidores._bound) {
     btnSyncServidores._bound = true;

@@ -369,8 +369,8 @@
             </div>
 
             <!-- MODAL DE EDIÇÃO DE SECRETARIAS MUNICIPAIS PARCEIRAS (#modalEdicaoSecretaria) -->
-            <div id="modalEdicaoSecretaria" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalEdicaoSecretariaTitulo" style="display: none;">
-              <div class="modal-card" style="max-width: 580px; width: 92%;">
+            <dialog id="modalEdicaoSecretaria" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalEdicaoSecretariaTitulo">
+              <div class="modal-card">
                 <div class="modal-header">
                   <div class="modal-title-wrap">
                     <span class="sec-edit-header-badge"><span class="svg-icon-inline" data-icon="olymposLogo"></span> Inteligência Cartográfica &bull; Polos Parceiros</span>
@@ -381,7 +381,7 @@
 
                 <form id="formEdicaoSecretaria">
                   <input type="hidden" id="editSecId" name="editSecId" />
-                  <div class="modal-body" style="padding: 20px 24px; max-height: 75vh; overflow-y: auto;">
+                  <div class="modal-body modal-body-scroll">
                     <p class="section-desc" style="margin-top: 0; margin-bottom: 14px; font-size: 12px; color: var(--text-secondary);">
                       Edite as informações cadastrais e as coordenadas georreferenciadas dos polos parceiros da rede intermunicipal de permutas. Os dados são salvos localmente e podem ser restaurados a qualquer momento.
                     </p>
@@ -452,6 +452,6 @@
                   </div>
                 </form>
               </div>
-            </div>
+            </dialog>
           </div>
         </section>

@@ -1,4 +1,5 @@
 import '../styles/onda8.css';
+import { fetchWithTimeout } from '../core/fetchTimeout';
 
 interface QuotaModelInfo {
   modelo: string;
@@ -295,7 +296,7 @@ function renderPanel(root: HTMLElement, st: IaStatusPayload, wh: WebhookSecurity
       btnRecat.disabled = true;
       if (statusMsg) statusMsg.textContent = 'Processando lote recente com Gemma 4 31B...';
       try {
-        const resp = await fetch(`${baseUrl}/functions/v1/ia-assistente`, {
+        const resp = await fetchWithTimeout(`${baseUrl}/functions/v1/ia-assistente`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -303,7 +304,7 @@ function renderPanel(root: HTMLElement, st: IaStatusPayload, wh: WebhookSecurity
             Authorization: `Bearer ${jwt}`
           },
           body: JSON.stringify({ modo: 'recatalogar_recentes' })
-        });
+        }, 30_000);
         const data = await resp.json().catch(() => ({}));
         if (resp.ok && data.ok) {
           toast(`Recatalogação concluída: ${data.recatalogados || 0} ato(s) enriquecido(s)!`);
@@ -330,7 +331,7 @@ export async function mountIaGovernancaAdmin(containerId = 'iaGovernancaPanelRoo
   const rbac = (window as any).OlymposRbac;
   const isMod = Boolean((app && typeof app.isModerador === 'function' && app.isModerador()) || (rbac && rbac.isModerador?.()));
   if (!isMod) {
-    root.innerHTML = '';
+    root.replaceChildren();
     return;
   }
 

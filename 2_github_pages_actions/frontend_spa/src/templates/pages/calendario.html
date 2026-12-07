@@ -230,8 +230,8 @@
             </div>
 
             <!-- MODAL DE DETALHES DO DIA SELECIONADO -->
-            <div id="modalDetalhesDiaCalendario" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalDetalhesDiaTitulo" style="display: none;">
-              <div class="modal-card" style="max-width: 580px; width: 92%;">
+            <dialog id="modalDetalhesDiaCalendario" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalDetalhesDiaTitulo">
+              <div class="modal-card">
                 <div class="modal-header">
                   <div class="modal-title-wrap">
                     <span class="cal-modal-badge" id="modalDetalhesDiaBadge"><span class="svg-icon-inline" data-icon="calendar"></span> Agenda Escolar</span>
@@ -239,18 +239,18 @@
                   </div>
                   <button id="closeModalDetalhesDiaBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
                 </div>
-                <div class="modal-body" id="modalDetalhesDiaBody" style="padding: 20px 24px; max-height: 75vh; overflow-y: auto;">
+                <div class="modal-body modal-body-scroll" id="modalDetalhesDiaBody">
                   <!-- Conteúdo dinâmico injetado via JS -->
                 </div>
                 <div class="modal-footer" style="padding: 12px 24px; display: flex; justify-content: flex-end;">
                   <button type="button" id="btnFecharModalDetalhesDia" class="btn btn-secondary btn-sm">Fechar</button>
                 </div>
               </div>
-            </div>
+            </dialog>
 
             <!-- MODAL DE CADASTRO / EDIÇÃO DE EVENTO DA AGENDA INTERSETORIAL -->
-            <div id="modalFormAgendaEvento" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalFormAgendaTitulo" style="display: none;">
-              <div class="modal-card" style="max-width: 580px; width: 92%;">
+            <dialog id="modalFormAgendaEvento" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalFormAgendaTitulo">
+              <div class="modal-card">
                 <div class="modal-header">
                   <div class="modal-title-wrap">
                     <span class="cal-modal-badge cal-badge-purple"><span class="svg-icon-inline" data-icon="calendar"></span> Agenda Intersetorial</span>
@@ -261,13 +261,13 @@
 
                 <form id="formAgendaEventoCalendario">
                   <input type="hidden" id="agendaEventoId" name="agendaEventoId" />
-                  <div class="modal-body" style="padding: 20px 24px; max-height: 75vh; overflow-y: auto;">
+                  <div class="modal-body modal-body-scroll">
                     <div class="field-group" style="margin-bottom: 12px;">
                       <label for="agendaTitulo">Título do Evento / Reunião *</label>
                       <input type="text" id="agendaTitulo" name="agendaTitulo" class="input-clean" placeholder="Título do evento ou reunião" required />
                     </div>
 
-                    <div class="modal-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                    <div class="modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
                       <div class="field-group">
                         <label for="agendaDataInicio">Data Início *</label>
                         <olympos-datepicker range-end="agendaDataFim">
@@ -282,7 +282,7 @@
                       </div>
                     </div>
 
-                    <div class="modal-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                    <div class="modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
                       <div class="field-group">
                         <label for="agendaHorario">Horário / Turno</label>
                         <input type="text" id="agendaHorario" name="agendaHorario" class="input-clean" placeholder="Ex: 09:00 - 11:30" />
@@ -304,7 +304,7 @@
                       </div>
                     </div>
 
-                    <div class="modal-grid-2col" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                    <div class="modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
                       <div class="field-group">
                         <label for="agendaCategoria">Tipo de Evento</label>
                         <select id="agendaCategoria" name="agendaCategoria" class="input-clean">
@@ -338,6 +338,6 @@
                   </div>
                 </form>
               </div>
-            </div>
+            </dialog>
           </div>
         </section>

@@ -3,7 +3,9 @@
  */
 import { showToast } from './navigationShell';
 import { defineImmutableGlobal, redactSensitiveText } from './consoleSecurity';
+import { closeModal, openModal } from './modalManager';
 import { getJwtToken } from '../services/supabaseClient';
+import { clearAllModuleFilters } from './filterState';
 
 export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
 
@@ -276,9 +278,27 @@ function drenarCallbacksMfa_(verifiedSession: any): void {
   }
 }
 
-export function solicitarLogin(): void {
-  const modal = document.getElementById('loginScreen');
-  if (modal) modal.classList.remove('hidden');
+export function solicitarLogin(): Promise<void> {
+  const existing = document.getElementById('loginScreen');
+  if (existing) {
+    openModal(existing);
+    window.setTimeout(() => {
+      document.getElementById('loginUserInput')?.focus?.();
+    }, 0);
+    return Promise.resolve();
+  }
+  if (window.OlymposRouteLoader && typeof window.OlymposRouteLoader.ensureModal === 'function') {
+    return window.OlymposRouteLoader.ensureModal('login').then(() => {
+      const modal = document.getElementById('loginScreen');
+      if (modal) {
+        openModal(modal);
+        window.setTimeout(() => {
+          document.getElementById('loginUserInput')?.focus?.();
+        }, 0);
+      }
+    });
+  }
+  return Promise.resolve();
 }
 
 export function aplicarControleAcessoModularEDrive(
@@ -419,7 +439,7 @@ export function aplicarModoVisitanteNaInterface(): void {
   if (avatarInitials) avatarInitials.textContent = 'VS';
 
   const userProfileModal = document.getElementById('userProfileModal');
-  if (userProfileModal) userProfileModal.classList.add('hidden');
+  if (userProfileModal) closeModal(userProfileModal);
 
   document.querySelectorAll('.nav-link').forEach((link) => {
     const pageTarget = link.getAttribute('data-page');
@@ -443,7 +463,7 @@ export function aplicarModoVisitanteNaInterface(): void {
   if (avisoRestrito) avisoRestrito.classList.remove('hidden');
 
   const modalLogin = document.getElementById('loginScreen');
-  if (modalLogin) modalLogin.classList.add('hidden');
+  if (modalLogin) closeModal(modalLogin);
 
   aplicarControleAcessoModularEDrive(null, PUBLIC_PAGES);
 
@@ -560,7 +580,7 @@ export function aplicarSessaoNaInterface(sessao: Record<string, any> | null): vo
 export function fecharModalLogin(opcoes?: { forcarVisitante?: boolean }): void {
   const opts = opcoes || {};
   const modal = document.getElementById('loginScreen');
-  if (modal) modal.classList.add('hidden');
+  if (modal) closeModal(modal);
 
   const submitBtn = document.getElementById('loginSubmitBtn') as HTMLButtonElement | null;
   if (submitBtn) {
@@ -605,6 +625,7 @@ export async function fazerLogout(opcoes?: { motivo?: string }): Promise<void> {
   if (window.OlymposDraftGuard && typeof window.OlymposDraftGuard.clearAllDrafts === 'function') {
     window.OlymposDraftGuard.clearAllDrafts();
   }
+  clearAllModuleFilters();
   if (window.OlymposDeviceTrust) {
     try {
       const curJwt =
@@ -653,7 +674,7 @@ export async function fazerLogout(opcoes?: { motivo?: string }): Promise<void> {
     window.OlymposViews.visaoGeral.resetarEstadoLogout();
   }
   const modalLogin = document.getElementById('loginScreen');
-  if (modalLogin) modalLogin.classList.add('hidden');
+  if (modalLogin) closeModal(modalLogin);
   showToast('Sessão encerrada.');
   if (window.OlymposRouter && typeof window.OlymposRouter.navegarPara === 'function') {
     window.OlymposRouter.navegarPara('visao-geral');
@@ -686,12 +707,12 @@ export async function abrirModalMfaDesafio(factorId: string, onSucesso?: (sess?:
     feedback.textContent = '';
     feedback.classList.add('hidden');
   }
-  modal.classList.remove('hidden');
+  openModal(modal);
   if (inputCode) inputCode.focus();
 
   function fechar(cancelado: boolean): void {
     authState.mfaFlowActive = false;
-    modal?.classList.add('hidden');
+    if (modal) closeModal(modal, { force: true });
     if (btnConfirm) btnConfirm.disabled = false;
     if (form) form.onsubmit = null;
     if (btnCancel) btnCancel.onclick = null;
@@ -793,11 +814,11 @@ export async function abrirModalMfaEnroll(onSucesso?: (sess?: any) => void): Pro
     feedback.textContent = '';
     feedback.classList.add('hidden');
   }
-  modal.classList.remove('hidden');
+  openModal(modal);
 
   function fechar(cancelado: boolean): void {
     authState.mfaFlowActive = false;
-    modal?.classList.add('hidden');
+    if (modal) closeModal(modal, { force: true });
     if (btnConfirm) btnConfirm.disabled = false;
     if (form) form.onsubmit = null;
     if (btnCancel) btnCancel.onclick = null;
@@ -882,7 +903,7 @@ export async function abrirModalMfaEnroll(onSucesso?: (sess?: any) => void): Pro
         img.style.background = '#ffffff';
         img.style.padding = '8px';
         img.style.boxSizing = 'border-box';
-        qrContainer.innerHTML = '';
+        qrContainer.replaceChildren();
         qrContainer.appendChild(img);
       } else if (totp && totp.uri) {
         const uriWrapper = document.createElement('div');
@@ -894,7 +915,7 @@ export async function abrirModalMfaEnroll(onSucesso?: (sess?: any) => void): Pro
         const codeEl = document.createElement('code');
         codeEl.textContent = totp.uri;
         uriWrapper.appendChild(codeEl);
-        qrContainer.innerHTML = '';
+        qrContainer.replaceChildren();
         qrContainer.appendChild(uriWrapper);
       } else {
         qrContainer.innerHTML = '<span style="font-size:12px;color:var(--text-muted);">QR Code indisponível. Utilize a chave manual abaixo.</span>';
@@ -1097,7 +1118,7 @@ export async function handleLoginSubmit(): Promise<void> {
           // ignore
         }
         const lsModal = document.getElementById('loginScreen');
-        if (lsModal) lsModal.classList.add('hidden');
+        if (lsModal) closeModal(lsModal);
         aplicarSessaoNaInterface(authState.currentUserSession);
 
         if (window.OlymposRbac && typeof window.OlymposRbac.carregarContextoAcesso === 'function') {

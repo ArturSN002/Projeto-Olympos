@@ -189,7 +189,7 @@ export async function mountOnboardingSetorial(rootId = 'onboardingSetorialRoot')
   if (!root) return;
 
   if (!usuarioPodeGerirOnboarding()) {
-    root.innerHTML = '';
+    root.replaceChildren();
     return;
   }
 

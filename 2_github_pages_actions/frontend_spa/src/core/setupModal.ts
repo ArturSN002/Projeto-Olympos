@@ -2,6 +2,9 @@
  * Modal Simplificado de Configuração do Supabase (Chave Pública Única).
  * Versão 5.9.0 — Projeto Olympos
  */
+import { fetchWithTimeout } from './fetchTimeout';
+import { closeModal, openModal } from './modalManager';
+
 const FALLBACK_SUPABASE_URL = 'https://rbwizevjvbvjwtbwwyif.supabase.co';
 
 function getElements() {
@@ -98,7 +101,11 @@ function atualizarIndicadorProjetoDetectado(rawKey: string): void {
   }
 }
 
-export function abrirModal(): void {
+export async function abrirModal(): Promise<void> {
+  if (!document.getElementById('supabaseSetupModal') && window.OlymposRouteLoader && typeof window.OlymposRouteLoader.ensureModal === 'function') {
+    await window.OlymposRouteLoader.ensureModal('setup');
+  }
+  bindEvents();
   const el = getElements();
   if (!el.modal) return;
 
@@ -113,15 +120,16 @@ export function abrirModal(): void {
     el.feedback.textContent = '';
   }
 
-  el.modal.classList.remove('hidden');
-  el.modal.style.display = 'flex';
+  openModal(el.modal);
+  window.setTimeout(() => {
+    el.inputKey?.focus?.();
+  }, 0);
 }
 
 export function fecharModal(): void {
   const el = getElements();
   if (el.modal) {
-    el.modal.classList.add('hidden');
-    el.modal.style.display = 'none';
+    closeModal(el.modal);
   }
 }
 
@@ -165,13 +173,13 @@ export async function testarConexao(): Promise<void> {
 
   try {
     const endpoint = url.replace(/\/$/, '') + '/rest/v1/';
-    const response = await fetch(endpoint, {
+    const response = await fetchWithTimeout(endpoint, {
       method: 'GET',
       headers: {
         apikey: key,
         Authorization: 'Bearer ' + key
       }
-    });
+    }, 12_000);
 
     if (response.ok || response.status === 200 || response.status === 404 || response.status === 401) {
       if (response.status === 401) {
@@ -233,33 +241,32 @@ export function salvarConfiguracao(e?: Event): void {
 function bindEvents(): void {
   const el = getElements();
 
-  if (el.btnClose) {
+  if (el.btnClose && el.btnClose.dataset.setupBound !== '1') {
+    el.btnClose.dataset.setupBound = '1';
     el.btnClose.addEventListener('click', fecharModal);
   }
-  if (el.btnTest) {
+  if (el.btnTest && el.btnTest.dataset.setupBound !== '1') {
+    el.btnTest.dataset.setupBound = '1';
     el.btnTest.addEventListener('click', () => {
       void testarConexao();
     });
   }
-  if (el.form) {
+  if (el.form && el.form.dataset.setupBound !== '1') {
+    el.form.dataset.setupBound = '1';
     el.form.addEventListener('submit', salvarConfiguracao);
   }
-  if (el.inputKey) {
+  if (el.inputKey && el.inputKey.dataset.setupBound !== '1') {
+    el.inputKey.dataset.setupBound = '1';
     el.inputKey.addEventListener('input', () => {
       atualizarIndicadorProjetoDetectado(el.inputKey ? el.inputKey.value : '');
     });
   }
 
   const btnOpenFromLogin = document.getElementById('openSetupModalFromLoginBtn');
-  if (btnOpenFromLogin) {
-    btnOpenFromLogin.addEventListener('click', abrirModal);
-  }
-
-  if (el.modal) {
-    el.modal.addEventListener('click', (e: MouseEvent) => {
-      if (e.target === el.modal) {
-        fecharModal();
-      }
+  if (btnOpenFromLogin && btnOpenFromLogin.dataset.setupBound !== '1') {
+    btnOpenFromLogin.dataset.setupBound = '1';
+    btnOpenFromLogin.addEventListener('click', () => {
+      void abrirModal();
     });
   }
 }

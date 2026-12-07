@@ -277,7 +277,7 @@ export async function mountPipelineTelemetria(containerId = 'pipelineTelemetriaP
 
   const sessao = window.OlymposApp?.getSession?.();
   if (!sessao || !sessao.perfil || sessao.perfil.id === 'VISITANTE') {
-    root.innerHTML = '';
+    root.replaceChildren();
     return;
   }
 

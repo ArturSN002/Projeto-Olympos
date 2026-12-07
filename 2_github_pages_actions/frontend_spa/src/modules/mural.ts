@@ -374,6 +374,8 @@ function openNovaPublicacaoModal(prefill?: { titulo?: string; resumo?: string; c
   if (!prefill?.titulo && !prefill?.resumo && !prefill?.conteudo_md) {
     window.OlymposDraftGuard?.bindFormDraft?.({
       key: 'mural_pub',
+      title: 'Publicação do mural em rascunho',
+      route: 'mural',
       fields: [
         { id: 'muralInputTitulo' },
         { id: 'muralInputResumo' },

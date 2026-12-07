@@ -2,6 +2,7 @@
  * Hub Olympos — Módulo Papiro de Cadmo: Mapa Georreferenciado, Secretarias Parceiras e Rotas
  */
 import { extrairMunicipioOrigem, normalizarBusca } from './cruzador';
+import { closeModal, openModal } from '../../core/modalManager';
 
 export interface PontoGeorreferenciado {
   id: string;
@@ -540,8 +541,7 @@ export function alternarColapsoMapa(forcado?: boolean): void {
 export function fecharModalEdicaoSecretaria(): void {
   const modal = document.getElementById('modalEdicaoSecretaria');
   if (!modal) return;
-  modal.classList.add('hidden');
-  modal.style.display = 'none';
+  closeModal(modal);
 }
 
 export function atualizarPermissoesMapa(): void {
@@ -678,8 +678,7 @@ export function abrirModalEdicaoSecretaria(pontoId?: string): void {
   const idAlvo = pontoId || (secretarias[0] ? secretarias[0].id : 'sme_ceara_mirim');
   carregarDadosPontoNoModal(idAlvo);
 
-  modal.classList.remove('hidden');
-  modal.style.display = 'flex';
+  openModal(modal);
 }
 
 export function salvarEdicaoSecretaria(e?: Event): void {

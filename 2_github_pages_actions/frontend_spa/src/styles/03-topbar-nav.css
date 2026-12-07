@@ -5,6 +5,7 @@
   position: sticky;
   top: 0;
   z-index: 100;
+  view-transition-name: olympos-masthead;
   background: var(--bg-glass);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
@@ -470,10 +471,13 @@
   align-items: center;
   gap: 6px;
   overflow: visible;
+  scrollbar-width: none;
 }
 
-.nav-rail-inner::-webkit-scrollbar {
-  display: none;
+@supports not (scrollbar-width: none) {
+  .nav-rail-inner::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .nav-link {

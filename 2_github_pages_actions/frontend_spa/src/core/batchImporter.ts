@@ -6,6 +6,7 @@
  */
 
 import '../styles/onda3.css';
+import { attachDialogLightDismissFallback } from './dialogService';
 import { assertSafeSpreadsheetFile, sanitizeSheetRows } from './safeSpreadsheet';
 
 export type BatchMode = 'HOMERO' | 'ORFEU';
@@ -490,18 +491,17 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
   const sendBtn = document.getElementById(`${uid}-send-btn`) as HTMLButtonElement | null;
   const previewBtn = document.getElementById(`${uid}-preview-btn`) as HTMLButtonElement | null;
 
-  function ensurePreviewModal(): HTMLElement {
+  function ensurePreviewModal(): HTMLDialogElement {
     const modalId = `${uid}-preview-modal`;
-    let modal = document.getElementById(modalId);
-    if (modal) return modal;
+    const existing = document.getElementById(modalId) as HTMLDialogElement | null;
+    if (existing) return existing;
 
     const modalRoot = document.getElementById('modal-root') || document.body;
-    modal = document.createElement('div');
+    const modal = document.createElement('dialog') as HTMLDialogElement;
     modal.id = modalId;
-    modal.className = 'modal-backdrop hidden';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
+    modal.className = 'olympos-native-dialog olympos-batch-preview-dialog';
     modal.setAttribute('aria-labelledby', `${uid}-preview-title`);
+    modal.setAttribute('closedby', 'any');
     modal.innerHTML =
       `<div class="modal-card batch-preview-modal-card">` +
         `<div class="modal-header">` +
@@ -525,11 +525,17 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
     modalRoot.appendChild(modal);
 
     const close = () => {
-      modal!.classList.add('hidden');
+      if (modal.open && typeof modal.close === 'function') {
+        try {
+          modal.close();
+          return;
+        } catch {
+          // fallback abaixo
+        }
+      }
+      modal.removeAttribute('open');
     };
-    modal.addEventListener('click', (ev) => {
-      if (ev.target === modal) close();
-    });
+    attachDialogLightDismissFallback(modal, close);
     document.getElementById(`${uid}-preview-close-x`)?.addEventListener('click', close);
     document.getElementById(`${uid}-preview-close-btn`)?.addEventListener('click', close);
     document.getElementById(`${uid}-prev-item`)?.addEventListener('click', () => {
@@ -571,7 +577,17 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
     if (contentEl) {
       contentEl.innerHTML = renderMinutaPreviewHtml(item.data, mode, state.previewIndex);
     }
-    modal.classList.remove('hidden');
+    if (!modal.open) {
+      if (typeof modal.showModal === 'function') {
+        try {
+          modal.showModal();
+        } catch {
+          modal.setAttribute('open', '');
+        }
+      } else {
+        modal.setAttribute('open', '');
+      }
+    }
   }
 
   function refreshValidationCountsAndCells(): void {

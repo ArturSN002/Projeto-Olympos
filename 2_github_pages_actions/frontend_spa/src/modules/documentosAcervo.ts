@@ -3,6 +3,14 @@
  * Consulta paginada no Supabase (`public.documentos_emitidos`) + sincronização incremental Drive.
  */
 
+import {
+  type ActiveFilterChip,
+  loadModuleFilters,
+  renderActiveFilterChips,
+  saveModuleFilters,
+} from '../core/filterState';
+import { setButtonBusy } from '../core/uiStates';
+
 export interface DocumentoEmitidoRow {
   id: number;
   drive_file_id: string;
@@ -113,9 +121,11 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
     : 'TODOS';
 
   try {
-    const rawSaved = sessionStorage.getItem(filterStorageKey);
-    if (rawSaved) {
-      const saved = JSON.parse(rawSaved);
+    const saved = loadModuleFilters(`acervo_${tipo.toLowerCase()}`) || (() => {
+      const rawSaved = sessionStorage.getItem(filterStorageKey);
+      return rawSaved ? (JSON.parse(rawSaved) as Record<string, string>) : null;
+    })();
+    if (saved) {
       if (typeof saved.searchTerm === 'string') st.searchTerm = saved.searchTerm;
       if (typeof saved.mesFiltro === 'string') st.mesFiltro = saved.mesFiltro;
       if (typeof saved.sortBy === 'string') st.sortBy = saved.sortBy as AcervoSortKey;
@@ -185,6 +195,7 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
         `<button type="button" id="${prefix}-sync-btn" class="btn btn-secondary btn-sm">Sincronizar Drive agora</button>` +
       '</div>' +
     '</div>' +
+    `<div id="${prefix}-active-chips" class="olympos-filter-chips-bar hidden" role="region" aria-label="Filtros ativos do acervo" style="display: none;"></div>` +
     `<div id="${prefix}-status" class="acervo-status-line" aria-live="polite"></div>` +
     `<div id="${prefix}-table-wrap" class="table-wrapper acervo-table-wrap">` +
       '<div class="output-panel">Carregando índice de documentos...</div>' +
@@ -214,20 +225,53 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
       st.sortBy !== 'data_desc' ||
       st.pageSize !== 100;
     if (clearBtn) clearBtn.classList.toggle('hidden', !hasFilter);
+    const persisted: Record<string, string> = {};
+    if (st.searchTerm) persisted.searchTerm = st.searchTerm;
+    if (!isPortaria && canViewAllSectors && st.setorFiltro !== 'TODOS') persisted.setorFiltro = st.setorFiltro;
+    if (st.config.showSubcategoriaFilter && st.subcategoria !== 'TODAS') persisted.subcategoria = st.subcategoria;
+    if (st.mesFiltro) persisted.mesFiltro = st.mesFiltro;
+    if (st.sortBy !== 'data_desc') persisted.sortBy = st.sortBy;
+    if (st.pageSize !== 100) persisted.pageSize = String(st.pageSize);
+    saveModuleFilters(`acervo_${tipo.toLowerCase()}`, persisted);
+
+    const chips: ActiveFilterChip[] = [];
+    if (st.searchTerm) chips.push({ key: 'searchTerm', label: 'Busca', value: st.searchTerm });
+    if (!isPortaria && canViewAllSectors && st.setorFiltro !== 'TODOS') {
+      chips.push({ key: 'setorFiltro', label: 'Setor', value: st.setorFiltro });
+    }
+    if (st.config.showSubcategoriaFilter && st.subcategoria !== 'TODAS') {
+      chips.push({ key: 'subcategoria', label: 'Pasta', value: SUBCATEGORIA_LABELS[st.subcategoria] || st.subcategoria });
+    }
+    if (st.mesFiltro) chips.push({ key: 'mesFiltro', label: 'Mês', value: st.mesFiltro });
+
+    renderActiveFilterChips(
+      document.getElementById(`${prefix}-active-chips`),
+      chips,
+      (key) => {
+        if (key === 'searchTerm') {
+          st.searchTerm = '';
+          if (searchEl) searchEl.value = '';
+        } else if (key === 'setorFiltro') {
+          st.setorFiltro = defaultSetor;
+          if (setorEl) setorEl.value = defaultSetor;
+        } else if (key === 'subcategoria') {
+          st.subcategoria = 'TODAS';
+          if (subcatEl) subcatEl.value = 'TODAS';
+        } else if (key === 'mesFiltro') {
+          st.mesFiltro = '';
+          if (monthEl) monthEl.value = '';
+        }
+        st.page = 1;
+        syncClearAndSession();
+        void consultarDocumentos(st);
+      },
+      () => {
+        clearBtn?.click();
+      },
+    );
+
     try {
-      if (hasFilter) {
-        sessionStorage.setItem(
-          filterStorageKey,
-          JSON.stringify({
-            searchTerm: st.searchTerm,
-            setorFiltro: st.setorFiltro,
-            subcategoria: st.subcategoria,
-            mesFiltro: st.mesFiltro,
-            sortBy: st.sortBy,
-            pageSize: st.pageSize,
-          })
-        );
-      } else {
+      if (!hasFilter) {
         sessionStorage.removeItem(filterStorageKey);
       }
     } catch {
@@ -401,10 +445,20 @@ function renderizarTabela(st: AcervoInstanceState): void {
 
   if (!st.items || st.items.length === 0) {
     wrapEl.innerHTML =
-      '<div class="output-panel">' +
-        'Nenhum documento encontrado para os filtros atuais. ' +
-        'Se as pastas ainda não foram indexadas hoje, clique em <strong>Sincronizar Drive agora</strong>.' +
+      '<div class="empty-state-card olympos-empty-state">' +
+        '<div class="empty-state-title">Nenhum documento localizado</div>' +
+        '<div class="empty-state-desc">Nenhum documento encontrado para os filtros atuais. Se as pastas ainda não foram indexadas hoje, clique em Sincronizar Drive agora.</div>' +
+        '<div class="empty-state-actions">' +
+          `<button type="button" id="${prefix}-empty-clear-btn" class="btn btn-secondary btn-sm">Limpar filtros</button>` +
+          `<button type="button" id="${prefix}-empty-sync-btn" class="btn btn-primary btn-sm">Sincronizar Drive agora</button>` +
+        '</div>' +
       '</div>';
+    document.getElementById(`${prefix}-empty-clear-btn`)?.addEventListener('click', () => {
+      document.getElementById(`${prefix}-clear-btn`)?.click();
+    });
+    document.getElementById(`${prefix}-empty-sync-btn`)?.addEventListener('click', () => {
+      executarSyncDrive(st);
+    });
     if (pagBar) pagBar.classList.add('hidden');
     return;
   }
@@ -482,7 +536,7 @@ function renderizarTabela(st: AcervoInstanceState): void {
       const startItem = (st.page - 1) * st.pageSize + 1;
       const endItem = Math.min(st.total, st.page * st.pageSize);
       pagInfo.textContent = `Exibindo ${startItem}–${endItem} de ${st.total} documento(s)`;
-      pagControls.innerHTML = '';
+      pagControls.replaceChildren();
 
       const btnPrev = document.createElement('button');
       btnPrev.type = 'button';
@@ -655,20 +709,14 @@ function executarSyncDrive(st: AcervoInstanceState): void {
   }
 
   st.syncing = true;
-  if (syncBtn) {
-    syncBtn.disabled = true;
-    syncBtn.textContent = 'Sincronizando Drive...';
-  }
+  setButtonBusy(syncBtn as HTMLButtonElement | null, true, 'Sincronizando Drive...');
 
   window.OlymposApi.chamar(
     'documentos_sincronizar_pastas',
     { tipo: st.config.tipo, forcarCompleto: true },
     (res: any) => {
       st.syncing = false;
-      if (syncBtn) {
-        syncBtn.disabled = false;
-        syncBtn.textContent = 'Sincronizar Drive agora';
-      }
+      setButtonBusy(syncBtn as HTMLButtonElement | null, false);
       if (res && res.ok) {
         const encontrados = Number(res.encontrados ?? res.sincronizados ?? 0);
         const sincronizados = Number(res.sincronizados ?? 0);
@@ -686,10 +734,7 @@ function executarSyncDrive(st: AcervoInstanceState): void {
     },
     (err: any) => {
       st.syncing = false;
-      if (syncBtn) {
-        syncBtn.disabled = false;
-        syncBtn.textContent = 'Sincronizar Drive agora';
-      }
+      setButtonBusy(syncBtn as HTMLButtonElement | null, false);
       window.OlymposApp?.showToast?.(`Erro ao sincronizar Drive: ${err?.message || 'falha'}`, true);
     }
   );

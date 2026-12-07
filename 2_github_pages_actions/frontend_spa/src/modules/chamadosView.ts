@@ -3,7 +3,13 @@
  * Conectada à tabela Supabase public.pendencias_solicitacoes.
  * Fila FIFO (criado_em ASC), SLA útil via SlaEngine (08h00–15h00), Preact Signals, ZERO e-mail ao finalizar.
  */
-import { enhanceSearchableSelect } from '../core/searchableSelect';
+import { enhanceSearchableSelect, syncSearchableSelect } from '../core/searchableSelect';
+import {
+  type ActiveFilterChip,
+  loadModuleFilters,
+  renderActiveFilterChips,
+  saveModuleFilters,
+} from '../core/filterState';
 
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
@@ -17,8 +23,119 @@ let paginaAtual = 1;
 const ITENS_POR_PAGINA = 12;
 const CANONICAL_MOCK_CHAMADOS: any[] = [];
 
+function limparFiltrosChamados(): void {
+  const sig = window.OlymposSignals;
+  if (!sig) return;
+  sig.searchQuery.value = '';
+  sig.filterSetor.value = 'TODOS';
+  sig.filterStatus.value = 'ABERTOS';
+  sig.filterUrgencia.value = 'TODOS';
+  const buscaInput = document.getElementById('chamadosBuscaInput') as HTMLInputElement | null;
+  if (buscaInput) buscaInput.value = '';
+  const setorSel = document.getElementById('chamadosSetorSelect') as HTMLSelectElement | null;
+  if (setorSel) {
+    setorSel.value = 'TODOS';
+    syncSearchableSelect(setorSel);
+  }
+  document.getElementById('filterStatusGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
+    p.classList.toggle('active', p.getAttribute('data-status') === 'ABERTOS');
+  });
+  document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
+    p.classList.toggle('active', p.getAttribute('data-urgencia') === 'TODOS');
+  });
+  paginaAtual = 1;
+  renderFila();
+}
+
+function sincronizarChipsChamados(resultCount: number): void {
+  const sig = window.OlymposSignals;
+  if (!sig) return;
+  const search = String(sig.searchQuery?.value || '').trim();
+  const setor = String(sig.filterSetor?.value || 'TODOS');
+  const status = String(sig.filterStatus?.value || 'ABERTOS');
+  const urgencia = String(sig.filterUrgencia?.value || 'TODOS');
+
+  const nextState: Record<string, string> = {};
+  if (search) nextState.search = search;
+  if (setor && setor !== 'TODOS') nextState.setor = setor;
+  if (status && status !== 'ABERTOS') nextState.status = status;
+  if (urgencia && urgencia !== 'TODOS') nextState.urgencia = urgencia;
+  saveModuleFilters('chamados', nextState);
+
+  const chips: ActiveFilterChip[] = [];
+  if (search) chips.push({ key: 'search', label: 'Busca', value: search });
+  if (setor && setor !== 'TODOS') chips.push({ key: 'setor', label: 'Setor', value: setor });
+  if (status && status !== 'ABERTOS') chips.push({ key: 'status', label: 'Status', value: status });
+  if (urgencia && urgencia !== 'TODOS') chips.push({ key: 'urgencia', label: 'Prioridade', value: urgencia });
+
+  renderActiveFilterChips(
+    document.getElementById('chamadosActiveFilterChips'),
+    chips,
+    (key) => {
+      if (key === 'search') {
+        sig.searchQuery.value = '';
+        const inp = document.getElementById('chamadosBuscaInput') as HTMLInputElement | null;
+        if (inp) inp.value = '';
+      } else if (key === 'setor') {
+        sig.filterSetor.value = 'TODOS';
+        const sel = document.getElementById('chamadosSetorSelect') as HTMLSelectElement | null;
+        if (sel) {
+          sel.value = 'TODOS';
+          syncSearchableSelect(sel);
+        }
+      } else if (key === 'status') {
+        sig.filterStatus.value = 'ABERTOS';
+        document.getElementById('filterStatusGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
+          p.classList.toggle('active', p.getAttribute('data-status') === 'ABERTOS');
+        });
+      } else if (key === 'urgencia') {
+        sig.filterUrgencia.value = 'TODOS';
+        document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
+          p.classList.toggle('active', p.getAttribute('data-urgencia') === 'TODOS');
+        });
+      }
+      paginaAtual = 1;
+      renderFila();
+    },
+    limparFiltrosChamados,
+    `${resultCount} pendência(s)`,
+  );
+}
+
+function restaurarFiltrosChamados(): void {
+  const saved = loadModuleFilters('chamados');
+  const sig = window.OlymposSignals;
+  if (!saved || !sig) return;
+  if (saved.search) {
+    sig.searchQuery.value = saved.search;
+    const inp = document.getElementById('chamadosBuscaInput') as HTMLInputElement | null;
+    if (inp) inp.value = saved.search;
+  }
+  if (saved.setor) {
+    sig.filterSetor.value = saved.setor;
+    const sel = document.getElementById('chamadosSetorSelect') as HTMLSelectElement | null;
+    if (sel) {
+      sel.value = saved.setor;
+      syncSearchableSelect(sel);
+    }
+  }
+  if (saved.status) {
+    sig.filterStatus.value = saved.status;
+    document.getElementById('filterStatusGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
+      p.classList.toggle('active', p.getAttribute('data-status') === saved.status);
+    });
+  }
+  if (saved.urgencia) {
+    sig.filterUrgencia.value = saved.urgencia;
+    document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
+      p.classList.toggle('active', p.getAttribute('data-urgencia') === saved.urgencia);
+    });
+  }
+}
+
 function init(): void {
   bindDOMEvents();
+  restaurarFiltrosChamados();
   void enhanceSearchableSelect(
     document.getElementById('chamadosSetorSelect') as HTMLSelectElement | null,
     { placeholder: 'Filtrar setor...' },
@@ -374,16 +491,26 @@ function renderFila(): void {
   const pagBar = document.getElementById('chamadosPaginacaoBar');
 
   atualizarKpisView(allTickets);
+  sincronizarChipsChamados(tickets.length);
 
   if (!tickets || tickets.length === 0) {
     if (pagBar) pagBar.classList.add('hidden');
+    const canCreate = !document.getElementById('btnNovaPendenciaInterna')?.classList.contains('hidden');
     container.innerHTML = `
-        <div id="emptyChamadosState" class="empty-state-card" style="padding: 40px 20px; text-align: center; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg);">
+        <div id="emptyChamadosState" class="empty-state-card olympos-empty-state" style="padding: 40px 20px; text-align: center; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg);">
           <div class="empty-state-icon" style="font-size: 2.2rem; margin-bottom: 8px;">${window.OlymposIcons ? window.OlymposIcons.ui('party') : ''}</div>
           <h4 style="font-size: 1.15rem; color: var(--text-primary); margin: 0 0 6px;">Nenhuma pendência encontrada</h4>
           <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0;">Não há chamados com os filtros selecionados no momento.</p>
+          <div class="empty-state-actions">
+            <button type="button" id="chamadosEmptyClearBtn" class="btn btn-secondary btn-sm">Limpar filtros</button>
+            ${canCreate ? '<button type="button" id="chamadosEmptyNovaBtn" class="btn btn-primary btn-sm">+ Nova Pendência</button>' : ''}
+          </div>
         </div>
       `;
+    document.getElementById('chamadosEmptyClearBtn')?.addEventListener('click', limparFiltrosChamados);
+    document.getElementById('chamadosEmptyNovaBtn')?.addEventListener('click', () => {
+      document.getElementById('btnNovaPendenciaInterna')?.click();
+    });
     return;
   }
 
@@ -447,6 +574,7 @@ function renderFila(): void {
              data-urgente="${isUrgent ? 'true' : 'false'}">
           <div class="chamado-header">
             <span class="chamado-id font-mono">#${esc(protocoloExibir)}</span>
+            ${t.numero_protocolo ? `<olympos-copy-chip value="${esc(t.numero_protocolo)}" label="Copiar protocolo"></olympos-copy-chip>` : ''}
             ${assuntoHtml}
             ${badgeUrgente}
             <span class="badge-sla sla-badge">Previsão: ${esc(slaFormatado)}</span>

@@ -406,7 +406,7 @@ export async function mountPainelExecutivoGabinete(rootId = 'painelExecutivoGabi
 
   if (!usuarioPodeVerPainelExecutivo()) {
     root.classList.add('hidden');
-    root.innerHTML = '';
+    root.replaceChildren();
     return;
   }
 

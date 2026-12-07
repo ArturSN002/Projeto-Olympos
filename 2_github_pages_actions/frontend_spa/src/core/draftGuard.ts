@@ -14,6 +14,33 @@ export interface BindDraftOptions {
   fields: DraftFieldSpec[];
   bannerHostId?: string;
   label?: string;
+  title?: string;
+  route?: string;
+}
+
+export interface ActiveDraftSummary {
+  key: string;
+  title: string;
+  route: string;
+  updatedAt: number;
+}
+
+const DEFAULT_DRAFT_META: Record<string, { title: string; route: string }> = {
+  oficio_novo: { title: 'Ofício em rascunho', route: 'oficios' },
+  chamado_novo: { title: 'Pendência interna em rascunho', route: 'chamados' },
+  mural_pub: { title: 'Publicação do mural em rascunho', route: 'mural' },
+  licenca_nova: { title: 'Cadastro de licença em rascunho', route: 'portarias' },
+  agenda_evento: { title: 'Evento da agenda em rascunho', route: 'calendario' },
+  escola_cadastro: { title: 'Cadastro de escola em rascunho', route: 'escolas' },
+  inventario_entrada: { title: 'Entrada de estoque em rascunho', route: 'inventario' },
+};
+
+function emitDraftsChanged(): void {
+  try {
+    window.dispatchEvent(new CustomEvent('olympos:drafts-changed'));
+  } catch {
+    // ignore
+  }
 }
 
 function safeStorageGet(k: string): string | null {
@@ -44,6 +71,7 @@ export function clearDraft(key: string): void {
   safeStorageRemove(`${DRAFT_PREFIX}${key}`);
   const banner = document.getElementById(`olymposDraftBanner_${key}`);
   if (banner) banner.classList.add('hidden');
+  emitDraftsChanged();
 }
 
 export function clearAllDrafts(): void {
@@ -60,6 +88,42 @@ export function clearAllDrafts(): void {
     // ignore
   }
   document.querySelectorAll('.olympos-draft-banner').forEach((el) => el.classList.add('hidden'));
+  emitDraftsChanged();
+}
+
+export function listActiveDrafts(): ActiveDraftSummary[] {
+  const result: ActiveDraftSummary[] = [];
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const storageKey = sessionStorage.key(i);
+      if (!storageKey || !storageKey.startsWith(DRAFT_PREFIX)) continue;
+      const raw = sessionStorage.getItem(storageKey);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as {
+        updatedAt?: unknown;
+        title?: unknown;
+        route?: unknown;
+        values?: Record<string, unknown>;
+      };
+      if (!parsed || typeof parsed !== 'object' || !parsed.values) continue;
+      const key = storageKey.slice(DRAFT_PREFIX.length);
+      const fallback = DEFAULT_DRAFT_META[key];
+      const title =
+        typeof parsed.title === 'string' && parsed.title.trim()
+          ? parsed.title.trim()
+          : fallback?.title || key;
+      const route =
+        typeof parsed.route === 'string' && parsed.route.trim()
+          ? parsed.route.trim()
+          : fallback?.route || '';
+      const updatedAt = typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0;
+      result.push({ key, title, route, updatedAt });
+    }
+  } catch {
+    // ignore
+  }
+  result.sort((a, b) => b.updatedAt - a.updatedAt);
+  return result;
 }
 
 function ensureDraftBanner(opts: BindDraftOptions, onDiscard: () => void): HTMLElement | null {
@@ -161,9 +225,19 @@ export function bindFormDraft(opts: BindDraftOptions): { clear: () => void } {
 
     if (!hasContent) {
       safeStorageRemove(storageKey);
+      emitDraftsChanged();
       return;
     }
-    safeStorageSet(storageKey, JSON.stringify({ updatedAt: Date.now(), values }));
+    safeStorageSet(
+      storageKey,
+      JSON.stringify({
+        updatedAt: Date.now(),
+        title: opts.title || opts.label || opts.key,
+        route: opts.route || '',
+        values,
+      }),
+    );
+    emitDraftsChanged();
   };
 
   const scheduleSave = () => {
@@ -188,6 +262,7 @@ const draftGuardApi = {
   bindFormDraft,
   clearDraft,
   clearAllDrafts,
+  listActiveDrafts,
 };
 
 if (typeof window !== 'undefined') {

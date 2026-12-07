@@ -761,6 +761,7 @@ button.btn-mini:disabled {
 
 /* Tema Alto Contraste WCAG 2.2 AA / AAA (>= 7:1) */
 html[data-theme][data-contrast="high"] {
+  color-scheme: dark;
   --bg-app: #000000;
   --bg-surface: #0a0a0a;
   --bg-elevated: #111111;
@@ -906,8 +907,9 @@ html[data-theme][data-contrast="high"] .btn-mini-accent {
 .notif-drawer-panel {
   width: min(440px, 100vw);
   max-width: 100% !important;
-  height: 100vh;
-  max-height: 100vh !important;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh !important;
   border-radius: 0 !important;
   display: flex;
   flex-direction: column;
@@ -959,6 +961,7 @@ html[data-theme][data-contrast="high"] .btn-mini-accent {
 .notif-drawer-body {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 14px 18px;
   display: flex;
   flex-direction: column;
@@ -2053,8 +2056,8 @@ body[data-active-page]:not([data-active-page="visao-geral"]) .hero-lead-subtitle
   animation: modalCardReveal 0.22s var(--ease-deepmind);
 }
 
-.onda2-drawer-backdrop:not(.hidden) .onda2-drawer-panel,
-.notif-drawer-backdrop:not(.hidden) .notif-drawer-panel {
+.onda2-drawer-backdrop:not(dialog):not(.hidden) .onda2-drawer-panel,
+.notif-drawer-backdrop:not(dialog):not(.hidden) .notif-drawer-panel {
   animation: drawerSlideInRight 0.24s var(--ease-deepmind);
 }
 

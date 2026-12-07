@@ -2,6 +2,8 @@
  * Hub Olympos V5.9 — Página Modular: Certificados & Declarações (A Lira de Orfeu)
  * Criação dinâmica de abas, campos Nota/CH com ECDSA, gestão de participantes e 3 gatilhos independentes.
  */
+import { closeModal, openModal } from '../core/modalManager';
+
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
   _sortBound?: boolean;
@@ -181,7 +183,7 @@ function carregarCatalogo(): void {
     (res: any) => {
       catalog = Array.isArray(res) ? res : (res && res.planilhas) || [];
       isCatalogLoaded = true;
-      planSelect.innerHTML = '';
+      planSelect.replaceChildren();
 
       if (res && res.cotaRestante !== undefined) atualizarBadgeCota(res.cotaRestante);
 
@@ -219,7 +221,7 @@ function handlePlanilhaChange(): void {
   const planId = (document.getElementById('liraPlanilhaSelect') as HTMLSelectElement | null)?.value || '';
   const abaSelect = document.getElementById('liraAbaSelect') as HTMLSelectElement | null;
   if (!abaSelect) return;
-  abaSelect.innerHTML = '';
+  abaSelect.replaceChildren();
 
   const found = catalog.find((c) => c.id === planId);
   if (!found || !found.abas || !found.abas.length) {
@@ -465,11 +467,12 @@ function abrirModalNovaAba(): void {
   const form = document.getElementById('formLiraNovaAba') as HTMLFormElement | null;
   feedback?.classList.add('hidden');
   form?.reset();
-  modal?.classList.remove('hidden');
+  if (modal) openModal(modal);
 }
 
 function fecharModalNovaAba(): void {
-  document.getElementById('modalLiraNovaAba')?.classList.add('hidden');
+  const modal = document.getElementById('modalLiraNovaAba');
+  if (modal) closeModal(modal);
 }
 
 function salvarNovaAba(e?: Event): void {
@@ -566,11 +569,12 @@ function abrirModalColarLote(): void {
   const feedback = document.getElementById('liraColarLoteFeedback');
   if (textarea) textarea.value = '';
   feedback?.classList.add('hidden');
-  modal?.classList.remove('hidden');
+  if (modal) openModal(modal);
 }
 
 function fecharModalColarLote(): void {
-  document.getElementById('modalLiraColarLote')?.classList.add('hidden');
+  const modal = document.getElementById('modalLiraColarLote');
+  if (modal) closeModal(modal);
 }
 
 function processarColarLote(): void {

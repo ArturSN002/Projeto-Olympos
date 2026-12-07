@@ -1,9 +1,8 @@
 <!-- Modal 1: Registrar Entrada no Depósito -->
-<div
+<dialog
   id="modalInventarioEntrada"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog olympos-modal-lg"
+  closedby="any"
   aria-labelledby="modalInvEntradaTitle"
 >
   <div class="modal-card modal-card-lg">
@@ -154,14 +153,13 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 2: Movimentar / Destinar Múltiplos Itens (Entrega ou Empréstimo) -->
-<div
+<dialog
   id="modalInventarioMovimentar"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog olympos-modal-lg"
+  closedby="any"
   aria-labelledby="modalInvMovTitle"
 >
   <div class="modal-card modal-card-lg">
@@ -307,14 +305,13 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 3: Movimentar Estoque de Consumível -->
-<div
+<dialog
   id="modalInventarioConsumivelMov"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalInvConsTitle"
 >
   <div class="modal-card">
@@ -372,14 +369,13 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 4: Dossiê Completo do Bem + QR Code + Anexos Drive -->
-<div
+<dialog
   id="modalInventarioDossie"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog olympos-modal-lg"
+  closedby="any"
   aria-labelledby="modalInvDossieTitle"
 >
   <div class="modal-card modal-card-lg">
@@ -469,14 +465,13 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 5: Editar Dados Patrimoniais / Ajuste Técnico -->
-<div
+<dialog
   id="modalInventarioEditarItem"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalInvEditarTitle"
 >
   <div class="modal-card">
@@ -526,14 +521,13 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 6: Leitor QR Code (Câmera ou Leitor USB / Código Manual) -->
-<div
+<dialog
   id="modalInventarioQrScanner"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalInvScannerTitle"
 >
   <div class="modal-card">
@@ -563,14 +557,13 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 7: Exclusão Definitiva Exclusiva do Moderador -->
-<div
+<dialog
   id="modalInventarioExcluirModerador"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalInvExcluirTitle"
 >
   <div class="modal-card">
@@ -578,7 +571,7 @@
       <h3 id="modalInvExcluirTitle" class="modal-title">Excluir Registro (Moderador)</h3>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioExcluirModerador" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formInvExcluirModerador" class="modal-body" style="display: grid; gap: 12px;">
+    <form id="formInvExcluirModerador" class="modal-body" data-no-ctrl-enter="true" style="display: grid; gap: 12px;">
       <div class="inv-meta-item" style="border-color: rgba(220, 38, 38, 0.45); background: rgba(220, 38, 38, 0.08);">
         <small style="color: #ef4444;">Ação Irreversível • Exclusiva Moderador</small>
         <strong id="invExcluirAlvoResumo">—</strong>
@@ -604,4 +597,4 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>

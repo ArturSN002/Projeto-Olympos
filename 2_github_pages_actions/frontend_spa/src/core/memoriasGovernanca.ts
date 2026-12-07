@@ -346,7 +346,7 @@ function renderHistoricoSupabase(entradas: Array<Record<string, any>>, historico
       const wrap = document.getElementById('memoriasUi5TimelineWrap');
       const tl = wrap?.querySelector('ui5-timeline');
       if (!wrap || !tl) return;
-      tl.innerHTML = '';
+      tl.replaceChildren();
       (entradas || []).slice(0, 5).forEach((e) => {
         const it = document.createElement('ui5-timeline-item');
         it.setAttribute('title-text', String(e.tipo_entrada || 'REGISTRO'));

@@ -98,7 +98,7 @@ function handlePlanilhaChange(): void {
   const planId = (document.getElementById('pincelPlanilhaSelect') as HTMLSelectElement | null)?.value || '';
   const abaSelect = document.getElementById('pincelAbaSelect') as HTMLSelectElement | null;
   if (!abaSelect) return;
-  abaSelect.innerHTML = '';
+  abaSelect.replaceChildren();
 
   const found = catalog.find((c) => c.id === planId);
   if (!found || !found.abas || found.abas.length === 0) {
@@ -115,7 +115,7 @@ function handlePlanilhaChange(): void {
 }
 
 function renderizarOpcoesCatalogo(planSelect: HTMLSelectElement): void {
-  planSelect.innerHTML = '';
+  planSelect.replaceChildren();
   if (catalog.length === 0) {
     planSelect.innerHTML = '<option value="">Nenhuma planilha localizada nesta modalidade</option>';
     handlePlanilhaChange();

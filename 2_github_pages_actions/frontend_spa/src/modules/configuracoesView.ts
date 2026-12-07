@@ -1,6 +1,8 @@
 /**
  * Hub Olympos V5.9 — Página Modular 10: Configurações, Gateway Dual-Front & Preferências
  */
+import { closeModal, openModal } from '../core/modalManager';
+
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
 }
@@ -277,7 +279,7 @@ async function carregarUsuarios(): Promise<void> {
   if (!container) return;
 
   if (window.OlymposApp && typeof window.OlymposApp.isModerador === 'function' && !window.OlymposApp.isModerador()) {
-    container.innerHTML = '';
+    container.replaceChildren();
     if (pagBar) pagBar.classList.add('hidden');
     return;
   }
@@ -319,7 +321,7 @@ function renderizarTabelaUsuarios(): void {
   const currentEmail = String((session && (session.email || session.usuario || session.user?.email)) || '').trim().toLowerCase();
 
   const cmp = (a: unknown, b: unknown) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { sensitivity: 'base' });
-  const listaOrdenada = usuariosLista.slice().sort((a, b) => {
+  const listaOrdenada = usuariosLista.toSorted((a, b) => {
     const na = a.full_name || a.nome || a.email || '';
     const nb = b.full_name || b.nome || b.email || '';
     const ra = a.setor_codigo || a.role || '';
@@ -446,7 +448,7 @@ function renderizarTabelaUsuarios(): void {
       const uid = btn.getAttribute('data-usr-id') || '';
       if (!uid) return;
       if (action === 'edit') {
-        abrirModalEditarUsuario(uid);
+        void abrirModalEditarUsuario(uid);
       } else if (action === 'delete') {
         void excluirUsuario(uid);
       }
@@ -473,7 +475,7 @@ function renderizarTabelaUsuarios(): void {
   window.OlymposIcons?.hydrateAll?.();
 }
 
-function abrirModalEditarUsuario(id: string): void {
+async function abrirModalEditarUsuario(id: string): Promise<void> {
   if (window.OlymposApp && typeof window.OlymposApp.isModerador === 'function' && !window.OlymposApp.isModerador()) {
     window.OlymposApp.showToast('Ação restrita ao perfil Moderador.', true);
     return;
@@ -481,6 +483,9 @@ function abrirModalEditarUsuario(id: string): void {
   const user = usuariosLista.find((u) => u.id === id);
   if (!user) return;
 
+  if (!document.getElementById('modalEditarUsuario') && window.OlymposRouteLoader && typeof window.OlymposRouteLoader.ensureModal === 'function') {
+    await window.OlymposRouteLoader.ensureModal('usuarios');
+  }
   const modal = document.getElementById('modalEditarUsuario');
   if (!modal) return;
 
@@ -530,15 +535,13 @@ function abrirModalEditarUsuario(id: string): void {
     feedback.textContent = '';
   }
 
-  modal.classList.remove('hidden');
-  modal.style.display = 'flex';
+  openModal(modal);
 }
 
 function fecharModalEditarUsuario(): void {
   const modal = document.getElementById('modalEditarUsuario');
   if (modal) {
-    modal.classList.add('hidden');
-    modal.style.display = 'none';
+    closeModal(modal);
   }
 }
 

@@ -1,5 +1,5 @@
         <section class="page-view hidden" id="page-oficios">
-          <div class="surface-card">
+          <div class="surface-card" data-ctrl-enter-target="gerarOficioRapidoBtn">
             <div class="card-header-row">
               <div>
                 <span class="section-eyebrow">EXPEDIENTE DE GABINETE</span>
@@ -31,7 +31,7 @@
               </div>
               <div data-perm="oficios.ver_todos_setores" style="display: flex; align-items: center; gap: 8px;">
                 <label for="oficioSetorSelect" style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin: 0;">Emitir pelo setor:</label>
-                <select id="oficioSetorSelect" class="input-clean" style="min-width: 210px; padding: 5px 10px; font-size: 0.82rem;">
+                <select id="oficioSetorSelect" class="input-clean" style="width: min(100%, 260px); padding: 5px 10px; font-size: 0.82rem;">
                   <option value="GABINETE">Gabinete da Secretaria (GS)</option>
                   <option value="PEDAGOGICO">Setor Pedagógico (PED)</option>
                   <option value="ADMINISTRATIVO">Setor Administrativo (ADM)</option>
@@ -92,7 +92,7 @@
                 </div>
                 <button type="button" id="oficioFecharEmbedBtn" class="btn btn-ghost btn-sm">Fechar Painel Embutido</button>
               </div>
-              <iframe id="oficioDocsEmbedIframe" title="Editor Google Docs Embutido" style="width: 100%; height: 640px; border: 1px solid var(--border-hairline); border-radius: 10px; background: #fff;"></iframe>
+              <iframe id="oficioDocsEmbedIframe" title="Editor Google Docs Embutido" style="width: 100%; height: clamp(420px, 68dvh, 720px); border: 1px solid var(--border-hairline); border-radius: 10px; background: #fff;"></iframe>
             </div>
           </div>
 

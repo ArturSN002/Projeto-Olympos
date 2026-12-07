@@ -47,6 +47,7 @@
     transform: translateX(-100%) !important;
     transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
     overflow-y: auto !important;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     display: flex !important;
     flex-direction: column !important;
@@ -256,6 +257,7 @@
     transform: translateX(-100%) !important;
     transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
     overflow-y: auto !important;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     display: flex !important;
     flex-direction: column !important;
@@ -477,6 +479,7 @@
     width: min(95vw, 560px) !important;
     max-width: 95vw !important;
     max-height: calc(100vh - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
     margin: 8px auto !important;
     border-radius: 20px !important;
   }
@@ -896,5 +899,35 @@
 .app-main,
 .top-masthead {
   box-sizing: border-box;
+}
+
+/* Filtros retráteis no Diário Oficial em mobile (Onda F9) */
+.diario-mobile-filter-toggle {
+  display: none;
+}
+
+.diario-advanced-filters {
+  display: contents;
+}
+
+@media (max-width: 640px) {
+  .diario-mobile-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    width: 100%;
+  }
+
+  .diario-advanced-filters {
+    display: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+  }
+
+  .diario-advanced-filters.is-open {
+    display: grid;
+  }
 }
 

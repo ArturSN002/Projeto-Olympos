@@ -48,7 +48,17 @@ export function applyWaitingUpdate(): void {
     }
   }
   const toast = document.getElementById('olymposSwUpdateToast');
-  if (toast) toast.classList.add('hidden');
+  if (toast) {
+    if (toast.hasAttribute('popover') && typeof toast.hidePopover === 'function') {
+      try {
+        toast.hidePopover();
+      } catch {
+        toast.classList.add('hidden');
+      }
+    } else {
+      toast.classList.add('hidden');
+    }
+  }
   if (typeof window !== 'undefined' && typeof window.location?.reload === 'function') {
     window.location.reload();
   }
@@ -80,7 +90,21 @@ export function showUpdateBanner(waitingWorker?: ServiceWorker | null): void {
     btnClose.type = 'button';
     btnClose.className = 'btn btn-ghost btn-sm';
     btnClose.textContent = 'Depois';
-    btnClose.addEventListener('click', () => toast?.classList.add('hidden'));
+    btnClose.addEventListener('click', () => {
+      if (toast?.hasAttribute('popover') && typeof toast.hidePopover === 'function') {
+        try {
+          toast.hidePopover();
+        } catch {
+          toast.classList.add('hidden');
+        }
+      } else {
+        toast?.classList.add('hidden');
+      }
+    });
+
+    if (typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover')) {
+      toast.setAttribute('popover', 'manual');
+    }
 
     toast.appendChild(msg);
     toast.appendChild(btnUpdate);
@@ -88,6 +112,13 @@ export function showUpdateBanner(waitingWorker?: ServiceWorker | null): void {
     document.body.appendChild(toast);
   }
   toast.classList.remove('hidden');
+  if (toast.hasAttribute('popover') && typeof toast.showPopover === 'function') {
+    try {
+      if (!toast.matches(':popover-open')) toast.showPopover();
+    } catch {
+      // Fallback fixed
+    }
+  }
 }
 
 function attachServiceWorkerUpdateListeners(): void {

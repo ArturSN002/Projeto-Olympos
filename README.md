@@ -1,4 +1,4 @@
-# Hub Olympos V7.0.0 🏛️
+# Hub Olympos V7.1.0 🏛️
 
 **Plataforma Integrada de Gestão Educacional, Transporte Escolar, Governança Documental, Automação Serverless e Inteligência de Dados Públicos**  
 *Secretaria Municipal de Educação Básica (SMEB) — Ceará-Mirim / RN*
@@ -8,9 +8,9 @@
 
 ---
 
-## 1. Visão Geral & Evolução Arquitetural (`V3.0` → `V7.0.0 / Ondas 20–32`)
+## 1. Visão Geral & Evolução Arquitetural (`V3.0` → `V7.1.0 / Ondas 20–41 & F1–F12`)
 
-Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continuamente até a **V7.0.0 (Onda 32)**, o sistema unifica a operação administrativa, documental, comunicacional, de transporte escolar/universitário e analítica da Secretaria Municipal de Educação Básica de Ceará-Mirim/RN sob arquitetura **Zero-Trust** e custo zero de infraestrutura:
+Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continuamente até a **V7.1.0 (Ondas 20–41 + Ondas Frontend `F1–F12`)**, o sistema unifica a operação administrativa, documental, comunicacional, de transporte escolar/universitário e analítica da Secretaria Municipal de Educação Básica de Ceará-Mirim/RN sob arquitetura **Zero-Trust** e custo zero de infraestrutura:
 
 - **Fundações `V3.0 → V6.1` (Ondas 0–21):**
   - **TypeScript 100% Estrito, CSS Modular & Orçamento Vite (`Ondas 19–20`):** Todo o código em `frontend_spa/src/` sob `strict: true`, `allowJs: false`, `noUnusedLocals: true` e `noUnusedParameters: true`, estilos modulares em `src/styles/`, pipeline automatizado com **Biome**, **Vitest**, **Playwright E2E + `@axe-core/playwright` (WCAG 2.2 AA)** e verificador estrito de orçamento (`scripts/check_bundle_budget.mjs`).
@@ -40,6 +40,12 @@ Iniciado na fundação arquitetural do **Hub Olympos V3.0** e evoluído continua
   - **Atos & Expediente:** Ofícios (Editor TipTap PR/2018 + acervo Drive/Supabase), Portarias & Licenças (*Pincel de Homero*), Certificados autenticáveis com QR Code ECDSA P-256 (*Lira de Orfeu*) e Relatórios Executivos (PDF/XLSX).
   - **Comunicação & Atendimento:** Mural Institucional e Chat Interno em tempo real (Supabase Realtime + anexos privados), Central de Chamados & Pendências (Kanban `SortableJS` + SLA útil de `420 min`/dia) e Calendário Escolar/Agenda Intersetorial (`Vanilla Calendar Pro`).
   - **Inteligência, Transparência & DR:** Diário Oficial FEMURN (*Fogo de Prometheus* com gatilho exato no GAS às `00h10` `America/Fortaleza` seg–sex via `workflow_dispatch` sem fila + redundância cron `'10 3 * * 1-5'` e pasta oficial `17h2eWxeZqXReWO397KeEd8UlZ2VOqVol`), Oráculo Semântico Vetorial (`$0`), Consulta Integrada de Servidores (SSOT Zero-PII + decifragem auditada), Processos Seletivos Simplificados (*Motor Niké*), Inventário Patrimonial & Almoxarifado (*Forja de Hefesto* com QR sem `document.write()`), Mapa Georreferenciado da Rede Escolar e Permutas (*Papiro de Cadmo*), Migration `060` (`rpc_arquivar_competencias_folha` com mitigação de advisor) e Backup DR Criptografado semanal (`dr_backup_supabase.yml` com `postgresql-client-17`, `age`, `zstd`, upload resumable via GAS Drive e retenção GFS).
+- **Modernização Web Nativa, UI, Responsividade & Produtividade (`Ondas Frontend F1–F12 / V7.1.0`):**
+  - **Base Moderna Nativa (`Ondas F1–F8`):** Diretrizes `modern-web-guidance` com **`legacy-scan = 0 findings`** (`DISABLE_TELEMETRY=1`): `37` modais migrados para `<dialog>` nativo no Top Layer (`modalManager.ts` + `dialogService.ts`), toasts `popover="manual"` (`olymposToastStack.ts`), **View Transitions API** (`viewTransition.ts` respeitando `prefers-reduced-motion`), switches acessíveis (`role="switch"`), validação nativa (`formValidationA11y.ts`), timeouts padronizados (`fetchTimeout.ts`) e aprimoramento incremental de tabelas (`tableStandard.ts`).
+  - **Responsividade Intrínseca & Ergonomia Mobile (`Onda F9`):** Container Queries (`@container modal-card` / `@container surface-card`), classes fluidas (`.form-grid-2`, `.form-grid-3`, `.modal-body-scroll`) removendo grids inline rígidos em `10` templates, indicadores CSS de rolagem horizontal em `.table-wrapper[data-table-scroll]` e divulgação progressiva de filtros no Diário Oficial em `<= 640px`.
+  - **Produtividade Operacional no Hub (`Onda F10`):** **Command Palette 2.0** (`Ctrl+K` / `Cmd+K` com agrupamento por categorias, ações rápidas em 1 clique e histórico recente Zero-PII em `olympos_cmdk_recent`), submissão rápida **`Ctrl+Enter` / `Cmd+Enter`** com guarda IME e bloqueio em ações destrutivas (`.btn-danger` / `data-no-ctrl-enter="true"`), **Modo Densidade Compacta** (`@media (pointer: fine)` preservando alvos touch mobile) e `DraftGuard` expandido para Licenças, Agenda, Escolas e Inventário com strip *Retomar rascunhos* na Visão Geral.
+  - **Fluxo Rápido de Consulta & Feedback (`Onda F11`):** Persistência Zero-PII de filtros (`filterState.ts`, limpa automaticamente no logout em `authBootstrap.ts`) com pílulas removíveis (`×`), utilitários `uiStates.ts` (`renderTableEmptyState`, `renderTableSkeletonRows`, `setButtonBusy`) e `<olympos-copy-chip>` integrados às 5 telas de consulta (`Diário Oficial`, `Servidores`, `Acervo de Ofícios/Portarias`, `Inventário` e `Chamados`).
+  - **UX Mobile-First de Campo no Dual-PWA `/transporte/` & Auditoria Multi-Viewport (`Onda F12`):** Sem aumento em `transporte/index.html` (`25.122 B`), faixa horizontal deslizável com `scroll-snap-type: x proximity` para as `8` abas em `<= 640px`, barra sticky de polegar no wizard de inscrição, indicador de progresso de anexos na Etapa 4, **Modo Embarque QR** (*"Destacar QR para embarque"* com alto contraste `#FFFFFF` e fechamento por `Escape`), rolagem imediata do veredito no Fiscal QR em `<= 480px` e suíte multi-viewport (`320px` a `1440px`).
 - **Governança Estrita & Eliminação de Código Legado:** Exclusão física definitiva dos módulos standalone obsoletos (`modulos_standalone/`) e da pasta legada `frontend_spa/js/`, com proteção permanente via `.gitignore` e testes automatizados.
 
 ---
@@ -143,18 +149,18 @@ Olympos/
 │   ├── 08_service_supabase.gs / 09_module_nike_pss.gs / 10_module_comunicacao_drive.gs
 │   └── 11_module_hefesto_inventario.gs / 12_module_transporte_drive.gs
 ├── 2_github_pages_actions/
-│   ├── frontend_spa/                        # SPA Backoffice + Portal Dual-PWA (/transporte/) — V7.0.0
+│   ├── frontend_spa/                        # SPA Backoffice + Portal Dual-PWA (/transporte/) — V7.1.0
 │   │   ├── index.html / styles.css / package.json / tsconfig.json / vitest.config.ts / biome.json / playwright.config.ts
 │   │   ├── transporte/                      # Dual-PWA isolado (index.html, manifest.json, sw.js v7.0.0 + Web Push VAPID)
 │   │   ├── scripts/check_bundle_budget.mjs  # Budget HTML <= 25.6 kB, main-*.js <= 122.88 kB gzip, Portal <= 90 kB gzip
 │   │   ├── src/components/                  # Web Components nativos (<olympos-calendar>, datepicker, toast-stack, copy-chip, dropzone)
-│   │   ├── src/core/                        # appController, authBootstrap, consoleSecurity, deviceTrust, ui5Bridge, rbacEngine (56 chaves), ...
+│   │   ├── src/core/                        # appController, authBootstrap, commandPalette, filterState, uiStates, shortcuts, draftGuard, deviceTrust, ui5Bridge, rbacEngine (56 chaves), ...
 │   │   ├── src/modules/                     # Módulos lazy (transporte/, escolas/, calendario/, papiro/, pss/, inventario/, configuracoes, ...)
 │   │   ├── src/portal-transporte/           # Portal de campo (/transporte/) — cpfUtils, portalApi, main, portal.css
 │   │   ├── src/shared/transporte/           # Motores compartilhados (carteira, cartorioFiscal, muralRotas, comunicacaoTemplates, maestroMigracao)
 │   │   ├── src/styles/                      # 29 arquivos CSS modulares (01-tokens.css .. onda25_ui5.css, transporte.css)
 │   │   ├── src/templates/                   # Páginas HTML (pages/) e modais sob demanda (modals/)
-│   │   └── e2e/                             # 19 specs Playwright E2E (64 testes + WCAG 2.2 AA)
+│   │   └── e2e/                             # 25 specs Playwright E2E (84 testes + WCAG 2.2 AA multi-viewport)
 │   ├── supabase/
 │   │   ├── migrations/                      # 69 arquivos SQL canônicos (001–068)
 │   │   └── functions/                       # 12 Edge Functions Deno + _shared/
@@ -211,11 +217,11 @@ python Olympos/sync_mirrors.py
 python Olympos/tests/run_all_tests.py
 ```
 
-### Critérios de Aceite do Quality Gate (`V7.0.0`):
-- **100% de Aprovação:** `50/50` módulos (`M1–M50`, `382/382` testes Python/VM/SQL) + `21/21` suítes **Vitest** (`68/68` testes unitários) + `19` arquivos **Playwright E2E** (`64` testes configurados, incluindo `@axe-core/playwright` WCAG 2.2 AA no Backoffice e no Portal `/transporte/`) + `0` erros no **Biome Lint** (`188` arquivos) e TypeScript estrito (`allowJs: false`) + `0` vulnerabilidades altas/críticas em produção.
+### Critérios de Aceite do Quality Gate (`V7.1.0`):
+- **100% de Aprovação (Frente Frontend `F1–F12`):** `35/35` suítes **Vitest** (`111/111` testes unitários) + `25` specs **Playwright E2E** (`84/84` testes, incluindo `@axe-core/playwright` WCAG 2.2 AA multi-viewport `320px–1440px` no Backoffice e no Portal `/transporte/`) + `0` erros no **Biome Lint** (`214` arquivos) e TypeScript estrito (`allowJs: false`) + `modern-web-guidance legacy-scan = 0 findings` + `69/69` testes no **Gate Python Frontend** (`Olympos/tests`) + `0` vulnerabilidades altas/críticas em produção.
 - **Orçamentos de Performance Vite (`Dual-PWA`):** `dist/index.html <= 25.600 B`, `main-*.js <= 122.880 B` gzip (`0` referências estáticas a `vendor-ui5` ou Portal Transporte), `dist/transporte/index.html <= 25.600 B` e `transportePortal-*.js <= 90.000 B` gzip, com isolamento bidirecional entre `olympos-shell-v7.0.0` e `olympos-transporte-v7.0.0`.
 - **Auditoria Estática de Segurança & UX:** Varredura contra segredos/tokens, CPFs desmascarados, diálogos nativos bloqueantes (`alert`/`confirm`/`prompt`), ausência de `document.write()` / `onclick=` inline e jargões internos na interface visível.
-- **Validação de Sintaxe & SQL:** Checagem V8 de scripts JS/GAS, parsing PostgreSQL via `sqlglot` (Zero-Trust RLS e ausência de GPS/SOS/OCR/IA indevidos no módulo Transporte) e testes criptográficos ECDSA P-256 / Step-Up MFA em Node VM.
+- **Validação de Sintaxe & SQL:** Checagem V8 de scripts JS/GAS, parsing PostgreSQL via `sqlglot` (Zero-Trust RLS e ausência de GPS/SOS/OCR/IA indevidos no módulo Transporte) e testes criptográficos ECDSA P-256 / Step-Up MFA em Node VM. *(Base integral de repositório: suítes `M1–M50` em `tests/run_all_tests.py`.)*
 
 ---
 
@@ -225,4 +231,4 @@ python Olympos/tests/run_all_tests.py
 - **Integração Geoespacial MapLibre GL JS + Carto (`CARTO_API_KEY`):** Injetada em tempo de build no workflow `.github/workflows/deploy_pages.yml` (`window.OlymposCarto`), autenticando os estilos vetoriais nos mapas de Escolas, Permutas e Paradas de Transporte.
 - **Princípio do Menor Privilégio (PoLP), Cofre LGPD & Portabilidade:** A SPA utiliza apenas a chave pública anônima com políticas RLS granulares; a revelação de dados pessoais cifrados (`pgcrypto`) exige **Step-Up 2FA (`aal2`)**, justificativa formal e registro imutável em `audit_logs`, complementados na Onda 32 por exportação/portabilidade JSON e anonimização estrita sob permissão dedicada `transporte.lgpd_excluir`.
 - **Privacidade Operacional de E-mails:** Notificações automáticas de chamados e do módulo Transporte seguem políticas anti-ruído e trilhas explícitas sem disparo indevido ao encerrar chamados.
-- **Monitoramento do Transporte.** O backend registra o aceite e as falhas do provedor de e-mail por código técnico e acompanha periodicamente os envios de PIN, os documentos no Drive e a fila de notificações Web Push. A homologação do remetente institucional segue pendente.
+- **Monitoramento do Transporte.** A telemetria de PIN está em produção e o monitor de PIN, documentos do Drive e notificações Web Push passou na homologação manual. O agendamento horário está ativo. A primeira execução automática e a homologação do remetente institucional seguem pendentes.

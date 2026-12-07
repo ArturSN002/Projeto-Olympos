@@ -1,5 +1,5 @@
-    <div id="modalCadastroEscola" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalCadastroEscolaTitulo">
-      <div class="modal-card" style="max-width: 620px; width: 92%;">
+    <dialog id="modalCadastroEscola" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalCadastroEscolaTitulo">
+      <div class="modal-card">
         <div class="modal-header">
           <div class="modal-title-wrap">
             <span class="badge badge-purple" style="font-size: 0.72rem; margin-bottom: 4px;">Georreferenciamento Municipal SMEB</span>
@@ -10,7 +10,7 @@
 
         <form id="formCadastroEscola">
           <input type="hidden" id="escolaId" name="escolaId" />
-          <div class="modal-body" style="padding: 20px 24px; max-height: 75vh; overflow-y: auto;">
+          <div class="modal-body modal-body-scroll">
             <p class="section-desc" style="margin-top: 0; margin-bottom: 14px;">
               Preencha os dados da escola ou clique no mapa para capturar a latitude e longitude exatas.
             </p>
@@ -22,7 +22,7 @@
             </div>
 
             <!-- Linha: INEP, Rede e Categoria Institucional -->
-            <div class="controls-grid modal-grid-3col" style="grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="controls-grid modal-grid-3col form-grid-3" style="margin-bottom: 12px;">
               <div class="field-group">
                 <label for="escolaInep">Código INEP (8 dígitos)</label>
                 <input type="text" id="escolaInep" name="escolaInep" class="input-clean" placeholder="Ex: 24021001" maxlength="8" />
@@ -80,7 +80,7 @@
             </div>
 
             <!-- Linha: Zona e Bairro/Distrito -->
-            <div class="controls-grid modal-grid-2col" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="controls-grid modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
               <div class="field-group">
                 <label for="escolaZona">Zona *</label>
                 <select id="escolaZona" name="escolaZona" class="input-clean" required>
@@ -101,7 +101,7 @@
             </div>
 
             <!-- Linha: Telefone e Diretor -->
-            <div class="controls-grid modal-grid-2col" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="controls-grid modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
               <div class="field-group">
                 <label for="escolaTelefone">Telefone / Contato</label>
                 <input type="text" id="escolaTelefone" name="escolaTelefone" class="input-clean" placeholder="(84) 3274-5900" data-maska='["(##) ####-####", "(##) #####-####"]' />
@@ -120,7 +120,7 @@
                 </strong>
                 <span style="font-size: 11px; color: var(--text-muted);">Precisão 6 casas decimais</span>
               </div>
-              <div class="controls-grid modal-grid-2col" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px;">
+              <div class="controls-grid modal-grid-2col form-grid-2" style="margin-bottom: 8px;">
                 <div class="field-group">
                   <label for="escolaLatitude">Latitude (Decimal) *</label>
                   <input type="number" id="escolaLatitude" name="escolaLatitude" class="input-clean" step="0.000001" placeholder="-5.634000" required />
@@ -145,4 +145,4 @@
           </div>
         </form>
       </div>
-    </div>
+    </dialog>

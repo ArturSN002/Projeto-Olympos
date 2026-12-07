@@ -17,6 +17,8 @@
 
 .modal-card {
   --modal-inline-padding: clamp(0.875rem, 3vw, 1.625rem);
+  container-type: inline-size;
+  container-name: modal-card;
   width: 100%;
   max-width: 660px;
   max-height: calc(100vh - 32px);
@@ -27,16 +29,6 @@
   border: 1px solid var(--border-hairline);
   border-radius: 28px;
   box-shadow: var(--shadow-modal);
-}
-
-#modalMfaDesafio,
-#modalMfaEnroll,
-#modalFormAgendaEvento {
-  z-index: 1110;
-}
-
-#supabaseSetupModal {
-  z-index: 1120;
 }
 
 .modal-header {

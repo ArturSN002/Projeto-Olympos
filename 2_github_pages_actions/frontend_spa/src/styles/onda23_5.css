@@ -151,6 +151,33 @@ olympos-toast-stack {
   max-width: min(92vw, 390px);
 }
 
+olympos-toast-stack[popover] {
+  inset: auto 18px 18px auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.18s ease, display 0.18s ease, overlay 0.18s ease;
+  transition-behavior: allow-discrete;
+}
+
+olympos-toast-stack[popover]:is(:popover-open, .\:popover-open) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  olympos-toast-stack[popover],
+  .olympos-toast-item {
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .olympos-toast-stack-list {
   display: flex;
   flex-direction: column;
@@ -338,7 +365,7 @@ olympos-copy-chip {
   color: #ffffff;
 }
 
-/* ---- Tooltip Flutuante Declarativo (@floating-ui/dom) ---- */
+/* ---- Tooltip Flutuante Declarativo (Popover + Anchor Positioning / @floating-ui/dom fallback) ---- */
 .olympos-floating-tooltip {
   position: fixed;
   z-index: 10600;
@@ -352,6 +379,42 @@ olympos-copy-chip {
   line-height: 1.35;
   pointer-events: none;
   box-shadow: 0 8px 20px rgba(2, 6, 23, 0.28);
+}
+
+.olympos-floating-tooltip[popover] {
+  margin: 0;
+  border: none;
+  overflow: visible;
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: 0.14s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.olympos-floating-tooltip[popover]:popover-open {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .olympos-floating-tooltip[popover] {
+    transition-duration: 0.04s;
+  }
+}
+
+@supports (anchor-name: --a) and (position-area: block-start) {
+  .olympos-floating-tooltip.is-anchor-positioned {
+    position: fixed;
+    inset: auto;
+    margin: 0 0 8px 0;
+    position-anchor: --olympos-active-tooltip-anchor;
+    position-area: block-start center;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
 }
 
 [data-theme='dark'] .olympos-floating-tooltip {

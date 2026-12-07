@@ -1323,7 +1323,7 @@ export function renderizarPortais(termoRaw: string): void {
     );
   });
 
-  grid.innerHTML = '';
+  grid.replaceChildren();
   filtrados.forEach((p) => {
     const card = document.createElement('div');
     card.className = 'output-panel portal-card-item';

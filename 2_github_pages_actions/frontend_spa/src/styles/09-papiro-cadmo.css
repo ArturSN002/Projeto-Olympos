@@ -384,18 +384,30 @@
   display: block;
   flex-shrink: 0;
 }
-.resultado-matching-container::-webkit-scrollbar {
-  width: 6px;
+.resultado-matching-container {
+  --scrollbar-thumb: var(--border-strong, var(--border-hairline));
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
-.resultado-matching-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-.resultado-matching-container::-webkit-scrollbar-thumb {
-  background: var(--border-hairline);
-  border-radius: 4px;
-}
-.resultado-matching-container::-webkit-scrollbar-thumb:hover {
-  background: var(--brand-gold, #D4AF37);
+
+@supports not (scrollbar-color: auto) {
+  .resultado-matching-container {
+    scrollbar-width: auto;
+  }
+  .resultado-matching-container::-webkit-scrollbar {
+    width: 6px;
+  }
+  .resultado-matching-container::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  .resultado-matching-container::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+  .resultado-matching-container::-webkit-scrollbar-thumb:hover {
+    background: var(--brand-gold, #D4AF37);
+  }
 }
 
 /* ==========================================================================

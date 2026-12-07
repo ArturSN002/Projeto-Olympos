@@ -3,6 +3,7 @@
  * Exige aceite explícito antes de liberar operações restritas se `termo_sigilo_aceito_em` estiver vazio.
  */
 
+import { closeModal, openModal } from './modalManager';
 import { ensureModal } from './routeLoader';
 
 const TERMO_VERSAO_ATUAL = '1.0-LGPD-2026';
@@ -40,7 +41,7 @@ export async function verificarEAplicarTermoSigilo(sessao: any): Promise<boolean
     feedback.textContent = '';
   }
 
-  modal.classList.remove('hidden');
+  openModal(modal);
 
   return new Promise<boolean>((resolve) => {
     if (chk && btnAceitar) {
@@ -51,7 +52,7 @@ export async function verificarEAplicarTermoSigilo(sessao: any): Promise<boolean
 
     if (btnRecusar) {
       btnRecusar.onclick = () => {
-        modal.classList.add('hidden');
+        closeModal(modal, { force: true });
         if ((window as any).OlymposApp && typeof (window as any).OlymposApp.fazerLogout === 'function') {
           (window as any).OlymposApp.fazerLogout();
         }
@@ -88,7 +89,7 @@ export async function verificarEAplicarTermoSigilo(sessao: any): Promise<boolean
             // ignora
           }
 
-          modal.classList.add('hidden');
+          closeModal(modal, { force: true });
           btnAceitar.textContent = 'Aceitar Termo e Continuar';
           if ((window as any).OlymposApp?.showToast) {
             (window as any).OlymposApp.showToast('Termo de Sigilo e LGPD registrado com sucesso.');

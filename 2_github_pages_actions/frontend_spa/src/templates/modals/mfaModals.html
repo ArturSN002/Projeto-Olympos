@@ -1,5 +1,5 @@
     <!-- MODAL DE DESAFIO TOTP MFA (#modalMfaDesafio) -->
-    <div id="modalMfaDesafio" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalMfaDesafioTitulo">
+    <dialog id="modalMfaDesafio" class="olympos-native-dialog olympos-modal-dialog" closedby="none" data-non-dismissible="true" aria-labelledby="modalMfaDesafioTitulo">
       <div class="modal-card" style="max-width: 440px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
@@ -29,10 +29,10 @@
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
 
     <!-- MODAL DE ATIVAÇÃO TOTP MFA (#modalMfaEnroll) -->
-    <div id="modalMfaEnroll" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalMfaEnrollTitulo">
+    <dialog id="modalMfaEnroll" class="olympos-native-dialog olympos-modal-dialog" closedby="none" data-non-dismissible="true" aria-labelledby="modalMfaEnrollTitulo">
       <div class="modal-card" style="max-width: 500px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
@@ -42,7 +42,7 @@
           <button id="closeModalMfaEnrollBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
         <form id="formMfaEnroll">
-          <div class="modal-body" style="padding: 20px 24px; max-height: 75vh; overflow-y: auto;">
+          <div class="modal-body modal-body-scroll">
             <p class="section-desc" style="margin-top: 0; margin-bottom: 14px; font-size: 0.88rem; color: var(--text-muted);">
               Seu perfil de governança exige a ativação mandatória de segundo fator (MFA/TOTP). Siga os 3 passos abaixo:
             </p>
@@ -71,4 +71,4 @@
           </div>
         </form>
       </div>
-    </div>
+    </dialog>

@@ -59,55 +59,60 @@
               </div>
               <div class="diario-controls-toolbar hub-filter-bar" role="group" aria-label="Filtros do Diário Oficial">
                 <div class="filter-select-field">
-                  <label for="prometheusEscopoFilter" class="filter-select-label">Escopo</label>
-                  <select id="prometheusEscopoFilter" class="input-clean filter-select-modern">
-                    <option value="SMEB" selected>SMEB / Educação (Relevantes)</option>
-                    <option value="TODOS">Todo o Município de Ceará-Mirim</option>
-                    <option value="OUTRAS_SECRETARIAS">Outras Secretarias</option>
-                    <option value="CAMARA_MUNICIPAL">Câmara Municipal</option>
-                  </select>
-                </div>
-                <div class="filter-select-field">
-                  <label for="prometheusSecretariaFilter" class="filter-select-label">Secretaria</label>
-                  <select id="prometheusSecretariaFilter" class="input-clean filter-select-modern">
-                    <option value="TODAS" selected>Todas as Secretarias</option>
-                  </select>
-                </div>
-                <div class="filter-select-field">
-                  <label for="prometheusPeriodFilter" class="filter-select-label">Período</label>
-                  <select id="prometheusPeriodFilter" class="input-clean filter-select-modern">
-                    <option value="SEMANA" selected>Esta Semana (Padrão)</option>
-                    <option value="15DIAS">Últimos 15 Dias</option>
-                    <option value="MES">Este Mês</option>
-                    <option value="30DIAS">Últimos 30 Dias</option>
-                    <option value="TODOS">Todo o Acervo</option>
-                  </select>
-                </div>
-                <div class="filter-select-field">
-                  <label for="prometheusSectorFilter" class="filter-select-label">Setor</label>
-                  <select id="prometheusSectorFilter" class="input-clean filter-select-modern">
-                    <option value="TODOS" selected>Todos os Setores</option>
-                    <option value="Portarias 2026">Portarias 2026</option>
-                    <option value="Gabinete 2026">Gabinete 2026</option>
-                    <option value="Assessoria Jurídica 2026">Assessoria Jurídica 2026</option>
-                  </select>
-                </div>
-                <div class="filter-select-field">
-                  <label for="prometheusSortFilter" class="filter-select-label">Ordenar por</label>
-                  <select id="prometheusSortFilter" class="input-clean filter-select-modern">
-                    <option value="DATA_DESC" selected>Data (Mais recente primeiro)</option>
-                    <option value="DATA_ASC">Data (Mais antiga primeiro)</option>
-                    <option value="NOME_AZ">Título da Publicação / Ato (A–Z)</option>
-                    <option value="NOME_ZA">Título da Publicação / Ato (Z–A)</option>
-                  </select>
-                </div>
-                <div class="filter-select-field">
                   <label for="prometheusSearchInput" class="filter-select-label">Pesquisar publicações</label>
                   <input type="search" id="prometheusSearchInput" class="input-clean" placeholder="Filtrar ato, servidor ou código..." />
+                </div>
+                <button type="button" id="diarioToggleFiltrosMobileBtn" class="btn btn-secondary btn-sm diario-mobile-filter-toggle" aria-expanded="false" aria-controls="diarioFiltrosAvancadosWrap">Filtros avançados</button>
+                <div id="diarioFiltrosAvancadosWrap" class="diario-advanced-filters">
+                  <div class="filter-select-field">
+                    <label for="prometheusEscopoFilter" class="filter-select-label">Escopo</label>
+                    <select id="prometheusEscopoFilter" class="input-clean filter-select-modern">
+                      <option value="SMEB" selected>SMEB / Educação (Relevantes)</option>
+                      <option value="TODOS">Todo o Município de Ceará-Mirim</option>
+                      <option value="OUTRAS_SECRETARIAS">Outras Secretarias</option>
+                      <option value="CAMARA_MUNICIPAL">Câmara Municipal</option>
+                    </select>
+                  </div>
+                  <div class="filter-select-field">
+                    <label for="prometheusSecretariaFilter" class="filter-select-label">Secretaria</label>
+                    <select id="prometheusSecretariaFilter" class="input-clean filter-select-modern">
+                      <option value="TODAS" selected>Todas as Secretarias</option>
+                    </select>
+                  </div>
+                  <div class="filter-select-field">
+                    <label for="prometheusPeriodFilter" class="filter-select-label">Período</label>
+                    <select id="prometheusPeriodFilter" class="input-clean filter-select-modern">
+                      <option value="SEMANA" selected>Esta Semana (Padrão)</option>
+                      <option value="15DIAS">Últimos 15 Dias</option>
+                      <option value="MES">Este Mês</option>
+                      <option value="30DIAS">Últimos 30 Dias</option>
+                      <option value="TODOS">Todo o Acervo</option>
+                    </select>
+                  </div>
+                  <div class="filter-select-field">
+                    <label for="prometheusSectorFilter" class="filter-select-label">Setor</label>
+                    <select id="prometheusSectorFilter" class="input-clean filter-select-modern">
+                      <option value="TODOS" selected>Todos os Setores</option>
+                      <option value="Portarias 2026">Portarias 2026</option>
+                      <option value="Gabinete 2026">Gabinete 2026</option>
+                      <option value="Assessoria Jurídica 2026">Assessoria Jurídica 2026</option>
+                    </select>
+                  </div>
+                  <div class="filter-select-field">
+                    <label for="prometheusSortFilter" class="filter-select-label">Ordenar por</label>
+                    <select id="prometheusSortFilter" class="input-clean filter-select-modern">
+                      <option value="DATA_DESC" selected>Data (Mais recente primeiro)</option>
+                      <option value="DATA_ASC">Data (Mais antiga primeiro)</option>
+                      <option value="NOME_AZ">Título da Publicação / Ato (A–Z)</option>
+                      <option value="NOME_ZA">Título da Publicação / Ato (Z–A)</option>
+                    </select>
+                  </div>
                 </div>
                 <button type="button" id="prometheusClearFiltersBtn" class="btn btn-ghost btn-sm hidden">Limpar filtros</button>
               </div>
             </div>
+
+            <section id="diarioActiveFilterChips" class="olympos-filter-chips-bar hidden" role="region" aria-label="Filtros ativos do Diário Oficial" style="display: none;"></section>
 
             <div class="table-wrapper table-responsive">
               <table class="clean-table table-responsive-cards" data-custom-sort="true">

@@ -124,7 +124,7 @@ export class OlymposDatePickerElement extends HTMLElement {
         selectionDatesMode: isRange ? 'multiple-ranged' : 'single',
         selectedDates,
         onClickDate: (self) => {
-          const picked = (self.context.selectedDates || []).slice().sort();
+          const picked = (self.context.selectedDates || []).toSorted();
           if (!picked.length || !this.startInput) return;
           if (isRange && endInput) {
             this.startInput.value = picked[0];

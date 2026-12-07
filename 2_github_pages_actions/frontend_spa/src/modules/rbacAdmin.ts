@@ -860,7 +860,7 @@ export async function mountRbacAdmin(containerId = 'rbacAdminPanelRoot'): Promis
   const app = (window as any).OlymposApp;
   const isMod = Boolean((app && typeof app.isModerador === 'function' && app.isModerador()) || OlymposRbac.isModerador());
   if (!isMod) {
-    root.innerHTML = '';
+    root.replaceChildren();
     return;
   }
 

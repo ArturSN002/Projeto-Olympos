@@ -21,6 +21,7 @@ import {
   obterEventosNaData,
   salvarListaAgendaCustom,
 } from './grid';
+import { closeModal, openModal } from '../../core/modalManager';
 
 export interface AgendaFormInput {
   id?: string;
@@ -42,8 +43,7 @@ export interface AgendaFormInput {
 export function fecharModalFormAgenda(): void {
   const modal = document.getElementById('modalFormAgendaEvento');
   if (modal) {
-    modal.classList.add('hidden');
-    modal.style.display = 'none';
+    closeModal(modal);
   }
 }
 
@@ -51,8 +51,7 @@ export function fecharModalDetalhesDia(state: CalendarioState): void {
   state.selectedDate = null;
   const modal = document.getElementById('modalDetalhesDiaCalendario');
   if (modal) {
-    modal.classList.add('hidden');
-    modal.style.display = 'none';
+    closeModal(modal);
   }
 }
 
@@ -115,13 +114,23 @@ export function abrirModalFormAgenda(state: CalendarioState, evOuData?: string |
     if (horarioIn) horarioIn.value = '09:00 - 11:30';
   }
 
-  modal.style.zIndex = '10050';
-  if (window.OlymposModalManager && typeof window.OlymposModalManager.open === 'function') {
-    window.OlymposModalManager.open(modal);
-  } else {
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
+  if (!(document.getElementById('agendaEventoId') as HTMLInputElement | null)?.value) {
+    window.OlymposDraftGuard?.bindFormDraft?.({
+      key: 'agenda_evento',
+      title: 'Evento da agenda em rascunho',
+      route: 'calendario',
+      fields: [
+        { id: 'agendaTitulo' },
+        { id: 'agendaHorario' },
+        { id: 'agendaLocal' },
+        { id: 'agendaDescricao' },
+      ],
+      bannerHostId: 'formAgendaEventoCalendario',
+      label: 'Rascunho de evento da agenda restaurado automaticamente nesta sessão.',
+    });
   }
+
+  openModal(modal);
   if (tituloIn && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => {
       try {
@@ -296,25 +305,24 @@ export function abrirModalDetalhesDia(state: CalendarioState, dataStr: string): 
   html += '</div>';
 
   bodyEl.innerHTML = html;
-  modal.style.zIndex = '10020';
-  if (window.OlymposModalManager && typeof window.OlymposModalManager.open === 'function') {
-    window.OlymposModalManager.open(modal);
-  } else {
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
+  if (!modal.dataset.calCloseBound) {
+    modal.dataset.calCloseBound = '1';
+    modal.addEventListener('close', () => {
+      state.selectedDate = null;
+    });
   }
+  openModal(modal);
 }
 
 export function sincronizarUiAgendaGlobal(state: CalendarioState, onRender: () => void): void {
   try {
     onRender();
   } catch (_e) {}
-  const modalDetalhes = document.getElementById('modalDetalhesDiaCalendario');
+  const modalDetalhes = document.getElementById('modalDetalhesDiaCalendario') as HTMLDialogElement | null;
   if (
     state.selectedDate &&
     modalDetalhes &&
-    !modalDetalhes.classList.contains('hidden') &&
-    modalDetalhes.style.display !== 'none'
+    (modalDetalhes.open || (!modalDetalhes.classList.contains('hidden') && modalDetalhes.style.display !== 'none'))
   ) {
     abrirModalDetalhesDia(state, state.selectedDate);
   }
@@ -397,6 +405,9 @@ export function salvarEventoAgenda(
       });
   }
 
+  if (!(document.getElementById('agendaEventoId') as HTMLInputElement | null)?.value) {
+    window.OlymposDraftGuard?.clearDraft?.('agenda_evento');
+  }
   fecharModalFormAgenda();
   onSync();
 
@@ -423,6 +434,9 @@ export function excluirEventoAgenda(state: CalendarioState, id: string, onSync: 
       });
   }
 
+  if (!(document.getElementById('agendaEventoId') as HTMLInputElement | null)?.value) {
+    window.OlymposDraftGuard?.clearDraft?.('agenda_evento');
+  }
   fecharModalFormAgenda();
   fecharModalDetalhesDia(state);
   onSync();

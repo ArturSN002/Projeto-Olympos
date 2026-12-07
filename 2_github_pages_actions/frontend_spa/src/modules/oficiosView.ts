@@ -1,6 +1,8 @@
 /**
  * Hub Olympos V5.9 — Página Modular 2: Emissão de Ofícios (Padrão PR/2018 Híbrido)
  */
+import { setButtonBusy } from '../core/uiStates';
+
 let numeracaoSetoresCache: Array<Record<string, any>> = [];
 
 function getSetorAlvoOficio(): string {
@@ -157,8 +159,7 @@ function handleGerarOficio(): void {
   }
 
   if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Gerando Ofício no Google Docs...';
+    setButtonBusy(btn, true, 'Emitindo Ofício no Google Docs...');
   }
   outBox?.classList.add('hidden');
 
@@ -185,8 +186,7 @@ function handleGerarOficio(): void {
     },
     (res: any) => {
       if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Emitir Ofício no Google Docs';
+        setButtonBusy(btn, false);
       }
 
       const urlFinal = res && (res.url || res.urlArquivo);
@@ -289,8 +289,7 @@ function handleGerarOficio(): void {
     },
     (err: any) => {
       if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Emitir Ofício no Google Docs';
+        setButtonBusy(btn, false);
       }
       window.OlymposApp.showToast('Erro ao emitir ofício: ' + (err?.message || ''), true);
     }

@@ -12,6 +12,7 @@ import transporteHtml from '../../templates/pages/transporte.html?raw';
 import transporteModalsHtml from '../../templates/modals/transporteModals.html?raw';
 import { escapeHtml, showToast } from '../../core/navigationShell';
 import { confirmarAcao } from '../../core/dialogService';
+import { closeModal as closeDialogModal, openModal as openDialogModal } from '../../core/modalManager';
 import { enhanceTable } from '../../core/tableStandard';
 import { sanitizeHref } from '../../core/safeUrl';
 import {
@@ -105,13 +106,6 @@ function bindOnce(el: EventTarget | null, evt: string, fn: EventListenerOrEventL
   el.addEventListener(evt, fn);
 }
 
-function openModal(id: string): void {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.classList.remove('hidden');
-  (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(el);
-}
-
 function limparVisualizador(): void {
   state.viewerRevisao++;
   if (state.viewerBlobUrl) URL.revokeObjectURL(state.viewerBlobUrl);
@@ -121,21 +115,35 @@ function limparVisualizador(): void {
   document.getElementById('transpDriveViewerMeta')?.replaceChildren();
 }
 
+function limparEstadoModalAuditoria(): void {
+  state.auditoriaRevisao++;
+  state.auditoriaDossie = null;
+  limparVisualizador();
+  for (const elementoId of ['transpAudDossieResumo', 'transpAudAnexosList', 'transpAudCarteiraPreview']) {
+    document.getElementById(elementoId)?.replaceChildren();
+  }
+  for (const campoId of ['transpAudMotivoRevelacao', 'transpAudInscricaoId', 'transpAudParecer', 'transpAudObsInternas']) {
+    const campo = document.getElementById(campoId) as HTMLInputElement | HTMLTextAreaElement | null;
+    if (campo) campo.value = '';
+  }
+}
+
+function openModal(id: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (id === 'modalTranspAuditoriaDetalhe') {
+    bindOnce(el, 'close', limparEstadoModalAuditoria);
+  }
+  openDialogModal(el);
+  (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(el);
+}
+
 function closeModal(id: string): void {
   if (id === 'modalTranspAuditoriaDetalhe') {
-    state.auditoriaRevisao++;
-    state.auditoriaDossie = null;
-    limparVisualizador();
-    for (const elementoId of ['transpAudDossieResumo', 'transpAudAnexosList', 'transpAudCarteiraPreview']) {
-      document.getElementById(elementoId)?.replaceChildren();
-    }
-    for (const campoId of ['transpAudMotivoRevelacao', 'transpAudInscricaoId', 'transpAudParecer', 'transpAudObsInternas']) {
-      const campo = document.getElementById(campoId) as HTMLInputElement | HTMLTextAreaElement | null;
-      if (campo) campo.value = '';
-    }
+    limparEstadoModalAuditoria();
   }
   const el = document.getElementById(id);
-  if (el) el.classList.add('hidden');
+  if (el) closeDialogModal(el);
 }
 
 function fmtDataBr(iso: string | null | undefined): string {
@@ -1103,7 +1111,7 @@ async function renderizarPreviaCarteiraAuditoria(): Promise<void> {
   const dossie = state.auditoriaDossie;
   const dto = construirDtoCarteiraAuditoria();
   if (!dto) {
-    box.innerHTML = '';
+    box.replaceChildren();
     return;
   }
   let qrDataUrl = '';

@@ -64,7 +64,7 @@ function updatePendingAnexoBar(): void {
   if (!bar) return;
   if (!pendingAnexoFile) {
     bar.classList.add('hidden');
-    bar.innerHTML = '';
+    bar.replaceChildren();
     if (inp) inp.value = '';
     return;
   }
@@ -423,7 +423,7 @@ async function openRoom(salaId: string): Promise<void> {
 
   const desc = Array.isArray(data) ? (data as ChatRealtimeRow[]) : [];
   hasOlderMessages = desc.length === PAGE_SIZE;
-  messages = desc.slice().reverse();
+  messages = desc.toReversed();
   oldestLoadedId = messages.length > 0 ? messages[0].id : null;
 
   renderMessages();
@@ -470,7 +470,7 @@ async function loadOlderMessages(): Promise<void> {
 
   if (error || !Array.isArray(data)) return;
 
-  const olderAsc = (data as ChatRealtimeRow[]).slice().reverse();
+  const olderAsc = (data as ChatRealtimeRow[]).toReversed();
   hasOlderMessages = data.length === PAGE_SIZE;
   if (olderAsc.length > 0) {
     messages = [...olderAsc, ...messages];
@@ -971,6 +971,9 @@ function bindEventsOnce(): void {
   document.getElementById('chatComposerInput')?.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && !ev.shiftKey) {
       ev.preventDefault();
+      if (ev.isComposing || ev.keyCode === 229) {
+        return;
+      }
       void handleSendOrEditMessage();
     }
   });

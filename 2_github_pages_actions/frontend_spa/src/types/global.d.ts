@@ -70,6 +70,7 @@ interface Window {
   OlymposDialog?: any;
   OlymposCommandPalette?: any;
   OlymposDraftGuard?: any;
+  OlymposFilterState?: any;
   OlymposDeviceTrust?: any;
   OlymposOfflineCache?: any;
   OlymposPwa?: any;
@@ -106,7 +107,6 @@ interface Window {
   supabase?: any;
   fflate?: any;
   idbKeyval?: any;
-  quicklink?: any;
   MiniSearch?: any;
   Clusterize?: any;
   finalizarChamado?: any;

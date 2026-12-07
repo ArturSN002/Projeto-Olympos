@@ -3,6 +3,7 @@
 // WebCrypto ECDSA P-256 (extractable: false) em IndexedDB + Edge device-trust
 // ==============================================================================
 import { defineImmutableGlobal } from './consoleSecurity';
+import { fetchWithTimeout } from './fetchTimeout';
 
 const IDB_NAME = 'olympos_security_store';
 const IDB_VERSION = 1;
@@ -132,11 +133,11 @@ async function callDeviceTrustEdge(jwtToken: string, body: Record<string, unknow
   const anon = getAnonKey();
   if (anon) headers['apikey'] = anon;
 
-  const resp = await fetch(getDeviceTrustEndpoint(), {
+  const resp = await fetchWithTimeout(getDeviceTrustEndpoint(), {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
-  });
+  }, 15_000);
   const json = await resp.json().catch(() => ({ ok: false }));
   if (!resp.ok || json.ok === false) {
     throw new Error(json.mensagem || json.code || `HTTP ${resp.status}`);

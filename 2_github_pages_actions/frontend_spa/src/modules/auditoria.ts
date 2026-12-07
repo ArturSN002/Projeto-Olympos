@@ -186,7 +186,7 @@ async function renderAuditoriaTimeline(): Promise<void> {
     // fallback caso chunk offline falhe
   }
   const ordenados = ordenarLogsCache().slice(0, 30);
-  tl.innerHTML = '';
+  tl.replaceChildren();
   if (!ordenados.length) {
     const emptyItem = document.createElement('ui5-timeline-item');
     emptyItem.setAttribute('title-text', 'Nenhum evento auditado no período');

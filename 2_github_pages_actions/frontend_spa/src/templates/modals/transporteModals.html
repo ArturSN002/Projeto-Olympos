@@ -1,9 +1,8 @@
 <!-- Modal 1: Cadastrar / Editar Semestre do Transporte -->
-<div
+<dialog
   id="modalTranspSemestre"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalTranspSemestreTitle"
 >
   <div class="modal-card">
@@ -64,14 +63,13 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 2: Cadastrar / Editar Rota -->
-<div
+<dialog
   id="modalTranspRota"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalTranspRotaTitle"
 >
   <div class="modal-card">
@@ -138,14 +136,13 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 3: Cadastrar / Editar Veículo -->
-<div
+<dialog
   id="modalTranspVeiculo"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalTranspVeiculoTitle"
 >
   <div class="modal-card">
@@ -196,14 +193,13 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 4: Cadastrar / Editar Parada -->
-<div
+<dialog
   id="modalTranspParada"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog"
+  closedby="any"
   aria-labelledby="modalTranspParadaTitle"
 >
   <div class="modal-card">
@@ -262,17 +258,16 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 5: Contas de Campo & Reset Administrativo de Senha (Onda 27) -->
-<div
+<dialog
   id="modalTranspContasCampo"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog olympos-modal-lg"
+  closedby="any"
   aria-labelledby="modalTranspContasCampoTitle"
 >
-  <div class="modal-card" style="max-width: 780px; width: 96%;">
+  <div class="modal-card">
     <div class="modal-header">
       <h3 id="modalTranspContasCampoTitle" class="modal-title">Contas de Campo &amp; Reset Administrativo</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspContasCampo" aria-label="Fechar modal de contas de campo">&times;</button>
@@ -331,14 +326,13 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 6: Dossiê de Auditoria Humana & Visualizador Seguro Drive (Onda 28) -->
-<div
+<dialog
   id="modalTranspAuditoriaDetalhe"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog olympos-modal-xl"
+  closedby="any"
   aria-labelledby="modalTranspAuditoriaTitle"
 >
   <div class="modal-card transp-dossie-card">
@@ -424,17 +418,16 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 7: Histórico de Fiscalizações QR em Campo (Onda 29) -->
-<div
+<dialog
   id="modalTranspInspecoesHist"
-  class="modal-backdrop hidden"
-  role="dialog"
-  aria-modal="true"
+  class="olympos-native-dialog olympos-modal-dialog olympos-modal-xl"
+  closedby="any"
   aria-labelledby="modalTranspInspecoesTitle"
 >
-  <div class="modal-card" style="max-width: 920px; width: 96%;">
+  <div class="modal-card">
     <div class="modal-header">
       <h3 id="modalTranspInspecoesTitle" class="modal-title">Histórico de Fiscalizações QR (Campo)</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspInspecoesHist" aria-label="Fechar histórico de fiscalizações">&times;</button>
@@ -477,11 +470,11 @@
       </div>
     </div>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 8: Aviso do Mural SMEB (Onda 30) -->
-<div id="modalTranspMuralAviso" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTranspMuralTitle">
-  <div class="modal-card" style="max-width: 580px; width: 95%;">
+<dialog id="modalTranspMuralAviso" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalTranspMuralTitle">
+  <div class="modal-card">
     <div class="modal-header">
       <h3 id="modalTranspMuralTitle" class="modal-title">Publicar Aviso no Mural</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspMuralAviso" aria-label="Fechar modal">&times;</button>
@@ -523,11 +516,11 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <!-- Modal 9: Template de Resposta Pré-Pronta (Onda 31) -->
-<div id="modalTranspTemplateMsg" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTranspTemplateTitle">
-  <div class="modal-card" style="max-width: 580px; width: 95%;">
+<dialog id="modalTranspTemplateMsg" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalTranspTemplateTitle">
+  <div class="modal-card">
     <div class="modal-header">
       <h3 id="modalTranspTemplateTitle" class="modal-title">Template de Resposta Pré-Pronta</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspTemplateMsg" aria-label="Fechar modal">&times;</button>
@@ -568,4 +561,4 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>

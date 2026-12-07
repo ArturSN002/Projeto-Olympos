@@ -338,6 +338,14 @@ export function debounce<T extends (...args: any[]) => void>(fn: T, waitMs?: num
   };
 }
 
+export function yieldToMain(): Promise<void> {
+  const g = globalThis as typeof globalThis & { scheduler?: { yield?: () => Promise<void> } };
+  if (g.scheduler && typeof g.scheduler.yield === 'function') {
+    return g.scheduler.yield();
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 export function renderChunkedHtml(
   container: (HTMLElement & { _olymposRenderVersion?: number }) | null,
   htmlRowsArray: string[],
@@ -345,40 +353,39 @@ export function renderChunkedHtml(
 ): void {
   if (!container || !Array.isArray(htmlRowsArray)) return;
   const firstBatch = initialChunkSize || 20;
-  if (htmlRowsArray.length <= firstBatch || typeof requestAnimationFrame === 'undefined') {
-    container.innerHTML = htmlRowsArray.join('');
-    return;
-  }
-  container.innerHTML = htmlRowsArray.slice(0, firstBatch).join('');
-  let offset = firstBatch;
   const renderVersion = (container._olymposRenderVersion || 0) + 1;
   container._olymposRenderVersion = renderVersion;
 
-  function appendNextChunk() {
-    if (!container || container._olymposRenderVersion !== renderVersion) return;
-    const nextSlice = htmlRowsArray.slice(offset, offset + 30);
-    if (nextSlice.length > 0) {
-      container.insertAdjacentHTML('beforeend', nextSlice.join(''));
+  if (htmlRowsArray.length <= firstBatch) {
+    container.innerHTML = htmlRowsArray.join('');
+    return;
+  }
+
+  container.innerHTML = htmlRowsArray.slice(0, firstBatch).join('');
+  let offset = firstBatch;
+
+  void (async () => {
+    await yieldToMain();
+    let deadline = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 16;
+    while (offset < htmlRowsArray.length) {
+      if (!container || container._olymposRenderVersion !== renderVersion) return;
+      const nextSlice = htmlRowsArray.slice(offset, offset + 30);
+      if (nextSlice.length > 0) {
+        container.insertAdjacentHTML('beforeend', nextSlice.join(''));
+      }
       offset += 30;
-      if (offset < htmlRowsArray.length) {
-        requestAnimationFrame(appendNextChunk);
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (offset < htmlRowsArray.length && now >= deadline) {
+        await yieldToMain();
+        deadline = (typeof performance !== 'undefined' ? performance.now() : Date.now()) + 16;
       }
     }
-  }
-  requestAnimationFrame(appendNextChunk);
+  })();
 }
 
 export function scheduleIdleWarmup(): void {
   if (typeof window === 'undefined') return;
   const runWarmup = () => {
-    try {
-      if (window.quicklink && typeof window.quicklink.listen === 'function') {
-        window.quicklink.listen({ origins: [window.location.hostname] });
-      }
-    } catch {
-      // ignore quicklink errors
-    }
-
     if (window.OlymposServidores && typeof window.OlymposServidores.carregarBaseConsolidadaAsync === 'function') {
       window.OlymposServidores.carregarBaseConsolidadaAsync()
         .then((lista: any[]) => {
@@ -405,6 +412,7 @@ export const OlymposPerfEngine = {
   fastSearchServidores,
   getOrCreateWorker,
   debounce,
+  yieldToMain,
   renderChunkedHtml,
   scheduleIdleWarmup,
   getMiniSearchInstance: () => miniSearchInstance

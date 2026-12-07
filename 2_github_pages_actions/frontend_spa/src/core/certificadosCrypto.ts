@@ -200,7 +200,7 @@ export async function verificarCertificadoOffline(
       certObj = JSON.parse(payloadText);
     } catch (eParse) {
       const msg = eParse instanceof Error ? eParse.message : String(eParse);
-      throw new Error('Payload do certificado não é um JSON válido: ' + msg);
+      throw new Error('Payload do certificado não é um JSON válido: ' + msg, { cause: eParse });
     }
 
     const canonicalText = canonicalStringify(certObj);

@@ -1,5 +1,5 @@
 // ==============================================================================
-// OlymposDialog — Diálogos acessíveis não-bloqueantes (Onda 16 — V5.6)
+// OlymposDialog — Diálogos nativos <dialog> acessíveis no Top Layer (Onda F2)
 // Substitui window.alert / window.confirm / window.prompt com WCAG 2.2 AA
 // ==============================================================================
 
@@ -21,23 +21,67 @@ function ensureHost(): HTMLElement {
   return document.getElementById('modal-root') || document.body;
 }
 
+/**
+ * Fallback progressivo de light dismiss para navegadores sem suporte a `<dialog closedby>` (ex.: Safari/WebKit).
+ * Testa posição do ponteiro em pointerdown + pointerup para evitar fechamento acidental ao arrastar seleção.
+ */
+export function attachDialogLightDismissFallback(
+  dialog: HTMLDialogElement,
+  onDismiss: () => void,
+): () => void {
+  if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) {
+    return () => {};
+  }
+
+  const isOutside = (ev: PointerEvent): boolean => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      ev.clientX < rect.left ||
+      ev.clientX > rect.right ||
+      ev.clientY < rect.top ||
+      ev.clientY > rect.bottom
+    );
+  };
+
+  let pressedOutside = false;
+  const onPointerDown = (ev: PointerEvent): void => {
+    pressedOutside = isOutside(ev);
+  };
+  const onPointerUp = (ev: PointerEvent): void => {
+    const wasOutside = pressedOutside;
+    pressedOutside = false;
+    if (wasOutside && isOutside(ev)) {
+      onDismiss();
+    }
+  };
+
+  dialog.addEventListener('pointerdown', onPointerDown);
+  dialog.addEventListener('pointerup', onPointerUp);
+
+  return () => {
+    dialog.removeEventListener('pointerdown', onPointerDown);
+    dialog.removeEventListener('pointerup', onPointerUp);
+  };
+}
+
 function showDialogInternal<T>(
   mode: DialogMode,
   opts: DialogOptions,
-  resolveVal: (confirmed: boolean, inputValue: string) => T
+  resolveVal: (confirmed: boolean, inputValue: string) => T,
 ): Promise<T> {
   return new Promise<T>((resolve) => {
     const idSuffix = ++dialogCounter;
     const titleId = `olymposDialogTitle_${idSuffix}`;
     const msgId = `olymposDialogMsg_${idSuffix}`;
 
-    const overlay = document.createElement('div');
-    overlay.id = `olymposDialogModal_${idSuffix}`;
-    overlay.className = 'modal-backdrop olympos-dialog-backdrop';
-    overlay.setAttribute('role', 'alertdialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-labelledby', titleId);
-    overlay.setAttribute('aria-describedby', msgId);
+    const dialog = document.createElement('dialog') as HTMLDialogElement;
+    dialog.id = `olymposDialogModal_${idSuffix}`;
+    dialog.className = 'olympos-native-dialog olympos-dialog-native';
+    dialog.setAttribute('role', 'alertdialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', titleId);
+    dialog.setAttribute('aria-describedby', msgId);
+    dialog.setAttribute('closedby', mode === 'alert' ? 'closerequest' : 'any');
 
     const card = document.createElement('div');
     card.className = 'olympos-dialog-card';
@@ -63,6 +107,8 @@ function showDialogInternal<T>(
       inputEl.value = opts.defaultValue || '';
       inputEl.placeholder = opts.placeholder || '';
       inputEl.setAttribute('aria-label', opts.title || 'Entrada de texto');
+      inputEl.autofocus = true;
+      inputEl.setAttribute('autofocus', '');
       card.appendChild(inputEl);
     }
 
@@ -75,61 +121,113 @@ function showDialogInternal<T>(
       btnCancel.type = 'button';
       btnCancel.className = 'btn btn-ghost btn-sm modal-close-btn';
       btnCancel.textContent = opts.cancelLabel || 'Cancelar';
+      if (mode === 'confirm' && opts.danger) {
+        btnCancel.autofocus = true;
+        btnCancel.setAttribute('autofocus', '');
+      }
       actions.appendChild(btnCancel);
     }
 
     const btnConfirm = document.createElement('button');
     btnConfirm.type = 'button';
-    btnConfirm.className = (opts.danger ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm') + (mode === 'alert' ? ' modal-close-btn' : '');
+    btnConfirm.className =
+      (opts.danger ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm') +
+      (mode === 'alert' ? ' modal-close-btn' : '');
     btnConfirm.textContent = opts.confirmLabel || (mode === 'alert' ? 'Entendi' : 'Confirmar');
+    if (mode === 'alert' || (mode === 'confirm' && !opts.danger)) {
+      btnConfirm.autofocus = true;
+      btnConfirm.setAttribute('autofocus', '');
+    }
     actions.appendChild(btnConfirm);
 
     card.appendChild(actions);
-    overlay.appendChild(card);
-    ensureHost().appendChild(overlay);
+    dialog.appendChild(card);
+    ensureHost().appendChild(dialog);
 
     let settled = false;
-    const cleanup = (confirmed: boolean) => {
+    let detachFallback = () => {};
+
+    const finish = (confirmed: boolean) => {
       if (settled) return;
       settled = true;
-      document.removeEventListener('keydown', onKeyDown, true);
-      if (window.OlymposModalManager && typeof window.OlymposModalManager.closeModal === 'function') {
-        window.OlymposModalManager.closeModal(overlay);
+      detachFallback();
+      dialog.returnValue = '';
+      if (dialog.open && typeof dialog.close === 'function') {
+        try {
+          dialog.close();
+        } catch {
+          dialog.removeAttribute('open');
+        }
+      } else {
+        dialog.removeAttribute('open');
       }
-      overlay.remove();
+      dialog.remove();
       resolve(resolveVal(confirmed, inputEl ? inputEl.value : ''));
     };
 
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        cleanup(false);
-      } else if (ev.key === 'Enter' && mode === 'prompt' && document.activeElement === inputEl) {
-        ev.preventDefault();
-        cleanup(true);
+    const closeWith = (confirmed: boolean) => {
+      if (settled) return;
+      dialog.returnValue = confirmed ? 'confirm' : 'cancel';
+      if (dialog.open && typeof dialog.close === 'function') {
+        try {
+          dialog.close(dialog.returnValue);
+          return;
+        } catch {
+          // fallback abaixo
+        }
       }
+      finish(confirmed);
     };
 
-    document.addEventListener('keydown', onKeyDown, true);
-    if (btnCancel) {
-      btnCancel.addEventListener('click', () => cleanup(false));
-    }
-    btnConfirm.addEventListener('click', () => cleanup(true));
-    overlay.addEventListener('click', (ev) => {
-      if (ev.target === overlay && mode !== 'alert') {
-        cleanup(false);
-      }
+    dialog.addEventListener('cancel', (ev) => {
+      ev.preventDefault();
+      finish(false);
     });
 
-    if (window.OlymposModalManager && typeof window.OlymposModalManager.openModal === 'function') {
-      window.OlymposModalManager.openModal(overlay);
+    dialog.addEventListener('close', () => {
+      const ok = dialog.returnValue === 'confirm';
+      dialog.returnValue = '';
+      finish(ok);
+    });
+
+    if (mode !== 'alert') {
+      detachFallback = attachDialogLightDismissFallback(dialog, () => closeWith(false));
+    }
+
+    if (inputEl) {
+      inputEl.addEventListener('keydown', (ev: KeyboardEvent) => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          if (ev.isComposing || ev.keyCode === 229) {
+            return;
+          }
+          closeWith(true);
+        }
+      });
+    }
+
+    if (btnCancel) {
+      btnCancel.addEventListener('click', () => closeWith(false));
+    }
+    btnConfirm.addEventListener('click', () => closeWith(true));
+
+    if (typeof dialog.showModal === 'function') {
+      try {
+        dialog.showModal();
+      } catch {
+        dialog.setAttribute('open', '');
+      }
+    } else {
+      dialog.setAttribute('open', '');
     }
 
     window.setTimeout(() => {
+      if (settled) return;
       if (inputEl) {
         inputEl.focus();
         inputEl.select();
+      } else if (mode === 'confirm' && opts.danger && btnCancel) {
+        btnCancel.focus();
       } else {
         btnConfirm.focus();
       }

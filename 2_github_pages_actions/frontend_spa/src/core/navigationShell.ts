@@ -2,6 +2,7 @@
  * Hub Olympos V5.9 — Camada Shell Visual, Tema, Toast, Ícones & Utilitários Globais
  */
 import { pushToast } from '../components/olymposToastStack';
+import { detachAllFloatingDropdowns } from './floatingOverlay';
 import { closeAllSearchableSelects } from './searchableSelect';
 
 export function escapeHtml(str: unknown): string {
@@ -61,9 +62,30 @@ export function hydrateVectorIcons(): void {
   }
 }
 
+export function syncMetaColorScheme(scheme?: 'light' | 'dark' | 'light dark'): void {
+  if (typeof document === 'undefined') return;
+  const resolved =
+    scheme ||
+    (document.documentElement.getAttribute('data-contrast') === 'high'
+      ? 'dark'
+      : document.documentElement.getAttribute('data-theme') === 'dark'
+        ? 'dark'
+        : 'light');
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (!meta && document.head) {
+    meta = document.createElement('meta');
+    meta.name = 'color-scheme';
+    document.head.appendChild(meta);
+  }
+  if (meta) {
+    meta.content = resolved;
+  }
+}
+
 export function definirTema(theme: string): void {
   const target = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', target);
+  syncMetaColorScheme(document.documentElement.getAttribute('data-contrast') === 'high' ? 'dark' : target);
   try {
     localStorage.setItem('olympos_theme', target);
   } catch {
@@ -117,15 +139,14 @@ export function fecharDropdowns(): void {
   });
   document.querySelectorAll('.dropdown-menu.is-floating-positioned').forEach((menu) => {
     const el = menu as HTMLElement;
-    el.classList.remove('is-floating-positioned');
+    el.classList.remove('is-floating-positioned', 'is-anchor-positioned');
+    delete el.dataset.anchorAlign;
     el.style.left = '';
     el.style.top = '';
     el.style.position = '';
   });
   if (document.querySelector('.dropdown-menu.is-floating-positioned') || document.querySelector('.nav-dropdown')) {
-    void import('./floatingOverlay')
-      .then((m) => m.detachAllFloatingDropdowns())
-      .catch(() => {});
+    detachAllFloatingDropdowns();
   }
   closeAllSearchableSelects();
 }
@@ -153,7 +174,7 @@ export function renderSkeletonTable(
   colWidths: string[] = ['15%', '25%', '45%', '15%']
 ): void {
   if (!tbodyElement) return;
-  tbodyElement.innerHTML = '';
+  tbodyElement.replaceChildren();
   for (let r = 0; r < rows; r++) {
     const tr = document.createElement('tr');
     tr.className = 'skeleton-table-row skeleton-row';
@@ -188,7 +209,7 @@ export function copiarKpi(elemId: string, rotulo?: string): void {
 
 export function renderizarItensLinksGerados(listContainer: HTMLElement | null, arquivos: Array<Record<string, any>>): void {
   if (!listContainer) return;
-  listContainer.innerHTML = '';
+  listContainer.replaceChildren();
 
   if (!arquivos || arquivos.length === 0) {
     listContainer.innerHTML =

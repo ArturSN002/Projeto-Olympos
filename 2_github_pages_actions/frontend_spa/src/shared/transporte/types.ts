@@ -124,7 +124,7 @@ export function normalizarCodigoSemestre(raw: string): string {
 }
 
 export function ordenarSemestres(lista: TransporteSemestre[]): TransporteSemestre[] {
-  return [...(lista || [])].sort((a, b) => {
+  return (lista || []).toSorted((a, b) => {
     if (a.status === 'ATUAL' && b.status !== 'ATUAL') return -1;
     if (b.status === 'ATUAL' && a.status !== 'ATUAL') return 1;
     if (a.status === 'ARQUIVADO' && b.status !== 'ARQUIVADO') return 1;

@@ -131,7 +131,7 @@ export class OlymposDropzoneElement extends HTMLElement {
     const file = this.inputEl.files?.[0];
     if (!file) {
       this.statusEl.classList.add('hidden');
-      this.statusEl.innerHTML = '';
+      this.statusEl.replaceChildren();
       return;
     }
 
@@ -140,7 +140,7 @@ export class OlymposDropzoneElement extends HTMLElement {
     if (file.size > maxBytes) {
       this.inputEl.value = '';
       this.statusEl.classList.add('hidden');
-      this.statusEl.innerHTML = '';
+      this.statusEl.replaceChildren();
       (window as any).OlymposApp?.showToast?.(
         `Arquivo excede o limite de ${maxMb} MB (${formatBytes(file.size)}).`,
         true,
@@ -148,7 +148,7 @@ export class OlymposDropzoneElement extends HTMLElement {
       return;
     }
 
-    this.statusEl.innerHTML = '';
+    this.statusEl.replaceChildren();
     this.statusEl.classList.remove('hidden');
 
     if (file.type.startsWith('image/') && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
@@ -178,7 +178,7 @@ export class OlymposDropzoneElement extends HTMLElement {
       this.revokePreview();
       if (this.statusEl) {
         this.statusEl.classList.add('hidden');
-        this.statusEl.innerHTML = '';
+        this.statusEl.replaceChildren();
       }
     });
 

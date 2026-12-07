@@ -3,6 +3,13 @@
  */
 import { enhanceSearchableSelect, syncSearchableSelect } from '../core/searchableSelect';
 import { sanitizeHref } from '../core/safeUrl';
+import {
+  type ActiveFilterChip,
+  loadModuleFilters,
+  renderActiveFilterChips,
+  saveModuleFilters,
+} from '../core/filterState';
+import { renderTableEmptyState } from '../core/uiStates';
 
 export interface PublicacaoUnificadaItem {
   data: string;
@@ -39,9 +46,11 @@ let secretariaRestauradaPendente = '';
 
 function restaurarFiltrosDiario(): void {
   try {
-    const raw = sessionStorage.getItem(DIARIO_FILTER_STORAGE_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
+    const saved = loadModuleFilters('diario') || (() => {
+      const raw = sessionStorage.getItem(DIARIO_FILTER_STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : null;
+    })();
+    if (!saved) return;
     const setVal = (id: string, v: unknown) => {
       const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
       if (el && typeof v === 'string') el.value = v;
@@ -83,13 +92,69 @@ function salvarEAtualizarBotaoLimparFiltros(): void {
   const btnClear = document.getElementById('prometheusClearFiltersBtn');
   if (btnClear) btnClear.classList.toggle('hidden', !hasCustom);
 
+  const activeSelectCount =
+    (period !== 'SEMANA' ? 1 : 0) +
+    (sector !== 'TODOS' ? 1 : 0) +
+    (escopo !== 'SMEB' ? 1 : 0) +
+    (secretaria !== 'TODAS' ? 1 : 0) +
+    (sort !== 'DATA_DESC' ? 1 : 0);
+  const btnToggleMob = document.getElementById('diarioToggleFiltrosMobileBtn');
+  if (btnToggleMob) {
+    btnToggleMob.textContent =
+      activeSelectCount > 0 ? `Filtros avançados (${activeSelectCount})` : 'Filtros avançados';
+  }
+
+  const nextState: Record<string, string> = {};
+  if (period !== 'SEMANA') nextState.period = period;
+  if (sector !== 'TODOS') nextState.sector = sector;
+  if (escopo !== 'SMEB') nextState.escopo = escopo;
+  if (secretaria !== 'TODAS') nextState.secretaria = secretaria;
+  if (sort !== 'DATA_DESC') nextState.sort = sort;
+  if (search) nextState.search = search;
+  saveModuleFilters('diario', nextState);
+
+  const selectedLabel = (id: string, fallback: string) => {
+    const sel = document.getElementById(id) as HTMLSelectElement | null;
+    const opt = sel?.options?.[sel.selectedIndex];
+    return (opt?.textContent || fallback).trim();
+  };
+  const chips: ActiveFilterChip[] = [];
+  if (search) chips.push({ key: 'search', label: 'Busca', value: search });
+  if (escopo !== 'SMEB') chips.push({ key: 'escopo', label: 'Escopo', value: selectedLabel('prometheusEscopoFilter', escopo) });
+  if (secretaria !== 'TODAS') chips.push({ key: 'secretaria', label: 'Secretaria', value: secretaria });
+  if (period !== 'SEMANA') chips.push({ key: 'period', label: 'Período', value: selectedLabel('prometheusPeriodFilter', period) });
+  if (sector !== 'TODOS') chips.push({ key: 'sector', label: 'Setor', value: sector });
+  if (sort !== 'DATA_DESC') chips.push({ key: 'sort', label: 'Ordem', value: selectedLabel('prometheusSortFilter', sort) });
+
+  renderActiveFilterChips(
+    document.getElementById('diarioActiveFilterChips'),
+    chips,
+    (key) => {
+      const resetMap: Record<string, { id: string; value: string; tom?: boolean }> = {
+        search: { id: 'prometheusSearchInput', value: '' },
+        escopo: { id: 'prometheusEscopoFilter', value: 'SMEB' },
+        secretaria: { id: 'prometheusSecretariaFilter', value: 'TODAS', tom: true },
+        period: { id: 'prometheusPeriodFilter', value: 'SEMANA' },
+        sector: { id: 'prometheusSectorFilter', value: 'TODOS' },
+        sort: { id: 'prometheusSortFilter', value: 'DATA_DESC' },
+      };
+      const cfg = resetMap[key];
+      if (!cfg) return;
+      const targetEl = document.getElementById(cfg.id) as HTMLInputElement | HTMLSelectElement | null;
+      if (targetEl) targetEl.value = cfg.value;
+      if (cfg.tom) syncSearchableSelect(targetEl as HTMLSelectElement | null);
+      if (key === 'secretaria') secretariaRestauradaPendente = '';
+      paginaAtual = 1;
+      salvarEAtualizarBotaoLimparFiltros();
+      renderizarTabela();
+    },
+    () => {
+      document.getElementById('prometheusClearFiltersBtn')?.click();
+    },
+  );
+
   try {
-    if (hasCustom) {
-      sessionStorage.setItem(
-        DIARIO_FILTER_STORAGE_KEY,
-        JSON.stringify({ period, sector, escopo, secretaria, sort, search })
-      );
-    } else {
+    if (!hasCustom) {
       sessionStorage.removeItem(DIARIO_FILTER_STORAGE_KEY);
     }
   } catch {
@@ -101,6 +166,10 @@ function init(): void {
   restaurarFiltrosDiario();
   bindEvents();
   salvarEAtualizarBotaoLimparFiltros();
+  void enhanceSearchableSelect(
+    document.getElementById('prometheusSecretariaFilter') as HTMLSelectElement | null,
+    { placeholder: 'Filtrar secretaria...' },
+  );
   if (!isLoaded) {
     carregarPainel();
   } else {
@@ -134,6 +203,13 @@ function bindEvents(): void {
   bind('prometheusSecretariaFilter', 'change', filtrarERenderizar);
   bind('prometheusSortFilter', 'change', filtrarERenderizar);
   bind('prometheusSearchInput', 'input', filtrarERenderizar);
+  bind('diarioToggleFiltrosMobileBtn', 'click', () => {
+    const wrap = document.getElementById('diarioFiltrosAvancadosWrap');
+    const btn = document.getElementById('diarioToggleFiltrosMobileBtn');
+    if (!wrap || !btn) return;
+    const isOpen = wrap.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
   bind('prometheusClearFiltersBtn', 'click', () => {
     const setDef = (id: string, v: string) => {
       const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
@@ -617,7 +693,7 @@ function renderizarTabela(): void {
     activeBadge.textContent = opt ? opt.text.replace(/^[^\wÀ-ÿ]+/g, '').trim() : 'Esta Semana';
   }
 
-  tbody.innerHTML = '';
+  tbody.replaceChildren();
   if (filtered.length === 0) {
     if (countSummary) {
       countSummary.textContent = `Exibindo 0 ato(s) • Total no acervo: ${publicacoesUnificadas.length} ato(s)`;
@@ -630,49 +706,58 @@ function renderizarTabela(): void {
         ? `Nenhuma publicação localizada no período selecionado (${activeBadge ? activeBadge.textContent : 'Esta Semana'}). O acervo monitorado conta com ${publicacoesUnificadas.length} ato(s) de edições anteriores.`
         : 'Não foram encontrados atos oficiais ou arquivos para os filtros e termos selecionados. Tente ajustar os parâmetros de pesquisa ou ampliar o período.';
 
-    tbody.innerHTML =
-      '<tr>' +
-        '<td colspan="4" style="padding: 28px 12px; border: none;">' +
-          '<div class="empty-state-card">' +
-            `<div class="empty-state-icon">${window.OlymposIcons ? window.OlymposIcons.ui('newspaper') : ''}</div>` +
-            '<div class="empty-state-title">Nenhuma publicação localizada no período</div>' +
-            `<div class="empty-state-desc">${mensagemVazia}</div>` +
-            '<div class="empty-state-actions">' +
-              (isPeriodoRestrito
-                ? `<button type="button" id="diarioVerTodoAcervoBtn" class="btn btn-accent btn-sm">Ver Todo o Acervo (${publicacoesUnificadas.length})</button>`
-                : '') +
-              '<button type="button" id="diarioLimparFiltrosBtn" class="btn btn-secondary btn-sm">Limpar Filtros</button>' +
-              '<button type="button" id="diarioAtualizarListaBtn" class="btn btn-primary btn-sm">Atualizar Lista</button>' +
-            '</div>' +
-          '</div>' +
-        '</td>' +
-      '</tr>';
-
-    document.getElementById('diarioVerTodoAcervoBtn')?.addEventListener('click', () => {
-      if (periodSelect) periodSelect.value = 'TODOS';
-      paginaAtual = 1;
-      renderizarTabela();
-    });
-
-    document.getElementById('diarioLimparFiltrosBtn')?.addEventListener('click', () => {
-      if (periodSelect) periodSelect.value = 'SEMANA';
-      const sec = document.getElementById('prometheusSectorFilter') as HTMLSelectElement | null;
-      const escSel = document.getElementById('prometheusEscopoFilter') as HTMLSelectElement | null;
-      const secOrig = document.getElementById('prometheusSecretariaFilter') as HTMLSelectElement | null;
-      const srch = document.getElementById('prometheusSearchInput') as HTMLInputElement | null;
-      if (sec) sec.value = 'TODOS';
-      if (escSel) escSel.value = 'TODOS';
-      if (secOrig) {
-        secOrig.value = 'TODAS';
-        syncSearchableSelect(secOrig);
-      }
-      if (srch) srch.value = '';
-      paginaAtual = 1;
-      renderizarTabela();
-    });
-
-    document.getElementById('diarioAtualizarListaBtn')?.addEventListener('click', () => {
-      carregarPainel();
+    renderTableEmptyState(tbody, {
+      colspan: 4,
+      icon: 'newspaper',
+      title: 'Nenhuma publicação localizada no período',
+      description: mensagemVazia,
+      extraActions: [
+        ...(isPeriodoRestrito
+          ? [
+              {
+                label: `Ver Todo o Acervo (${publicacoesUnificadas.length})`,
+                id: 'diarioVerTodoAcervoBtn',
+                variant: 'accent' as const,
+                onClick: () => {
+                  if (periodSelect) periodSelect.value = 'TODOS';
+                  paginaAtual = 1;
+                  salvarEAtualizarBotaoLimparFiltros();
+                  renderizarTabela();
+                },
+              },
+            ]
+          : []),
+        {
+          label: 'Limpar Filtros',
+          id: 'diarioLimparFiltrosBtn',
+          variant: 'secondary',
+          onClick: () => {
+            if (periodSelect) periodSelect.value = 'SEMANA';
+            const sec = document.getElementById('prometheusSectorFilter') as HTMLSelectElement | null;
+            const escSel = document.getElementById('prometheusEscopoFilter') as HTMLSelectElement | null;
+            const secOrig = document.getElementById('prometheusSecretariaFilter') as HTMLSelectElement | null;
+            const srch = document.getElementById('prometheusSearchInput') as HTMLInputElement | null;
+            if (sec) sec.value = 'TODOS';
+            if (escSel) escSel.value = 'TODOS';
+            if (secOrig) {
+              secOrig.value = 'TODAS';
+              syncSearchableSelect(secOrig);
+            }
+            if (srch) srch.value = '';
+            paginaAtual = 1;
+            salvarEAtualizarBotaoLimparFiltros();
+            renderizarTabela();
+          },
+        },
+        {
+          label: 'Atualizar Lista',
+          id: 'diarioAtualizarListaBtn',
+          variant: 'primary',
+          onClick: () => {
+            carregarPainel();
+          },
+        },
+      ],
     });
     return;
   }

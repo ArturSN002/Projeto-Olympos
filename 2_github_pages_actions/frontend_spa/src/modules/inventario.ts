@@ -12,9 +12,17 @@ import inventarioModalsHtml from '../templates/modals/inventarioModals.html?raw'
 import { enhanceTable } from '../core/tableStandard';
 import { ensureEscolasSeedData } from '../core/lazyData';
 import { openMediaLightbox } from '../core/mediaLightbox';
+import { closeModal as closeDialogModal, openModal as openDialogModal } from '../core/modalManager';
 import { enhanceSearchableSelect } from '../core/searchableSelect';
 import { sanitizeHref } from '../core/safeUrl';
 import { sanitizeRowsForExport } from '../core/safeSpreadsheet';
+import {
+  type ActiveFilterChip,
+  loadModuleFilters,
+  renderActiveFilterChips,
+  saveModuleFilters,
+} from '../core/filterState';
+import { renderTableEmptyState } from '../core/uiStates';
 import {
   abrirImpressaoEtiquetasQr,
   buildInventarioItemUrl,
@@ -282,13 +290,19 @@ function badgeEstadoHtml(estado: string): string {
 function openModal(id: string): void {
   const el = document.getElementById(id);
   if (!el) return;
-  el.classList.remove('hidden');
+  if (id === 'modalInventarioQrScanner' && !el.dataset.invCloseBound) {
+    el.dataset.invCloseBound = '1';
+    el.addEventListener('close', () => {
+      pararCameraScanner();
+    });
+  }
+  openDialogModal(el);
   (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(el);
 }
 
 function closeModal(id: string): void {
   const el = document.getElementById(id);
-  if (el) el.classList.add('hidden');
+  if (el) closeDialogModal(el);
   if (id === 'modalInventarioQrScanner') {
     pararCameraScanner();
   }
@@ -490,7 +504,8 @@ async function carregarDadosCompletos(): Promise<void> {
 function popularFiltroCategorias(): void {
   const sel = document.getElementById('invFilterCategoria') as HTMLSelectElement | null;
   if (!sel) return;
-  const current = sel.value;
+  const savedCat = loadModuleFilters('inventario')?.categoria || '';
+  const current = sel.value || savedCat;
   const cats = new Set<string>();
   state.itens.forEach((i) => cats.add(i.categoria));
   state.lotes.forEach((l) => cats.add(l.categoria));
@@ -561,16 +576,89 @@ function atualizarBatchBar(): void {
   bar.classList.toggle('hidden', count === 0);
 }
 
+function limparFiltrosInventario(): void {
+  ['invSearchInput', 'invFilterStatus', 'invFilterCategoria', 'invFilterLotacao', 'invFilterEstado'].forEach((id) => {
+    const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+    if (el) el.value = '';
+  });
+  renderAllTables();
+}
+
+function restaurarFiltrosInventario(): void {
+  const saved = loadModuleFilters('inventario');
+  if (!saved) return;
+  const map: Array<[string, string]> = [
+    ['invSearchInput', saved.q || ''],
+    ['invFilterStatus', saved.status || ''],
+    ['invFilterCategoria', saved.categoria || ''],
+    ['invFilterLotacao', saved.lotacao || ''],
+    ['invFilterEstado', saved.estado || ''],
+  ];
+  map.forEach(([id, val]) => {
+    const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+    if (el && val) el.value = val;
+  });
+}
+
+function sincronizarChipsInventario(resultCount: number): void {
+  const q = ((document.getElementById('invSearchInput') as HTMLInputElement | null)?.value || '').trim();
+  const status = (document.getElementById('invFilterStatus') as HTMLSelectElement | null)?.value || '';
+  const categoria = (document.getElementById('invFilterCategoria') as HTMLSelectElement | null)?.value || '';
+  const lotacao = (document.getElementById('invFilterLotacao') as HTMLSelectElement | null)?.value || '';
+  const estado = (document.getElementById('invFilterEstado') as HTMLSelectElement | null)?.value || '';
+
+  const nextState: Record<string, string> = {};
+  if (q) nextState.q = q;
+  if (status) nextState.status = status;
+  if (categoria) nextState.categoria = categoria;
+  if (lotacao) nextState.lotacao = lotacao;
+  if (estado) nextState.estado = estado;
+  saveModuleFilters('inventario', nextState);
+
+  const chips: ActiveFilterChip[] = [];
+  if (q) chips.push({ key: 'q', label: 'Busca', value: q });
+  if (status) chips.push({ key: 'status', label: 'Status', value: STATUS_LABELS[status] || status });
+  if (categoria) chips.push({ key: 'categoria', label: 'Categoria', value: CATEGORIA_LABELS[categoria] || categoria });
+  if (lotacao) chips.push({ key: 'lotacao', label: 'Lotação', value: lotacao });
+  if (estado) chips.push({ key: 'estado', label: 'Conservação', value: estado });
+
+  renderActiveFilterChips(
+    document.getElementById('invActiveFilterChips'),
+    chips,
+    (key) => {
+      const fieldMap: Record<string, string> = {
+        q: 'invSearchInput',
+        status: 'invFilterStatus',
+        categoria: 'invFilterCategoria',
+        lotacao: 'invFilterLotacao',
+        estado: 'invFilterEstado',
+      };
+      const el = document.getElementById(fieldMap[key]) as HTMLInputElement | HTMLSelectElement | null;
+      if (el) el.value = '';
+      renderAllTables();
+    },
+    limparFiltrosInventario,
+    `${resultCount} item(ns)`,
+  );
+}
+
 function renderTabelaItens(): void {
   const tbody = document.getElementById('invItensTbody');
   if (!tbody) return;
   const rows = getItensFiltrados();
+  sincronizarChipsInventario(rows.length);
   const podeMovimentar = temPerm('inventario.movimentar');
   const podeExcluir = podeExcluirModerador();
 
   if (rows.length === 0) {
-    tbody.innerHTML =
-      '<tr><td colspan="10" style="text-align:center; padding: 1.5rem; color: var(--text-muted);">Nenhum bem encontrado para os filtros aplicados.</td></tr>';
+    renderTableEmptyState(tbody, {
+      colspan: 10,
+      icon: 'box',
+      title: 'Nenhum bem encontrado',
+      description: 'Nenhum bem encontrado para os filtros aplicados.',
+      actionLabel: 'Limpar filtros',
+      onAction: limparFiltrosInventario,
+    });
   } else {
     tbody.innerHTML = rows
       .map((it) => {
@@ -583,6 +671,7 @@ function renderTabelaItens(): void {
           </td>
           <td data-sort-value="${esc(it.codigo_unico)}">
             <span class="inv-code-pill">${esc(it.codigo_unico)}</span>
+            <olympos-copy-chip value="${esc(it.codigo_unico)}" label="Copiar"></olympos-copy-chip>
             ${it.tombamento_prefeitura ? `<div class="inv-submeta">Tomb.: ${esc(it.tombamento_prefeitura)}</div>` : ''}
           </td>
           <td>
@@ -796,6 +885,14 @@ function abrirModalEntrada(): void {
     dataEl.value = new Date().toISOString().slice(0, 10);
   }
   atualizarCamposModoEntrada();
+  window.OlymposDraftGuard?.bindFormDraft?.({
+    key: 'inventario_entrada',
+    title: 'Entrada de estoque em rascunho',
+    route: 'inventario',
+    fields: [{ id: 'invEntradaNome' }, { id: 'invEntradaMarca' }],
+    bannerHostId: 'formInvEntrada',
+    label: 'Rascunho de entrada no depósito restaurado automaticamente nesta sessão.',
+  });
   openModal('modalInventarioEntrada');
 }
 
@@ -885,6 +982,7 @@ async function handleSubmitEntrada(e: Event): Promise<void> {
       }
     }
 
+    window.OlymposDraftGuard?.clearDraft?.('inventario_entrada');
     closeModal('modalInventarioEntrada');
     toast(`Entrada registrada (${data?.codigo_lote || 'OK'}): ${qtd} ${unidade} adicionado(s).`);
     await carregarDadosCompletos();
@@ -1246,7 +1344,7 @@ async function abrirDossieItem(item: InventarioItem): Promise<void> {
   if (title) title.textContent = `Dossiê: ${item.codigo_unico} — ${item.nome_detalhado}`;
   const pill = document.getElementById('invDossieCodigoPill');
   if (pill) {
-    pill.innerHTML = '';
+    pill.replaceChildren();
     const chip = document.createElement('olympos-copy-chip');
     chip.setAttribute('value', item.codigo_unico);
     chip.setAttribute('label', item.codigo_unico);
@@ -1816,6 +1914,8 @@ function bindEventsOnce(): void {
       switchTab(t);
     });
   });
+
+  restaurarFiltrosInventario();
 
   ['invSearchInput', 'invFilterStatus', 'invFilterCategoria', 'invFilterLotacao', 'invFilterEstado'].forEach((id) => {
     document.getElementById(id)?.addEventListener('input', () => renderAllTables());

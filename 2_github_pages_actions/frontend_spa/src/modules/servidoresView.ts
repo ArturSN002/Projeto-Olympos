@@ -4,6 +4,14 @@
  * Abrange Ceará-Mirim, Natal, Parnamirim, São Gonçalo do Amarante e Governo do RN (SEEC)
  */
 import { enhanceSearchableSelect, syncSearchableSelect } from '../core/searchableSelect';
+import { closeModal, openModal } from '../core/modalManager';
+import {
+  type ActiveFilterChip,
+  loadModuleFilters,
+  renderActiveFilterChips,
+  saveModuleFilters,
+} from '../core/filterState';
+import { renderTableEmptyState } from '../core/uiStates';
 
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
@@ -44,7 +52,7 @@ function limparTimerRevelacaoPii(): void {
   }
   const box = document.getElementById('piiRevealedResultDossie');
   if (box) {
-    box.innerHTML = '';
+    box.replaceChildren();
     box.classList.add('hidden');
   }
 }
@@ -407,7 +415,14 @@ function renderizarTabela(listaPaginada: any[]): void {
   if (!tbody) return;
 
   if (listaPaginada.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" class="text-muted text-center" style="padding: 24px;">Nenhum vínculo funcional localizado para os parâmetros informados.</td></tr>';
+    renderTableEmptyState(tbody, {
+      colspan: 8,
+      icon: 'users',
+      title: 'Nenhum vínculo funcional localizado',
+      description: 'Nenhum servidor localizado para os filtros e termos informados.',
+      actionLabel: 'Limpar filtros',
+      onAction: limparTodosFiltros,
+    });
     return;
   }
 
@@ -517,11 +532,76 @@ function atualizarIndicadoresOrdenacaoServidores(): void {
   });
 }
 
+function sincronizarChipsEPersistenciaServidores(): void {
+  const nextState: Record<string, string> = {};
+  if (termoBusca.trim()) nextState.termoBusca = termoBusca.trim();
+  if (filtroEnte !== 'todos') nextState.filtroEnte = filtroEnte;
+  if (filtroCargo !== 'todos') nextState.filtroCargo = filtroCargo;
+  if (filtroRegime !== 'todos') nextState.filtroRegime = filtroRegime;
+  if (filtroVinculos !== 'todos') nextState.filtroVinculos = filtroVinculos;
+  if (ordenacaoAtiva !== 'nome_asc') nextState.ordenacaoAtiva = ordenacaoAtiva;
+  saveModuleFilters('servidores', nextState);
+
+  const chips: ActiveFilterChip[] = [];
+  if (termoBusca.trim()) chips.push({ key: 'termoBusca', label: 'Busca', value: termoBusca.trim() });
+  if (filtroEnte !== 'todos') chips.push({ key: 'filtroEnte', label: 'Ente', value: filtroEnte });
+  if (filtroCargo !== 'todos') chips.push({ key: 'filtroCargo', label: 'Cargo', value: filtroCargo });
+  if (filtroRegime !== 'todos') chips.push({ key: 'filtroRegime', label: 'Regime', value: filtroRegime });
+  if (filtroVinculos !== 'todos') chips.push({ key: 'filtroVinculos', label: 'Vínculos', value: filtroVinculos });
+  if (ordenacaoAtiva !== 'nome_asc') chips.push({ key: 'ordenacaoAtiva', label: 'Ordem', value: ordenacaoAtiva });
+
+  renderActiveFilterChips(
+    document.getElementById('servidoresActiveFilterChips'),
+    chips,
+    (key) => {
+      if (key === 'termoBusca') {
+        termoBusca = '';
+        const input = document.getElementById('servidorBuscaInput') as HTMLInputElement | null;
+        if (input) input.value = '';
+      } else if (key === 'filtroEnte') {
+        filtroEnte = 'todos';
+        const sel = (document.getElementById('filtroEnteSelect') || document.getElementById('servidorFiltroEnteSelect')) as HTMLSelectElement | null;
+        if (sel) {
+          sel.value = 'todos';
+          syncSearchableSelect(sel);
+        }
+        document.querySelectorAll('[data-filtro-ente]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-ente') === 'todos'));
+      } else if (key === 'filtroCargo') {
+        filtroCargo = 'todos';
+        const sel = (document.getElementById('filtroQuadroSelect') || document.getElementById('servidorFiltroQuadroSelect')) as HTMLSelectElement | null;
+        if (sel) {
+          sel.value = 'todos';
+          syncSearchableSelect(sel);
+        }
+        document.querySelectorAll('[data-filtro-cargo]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-cargo') === 'todos'));
+      } else if (key === 'filtroRegime') {
+        filtroRegime = 'todos';
+        const sel = (document.getElementById('filtroRegimeSelect') || document.getElementById('servidorFiltroRegimeSelect')) as HTMLSelectElement | null;
+        if (sel) sel.value = 'todos';
+        document.querySelectorAll('[data-filtro-regime]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-regime') === 'todos'));
+      } else if (key === 'filtroVinculos') {
+        filtroVinculos = 'todos';
+        const sel = (document.getElementById('filtroVinculosSelect') || document.getElementById('servidorFiltroVinculosSelect')) as HTMLSelectElement | null;
+        if (sel) sel.value = 'todos';
+        document.querySelectorAll('[data-filtro-vinculos]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-vinculos') === 'todos'));
+      } else if (key === 'ordenacaoAtiva') {
+        ordenacaoAtiva = 'nome_asc';
+        const sel = document.getElementById('filtroOrdemServidoresSelect') as HTMLSelectElement | null;
+        if (sel) sel.value = 'nome_asc';
+      }
+      atualizarConsultaCompleta();
+    },
+    limparTodosFiltros,
+    `${listaFiltradaCache.length} resultado(s)`,
+  );
+}
+
 function atualizarConsultaCompleta(): void {
   const todos = carregarTodosDossies();
   atualizarKpis(todos);
   listaFiltradaCache = ordenarDossies(filtrarDossies(todos), ordenacaoAtiva);
   atualizarIndicadoresOrdenacaoServidores();
+  sincronizarChipsEPersistenciaServidores();
   paginaAtual = 1;
   atualizarViewComCache();
 }
@@ -694,9 +774,9 @@ function abrirDossieModal(nomeOuMatricula: string): void {
         : 'Não informada';
       return (
         '<div style="background: var(--bg-surface); padding: 14px; border: 1px solid var(--border-hairline); border-radius: 8px; margin-bottom: 10px;">' +
-        '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">' +
+        '<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">' +
           `<span class="pill-badge pill-gold">Vínculo #${idx + 1} • ${escapeHtml(v.ente)}</span>` +
-          `<span style="font-size: 12px; font-weight: 700; color: var(--text-muted);">Matrícula: ${escapeHtml(matExibicao)}</span>` +
+          `<span style="display:inline-flex; align-items:center; gap:6px; font-size: 12px; font-weight: 700; color: var(--text-muted);">Matrícula: ${v.matricula ? `<olympos-copy-chip value="${escapeHtml(matExibicao)}" label="${escapeHtml(matExibicao)}"></olympos-copy-chip>` : escapeHtml(matExibicao)}</span>` +
         '</div>' +
         `<div style="font-size: 1.05rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">${escapeHtml(v.cargo)}${v.funcao && v.funcao !== v.cargo ? ` (${escapeHtml(v.funcao)})` : ''}</div>` +
         '<div style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">' +
@@ -739,13 +819,21 @@ function abrirDossieModal(nomeOuMatricula: string): void {
         `<div style="color: var(--text-secondary); line-height: 1.5;">${escapeHtml(auditoria.parecer)}</div>` +
       '</div></div>';
 
+  if (!modal.dataset.dialogCloseBound) {
+    modal.dataset.dialogCloseBound = '1';
+    modal.addEventListener('close', () => {
+      limparTimerRevelacaoPii();
+      servidorModalAtivo = null;
+    });
+  }
   document.getElementById('btnRevelarPiiDossie')?.addEventListener('click', () => revelarPiiAuditadoModal(dossie));
-  modal.classList.remove('hidden');
+  openModal(modal);
 }
 
 function fecharDossieModal(): void {
+  const modal = document.getElementById('modalDossieServidor');
+  if (modal) closeModal(modal);
   limparTimerRevelacaoPii();
-  document.getElementById('modalDossieServidor')?.classList.add('hidden');
   servidorModalAtivo = null;
 }
 
@@ -828,7 +916,38 @@ function init(): void {
   const viewSection = document.getElementById('page-servidores');
   if (!viewSection) return;
 
+  const savedFilters = loadModuleFilters('servidores');
+  if (savedFilters) {
+    termoBusca = savedFilters.termoBusca || '';
+    filtroEnte = savedFilters.filtroEnte || 'todos';
+    filtroCargo = savedFilters.filtroCargo || 'todos';
+    filtroRegime = savedFilters.filtroRegime || 'todos';
+    filtroVinculos = savedFilters.filtroVinculos || 'todos';
+    ordenacaoAtiva = savedFilters.ordenacaoAtiva || 'nome_asc';
+  }
+
   const buscaInput = document.getElementById('servidorBuscaInput') as (HTMLInputElement & BoundElement) | null;
+  if (buscaInput) buscaInput.value = termoBusca;
+  const selEnteInit = (document.getElementById('filtroEnteSelect') || document.getElementById('servidorFiltroEnteSelect')) as HTMLSelectElement | null;
+  if (selEnteInit) {
+    selEnteInit.value = filtroEnte;
+    syncSearchableSelect(selEnteInit);
+  }
+  const selQuadroInit = (document.getElementById('filtroQuadroSelect') || document.getElementById('servidorFiltroQuadroSelect')) as HTMLSelectElement | null;
+  if (selQuadroInit) {
+    selQuadroInit.value = filtroCargo;
+    syncSearchableSelect(selQuadroInit);
+  }
+  const selRegInit = (document.getElementById('filtroRegimeSelect') || document.getElementById('servidorFiltroRegimeSelect')) as HTMLSelectElement | null;
+  if (selRegInit) selRegInit.value = filtroRegime;
+  const selVincInit = (document.getElementById('filtroVinculosSelect') || document.getElementById('servidorFiltroVinculosSelect')) as HTMLSelectElement | null;
+  if (selVincInit) selVincInit.value = filtroVinculos;
+  const selOrdInit = document.getElementById('filtroOrdemServidoresSelect') as HTMLSelectElement | null;
+  if (selOrdInit) selOrdInit.value = ordenacaoAtiva;
+  document.querySelectorAll('[data-filtro-ente]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-ente') === filtroEnte));
+  document.querySelectorAll('[data-filtro-cargo]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-cargo') === filtroCargo));
+  document.querySelectorAll('[data-filtro-regime]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-regime') === filtroRegime));
+  document.querySelectorAll('[data-filtro-vinculos]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-vinculos') === filtroVinculos));
   if (buscaInput && !buscaInput._bound) {
     buscaInput._bound = true;
     buscaInput.addEventListener('input', function (this: HTMLInputElement) {

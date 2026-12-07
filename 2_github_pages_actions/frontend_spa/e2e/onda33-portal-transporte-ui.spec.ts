@@ -20,8 +20,15 @@ test('Onda 41 mantém as seções visíveis no celular e orienta CPF e PIN no fo
   await page.goto('./transporte/');
   const abas = page.getByRole('tablist', { name: 'Seções disponíveis' });
   await expect(abas.locator('[tabindex="0"], [role="tab"]:not([tabindex])')).toHaveCount(1);
-  expect(await abas.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  const tabsLayout = await abas.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { overflowX: cs.overflowX, scrollSnapType: cs.scrollSnapType };
+  });
+  expect(tabsLayout.overflowX).toBe('auto');
+  expect(tabsLayout.scrollSnapType).toContain('x');
   const consulta = page.locator('#tabConsulta');
+  expect(await consulta.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   await consulta.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#tabInscricao')).toBeFocused();

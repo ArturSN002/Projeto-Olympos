@@ -4,6 +4,8 @@
  */
 
 import { signal, computed, effect } from '@preact/signals-core';
+import { attachDialogLightDismissFallback } from './dialogService';
+import { closeModal, openModal } from './modalManager';
 
 export interface NotificacaoItem {
   id: number;
@@ -99,16 +101,17 @@ function atualizarBadgeNoHeader(): void {
   }
 }
 
-function ensureDrawerLazyDom(): HTMLElement {
-  let backdrop = document.getElementById('notificacoesDrawer');
-  if (backdrop) return backdrop;
+function ensureDrawerLazyDom(): HTMLDialogElement {
+  const existing = document.getElementById('notificacoesDrawer');
+  if (existing && existing.tagName.toUpperCase() === 'DIALOG') {
+    return existing as HTMLDialogElement;
+  }
 
   const container = document.getElementById('modal-root') || document.body;
-  backdrop = document.createElement('div');
+  const backdrop = document.createElement('dialog') as HTMLDialogElement;
   backdrop.id = 'notificacoesDrawer';
-  backdrop.className = 'modal-backdrop notif-drawer-backdrop hidden';
-  backdrop.setAttribute('role', 'dialog');
-  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.className = 'olympos-native-dialog olympos-drawer-dialog notif-drawer-backdrop';
+  backdrop.setAttribute('closedby', 'any');
   backdrop.setAttribute('aria-labelledby', 'notifDrawerTitle');
 
   backdrop.innerHTML =
@@ -118,7 +121,7 @@ function ensureDrawerLazyDom(): HTMLElement {
           '<span class="section-eyebrow" style="font-size: 10px;">ALERTAS EM TEMPO REAL</span>' +
           '<h3 id="notifDrawerTitle" style="margin: 2px 0 0; font-size: 1.15rem;">Central de Notificações</h3>' +
         '</div>' +
-        '<button type="button" id="btnFecharNotifDrawer" class="icon-capsule-btn" aria-label="Fechar central de notificações">' +
+        '<button type="button" id="btnFecharNotifDrawer" class="icon-capsule-btn" aria-label="Fechar central de notificações" autofocus>' +
           '✕' +
         '</button>' +
       '</div>' +
@@ -135,8 +138,9 @@ function ensureDrawerLazyDom(): HTMLElement {
 
   container.appendChild(backdrop);
 
-  backdrop.addEventListener('click', (ev) => {
-    if (ev.target === backdrop) fecharDrawer();
+  attachDialogLightDismissFallback(backdrop, fecharDrawer);
+  backdrop.addEventListener('close', () => {
+    drawerOpenSignal.value = false;
   });
 
   document.getElementById('btnFecharNotifDrawer')?.addEventListener('click', fecharDrawer);
@@ -288,7 +292,7 @@ export function abrirDrawer(): void {
   }
   const drawer = ensureDrawerLazyDom();
   drawerOpenSignal.value = true;
-  drawer.classList.remove('hidden');
+  openModal(drawer);
   renderizarDrawerConteudo();
   void carregarNotificacoes();
 }
@@ -296,7 +300,7 @@ export function abrirDrawer(): void {
 export function fecharDrawer(): void {
   drawerOpenSignal.value = false;
   const drawer = document.getElementById('notificacoesDrawer');
-  if (drawer) drawer.classList.add('hidden');
+  if (drawer) closeModal(drawer);
 }
 
 export function toggleDrawer(): void {

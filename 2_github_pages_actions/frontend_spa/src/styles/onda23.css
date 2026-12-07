@@ -45,13 +45,28 @@
   }
 }
 
-/* ---- Floating UI Topbar Dropdowns ---- */
+/* ---- Floating UI & CSS Anchor Positioning Topbar Dropdowns ---- */
 .dropdown-menu.is-floating-positioned {
   right: auto;
   bottom: auto;
   margin: 0;
   z-index: 9500;
   animation: none;
+}
+
+@supports (anchor-name: --a) and (position-area: block-end) {
+  .dropdown-menu.is-floating-positioned.is-anchor-positioned {
+    position: fixed;
+    inset: auto;
+    margin: 6px 0 0 0;
+    position-anchor: --olympos-active-dropdown-anchor;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+
+  .dropdown-menu.is-floating-positioned.is-anchor-positioned[data-anchor-align='end'] {
+    position-area: block-end span-inline-start;
+  }
 }
 
 /* ---- Tom Select Theme Tokens & WCAG AA Contrast ---- */

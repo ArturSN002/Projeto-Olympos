@@ -50,6 +50,7 @@ function init(): void {
   renderizarConstelacao17Personas(lastOverviewData ? lastOverviewData.memorias : null);
   atualizarTelemetriaCientifica();
   renderizarWidgetEventosAgenda();
+  renderizarStripRascunhosAtivos();
   window.OlymposIcons?.hydrateAll?.();
 
   if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function' && window.OlymposIcons?.get) {
@@ -175,6 +176,64 @@ function renderizarWidgetEventosAgenda(): void {
   }
 }
 
+function renderizarStripRascunhosAtivos(): void {
+  const strip = document.getElementById('visaoGeralDraftsStrip') as BoundElement | null;
+  if (!strip) return;
+
+  const sessao =
+    window.OlymposApp && typeof window.OlymposApp.getSession === 'function'
+      ? window.OlymposApp.getSession()
+      : null;
+  const isAuth = Boolean(sessao && sessao.perfil);
+  const drafts =
+    typeof window.OlymposDraftGuard?.listActiveDrafts === 'function'
+      ? window.OlymposDraftGuard.listActiveDrafts()
+      : [];
+
+  if (!isAuth || !drafts.length) {
+    strip.replaceChildren();
+    strip.style.display = 'none';
+    strip.classList.add('hidden');
+    return;
+  }
+
+  const esc = (v: unknown) =>
+    window.OlymposApp && typeof window.OlymposApp.escapeHtml === 'function'
+      ? window.OlymposApp.escapeHtml(v)
+      : String(v ?? '');
+
+  const chipsHtml = drafts
+    .slice(0, 5)
+    .map(
+      (draft: { key: string; title: string; route: string }) =>
+        `<button type="button" class="olympos-drafts-chip" data-draft-key="${esc(draft.key)}" data-draft-route="${esc(draft.route)}"><span>${esc(draft.title)}</span><span aria-hidden="true">&rarr;</span></button>`,
+    )
+    .join('');
+
+  strip.innerHTML = `<span class="olympos-drafts-label">Retomar rascunhos:</span>${chipsHtml}`;
+  strip.style.display = '';
+  strip.classList.remove('hidden');
+
+  if (!strip._bound) {
+    strip._bound = true;
+    strip.addEventListener('click', (e: Event) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-draft-key]');
+      if (!btn) return;
+      const key = btn.dataset.draftKey || '';
+      const route = btn.dataset.draftRoute || '';
+      if (!route || typeof window.OlymposRouter?.navegarPara !== 'function') return;
+      void Promise.resolve(window.OlymposRouter.navegarPara(route)).then(() => {
+        if (key === 'licenca_nova') {
+          window.setTimeout(() => {
+            const subtabBtn = document.getElementById('subtabBtnPortariasLicencas') as HTMLButtonElement | null;
+            subtabBtn?.click?.();
+          }, 60);
+        }
+      });
+    });
+  }
+}
+
 function definirEstadoInicialNumeracao(): void {
   const elOf = document.getElementById('kpiProximoOficio');
   const elUltOf = document.getElementById('kpiUltimoOficio');
@@ -252,6 +311,10 @@ function bindEvents(): void {
     window.addEventListener('olympos:auth-changed', () => {
       atualizarSaudacaoVisitante();
       renderizarWidgetEventosAgenda();
+      renderizarStripRascunhosAtivos();
+    });
+    window.addEventListener('olympos:drafts-changed', () => {
+      renderizarStripRascunhosAtivos();
     });
   }
 
@@ -654,7 +717,7 @@ function renderizarConstelacao17Personas(memoriasLive?: Array<Record<string, any
     if (m.id) mapaLivePorId[m.id] = m;
   });
 
-  container.innerHTML = '';
+  container.replaceChildren();
   catalogoDocs.forEach((p) => {
     const live = (p.id && mapaLivePorId[p.id]) || (p.arquivo && mapaLivePorArq[p.arquivo]) || null;
     const merged = live ? Object.assign({}, p, live, { id: p.id || live.id, url: p.url || live.url }) : p;
@@ -770,6 +833,7 @@ function resetarEstadoLogout(): void {
   atualizarTelemetriaCientifica();
   const elChamados = document.getElementById('heroTelemetryChamados');
   if (elChamados) elChamados.textContent = '--';
+  renderizarStripRascunhosAtivos();
 }
 
 export const visaoGeralView = {

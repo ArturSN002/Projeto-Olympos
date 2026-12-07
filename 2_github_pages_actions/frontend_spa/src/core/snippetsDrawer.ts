@@ -6,6 +6,8 @@
 
 import '../styles/onda2.css';
 import { ensureEscolasSeedData } from './lazyData';
+import { attachDialogLightDismissFallback } from './dialogService';
+import { closeModal, openModal } from './modalManager';
 
 export type SnippetCategoria =
   | 'OFICIO'
@@ -620,16 +622,17 @@ async function handleExcluirSnippet(id: string): Promise<void> {
   }
 }
 
-function ensureSnippetsDrawerDom(): HTMLElement {
-  let backdrop = document.getElementById('snippetsLibraryDrawer');
-  if (backdrop) return backdrop;
+function ensureSnippetsDrawerDom(): HTMLDialogElement {
+  const existing = document.getElementById('snippetsLibraryDrawer');
+  if (existing && existing.tagName.toUpperCase() === 'DIALOG') {
+    return existing as HTMLDialogElement;
+  }
 
   const container = document.getElementById('modal-root') || document.body;
-  backdrop = document.createElement('div');
+  const backdrop = document.createElement('dialog') as HTMLDialogElement;
   backdrop.id = 'snippetsLibraryDrawer';
-  backdrop.className = 'modal-backdrop onda2-drawer-backdrop hidden';
-  backdrop.setAttribute('role', 'dialog');
-  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.className = 'olympos-native-dialog olympos-drawer-dialog onda2-drawer-backdrop';
+  backdrop.setAttribute('closedby', 'any');
   backdrop.setAttribute('aria-labelledby', 'snippetsDrawerTitle');
 
   const canCrud = podeGerenciarSnippets();
@@ -717,9 +720,7 @@ function ensureSnippetsDrawerDom(): HTMLElement {
 
   container.appendChild(backdrop);
 
-  backdrop.addEventListener('click', (ev) => {
-    if (ev.target === backdrop) closeSnippetsDrawer();
-  });
+  attachDialogLightDismissFallback(backdrop, closeSnippetsDrawer);
 
   document.getElementById('btnFecharSnippetsDrawer')?.addEventListener('click', closeSnippetsDrawer);
   document.getElementById('snippetsCancelFooterBtn')?.addEventListener('click', closeSnippetsDrawer);
@@ -837,7 +838,7 @@ export async function openSnippetsDrawer(options: OpenSnippetsDrawerOptions = {}
   if (catSel) catSel.value = selectedCategoriaFiltro;
 
   alternarAbaDrawer('biblioteca');
-  backdrop.classList.remove('hidden');
+  openModal(backdrop);
 
   await Promise.all([
     carregarModelosSnippets(),
@@ -854,7 +855,7 @@ export async function openSnippetsDrawer(options: OpenSnippetsDrawerOptions = {}
 
 export function closeSnippetsDrawer(): void {
   const backdrop = document.getElementById('snippetsLibraryDrawer');
-  if (backdrop) backdrop.classList.add('hidden');
+  if (backdrop) closeModal(backdrop);
 }
 
 export const OlymposSnippets = {

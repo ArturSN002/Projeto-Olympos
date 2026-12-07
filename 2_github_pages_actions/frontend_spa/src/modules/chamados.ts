@@ -3,6 +3,7 @@ import chamadosHtml from '../templates/pages/chamados.html?raw';
 import './chamadosView';
 import { mountChamadosKanban, renderKanbanBoard, setKanbanViewMode } from './chamadosKanban';
 import { openChamadoTimelineDrawer } from './chamadosTimelineDrawer';
+import { setButtonBusy } from '../core/uiStates';
 
 export const routeId = 'chamados';
 export const htmlTemplate = chamadosHtml;
@@ -55,7 +56,7 @@ function bindChamadosOnda2Events(): void {
     lista.addEventListener('click', (ev: MouseEvent) => {
       const target = ev.target as Element | null;
       if (!target || typeof target.closest !== 'function') return;
-      if (target.closest('button, a, input, select, .chamado-actions, .chamado-anexos')) {
+      if (target.closest('button, a, input, select, olympos-copy-chip, .chamado-actions, .chamado-anexos')) {
         return;
       }
       const card = target.closest('.chamado-card[data-id]') as HTMLElement | null;
@@ -115,6 +116,8 @@ function abrirModalNovaPendencia(prefill?: ChatPrefillPendencia): void {
   if (!prefill?.titulo && !prefill?.justificativa) {
     window.OlymposDraftGuard?.bindFormDraft?.({
       key: 'chamado_novo',
+      title: 'Pendência interna em rascunho',
+      route: 'chamados',
       fields: [
         { id: 'novaPendenciaAssunto' },
         { id: 'novaPendenciaJustificativa' }
@@ -169,7 +172,7 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
     justificativa += `\n\n[Ref. Chat: Sala ${activeChatRef.sala_nome || activeChatRef.sala_id || 'SMEB'} #${activeChatRef.mensagem_id || ''}]`;
   }
 
-  if (submitBtn) submitBtn.disabled = true;
+  if (submitBtn) setButtonBusy(submitBtn, true, 'Registrando...');
   try {
     const sess = window.OlymposApp?.getSession?.();
     let userEmail = String(sess?.usuario || '').trim();
@@ -215,7 +218,7 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
     }
     renderKanbanBoard();
   } finally {
-    if (submitBtn) submitBtn.disabled = false;
+    if (submitBtn) setButtonBusy(submitBtn, false);
   }
 }
 

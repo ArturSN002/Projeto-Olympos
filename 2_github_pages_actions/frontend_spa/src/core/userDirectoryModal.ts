@@ -3,6 +3,7 @@
  */
 import { escapeHtml, showToast } from './navigationShell';
 import { redactSensitiveText } from './consoleSecurity';
+import { closeModal, openModal } from './modalManager';
 import { getJwtToken } from '../services/gasApi';
 import {
   authState,
@@ -115,7 +116,7 @@ export async function abrirModalContadores(): Promise<void> {
     await window.OlymposRouteLoader.ensureModal('contadores');
   }
   const modal = document.getElementById('contadoresModal');
-  if (modal) modal.classList.remove('hidden');
+  if (modal) openModal(modal);
 }
 
 export function salvarContadoresMd(): void {
@@ -149,7 +150,7 @@ export function salvarContadoresMd(): void {
       }
       if (res && res.ok) {
         showToast('Numeração oficial atualizada em _memoria_apolo.md!');
-        document.getElementById('contadoresModal')?.classList.add('hidden');
+        closeModal(document.getElementById('contadoresModal'));
         if (window.OlymposViews && window.OlymposViews.visaoGeral) {
           window.OlymposViews.visaoGeral.recarregar();
         }
@@ -353,7 +354,8 @@ export async function abrirModalMemoria(memoriaObj: Record<string, any>): Promis
     ta.value = conteudo;
     atualizarContadorLinhasModal(ta);
     ta.oninput = () => atualizarContadorLinhasModal(ta);
-    document.getElementById('memoriaModal')?.classList.remove('hidden');
+    const memModal = document.getElementById('memoriaModal');
+    if (memModal) openModal(memModal);
 
     if (!temPendenteLocal && window.OlymposApi && typeof window.OlymposApi.lerMemoria === 'function') {
       recarregarMemoriaModalAoVivo(true);
@@ -396,7 +398,7 @@ export function salvarMemoriaMd(): void {
           window.OLYMPOS_MEMORIAS_CATALOGO.removerEdicaoLocal(arq);
         }
         showToast(`Memória ${arq} sincronizada com sucesso no Google Docs!`);
-        document.getElementById('memoriaModal')?.classList.add('hidden');
+        closeModal(document.getElementById('memoriaModal'));
         if (window.OlymposViews && window.OlymposViews.personas) {
           window.OlymposViews.personas.recarregar(true);
         }
@@ -408,7 +410,7 @@ export function salvarMemoriaMd(): void {
           `Salvo localmente no navegador! Sincronização com o Google Docs pendente (${(res && res.mensagem) || 'offline'}).`,
           false
         );
-        document.getElementById('memoriaModal')?.classList.add('hidden');
+        closeModal(document.getElementById('memoriaModal'));
         if (window.OlymposViews && window.OlymposViews.personas) {
           window.OlymposViews.personas.recarregar(true);
         }
@@ -423,7 +425,7 @@ export function salvarMemoriaMd(): void {
         'Salvo localmente no navegador! Sincronização com o Google Docs ocorrerá quando o Gateway estiver online.',
         false
       );
-      document.getElementById('memoriaModal')?.classList.add('hidden');
+      closeModal(document.getElementById('memoriaModal'));
       if (window.OlymposViews && window.OlymposViews.personas) {
         window.OlymposViews.personas.recarregar(true);
       }
@@ -539,13 +541,13 @@ export async function abrirModalPerfilUsuario(): Promise<void> {
     feedback.textContent = '';
   }
 
-  modal.classList.remove('hidden');
+  openModal(modal);
   if (inName) inName.focus();
 }
 
 export function fecharModalPerfilUsuario(): void {
   const modal = document.getElementById('userProfileModal');
-  if (modal) modal.classList.add('hidden');
+  if (modal) closeModal(modal);
 }
 
 export async function handleSalvarPerfilProprio(e?: Event): Promise<void> {
@@ -628,7 +630,7 @@ export async function abrirModalNovoUsuario(prefill?: { setor?: string; cargo?: 
       if (selRole && setorInfo && setorInfo.legacyRole) selRole.value = setorInfo.legacyRole;
       if (inDepto && setorInfo && setorInfo.nome) inDepto.value = setorInfo.nome;
     }
-    modal.classList.remove('hidden');
+    openModal(modal);
     const inNome = document.getElementById('novoUsuarioNome');
     if (inNome) inNome.focus();
   }
@@ -636,11 +638,11 @@ export async function abrirModalNovoUsuario(prefill?: { setor?: string; cargo?: 
 
 export function fecharModalNovoUsuario(): void {
   const modal = document.getElementById('modalNovoUsuario');
-  if (modal) modal.classList.add('hidden');
+  if (modal) closeModal(modal);
   const feedback = document.getElementById('novoUsuarioFeedback');
   if (feedback) {
     feedback.classList.add('hidden');
-    feedback.innerHTML = '';
+    feedback.replaceChildren();
   }
 }
 

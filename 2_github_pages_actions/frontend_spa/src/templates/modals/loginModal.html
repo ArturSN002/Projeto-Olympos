@@ -1,0 +1,39 @@
+    <dialog id="loginScreen" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="loginModalTitle">
+      <div class="modal-card login-modal-card">
+        <div class="modal-body login-modal-body">
+          <div class="login-header-row">
+            <div class="login-header-meta">
+              <span class="eyebrow-pill">ACESSO INSTITUCIONAL • SMEB</span>
+              <h2 id="loginModalTitle" class="login-modal-title">Entrar no Hub Olympos</h2>
+            </div>
+            <button type="button" id="closeLoginScreenXBtn" class="icon-capsule-btn" aria-label="Fechar janela de login e continuar como visitante" title="Fechar e continuar como visitante">
+              <span class="svg-icon-inline" data-icon="close"></span>
+            </button>
+          </div>
+
+          <form id="loginForm">
+            <div class="field-group login-field">
+              <label for="loginUserInput">Identificador ou E-mail Institucional</label>
+              <input type="text" id="loginUserInput" name="loginEmail" class="input-clean" placeholder="Ex: servidor@cearamirim.rn.gov.br" required autocomplete="username" autofocus />
+            </div>
+            <div class="field-group login-field-last">
+              <label for="loginPasswordInput">Senha de Acesso</label>
+              <input type="password" id="loginPasswordInput" name="loginSenha" class="input-clean" placeholder="••••••••" required autocomplete="current-password" />
+            </div>
+
+            <button type="submit" id="loginSubmitBtn" class="btn btn-primary login-submit-btn">
+              Acessar Ambiente Olympos
+            </button>
+            <button type="button" id="closeLoginModalBtn" class="btn btn-secondary login-guest-btn">
+              Continuar como Visitante
+            </button>
+          </form>
+
+          <div class="login-footer-row">
+            <button type="button" id="openSetupModalFromLoginBtn" class="btn btn-secondary btn-sm login-setup-btn">
+              <span class="svg-icon-inline" data-icon="settingsGear"></span> Configurar Instância Supabase
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>

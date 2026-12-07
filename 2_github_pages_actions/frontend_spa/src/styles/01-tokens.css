@@ -4,9 +4,8 @@
    Regra Cromática Estrita: Proporção 60-30-10 (Claro & Escuro)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
-
 :root {
+  color-scheme: light dark;
   /* 60% Dominant Base (Obsidian Void — Google DeepMind 60-30-10) */
   --bg-base: #0B0D12;
   --bg-ambient: rgba(78, 141, 245, 0.085);
@@ -87,6 +86,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   /* 60% Dominant Base (Obsidian Void) */
   --bg-base: #0B0D12;
   --bg-ambient: rgba(78, 141, 245, 0.085);
@@ -150,6 +150,7 @@
 }
 
 html.dark {
+  color-scheme: dark;
   --bg-base: #0B0D12;
   --bg-ambient: rgba(78, 141, 245, 0.085);
   --nav-glass: rgba(11, 13, 18, 0.74);
@@ -201,6 +202,7 @@ html.dark {
 html.light-theme,
 html[data-theme="light"],
 [data-theme="light"] {
+  color-scheme: light;
   /* 60% Dominant Base (Scientific Daylight) */
   --bg-base: #F8F9FA;
   --bg-ambient: rgba(26, 115, 232, 0.065);

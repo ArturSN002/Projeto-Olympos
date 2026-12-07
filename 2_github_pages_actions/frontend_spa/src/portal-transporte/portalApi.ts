@@ -3,6 +3,8 @@
  * Não importa o cliente autenticado do Backoffice SMEB para manter bundle enxuto e zero vazamento.
  */
 
+import { fetchWithTimeout } from '../core/fetchTimeout';
+
 const DEFAULT_SUPABASE_URL = 'https://rbwizevjvbvjwtbwwyif.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJid2l6ZXZqdmJ2and0Ynd3eWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0NjA1NDgsImV4cCI6MjEwOTAzNjU0OH0.R5WH_n4EXZqO7x1GMIhH1LV4F5DvYnMMsnsdzoQGjIk';
@@ -84,11 +86,12 @@ async function chamarEdgePortal<T = any>(
     headers['x-transporte-session'] = sessao.token;
   }
 
-  const resp = await fetch(`${cfg.url}/functions/v1/${slug}`, {
+  const timeoutMs = /Anexo/i.test(action) ? 45_000 : 20_000;
+  const resp = await fetchWithTimeout(`${cfg.url}/functions/v1/${slug}`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ action, payload }),
-  });
+  }, timeoutMs);
 
   const data = await resp.json().catch(() => ({
     ok: false,

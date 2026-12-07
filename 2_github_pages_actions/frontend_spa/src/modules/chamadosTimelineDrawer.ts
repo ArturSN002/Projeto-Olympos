@@ -7,6 +7,9 @@
 
 import '../styles/onda2.css';
 import '../styles/onda4.css';
+import { attachDialogLightDismissFallback } from '../core/dialogService';
+import { fetchWithTimeout } from '../core/fetchTimeout';
+import { closeModal, openModal } from '../core/modalManager';
 import { openSnippetsDrawer } from '../core/snippetsDrawer';
 
 export interface PendingDispatchContext {
@@ -336,7 +339,7 @@ function renderDetalhesTicket(): void {
         : `<span class="kanban-card-doc-badge">Documento vinculado: ${esc(docNum)}</span>`;
     } else {
       docWrap.classList.add('hidden');
-      docWrap.innerHTML = '';
+      docWrap.replaceChildren();
     }
   }
 
@@ -420,7 +423,7 @@ async function executarTriagemAssistiva(): Promise<void> {
     if (anonKey) headers['apikey'] = anonKey;
     if (jwt) headers['Authorization'] = `Bearer ${jwt}`;
 
-    const resp = await fetch(`${baseUrl}/functions/v1/triagem-vetorial`, {
+    const resp = await fetchWithTimeout(`${baseUrl}/functions/v1/triagem-vetorial`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -431,7 +434,7 @@ async function executarTriagemAssistiva(): Promise<void> {
         data_limite_entrega: activeTicket.data_limite_entrega || '',
         urgencia: Boolean(activeTicket.urgencia || activeTicket.urgencia_ativa)
       })
-    });
+    }, 20_000);
     const data = await resp.json();
     if (!resp.ok || !data || data.ok === false) {
       throw new Error(data?.mensagem || `HTTP ${resp.status}`);
@@ -705,16 +708,17 @@ export async function registrarVinculoDocumentoNaPendencia(
   }
 }
 
-function ensureTimelineDrawerDom(): HTMLElement {
-  let backdrop = document.getElementById('chamadoTimelineDrawer');
-  if (backdrop) return backdrop;
+function ensureTimelineDrawerDom(): HTMLDialogElement {
+  const existing = document.getElementById('chamadoTimelineDrawer');
+  if (existing && existing.tagName.toUpperCase() === 'DIALOG') {
+    return existing as HTMLDialogElement;
+  }
 
   const container = document.getElementById('modal-root') || document.body;
-  backdrop = document.createElement('div');
+  const backdrop = document.createElement('dialog') as HTMLDialogElement;
   backdrop.id = 'chamadoTimelineDrawer';
-  backdrop.className = 'modal-backdrop onda2-drawer-backdrop hidden';
-  backdrop.setAttribute('role', 'dialog');
-  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.className = 'olympos-native-dialog olympos-drawer-dialog onda2-drawer-backdrop';
+  backdrop.setAttribute('closedby', 'any');
   backdrop.setAttribute('aria-labelledby', 'timelineDrawerTitle');
 
   backdrop.innerHTML =
@@ -764,9 +768,7 @@ function ensureTimelineDrawerDom(): HTMLElement {
 
   container.appendChild(backdrop);
 
-  backdrop.addEventListener('click', (ev) => {
-    if (ev.target === backdrop) closeChamadoTimelineDrawer();
-  });
+  attachDialogLightDismissFallback(backdrop, closeChamadoTimelineDrawer);
 
   document.getElementById('btnFecharTimelineDrawer')?.addEventListener('click', closeChamadoTimelineDrawer);
   document.getElementById('timelineAtribuirBtn')?.addEventListener('click', () => {
@@ -804,7 +806,7 @@ export async function openChamadoTimelineDrawer(ticketOrId: any): Promise<void> 
 
   const backdrop = ensureTimelineDrawerDom();
   renderDetalhesTicket();
-  backdrop.classList.remove('hidden');
+  openModal(backdrop);
 
   const feedEl = document.getElementById('timelineEventosFeed');
   if (feedEl) {
@@ -822,7 +824,7 @@ export async function openChamadoTimelineDrawer(ticketOrId: any): Promise<void> 
 
 export function closeChamadoTimelineDrawer(): void {
   const backdrop = document.getElementById('chamadoTimelineDrawer');
-  if (backdrop) backdrop.classList.add('hidden');
+  if (backdrop) closeModal(backdrop);
 }
 
 export const OlymposChamadosTimeline = {

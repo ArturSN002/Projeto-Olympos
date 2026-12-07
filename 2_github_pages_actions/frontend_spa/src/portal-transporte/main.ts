@@ -1,4 +1,6 @@
 import './portal.css';
+import { initAccessibleFormValidation } from '../core/formValidationA11y';
+import { runViewTransition } from '../core/viewTransition';
 import { getPortalIconSvg, hydratePortalIcons, type PortalIconName } from './portalIcons';
 import {
   escapeHtmlPortal,
@@ -206,6 +208,96 @@ const portalState = {
 };
 
 let temporizadorSessao: number | undefined;
+let portalBooted = false;
+let wakeLockSentinel: { release: () => Promise<void>; addEventListener?: (type: string, cb: () => void) => void } | null =
+  null;
+
+async function sincronizarWakeLockPortal(tab: PortalTab): Promise<void> {
+  const precisaWakeLock = (tab === 'carteira' || tab === 'fiscal') && document.visibilityState === 'visible';
+  if (!precisaWakeLock) {
+    if (wakeLockSentinel) {
+      const sentinel = wakeLockSentinel;
+      wakeLockSentinel = null;
+      await sentinel.release().catch(() => undefined);
+    }
+    return;
+  }
+
+  if (wakeLockSentinel) return;
+  const wlApi = (navigator as Navigator & {
+    wakeLock?: { request?: (type: 'screen') => Promise<typeof wakeLockSentinel> };
+  }).wakeLock;
+  if (!wlApi || typeof wlApi.request !== 'function') return;
+
+  try {
+    const sentinel = await wlApi.request('screen');
+    if (portalState.tab !== 'carteira' && portalState.tab !== 'fiscal') {
+      await sentinel?.release?.().catch(() => undefined);
+      return;
+    }
+    if (document.visibilityState !== 'visible') {
+      await sentinel?.release?.().catch(() => undefined);
+      return;
+    }
+    wakeLockSentinel = sentinel;
+    sentinel?.addEventListener?.('release', () => {
+      if (wakeLockSentinel === sentinel) {
+        wakeLockSentinel = null;
+      }
+    });
+  } catch {
+    // Permissões ou modo economia podem recusar Wake Lock silenciosamente
+  }
+}
+
+function construirUrlValidacaoPublica(codigo: string): string {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}?validar=${encodeURIComponent(String(codigo || '').trim())}`;
+}
+
+function renderBotaoCompartilharValidacao(codigo: string): string {
+  const limpo = String(codigo || '').trim();
+  if (!limpo) return '';
+  const suportaShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const rotulo = suportaShare ? 'Compartilhar link de validação' : 'Copiar link de validação';
+  return `<button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-share-validar="${escapeHtmlPortal(limpo)}">${getPortalIconSvg('share')}${rotulo}</button>`;
+}
+
+function renderBotaoModoEmbarque(): string {
+  return '<button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-carteira-qr-spotlight="toggle" aria-pressed="false">Destacar QR para embarque</button>';
+}
+
+function renderAcoesCarteiraCard(codigo: string): string {
+  const btnShare = renderBotaoCompartilharValidacao(codigo);
+  return `<div class="carteira-boarding-actions">${renderBotaoModoEmbarque()}${btnShare}</div>`;
+}
+
+async function compartilharLinkValidacaoPublica(codigo: string): Promise<void> {
+  const url = construirUrlValidacaoPublica(codigo);
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({
+        title: 'Validação de Carteirinha — Transporte SMEB',
+        text: 'Confira a autenticidade desta carteirinha estudantil no Cartório Digital da SMEB Ceará-Mirim.',
+        url,
+      });
+      return;
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+    }
+  }
+
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(url);
+      showToast('Link público de validação copiado!');
+      return;
+    }
+  } catch {
+    // fallback abaixo
+  }
+  showToast('Não foi possível copiar o link neste navegador.', true);
+}
 
 function encerrarSessaoLocal(): void {
   const sessao = portalState.sessao;
@@ -370,6 +462,10 @@ function bindSpotlightCards(): void {
 
 function aplicarTema(tema: 'light' | 'dark' | 'high-contrast'): void {
   document.documentElement.setAttribute('data-theme', tema);
+  const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (metaColorScheme) {
+    metaColorScheme.content = tema === 'light' ? 'light' : 'dark';
+  }
   const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (metaTheme) {
     metaTheme.content = tema === 'dark' ? '#0B0D12' : tema === 'high-contrast' ? '#000000' : '#F8F9FA';
@@ -390,7 +486,6 @@ function alternarAba(tab: PortalTab): void {
   if (tab !== 'fiscal') {
     pararCameraFiscal();
   }
-  portalState.tab = tab;
   const mapaViews: Record<PortalTab, string> = {
     consulta: 'viewConsulta',
     inscricao: 'viewInscricao',
@@ -401,17 +496,32 @@ function alternarAba(tab: PortalTab): void {
     fiscal: 'viewFiscal',
     'rotas-mural': 'viewRotasMural',
   };
-  (Object.keys(mapaViews) as PortalTab[]).forEach((k) => {
-    const sec = $(mapaViews[k]);
-    if (sec) sec.classList.toggle('hidden', k !== tab);
-  });
-  document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]').forEach((btn) => {
-    const active = btn.dataset.portalTab === tab;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    btn.tabIndex = active ? 0 : -1;
-  });
-  atualizarHeroPorAba(tab);
+  const sameTab = portalState.tab === tab && !$(mapaViews[tab])?.classList.contains('hidden');
+  portalState.tab = tab;
+
+  void runViewTransition(
+    () => {
+      (Object.keys(mapaViews) as PortalTab[]).forEach((k) => {
+        const sec = $(mapaViews[k]);
+        if (sec) sec.classList.toggle('hidden', k !== tab);
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]').forEach((btn) => {
+        const active = btn.dataset.portalTab === tab;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.tabIndex = active ? 0 : -1;
+      });
+      atualizarHeroPorAba(tab);
+      if (!sameTab && portalBooted && window.matchMedia?.('(max-width: 640px)')?.matches) {
+        const activeBtn = document.querySelector<HTMLButtonElement>(`[data-portal-tab="${tab}"]`);
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        activeBtn?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    },
+    { skip: sameTab || !portalBooted }
+  );
+
+  void sincronizarWakeLockPortal(tab);
   if (tab === 'carteira') {
     void carregarCarteiraDigital(false);
   }
@@ -530,10 +640,29 @@ function vincularDropzonesSlots(root: ParentNode, onFile: (input: HTMLInputEleme
   });
 }
 
+function atualizarProgressoAnexosEtapa4(): void {
+  const container = $('inscSlotsContainer');
+  if (!container) return;
+  const tipos = tiposObrigatoriosEtapa4();
+  const enviados = tipos.filter((t) => portalState.uploadsInscricao.has(t)).length;
+
+  let progressEl = $('inscAnexosProgresso');
+  if (!progressEl) {
+    progressEl = document.createElement('div');
+    progressEl.id = 'inscAnexosProgresso';
+    progressEl.className = 'portal-upload-progress-bar';
+    progressEl.setAttribute('role', 'status');
+    progressEl.setAttribute('aria-live', 'polite');
+    container.parentElement?.insertBefore(progressEl, container);
+  }
+  progressEl.textContent = `${enviados} de ${tipos.length} documentos obrigatórios anexados`;
+}
+
 function renderizarSlotsInscricao(): void {
   const container = $('inscSlotsContainer');
   if (!container) return;
   const tipos = tiposObrigatoriosEtapa4();
+  atualizarProgressoAnexosEtapa4();
 
   container.innerHTML = tipos
     .map((tipo) => {
@@ -592,6 +721,7 @@ function atualizarCartaoAnexo(tipo: TipoDocPortal, erro?: string): void {
   }
   if (label) label.textContent = atual ? 'Substituir arquivo' : 'Selecionar arquivo';
   campo?.setAttribute('aria-disabled', String(emEnvio));
+  atualizarProgressoAnexosEtapa4();
 }
 
 async function enviarArquivoParaSlotInscricao(tipo: TipoDocPortal, file: File): Promise<void> {
@@ -1101,7 +1231,7 @@ function atualizarPainelConta(): void {
     portalState.resgateSubstituicoes.clear();
     anonBox.classList.remove('hidden');
     logadaBox.classList.add('hidden');
-    logadaBox.innerHTML = '';
+    logadaBox.replaceChildren();
     return;
   }
 
@@ -1208,7 +1338,9 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
   const snapLocal = lerSnapshotCarteiraOffline();
   const sessao = obterSessaoCampoLocal();
   const exibirCopiaOffline = (snap: CarteiraOfflineSnapshot) => {
-    box.innerHTML = renderizarHtmlCarteiraDigital(snap.carteira, snap.qrDataUrl, escapeHtmlPortal, { offlineMode: true });
+    box.innerHTML =
+      renderizarHtmlCarteiraDigital(snap.carteira, snap.qrDataUrl, escapeHtmlPortal, { offlineMode: true }) +
+      renderAcoesCarteiraCard(snap.carteira.idAluno);
     const salvaEm = new Date(snap.salvaEmIso);
     statusModo.textContent = Number.isFinite(salvaEm.getTime())
       ? `Cópia offline • Salva em ${formatoDataHoraPortal.format(salvaEm)}.`
@@ -1234,7 +1366,9 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
       }
       if (obterSessaoCampoLocal()?.token !== sessao.token) return;
       const salva = salvarSnapshotCarteiraOffline(dto, qrDataUrl);
-      box.innerHTML = renderizarHtmlCarteiraDigital(dto, qrDataUrl, escapeHtmlPortal);
+      box.innerHTML =
+        renderizarHtmlCarteiraDigital(dto, qrDataUrl, escapeHtmlPortal) +
+        renderAcoesCarteiraCard(dto.idAluno);
       statusModo.textContent = salva
         ? 'Carteirinha atualizada e disponível offline neste aparelho.'
         : 'Carteirinha atualizada. Não foi possível salvar esta versão para uso offline.';
@@ -1333,6 +1467,7 @@ async function executarValidacaoCartorio(codigoRaw: string): Promise<void> {
               </div>`
             : ''
         }
+        ${veredito === 'VALIDA' && c?.id_aluno ? renderBotaoCompartilharValidacao(String(c.id_aluno)) : ''}
       </div>
     `;
   } catch (err) {
@@ -1547,6 +1682,10 @@ function executarValidacaoFiscalOffline(codigoRaw: string): void {
   `;
 
   atualizarPainelFiscal();
+  if (window.matchMedia?.('(max-width: 480px)')?.matches) {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    resBox.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
   if (navigator.onLine !== false && portalState.sessao?.conta?.papel === 'FISCAL') {
     void sincronizarFilaFiscal(true);
   }
@@ -2097,7 +2236,7 @@ function bindEventos(): void {
     const inp = $('fiscalCodigoInput') as HTMLInputElement | null;
     if (inp) inp.value = '';
     const box = $('fiscalResultadoBox');
-    if (box) box.innerHTML = '';
+    if (box) box.replaceChildren();
     inp?.focus();
   });
   $('formFiscalValidar')?.addEventListener('submit', (e) => {
@@ -2173,6 +2312,37 @@ function bindEventos(): void {
   $('btnConfirmarResgate')?.addEventListener('click', handleConfirmarResgate);
   $('btnCarteiraAtualizar')?.addEventListener('click', () => void carregarCarteiraDigital(true));
   $('btnCarteiraImprimir')?.addEventListener('click', () => window.print());
+  const delegarCompartilharValidacao = (e: Event) => {
+    const target = e.target as HTMLElement | null;
+    const spotlightBtn = target?.closest<HTMLButtonElement>('[data-carteira-qr-spotlight="toggle"]');
+    if (spotlightBtn) {
+      const card = $('carteiraDigitalBox')?.querySelector<HTMLElement>('.carteira-card');
+      if (card) {
+        const active = card.classList.toggle('carteira-qr-spotlight');
+        spotlightBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        spotlightBtn.textContent = active ? 'Sair do modo embarque' : 'Destacar QR para embarque';
+      }
+      return;
+    }
+    const btn = target?.closest<HTMLButtonElement>('[data-share-validar]');
+    if (!btn?.dataset.shareValidar) return;
+    void compartilharLinkValidacaoPublica(btn.dataset.shareValidar);
+  };
+  $('carteiraDigitalBox')?.addEventListener('click', delegarCompartilharValidacao);
+  $('cartorioResultadoBox')?.addEventListener('click', delegarCompartilharValidacao);
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    const box = $('carteiraDigitalBox');
+    const card = box?.querySelector<HTMLElement>('.carteira-card.carteira-qr-spotlight');
+    if (!card) return;
+    card.classList.remove('carteira-qr-spotlight');
+    const toggleBtn = box?.querySelector<HTMLButtonElement>('[data-carteira-qr-spotlight="toggle"]');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-pressed', 'false');
+      toggleBtn.textContent = 'Destacar QR para embarque';
+    }
+  });
+  document.addEventListener('visibilitychange', () => void sincronizarWakeLockPortal(portalState.tab));
   $('btnCarteiraLimparOffline')?.addEventListener('click', () => {
     limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE');
     if (lerSnapshotCarteiraOffline()) {
@@ -2359,6 +2529,7 @@ async function initPortal(): Promise<void> {
   hydratePortalIcons(document);
   bindSpotlightCards();
   bindEventos();
+  initAccessibleFormValidation();
   agendarExpiracaoSessao();
   atualizarHeroPorAba(portalState.tab);
   atualizarBadgeConectividade();
@@ -2390,6 +2561,7 @@ async function initPortal(): Promise<void> {
   } catch {
     // ignore URLSearchParams error
   }
+  portalBooted = true;
 }
 
 void initPortal();

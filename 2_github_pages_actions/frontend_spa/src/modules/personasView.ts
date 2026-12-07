@@ -93,7 +93,7 @@ function popularSelectAlertas(): void {
 
   base.sort((a, b) => String(a.deus || a.nome || '').localeCompare(String(b.deus || b.nome || ''), 'pt-BR'));
 
-  select.innerHTML = '';
+  select.replaceChildren();
   base.forEach((m) => {
     const opt = document.createElement('option');
     opt.value = String(m.arquivo || '');
@@ -469,7 +469,7 @@ function renderizarGrade(lista: Array<Record<string, any>>): void {
   const grid = document.getElementById('memoriasGrid');
   if (!grid) return;
 
-  grid.innerHTML = '';
+  grid.replaceChildren();
   if (lista.length === 0) {
     grid.innerHTML = '<div class="output-panel">Nenhuma persona ou memória encontrada para o filtro informado.</div>';
     return;

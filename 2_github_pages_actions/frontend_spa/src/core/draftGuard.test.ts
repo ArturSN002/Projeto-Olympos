@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bindFormDraft, clearAllDrafts, clearDraft } from './draftGuard';
+import { bindFormDraft, clearAllDrafts, clearDraft, listActiveDrafts } from './draftGuard';
 
 describe('draftGuard (Autosave de Rascunhos)', () => {
   beforeEach(() => {
@@ -90,5 +90,52 @@ describe('draftGuard (Autosave de Rascunhos)', () => {
     clearAllDrafts();
     expect(sessionStorage.getItem('olympos_draft:b')).toBeNull();
     expect(sessionStorage.getItem('outra_chave')).toBe('manter');
+  });
+
+  it('listActiveDrafts retorna resumos ordenados sem vazar values (Zero-PII) e emite olympos:drafts-changed', () => {
+    const events: number[] = [];
+    const onChanged = () => events.push(Date.now());
+    window.addEventListener('olympos:drafts-changed', onChanged);
+
+    try {
+      sessionStorage.setItem(
+        'olympos_draft:oficio_novo',
+        JSON.stringify({
+          updatedAt: 1000,
+          title: 'Ofício em rascunho',
+          route: 'oficios',
+          values: { oficioDestinatarioInput: 'Gabinete Secreto CPF 000.000.000-00' },
+        }),
+      );
+      sessionStorage.setItem(
+        'olympos_draft:mural_pub',
+        JSON.stringify({
+          updatedAt: 2000,
+          title: 'Publicação do mural em rascunho',
+          route: 'mural',
+          values: { muralInputTitulo: 'Aviso interno' },
+        }),
+      );
+
+      const drafts = listActiveDrafts();
+      expect(drafts.map((d) => d.key)).toEqual(['mural_pub', 'oficio_novo']);
+      expect(drafts[0]).toEqual({
+        key: 'mural_pub',
+        title: 'Publicação do mural em rascunho',
+        route: 'mural',
+        updatedAt: 2000,
+      });
+      expect((drafts[0] as unknown as Record<string, unknown>).values).toBeUndefined();
+      expect((drafts[1] as unknown as Record<string, unknown>).values).toBeUndefined();
+
+      clearDraft('oficio_novo');
+      expect(events.length).toBeGreaterThanOrEqual(1);
+      expect(listActiveDrafts().map((d) => d.key)).toEqual(['mural_pub']);
+
+      clearAllDrafts();
+      expect(listActiveDrafts()).toEqual([]);
+    } finally {
+      window.removeEventListener('olympos:drafts-changed', onChanged);
+    }
   });
 });

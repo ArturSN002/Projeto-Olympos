@@ -12,7 +12,8 @@ test.describe('Onda 15 — Suíte E2E Browser Real (Modais, Ofícios, Sessão 6h
 
     const modalMural = page.locator('#modalNovaPublicacaoMural');
     await expect(modalMural).toBeVisible();
-    await expect(modalMural).toHaveAttribute('aria-modal', 'true');
+    await expect(modalMural).toHaveAttribute('open', '');
+    await expect(page.getByRole('dialog', { name: /Nova Publicação no Mural/i })).toBeVisible();
     await page.locator('#btnFecharNovaPubMural').click();
     await expect(modalMural).toBeHidden();
 

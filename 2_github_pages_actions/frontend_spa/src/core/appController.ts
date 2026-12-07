@@ -2,6 +2,8 @@
  * Hub Olympos V5.9 — Controlador Central da Aplicação Modular (OlymposApp)
  */
 import { defineImmutableGlobal } from './consoleSecurity';
+import { attachFloatingDropdown } from './floatingOverlay';
+import { closeModal } from './modalManager';
 import {
   abrirJanelaGeminiCompanion,
   alternarTema,
@@ -108,11 +110,6 @@ export function bindDynamicControls(): void {
 
   bindOnce(document.getElementById('closeUserProfileModalBtn'), 'click', fecharModalPerfilUsuario);
 
-  const userProfileBackdrop = document.getElementById('userProfileModal');
-  bindOnce(userProfileBackdrop, 'click', (evt: Event) => {
-    if (evt.target === userProfileBackdrop) fecharModalPerfilUsuario();
-  });
-
   bindOnce(document.getElementById('formUserProfile'), 'submit', (evt: Event) => {
     void handleSalvarPerfilProprio(evt);
   });
@@ -123,11 +120,11 @@ export function bindDynamicControls(): void {
   });
 
   bindOnce(document.getElementById('closeModalBtn'), 'click', () => {
-    document.getElementById('memoriaModal')?.classList.add('hidden');
+    closeModal(document.getElementById('memoriaModal'));
   });
 
   bindOnce(document.getElementById('closeContadoresModalBtn'), 'click', () => {
-    document.getElementById('contadoresModal')?.classList.add('hidden');
+    closeModal(document.getElementById('contadoresModal'));
   });
 
   bindOnce(document.getElementById('saveContadoresMdBtn'), 'click', salvarContadoresMd);
@@ -170,16 +167,19 @@ export function bindDynamicControls(): void {
       window.OlymposShortcuts.openHelpModal();
     }
   });
+
+  bindOnce(document.getElementById('loginForm'), 'submit', (e: Event) => {
+    e.preventDefault();
+    void handleLoginSubmit();
+  });
+  bindOnce(document.getElementById('closeLoginModalBtn'), 'click', () => fecharModalLogin());
+  bindOnce(document.getElementById('closeLoginScreenXBtn'), 'click', () => fecharModalLogin());
+  bindOnce(document.getElementById('openSetupModalFromLoginBtn'), 'click', () => {
+    void window.OlymposSetupModal?.abrirModal?.();
+  });
 }
 
 function bindGlobalElements(): void {
-  const loginForm = document.getElementById('loginForm');
-  if (loginForm) {
-    loginForm.addEventListener('submit', (e: Event) => {
-      e.preventDefault();
-      void handleLoginSubmit();
-    });
-  }
 
   const brandHome = document.getElementById('brandHomeLink');
   if (brandHome) {
@@ -212,16 +212,6 @@ function bindGlobalElements(): void {
       } else {
         void abrirModalPerfilUsuario();
       }
-    });
-  }
-
-  document.getElementById('closeLoginModalBtn')?.addEventListener('click', () => fecharModalLogin());
-  document.getElementById('closeLoginScreenXBtn')?.addEventListener('click', () => fecharModalLogin());
-
-  const loginModalBackdrop = document.getElementById('loginScreen');
-  if (loginModalBackdrop) {
-    loginModalBackdrop.addEventListener('click', (e: MouseEvent) => {
-      if (e.target === loginModalBackdrop) fecharModalLogin();
     });
   }
 
@@ -295,9 +285,7 @@ function bindGlobalElements(): void {
         trigger.setAttribute('aria-expanded', 'true');
         const menuEl = parent.querySelector('.dropdown-menu') as HTMLElement | null;
         if (menuEl) {
-          void import('./floatingOverlay')
-            .then((m) => m.attachFloatingDropdown(trigger as HTMLElement, menuEl))
-            .catch(() => {});
+          void attachFloatingDropdown(trigger as HTMLElement, menuEl).catch(() => {});
         }
       }
     });
@@ -315,9 +303,7 @@ function bindGlobalElements(): void {
       parent.classList.add('open');
       trigger.setAttribute('aria-expanded', 'true');
       if (menu) {
-        void import('./floatingOverlay')
-          .then((m) => m.attachFloatingDropdown(trigger as HTMLElement, menu as HTMLElement))
-          .catch(() => {});
+        void attachFloatingDropdown(trigger as HTMLElement, menu as HTMLElement).catch(() => {});
       }
       const targetItem = e.key === 'ArrowUp' ? items[items.length - 1] : items[0];
       targetItem?.focus?.();
@@ -396,12 +382,12 @@ function bindGlobalElements(): void {
     if (e.key === 'Escape') {
       definirMenuMovel(false);
       fecharDropdowns();
-      const modalLogin = document.getElementById('loginScreen');
-      if (modalLogin && !modalLogin.classList.contains('hidden')) {
+      const modalLogin = document.getElementById('loginScreen') as HTMLDialogElement | null;
+      if (modalLogin && (modalLogin.open || modalLogin.hasAttribute('open') || !modalLogin.classList.contains('hidden'))) {
         fecharModalLogin();
       }
-      const modalPerfil = document.getElementById('userProfileModal');
-      if (modalPerfil && !modalPerfil.classList.contains('hidden')) {
+      const modalPerfil = document.getElementById('userProfileModal') as HTMLDialogElement | null;
+      if (modalPerfil && (modalPerfil.open || modalPerfil.hasAttribute('open') || !modalPerfil.classList.contains('hidden'))) {
         fecharModalPerfilUsuario();
       }
     }

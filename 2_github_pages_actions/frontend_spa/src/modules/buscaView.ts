@@ -92,7 +92,7 @@ function renderizarResultados(): void {
       : { items: ordenada, paginaAtual: 1, totalPaginas: 1, totalItens: ordenada.length, inicio: 1, fim: ordenada.length };
   paginaAtual = pag.paginaAtual;
 
-  tbody.innerHTML = '';
+  tbody.replaceChildren();
   pag.items.forEach((item: BuscaItem) => {
     const tr = document.createElement('tr');
     const dt = item.dataCriacao || item.dataModificacao || '--';

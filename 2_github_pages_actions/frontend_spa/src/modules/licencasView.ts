@@ -156,6 +156,7 @@ function handleSalvarLicenca(): void {
         const licMat = document.getElementById('licMatriculaInput') as HTMLInputElement | null;
         if (licNome) licNome.value = '';
         if (licMat) licMat.value = '';
+        window.OlymposDraftGuard?.clearDraft?.('licenca_nova');
         if (urlDoc && window.OlymposDocumentosAcervo && typeof window.OlymposDocumentosAcervo.recarregar === 'function') {
           window.OlymposDocumentosAcervo.recarregar('PORTARIA');
         }
@@ -210,6 +211,14 @@ export function init(): void {
   configurarDataInicial();
   alternarCamposPorModalidade();
   void applyInputMasks(document.getElementById('page-portarias') || document);
+  window.OlymposDraftGuard?.bindFormDraft?.({
+    key: 'licenca_nova',
+    title: 'Cadastro de licença em rascunho',
+    route: 'portarias',
+    fields: [{ id: 'licNomeInput' }, { id: 'licMatriculaInput' }],
+    bannerHostId: 'formCadastroLicenca',
+    label: 'Rascunho de licença restaurado automaticamente nesta sessão.',
+  });
 }
 
 export const licencasView = { init };

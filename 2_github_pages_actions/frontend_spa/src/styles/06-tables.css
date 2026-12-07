@@ -75,6 +75,12 @@ html.light-theme .table-clean tbody tr:nth-child(even) {
   background: var(--bg-surface);
 }
 
+.clean-table tbody tr:nth-child(n + 25),
+.table-clean tbody tr:nth-child(n + 25) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 56px;
+}
+
 .clean-table th.th-sortable,
 .table-clean th.th-sortable {
   cursor: pointer;
@@ -223,6 +229,46 @@ html.light-theme .table-clean tbody tr:nth-child(even) {
   margin-left: auto;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+/* Indicador progressivo de rolagem horizontal + truncamento seguro (Onda F9) */
+.table-wrapper[data-table-scroll] {
+  background-image:
+    linear-gradient(to right, var(--bg-elevated) 30%, transparent),
+    linear-gradient(to left, var(--bg-elevated) 30%, transparent),
+    linear-gradient(to right, rgba(15, 23, 42, 0.14), transparent 16px),
+    linear-gradient(to left, rgba(15, 23, 42, 0.14), transparent 16px);
+  background-position: left center, right center, left center, right center;
+  background-repeat: no-repeat;
+  background-size: 20px 100%, 20px 100%, 14px 100%, 14px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+@media (max-width: 480px) {
+  .card-header-row .folder-chip,
+  .card-header-row .pill-badge {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Densidade compacta em tabelas apenas para ponteiro fino (Onda F10) */
+@media (pointer: fine) {
+  :root[data-density="compact"] .clean-table th,
+  :root[data-density="compact"] .table-clean th {
+    padding: 10px 14px;
+    font-size: 11px;
+  }
+
+  :root[data-density="compact"] .clean-table td,
+  :root[data-density="compact"] .table-clean td {
+    padding: 10px 14px;
+    font-size: 13.2px;
+    line-height: 1.4;
+  }
 }
 
 

@@ -3,6 +3,8 @@
  * Garante carregamento sob demanda de templates HTML, views JS e libs pesadas.
  */
 
+import { wireNativeDialogElement } from './modalManager';
+
 export interface RouteModule {
   routeId: string;
   htmlTemplate: string;
@@ -35,6 +37,8 @@ const ROUTE_IMPORTERS: Record<string, () => Promise<RouteModule>> = {
 };
 
 const MODAL_IMPORTERS: Record<string, { id: string; loader: () => Promise<{ default: string }> }> = {
+  login:        { id: 'loginScreen',        loader: () => import('../templates/modals/loginModal.html?raw') },
+  setup:        { id: 'supabaseSetupModal', loader: () => import('../templates/modals/setupModal.html?raw') },
   memoria:      { id: 'memoriaModal',       loader: () => import('../templates/modals/memoriaModal.html?raw') },
   contadores:   { id: 'contadoresModal',    loader: () => import('../templates/modals/contadoresModal.html?raw') },
   userProfile:  { id: 'userProfileModal',   loader: () => import('../templates/modals/userProfileModal.html?raw') },
@@ -86,13 +90,16 @@ function hoistEmbeddedModals(root: ParentNode): void {
   if (typeof document === 'undefined') return;
   const modalRoot = document.getElementById('modal-root') || document.body;
   if (!modalRoot) return;
-  root.querySelectorAll<HTMLElement>('.modal-backdrop').forEach((modalEl) => {
+  root.querySelectorAll<HTMLElement>('.modal-backdrop, dialog.olympos-native-dialog').forEach((modalEl) => {
     if (modalEl.id) {
       const existing = document.getElementById(modalEl.id);
       if (existing && existing !== modalEl) {
         modalEl.remove();
         return;
       }
+    }
+    if (modalEl.tagName.toUpperCase() === 'DIALOG') {
+      wireNativeDialogElement(modalEl as HTMLDialogElement);
     }
     modalRoot.appendChild(modalEl);
   });
@@ -106,6 +113,9 @@ function appendModalTemplate(domId: string, html: string): void {
   const modalRoot = document.getElementById('modal-root') || document.body;
   const tpl = document.createElement('template');
   tpl.innerHTML = html.trim();
+  tpl.content.querySelectorAll<HTMLDialogElement>('dialog.olympos-native-dialog').forEach((dlg) => {
+    wireNativeDialogElement(dlg);
+  });
   modalRoot.appendChild(tpl.content);
   mountedModalIds.add(domId);
 }

@@ -100,6 +100,8 @@
               </div>
             </div>
 
+            <section id="chamadosActiveFilterChips" class="olympos-filter-chips-bar hidden" role="region" aria-label="Filtros ativos de chamados" style="display: none;"></section>
+
             <!-- Contêiner da Grade de Chamados (Reatividade via Signals) -->
             <div id="chamadosListaContainer" class="chamados-grid">
               <div class="empty-state-card" style="padding: 40px; text-align: center;">
@@ -115,11 +117,10 @@
           </div>
         </section>
 
-        <div
+        <dialog
           id="modalNovaPendenciaInterna"
-          class="modal-backdrop hidden"
-          role="dialog"
-          aria-modal="true"
+          class="olympos-native-dialog olympos-modal-dialog olympos-modal-lg"
+          closedby="any"
           aria-labelledby="novaPendenciaModalTitle"
         >
           <div class="modal-card modal-card-lg">
@@ -181,4 +182,4 @@
               </div>
             </form>
           </div>
-        </div>
+        </dialog>

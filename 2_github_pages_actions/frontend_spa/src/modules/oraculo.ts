@@ -7,6 +7,7 @@
 import '../styles/onda4.css';
 import '../styles/onda8.css';
 import oraculoHtml from '../templates/pages/oraculo.html?raw';
+import { fetchWithTimeout } from '../core/fetchTimeout';
 
 export const routeId = 'oraculo';
 export const htmlTemplate = oraculoHtml;
@@ -241,7 +242,7 @@ export function renderSynthesisCard(genMode: any): void {
 
   if (!genMode) {
     box.classList.add('hidden');
-    box.innerHTML = '';
+    box.replaceChildren();
     return;
   }
 
@@ -305,7 +306,7 @@ export function renderSynthesisCard(genMode: any): void {
     box.classList.remove('hidden');
   } else {
     box.classList.add('hidden');
-    box.innerHTML = '';
+    box.replaceChildren();
   }
 }
 
@@ -328,7 +329,7 @@ async function executarBuscaOraculo(query: string): Promise<void> {
   }
   if (synthBox) {
     synthBox.classList.add('hidden');
-    synthBox.innerHTML = '';
+    synthBox.replaceChildren();
   }
   if (resultsEl) {
     resultsEl.innerHTML = '<div class="surface-card" style="padding: 24px; text-align: center;">Consultando base institucional ($0)...</div>';
@@ -347,7 +348,7 @@ async function executarBuscaOraculo(query: string): Promise<void> {
     if (anonKey) headers['apikey'] = anonKey;
     if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
 
-    const resp = await fetch(`${url}/functions/v1/oraculo-busca`, {
+    const resp = await fetchWithTimeout(`${url}/functions/v1/oraculo-busca`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -355,7 +356,7 @@ async function executarBuscaOraculo(query: string): Promise<void> {
         filtroFonte: activeFonteFiltro || null,
         matchCount: 8
       })
-    });
+    }, 20_000);
 
     if (!resp.ok) {
       throw new Error(`HTTP ${resp.status}`);
@@ -385,7 +386,7 @@ async function executarBuscaOraculo(query: string): Promise<void> {
         personaBox.classList.remove('hidden');
       } else {
         personaBox.classList.add('hidden');
-        personaBox.innerHTML = '';
+        personaBox.replaceChildren();
       }
     }
 

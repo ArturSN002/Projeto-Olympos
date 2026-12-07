@@ -99,16 +99,81 @@ export function trapFocus(el: HTMLElement): void {
   card.focus?.({ preventScroll: true });
 }
 
+function isNativeDialog(el: Element | null | undefined): el is HTMLDialogElement {
+  return Boolean(el && el.tagName && el.tagName.toUpperCase() === 'DIALOG');
+}
+
+function getTopOpenNativeDialog(): HTMLDialogElement | null {
+  if (typeof document === 'undefined') return null;
+  const openDialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).filter(
+    (dialog) => dialog.isConnected && !dialog.classList.contains('hidden')
+  );
+  return openDialogs.length > 0 ? openDialogs[openDialogs.length - 1] : null;
+}
+
 export function getActiveModal(): HTMLElement | null {
+  const topNativeDialog = getTopOpenNativeDialog();
+  if (topNativeDialog) return topNativeDialog;
   if (activeStack.length === 0) return null;
   return activeStack[activeStack.length - 1].el;
 }
 
-export function closeModal(el?: HTMLElement | null, opts?: { viaCloseButton?: boolean }): void {
+export function wireNativeDialogElement(dialog: HTMLDialogElement): void {
+  if (!dialog || dialog.dataset.dialogWired === '1') return;
+  dialog.dataset.dialogWired = '1';
+
+  const isNonDismissible =
+    dialog.getAttribute('data-non-dismissible') === 'true' || dialog.getAttribute('closedby') === 'none';
+
+  if (isNonDismissible) {
+    dialog.addEventListener('cancel', (ev) => {
+      if (ev.cancelable) ev.preventDefault();
+    });
+    return;
+  }
+
+  if (dialog.getAttribute('closedby') === 'any') {
+    if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) {
+      return;
+    }
+    const isOutside = (ev: PointerEvent): boolean => {
+      const rect = dialog.getBoundingClientRect();
+      return ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (ev: PointerEvent) => {
+      pressedOutside = isOutside(ev);
+    });
+    dialog.addEventListener('pointerup', (ev: PointerEvent) => {
+      const wasOutside = pressedOutside;
+      pressedOutside = false;
+      if (wasOutside && isOutside(ev)) {
+        closeModal(dialog);
+      }
+    });
+  }
+}
+
+export function closeModal(el?: HTMLElement | null, opts?: { viaCloseButton?: boolean; force?: boolean }): void {
   const target = el || getActiveModal();
   if (!target) return;
 
-  if (target.getAttribute('data-non-dismissible') === 'true') {
+  if (!opts?.force && target.getAttribute('data-non-dismissible') === 'true') {
+    return;
+  }
+
+  if (isNativeDialog(target)) {
+    if (target.open || target.hasAttribute('open')) {
+      if (typeof target.close === 'function') {
+        try {
+          target.close();
+        } catch {
+          target.removeAttribute('open');
+        }
+      } else {
+        target.removeAttribute('open');
+      }
+    }
     return;
   }
 
@@ -138,6 +203,25 @@ export function closeModal(el?: HTMLElement | null, opts?: { viaCloseButton?: bo
 
 export function openModal(el: HTMLElement): void {
   if (!el) return;
+  if (isNativeDialog(el)) {
+    wireNativeDialogElement(el);
+    el.classList.remove('hidden');
+    if (el.style.display === 'none') {
+      el.style.display = '';
+    }
+    if (!el.open && !el.hasAttribute('open')) {
+      if (typeof el.showModal === 'function') {
+        try {
+          el.showModal();
+        } catch {
+          el.setAttribute('open', '');
+        }
+      } else {
+        el.setAttribute('open', '');
+      }
+    }
+    return;
+  }
   hoistModalOutOfInertTargets(el);
   el.classList.remove('hidden');
   const computedDisplay = typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'
@@ -190,7 +274,7 @@ function syncVisibleModals(): void {
 
 function handleKeyDown(ev: KeyboardEvent): void {
   const topModal = getActiveModal();
-  if (!topModal || !isElementVisible(topModal)) return;
+  if (!topModal || isNativeDialog(topModal) || !isElementVisible(topModal)) return;
 
   if (ev.key === 'Escape') {
     if (topModal.getAttribute('data-non-dismissible') !== 'true') {
@@ -230,7 +314,7 @@ export function initModalManager(): void {
   document.addEventListener('keydown', handleKeyDown, true);
   document.addEventListener('click', (ev) => {
     const topModal = getActiveModal();
-    if (!topModal || ev.target !== topModal) return;
+    if (!topModal || isNativeDialog(topModal) || ev.target !== topModal) return;
     if (topModal.getAttribute('data-non-dismissible') === 'true') return;
     closeModal(topModal, { viaCloseButton: true });
   });

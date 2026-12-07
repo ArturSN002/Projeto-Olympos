@@ -20,7 +20,12 @@ describe('Onda 23.5 — Web Components Nativos (<olympos-*>)', () => {
     const stack = document.createElement('olympos-toast-stack');
     document.body.appendChild(stack);
 
+    expect(stack.getAttribute('role')).toBe('region');
+    expect(stack.getAttribute('aria-label')).toBe('Notificações do sistema');
     expect(stack.getAttribute('aria-live')).toBe('polite');
+    if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
+      expect(stack.getAttribute('popover')).toBe('manual');
+    }
     for (let i = 1; i <= 6; i += 1) {
       pushToast(`Aviso ${i}`, i % 2 === 0);
     }
@@ -34,6 +39,25 @@ describe('Onda 23.5 — Web Components Nativos (<olympos-*>)', () => {
     expect(closeBtn).not.toBeNull();
     closeBtn?.click();
     expect(items[0].classList.contains('is-leaving')).toBe(true);
+  });
+
+  it('<olympos-toast-stack> pausa auto-dismiss ao receber foco e retoma em focusout', async () => {
+    vi.useFakeTimers();
+    const item = pushToast('Toast com foco', false, 'info') as HTMLElement;
+    const progress = item.querySelector('.olympos-toast-progress') as HTMLElement;
+
+    item.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(progress.style.animationPlayState).toBe('paused');
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(item.classList.contains('is-leaving')).toBe(false);
+
+    item.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    expect(progress.style.animationPlayState).toBe('running');
+
+    await vi.advanceTimersByTimeAsync(4_300);
+    expect(item.classList.contains('is-leaving')).toBe(true);
+    vi.useRealTimers();
   });
 
   it('<olympos-copy-chip> copia valor e exibe feedback "Copiado ✓"', async () => {

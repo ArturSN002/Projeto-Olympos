@@ -557,7 +557,7 @@ export function obterColecaoServidoresCadmo(): ServidorCadmoConsolidado[] {
 export function popularDatalistServidores(): void {
   const datalist = document.getElementById('listaServidoresCearaMirim');
   if (!datalist) return;
-  datalist.innerHTML = '';
+  datalist.replaceChildren();
 
   const fragment = document.createDocumentFragment();
   const servidores = obterColecaoServidoresCadmo();

@@ -16,6 +16,7 @@ import {
 } from './list';
 import { centralizarEscola, recentralizarMapa } from './map';
 import { applyInputMasks } from '../../core/inputMasks';
+import { closeModal, openModal } from '../../core/modalManager';
 
 export function validarCoordenadasForm(): void {
   const inLat = document.getElementById('escolaLatitude') as HTMLInputElement | null;
@@ -78,8 +79,18 @@ export function abrirModalCadastro(lat?: number, lng?: number): void {
     validarCoordenadasForm();
   }
 
-  modal.classList.remove('hidden');
-  modal.style.display = 'flex';
+  if (!(document.getElementById('escolaId') as HTMLInputElement | null)?.value) {
+    window.OlymposDraftGuard?.bindFormDraft?.({
+      key: 'escola_cadastro',
+      title: 'Cadastro de escola em rascunho',
+      route: 'escolas',
+      fields: [{ id: 'escolaNome' }, { id: 'escolaInep' }],
+      bannerHostId: 'formCadastroEscola',
+      label: 'Rascunho de unidade escolar restaurado automaticamente nesta sessão.',
+    });
+  }
+
+  openModal(modal);
   void applyInputMasks(modal);
   (document.getElementById('escolaNome') as HTMLInputElement | null)?.focus();
 }
@@ -130,16 +141,14 @@ export function abrirModalEdicao(id: string): void {
 
   validarCoordenadasForm();
   if (titulo) titulo.textContent = `Editar Unidade: ${escola.nome}`;
-  modal.classList.remove('hidden');
-  modal.style.display = 'flex';
+  openModal(modal);
   void applyInputMasks(modal);
 }
 
 export function fecharModal(): void {
   const modal = document.getElementById('modalCadastroEscola') || document.getElementById('modalEscola');
   if (modal) {
-    modal.classList.add('hidden');
-    modal.style.display = 'none';
+    closeModal(modal);
   }
 }
 
@@ -217,6 +226,7 @@ export function salvarEscolaSubmit(e: Event | undefined, onRender: () => void): 
   }
 
   salvarEscolas(escolas);
+  window.OlymposDraftGuard?.clearDraft?.('escola_cadastro');
   fecharModal();
   onRender();
 

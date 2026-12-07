@@ -20,6 +20,7 @@ body.kiosk-mode-active .app-main {
 
 .kiosk-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   background: #060b16;
   color: #f8fafc;
   padding: 20px 26px 26px;

@@ -96,7 +96,7 @@ export async function renderHorizontalBarChart(
     }
     const heightPx = Math.max(210, config.labels.length * 36 + 50);
     canvasWrap.style.height = `${heightPx}px`;
-    canvasWrap.innerHTML = '';
+    canvasWrap.replaceChildren();
 
     const canvas = document.createElement('canvas');
     canvas.setAttribute('role', 'img');
@@ -168,7 +168,7 @@ export async function renderDoughnutChart(
   const total = config.values.reduce((acc, n) => acc + Number(n || 0), 0);
   if (total <= 0) {
     destroyChartInContainer(container);
-    container.innerHTML = '';
+    container.replaceChildren();
     return false;
   }
 
@@ -176,7 +176,7 @@ export async function renderDoughnutChart(
     const ChartCtor = await ensureChartModule();
     destroyChartInContainer(container);
 
-    container.innerHTML = '';
+    container.replaceChildren();
     const canvas = document.createElement('canvas');
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', config.ariaLabel);
@@ -184,7 +184,7 @@ export async function renderDoughnutChart(
 
     const ctx = canvas.getContext('2d');
     if (!ctx) {
-      container.innerHTML = '';
+      container.replaceChildren();
       return false;
     }
 

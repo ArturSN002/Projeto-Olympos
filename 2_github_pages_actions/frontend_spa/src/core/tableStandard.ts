@@ -4,6 +4,9 @@
  * injeta `data-label` automático para cards mobile e habilita ordenação em colunas não-customizadas.
  */
 
+import { yieldToMain } from './perfEngine';
+import { anunciarLeitorTela } from './shortcuts';
+
 const SKIP_SORT_COL_RE = /^(?:a[çc][õo]es|acesso|documento|detalhes)$/i;
 
 function limparTextoCabecalho(th: HTMLElement): string {
@@ -60,6 +63,19 @@ export function compareSmartValues(aRaw: string, bRaw: string, dir: 'asc' | 'des
   return factor * aTxt.localeCompare(bTxt, 'pt-BR', { numeric: true, sensitivity: 'base' });
 }
 
+function getSectionRows(section: Element | null | undefined): HTMLTableRowElement[] {
+  if (!section) return [];
+  const sec = section as HTMLTableSectionElement;
+  if (sec.rows && sec.rows.length > 0) return Array.from(sec.rows);
+  return Array.from(section.querySelectorAll(':scope > tr'));
+}
+
+function getRowCells(row: HTMLTableRowElement | null | undefined): HTMLTableCellElement[] {
+  if (!row) return [];
+  if (row.cells && row.cells.length > 0) return Array.from(row.cells);
+  return Array.from(row.querySelectorAll(':scope > td, :scope > th'));
+}
+
 export function enhanceTable(table: HTMLTableElement | null): void {
   if (!table || table.nodeName !== 'TABLE') return;
 
@@ -73,20 +89,27 @@ export function enhanceTable(table: HTMLTableElement | null): void {
     parent.classList.add('table-wrapper', 'table-responsive');
   }
 
-  const headRow = table.tHead && table.tHead.rows && table.tHead.rows[0] ? table.tHead.rows[0] : null;
+  const tHeadEl = table.tHead || table.querySelector('thead');
+  const headRow = getSectionRows(tHeadEl)[0] || null;
   if (!headRow) return;
 
-  const thList = Array.from(headRow.cells);
+  const thList = getRowCells(headRow);
   thList.forEach((th) => {
-    if (th.tagName === 'TH' && th.colSpan === 1 && !th.scope) th.scope = 'col';
+    const span = Number(th.getAttribute('colspan') || th.colSpan || 1);
+    if (th.tagName === 'TH' && span === 1 && !th.getAttribute('scope')) {
+      th.setAttribute('scope', 'col');
+    }
   });
   const headers = thList.map(limparTextoCabecalho);
 
-  const tbodies = Array.from(table.tBodies || []);
+  const tbodies =
+    table.tBodies && table.tBodies.length > 0
+      ? Array.from(table.tBodies)
+      : Array.from(table.querySelectorAll('tbody'));
   for (const tbody of tbodies) {
-    const rows = Array.from(tbody.rows);
+    const rows = getSectionRows(tbody);
     for (const row of rows) {
-      const cells = Array.from(row.cells);
+      const cells = getRowCells(row);
       if (cells.length === 1 && cells[0].hasAttribute('colspan')) continue;
       cells.forEach((td, idx) => {
         if (!td.getAttribute('data-label') && headers[idx]) {
@@ -103,7 +126,8 @@ export function enhanceTable(table: HTMLTableElement | null): void {
 
   thList.forEach((th, colIdx) => {
     const label = headers[colIdx] || '';
-    if (!label || th.colSpan > 1 || SKIP_SORT_COL_RE.test(label) || th.querySelector('button, a, select, input')) {
+    const colSpanVal = Number(th.getAttribute('colspan') || th.colSpan || 1);
+    if (!label || colSpanVal > 1 || SKIP_SORT_COL_RE.test(label) || th.querySelector('button, a, select, input')) {
       return;
     }
 
@@ -122,10 +146,13 @@ export function enhanceTable(table: HTMLTableElement | null): void {
       button.appendChild(ind);
     }
 
-    const sortColumn = () => {
-      const tbody = table.tBodies && table.tBodies[0];
+    const sortColumn = async () => {
+      const tbody = (table.tBodies && table.tBodies[0]) || table.querySelector('tbody');
       if (!tbody) return;
-      const rows = Array.from(tbody.rows).filter((r) => !(r.cells.length === 1 && r.cells[0].hasAttribute('colspan')));
+      const rows = getSectionRows(tbody).filter((r) => {
+        const c = getRowCells(r);
+        return !(c.length === 1 && c[0].hasAttribute('colspan'));
+      });
       if (rows.length <= 1) return;
 
       const nextDir: 'asc' | 'desc' = th.getAttribute('aria-sort') === 'ascending' ? 'desc' : 'asc';
@@ -141,9 +168,13 @@ export function enhanceTable(table: HTMLTableElement | null): void {
       const activeInd = th.querySelector('.th-sort-indicator');
       if (activeInd) activeInd.textContent = nextDir === 'asc' ? '▲' : '▼';
 
+      if (rows.length >= 150) {
+        await yieldToMain();
+      }
+
       rows.sort((ra, rb) => {
-        const ca = ra.cells[colIdx] as HTMLElement | undefined;
-        const cb = rb.cells[colIdx] as HTMLElement | undefined;
+        const ca = getRowCells(ra)[colIdx] as HTMLElement | undefined;
+        const cb = getRowCells(rb)[colIdx] as HTMLElement | undefined;
         if (!ca && !cb) return 0;
         if (!ca) return 1;
         if (!cb) return -1;
@@ -158,9 +189,12 @@ export function enhanceTable(table: HTMLTableElement | null): void {
       const frag = document.createDocumentFragment();
       rows.forEach((r) => frag.appendChild(r));
       tbody.appendChild(frag);
+      anunciarLeitorTela(`Tabela ordenada por ${label} em ordem ${nextDir === 'asc' ? 'crescente' : 'decrescente'}.`);
     };
 
-    button.addEventListener('click', sortColumn);
+    button.addEventListener('click', () => {
+      void sortColumn();
+    });
   });
 }
 
@@ -171,6 +205,19 @@ export function enhanceAll(root: ParentNode = document): void {
 
 let observerStarted = false;
 let scheduledTimer: ReturnType<typeof setTimeout> | null = null;
+const pendingTables = new Set<HTMLTableElement>();
+
+function collectMutatedTables(node: Node): void {
+  if (node.nodeType !== 1) return;
+  const el = node as Element;
+  if (el.nodeName === 'TABLE') {
+    pendingTables.add(el as HTMLTableElement);
+    return;
+  }
+  const closestTable = el.closest('table');
+  if (closestTable) pendingTables.add(closestTable as HTMLTableElement);
+  el.querySelectorAll('table').forEach((tbl) => pendingTables.add(tbl as HTMLTableElement));
+}
 
 export function initTableStandard(): void {
   if (typeof document === 'undefined') return;
@@ -178,10 +225,23 @@ export function initTableStandard(): void {
 
   if (observerStarted || typeof MutationObserver === 'undefined') return;
   observerStarted = true;
-  const obs = new MutationObserver(() => {
+  const obs = new MutationObserver((records) => {
+    for (const rec of records) {
+      if (rec.target && rec.target.nodeType === 1) {
+        const targetTable = (rec.target as Element).closest('table');
+        if (targetTable) pendingTables.add(targetTable as HTMLTableElement);
+      }
+      rec.addedNodes.forEach((node) => collectMutatedTables(node));
+    }
+    if (pendingTables.size === 0) return;
     if (scheduledTimer) clearTimeout(scheduledTimer);
     scheduledTimer = setTimeout(() => {
-      enhanceAll(document);
+      scheduledTimer = null;
+      const snapshot = Array.from(pendingTables);
+      pendingTables.clear();
+      for (const tbl of snapshot) {
+        if (tbl.isConnected) enhanceTable(tbl);
+      }
     }, 80);
   });
   if (document.body) {

@@ -37,6 +37,24 @@
   box-shadow: 0 0 0 3px var(--accent-gold-soft);
 }
 
+.input-clean:user-invalid,
+select.input-clean:user-invalid,
+textarea.input-clean:user-invalid {
+  border-color: var(--danger);
+}
+
+.field-group:has(:is(input, select, textarea):user-invalid) > label {
+  color: var(--danger);
+}
+
+[data-contrast="high"] .field-group:has(:is(input, select, textarea):user-invalid) > label {
+  color: #fca5a5;
+}
+
+.field-group:has(:is(input, select, textarea):focus-visible) > label {
+  color: var(--text-main);
+}
+
 .button-group {
   display: flex;
   align-items: center;
@@ -551,6 +569,21 @@ html.light-theme .badge-blue {
   font-weight: 600;
 }
 
+input[type="checkbox"][switch] {
+  accent-color: var(--accent-primary);
+  margin: 0;
+  cursor: pointer;
+}
+
+input[type="checkbox"][switch]:focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 3px;
+}
+
+[data-contrast="high"] input[type="checkbox"][switch]:focus-visible {
+  outline-color: #facc15;
+}
+
 /* ==========================================================================
    SUB-ABAS EM PÍLULA (PORTARIAS & LICENÇAS)
    ========================================================================== */
@@ -705,5 +738,27 @@ html.light-theme .badge-blue {
   background: linear-gradient(90deg, var(--accent-gold), var(--accent-gold-bright));
   border-radius: var(--radius-pill);
   transition: width 0.3s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    opacity: 0;
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      content-visibility 220ms ease-out,
+      opacity 220ms ease-out,
+      block-size 220ms ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  details[open]::details-content {
+    opacity: 1;
+    block-size: auto;
+  }
 }
 

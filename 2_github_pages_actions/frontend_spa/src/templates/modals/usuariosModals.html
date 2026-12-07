@@ -1,4 +1,4 @@
-    <div id="modalNovoUsuario" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalNovoUsuarioTitulo">
+    <dialog id="modalNovoUsuario" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalNovoUsuarioTitulo">
       <div class="modal-card" style="max-width: 560px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
@@ -27,7 +27,7 @@
             </div>
 
             <!-- Campos Onda 7: Setor Organizacional & Cargo Setorial -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+            <div class="form-grid-2" style="margin-bottom: 14px;">
               <div class="field-group" style="margin-bottom: 0;">
                 <label for="novoUsuarioSetor">Setor Organizacional *</label>
                 <select id="novoUsuarioSetor" class="input-clean">
@@ -91,12 +91,12 @@
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
 
     <!-- =========================================================================
          MODAL DE EDIÇÃO DE USUÁRIO (#modalEditarUsuario - ADMIN_GABINETE)
          ========================================================================= -->
-    <div id="modalEditarUsuario" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalEditarUsuarioTitulo">
+    <dialog id="modalEditarUsuario" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalEditarUsuarioTitulo">
       <div class="modal-card" style="max-width: 560px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
@@ -126,7 +126,7 @@
             </div>
 
             <!-- Campos Onda 7: Setor Organizacional & Cargo Setorial -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+            <div class="form-grid-2" style="margin-bottom: 14px;">
               <div class="field-group" style="margin-bottom: 0;">
                 <label for="editarUsuarioSetor">Setor Organizacional *</label>
                 <select id="editarUsuarioSetor" class="input-clean">
@@ -189,4 +189,4 @@
           </div>
         </form>
       </div>
-    </div>
+    </dialog>

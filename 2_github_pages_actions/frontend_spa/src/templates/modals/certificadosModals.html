@@ -1,5 +1,5 @@
-    <div id="modalLiraNovaAba" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalLiraNovaAbaTitulo">
-      <div class="modal-card" style="max-width: 680px; width: 94%;">
+    <dialog id="modalLiraNovaAba" class="olympos-native-dialog olympos-modal-dialog olympos-modal-lg" closedby="any" aria-labelledby="modalLiraNovaAbaTitulo">
+      <div class="modal-card">
         <div class="modal-header">
           <div class="modal-title-wrap">
             <span class="badge badge-purple" style="font-size: 0.72rem; margin-bottom: 4px;">Formação Continuada • A Lira de Orfeu</span>
@@ -9,12 +9,12 @@
         </div>
 
         <form id="formLiraNovaAba">
-          <div class="modal-body" style="padding: 20px 24px; max-height: 75vh; overflow-y: auto;">
+          <div class="modal-body modal-body-scroll">
             <p class="section-desc" style="margin-top: 0; margin-bottom: 14px;">
               Configura os metadados do evento (Linha 2: A2:H2) e a grade inicial de participantes (Linha 4: A4:F4) na planilha selecionada.
             </p>
 
-            <div class="controls-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="controls-grid form-grid-2" style="margin-bottom: 12px;">
               <div class="field-group">
                 <label for="liraNovaAbaNome">Nome da Nova Aba *</label>
                 <input type="text" id="liraNovaAbaNome" name="nomeAba" class="input-clean" placeholder="Ex: Jornada_Pedagogica_2026" required />
@@ -33,7 +33,7 @@
               <input type="text" id="liraNovaAbaEvento" name="eventName" class="input-clean" placeholder="Ex: I Seminário Municipal de Práticas Pedagógicas" required />
             </div>
 
-            <div class="controls-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="controls-grid form-grid-2" style="margin-bottom: 12px;">
               <div class="field-group">
                 <label for="liraNovaAbaTemplate">ID do Template no Google Drive (B2)</label>
                 <input type="text" id="liraNovaAbaTemplate" name="templateId" class="input-clean" placeholder="ID do arquivo Slides ou Docs" />
@@ -44,7 +44,7 @@
               </div>
             </div>
 
-            <div class="controls-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="controls-grid form-grid-2" style="margin-bottom: 12px;">
               <div class="field-group">
                 <label for="liraNovaAbaData">Data do Evento (D2) *</label>
                 <input type="text" id="liraNovaAbaData" name="eventDate" class="input-clean" placeholder="dd/mm/aaaa ou 15 de Novembro de 2026" required />
@@ -55,7 +55,7 @@
               </div>
             </div>
 
-            <div class="controls-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="controls-grid form-grid-2" style="margin-bottom: 12px;">
               <div class="field-group">
                 <label for="liraNovaAbaResponsavel">Responsável / Signatário (F2)</label>
                 <input type="text" id="liraNovaAbaResponsavel" name="responsavel" class="input-clean" value="Secretário(a) Municipal de Educação Básica" />
@@ -80,13 +80,13 @@
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
 
     <!-- =========================================================================
          MODAL DE IMPORTAÇÃO EM LOTE DE PARTICIPANTES (#modalLiraColarLote)
          ========================================================================= -->
-    <div id="modalLiraColarLote" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalLiraColarLoteTitulo">
-      <div class="modal-card" style="max-width: 640px; width: 94%;">
+    <dialog id="modalLiraColarLote" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalLiraColarLoteTitulo">
+      <div class="modal-card">
         <div class="modal-header">
           <div class="modal-title-wrap">
             <span class="badge badge-blue" style="font-size: 0.72rem; margin-bottom: 4px;">Importação Rápida • A Lira de Orfeu</span>
@@ -95,7 +95,7 @@
           <button id="closeModalLiraColarLoteBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
 
-        <div class="modal-body" style="padding: 20px 24px; max-height: 75vh; overflow-y: auto;">
+        <div class="modal-body modal-body-scroll">
           <p class="section-desc" style="margin-top: 0; margin-bottom: 12px;">
             Copie as colunas da sua planilha do Excel ou Google Sheets e cole no campo abaixo.
             O formato recomendado é <strong>E-mail</strong> e <strong>Nome Completo</strong>, com <strong>Nota</strong> e <strong>Carga Horária</strong> opcionais (separadas por tabulação ou vírgula).
@@ -114,4 +114,4 @@
           <button type="button" id="btnProcessarLiraColarLote" class="btn btn-primary btn-sm">Importar Participantes</button>
         </div>
       </div>
-    </div>
+    </dialog>
