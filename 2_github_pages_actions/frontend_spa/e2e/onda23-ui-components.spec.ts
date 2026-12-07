@@ -40,6 +40,9 @@ test.describe('Onda 23 — UI Components Lazy (Vanilla Calendar Pro, SortableJS,
 
     const execCanvas = page.locator('#execSlaChartWrap canvas');
     await expect(execCanvas).toBeVisible();
+    const execCardBox = await page.locator('.exec-gabinete-card').boundingBox();
+    expect(execCardBox).not.toBeNull();
+    expect(execCardBox!.height).toBeLessThan(280);
 
     await page.route('**/rest/v1/rpc/rpc_relatorio_executivo_mensal', async (route) => {
       await route.fulfill({

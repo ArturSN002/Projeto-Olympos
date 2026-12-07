@@ -170,6 +170,25 @@ async function carregarDadosCompletos(): Promise<void> {
       overridesLista = [];
     }
 
+    if (!getApoloCache() && typeof supa.carregarNumeracaoGabinete === 'function') {
+      try {
+        const numSupa = await supa.carregarNumeracaoGabinete();
+        if (
+          numSupa &&
+          numSupa.fonteApoloDisponivel !== false &&
+          (Number(numSupa.proximoOficio2026) > 0 || Number(numSupa.proximaPortaria2026) > 0)
+        ) {
+          (window as any).OlymposApoloCache = {
+            ...numSupa,
+            origem: 'MEMORIA_APOLO',
+            fonteApoloDisponivel: true
+          };
+        }
+      } catch {
+        // segue para consulta de numeracao / GAS
+      }
+    }
+
     try {
       if (typeof supa.listarNumeracaoVisivel === 'function') {
         const num = await supa.listarNumeracaoVisivel(2026);
@@ -867,6 +886,34 @@ export async function mountRbacAdmin(containerId = 'rbacAdminPanelRoot'): Promis
   root.innerHTML = '<div style="padding:18px; color:var(--text-muted); font-size:0.86rem;">Carregando matriz dinâmica e setores organizacionais...</div>';
   await carregarDadosCompletos();
   render(root);
+
+  if (typeof window !== 'undefined' && !(window as any)._olymposRbacApoloBound) {
+    (window as any)._olymposRbacApoloBound = true;
+    window.addEventListener('olympos:apolo-numeracao-atualizada', () => {
+      const targetRoot = document.getElementById(containerId);
+      const apoloNow = getApoloCache();
+      if (!targetRoot || !apoloNow) return;
+      numeracaoData.oficios = (numeracaoData.oficios || []).map((it: any) =>
+        it.setor_codigo === 'GABINETE'
+          ? {
+              ...it,
+              proximo_numero: apoloNow.proximoOficio2026 ?? it.proximo_numero,
+              ultimo_numero: apoloNow.ultimoOficio2026 ?? it.ultimo_numero,
+              fonte_apolo: true
+            }
+          : it
+      );
+      if (numeracaoData.portaria) {
+        numeracaoData.portaria = {
+          ...numeracaoData.portaria,
+          proximo_numero: apoloNow.proximaPortaria2026 ?? numeracaoData.portaria.proximo_numero,
+          ultimo_numero: apoloNow.ultimaPortaria2026 ?? numeracaoData.portaria.ultimo_numero,
+          fonte_apolo: true
+        };
+      }
+      render(targetRoot);
+    });
+  }
 }
 
 export default mountRbacAdmin;

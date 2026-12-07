@@ -292,7 +292,14 @@ function bindEvents(): void {
   bindClick('editOficioBtn', () => window.OlymposApp.abrirModalContadores());
   bindClick('editPortariaBtn', () => window.OlymposApp.abrirModalContadores());
   bindClick('btnRefreshMunicipalNews', () => carregarNoticiasMunicipais(true));
-  bindClick('homeOpenAllMemoriasBtn', () => window.OlymposRouter?.navegarPara('personas'));
+  bindClick('homeOpenAllMemoriasBtn', () => {
+    const target = document.getElementById('subpaneAjustesPersonas') || document.getElementById('memoriasGrid');
+    if (target) {
+      target.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.OlymposRouter?.navegarPara('personas');
+    }
+  });
   bindClick('btnVisitanteEntrarConta', () => {
     if (window.OlymposApp && typeof window.OlymposApp.solicitarLogin === 'function') {
       window.OlymposApp.solicitarLogin();
@@ -540,7 +547,10 @@ function carregarDados(): void {
   if (isLoadingOverview) return;
   isLoadingOverview = true;
 
-  if (!lastOverviewData) definirEstadoInicialNumeracao();
+  if (!lastOverviewData) {
+    definirEstadoInicialNumeracao();
+    consultarFallbackSupabase();
+  }
   void carregarNumeracaoSetorVisaoGeral();
 
   window.OlymposApi.chamar(
@@ -844,6 +854,7 @@ export const visaoGeralView = {
   carregarNoticiasMunicipais,
   renderizarWidgetEventosAgenda,
   atualizarTelemetriaCientifica,
+  renderizarConstelacaoMemorias: () => renderizarConstelacao17Personas(lastOverviewData ? lastOverviewData.memorias : null),
   getLastOverviewData: () => lastOverviewData
 };
 

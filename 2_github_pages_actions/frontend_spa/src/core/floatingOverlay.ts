@@ -40,15 +40,38 @@ export async function attachFloatingDropdown(
   const preferRight = menuEl.classList.contains('dropdown-menu-right');
 
   if (supportsNativeAnchorPositioning()) {
+    const usePopover = supportsNativePopover() && typeof menuEl.showPopover === 'function';
+    if (usePopover) {
+      menuEl.setAttribute('popover', 'manual');
+    }
     triggerEl.style.setProperty('anchor-name', DROPDOWN_ANCHOR_NAME);
     menuEl.classList.add('is-floating-positioned', 'is-anchor-positioned');
     menuEl.dataset.anchorAlign = preferRight ? 'end' : 'start';
     menuEl.style.left = '';
     menuEl.style.top = '';
     menuEl.style.position = '';
+    if (usePopover) {
+      try {
+        if (!menuEl.matches(':popover-open')) {
+          menuEl.showPopover();
+        }
+      } catch {
+        // ignora caso top layer indisponível
+      }
+    }
     openMenus.add(menuEl);
 
     cleanupMap.set(menuEl, () => {
+      if (usePopover && typeof menuEl.hidePopover === 'function') {
+        try {
+          if (menuEl.matches(':popover-open')) {
+            menuEl.hidePopover();
+          }
+        } catch {
+          // ignora caso já fechado
+        }
+      }
+      menuEl.removeAttribute('popover');
       triggerEl.style.removeProperty('anchor-name');
       menuEl.classList.remove('is-floating-positioned', 'is-anchor-positioned');
       delete menuEl.dataset.anchorAlign;
@@ -75,7 +98,14 @@ export async function attachFloatingDropdown(
       const pos = await computePosition(triggerEl, menuEl, {
         strategy: 'absolute',
         placement: preferRight ? 'bottom-end' : 'bottom-start',
-        middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+        middleware: [
+          offset(6),
+          flip({
+            fallbackPlacements: [preferRight ? 'bottom-start' : 'bottom-end'],
+            padding: 8,
+          }),
+          shift({ padding: 8 }),
+        ],
       });
       menuEl.style.left = `${Math.round(pos.x)}px`;
       menuEl.style.top = `${Math.round(pos.y)}px`;

@@ -255,6 +255,7 @@ function renderPainel(root: HTMLElement, resumo: ResumoExecutivoGabinete, loadin
   const iaClass =
     resumo.iaNivelAlerta === 'alert' ? 'exec-pill-alert' : resumo.iaNivelAlerta === 'warn' ? 'exec-pill-warn' : 'exec-pill-ok';
   const drClass = resumo.syncFalhasRecentes > 0 ? 'exec-pill-warn' : 'exec-pill-ok';
+  const mostrarGraficoSla = !loading && resumo.chamadosAbertos > 0;
 
   root.innerHTML = `
     <section class="exec-gabinete-card" aria-label="Central Executiva do Gabinete">
@@ -272,33 +273,35 @@ function renderPainel(root: HTMLElement, resumo: ResumoExecutivoGabinete, loadin
           </button>
         </div>
       </div>
-      <div class="exec-kpi-grid">
-        <article class="exec-kpi-box">
-          <span class="exec-kpi-label">SLA de Chamados</span>
-          <strong class="exec-kpi-value">${resumo.chamadosAbertos} aberto(s)</strong>
-          <span class="exec-status-pill ${slaClass}">${resumo.chamadosAtrasados} atrasado(s) • ${resumo.chamadosNoPrazo} no prazo</span>
-        </article>
-        <article class="exec-kpi-box">
-          <span class="exec-kpi-label">Diário Oficial (FEMURN)</span>
-          <strong class="exec-kpi-value">${escapeHtml(resumo.diarioTotalSalvos)} ato(s)</strong>
-          <span class="exec-status-pill ${diarioClass}">${escapeHtml(resumo.diarioUltimoStatus)} • ${escapeHtml(resumo.diarioUltimaData)}</span>
-        </article>
-        <article class="exec-kpi-box">
-          <span class="exec-kpi-label">Cotas &amp; Governança IA</span>
-          <strong class="exec-kpi-value">${escapeHtml(resumo.iaResumo)}</strong>
-          <span class="exec-status-pill ${iaClass}">${resumo.iaNivelAlerta === 'ok' ? 'Consumo saudável' : 'Atenção ao limite'}</span>
-        </article>
-        <article class="exec-kpi-box">
-          <span class="exec-kpi-label">Sync &amp; Backup (DR)</span>
-          <strong class="exec-kpi-value">${escapeHtml(resumo.drUltimoStatus)}</strong>
-          <span class="exec-status-pill ${drClass}">Backup: ${escapeHtml(resumo.drUltimaExecucao)} • Falhas Sync: ${resumo.syncFalhasRecentes}</span>
-        </article>
+      <div class="exec-gabinete-body${mostrarGraficoSla ? ' has-chart' : ''}">
+        <div class="exec-kpi-grid">
+          <article class="exec-kpi-box">
+            <span class="exec-kpi-label">SLA de Chamados</span>
+            <strong class="exec-kpi-value">${resumo.chamadosAbertos} aberto(s)</strong>
+            <span class="exec-status-pill ${slaClass}">${resumo.chamadosAtrasados} atrasado(s) • ${resumo.chamadosNoPrazo} no prazo</span>
+          </article>
+          <article class="exec-kpi-box">
+            <span class="exec-kpi-label">Diário Oficial (FEMURN)</span>
+            <strong class="exec-kpi-value">${escapeHtml(resumo.diarioTotalSalvos)} ato(s)</strong>
+            <span class="exec-status-pill ${diarioClass}">${escapeHtml(resumo.diarioUltimoStatus)} • ${escapeHtml(resumo.diarioUltimaData)}</span>
+          </article>
+          <article class="exec-kpi-box">
+            <span class="exec-kpi-label">Cotas &amp; Governança IA</span>
+            <strong class="exec-kpi-value">${escapeHtml(resumo.iaResumo)}</strong>
+            <span class="exec-status-pill ${iaClass}">${resumo.iaNivelAlerta === 'ok' ? 'Consumo saudável' : 'Atenção ao limite'}</span>
+          </article>
+          <article class="exec-kpi-box">
+            <span class="exec-kpi-label">Sync &amp; Backup (DR)</span>
+            <strong class="exec-kpi-value">${escapeHtml(resumo.drUltimoStatus)}</strong>
+            <span class="exec-status-pill ${drClass}">Backup: ${escapeHtml(resumo.drUltimaExecucao)} • Falhas Sync: ${resumo.syncFalhasRecentes}</span>
+          </article>
+        </div>
+        <div id="execSlaChartWrap" class="olympos-exec-chart-wrap${mostrarGraficoSla ? '' : ' hidden'}" aria-label="Distribuição de SLA de Chamados"></div>
       </div>
-      <div id="execSlaChartWrap" class="olympos-exec-chart-wrap" aria-label="Distribuição de SLA de Chamados"></div>
     </section>
   `;
 
-  if (!loading && resumo.chamadosAbertos > 0) {
+  if (mostrarGraficoSla) {
     const slaChartEl = document.getElementById('execSlaChartWrap');
     if (slaChartEl) {
       void import('../core/chartsAdapter')

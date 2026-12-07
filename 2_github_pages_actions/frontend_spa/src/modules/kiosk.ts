@@ -258,6 +258,7 @@ async function atualizarPainelKiosk(): Promise<void> {
 
   try {
     const hojeIso = new Date().toISOString().slice(0, 10);
+    const anoAtivo = new Date().getFullYear();
 
     const [resPend, resFemurn, resAgenda, resMural, resOficiosCount, resPortariasCount, resAllPendCount, resResolvedCount] = await Promise.all([
       // Consulta estritamente não-pessoal: apenas protocolo, setor, assunto, status e prazo
@@ -291,11 +292,14 @@ async function atualizarPainelKiosk(): Promise<void> {
       client
         .from('documentos_emitidos')
         .select('id', { count: 'exact', head: true })
-        .eq('tipo', 'OFICIO'),
+        .eq('tipo', 'OFICIO')
+        .eq('ano', anoAtivo),
       client
         .from('documentos_emitidos')
         .select('id', { count: 'exact', head: true })
-        .eq('tipo', 'PORTARIA'),
+        .eq('tipo', 'PORTARIA')
+        .eq('ano', anoAtivo)
+        .in('subcategoria', ['LICENCA', 'READAPTACAO', 'GERAL']),
       client
         .from('pendencias_solicitacoes')
         .select('id', { count: 'exact', head: true }),

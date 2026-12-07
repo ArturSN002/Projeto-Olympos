@@ -69,6 +69,8 @@ jobs:
 
   deploy:
     needs: build
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -77,3 +79,27 @@ jobs:
       - name: 6. Publicar no GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  homologar-b1:
+    name: Homologar B1 no site publicado
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: "2_github_pages_actions/frontend_spa"
+    env:
+      OLYMPOS_PAGES_URL: ${{ needs.deploy.outputs.page_url }}
+      OLYMPOS_PAGES_COMMIT: ${{ github.sha }}
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "2_github_pages_actions/frontend_spa/package-lock.json"
+      - run: npm ci
+      - run: npm run test:e2e:pages

@@ -213,7 +213,16 @@ function carregarTodosDossies(): any[] {
     }
 
     const dossie = mapaDossies[nomeNorm];
-    if (!dossie.mesReferencia || dossie.mesReferencia === 'N/I') dossie.mesReferencia = mesRefItem;
+    if (
+      mesRefItem &&
+      mesRefItem !== 'N/I' &&
+      (!dossie.mesReferencia ||
+        dossie.mesReferencia === 'N/I' ||
+        (/^\d{4}-\d{2}$/.test(mesRefItem) &&
+          (!/^\d{4}-\d{2}$/.test(dossie.mesReferencia) || mesRefItem > dossie.mesReferencia)))
+    ) {
+      dossie.mesReferencia = mesRefItem;
+    }
     const mat = String(s.matricula || s.m || '').trim();
     if (mat && dossie.matriculas.indexOf(mat) === -1) dossie.matriculas.push(mat);
 
@@ -577,17 +586,26 @@ function sincronizarChipsEPersistenciaServidores(): void {
       } else if (key === 'filtroRegime') {
         filtroRegime = 'todos';
         const sel = (document.getElementById('filtroRegimeSelect') || document.getElementById('servidorFiltroRegimeSelect')) as HTMLSelectElement | null;
-        if (sel) sel.value = 'todos';
+        if (sel) {
+          sel.value = 'todos';
+          syncSearchableSelect(sel);
+        }
         document.querySelectorAll('[data-filtro-regime]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-regime') === 'todos'));
       } else if (key === 'filtroVinculos') {
         filtroVinculos = 'todos';
         const sel = (document.getElementById('filtroVinculosSelect') || document.getElementById('servidorFiltroVinculosSelect')) as HTMLSelectElement | null;
-        if (sel) sel.value = 'todos';
+        if (sel) {
+          sel.value = 'todos';
+          syncSearchableSelect(sel);
+        }
         document.querySelectorAll('[data-filtro-vinculos]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-vinculos') === 'todos'));
       } else if (key === 'ordenacaoAtiva') {
         ordenacaoAtiva = 'nome_asc';
         const sel = document.getElementById('filtroOrdemServidoresSelect') as HTMLSelectElement | null;
-        if (sel) sel.value = 'nome_asc';
+        if (sel) {
+          sel.value = 'nome_asc';
+          syncSearchableSelect(sel);
+        }
       }
       atualizarConsultaCompleta();
     },
@@ -643,9 +661,15 @@ function limparTodosFiltros(): void {
     syncSearchableSelect(selQuadro);
   }
   const selRegime = (document.getElementById('filtroRegimeSelect') || document.getElementById('servidorFiltroRegimeSelect')) as HTMLSelectElement | null;
-  if (selRegime) selRegime.value = 'todos';
+  if (selRegime) {
+    selRegime.value = 'todos';
+    syncSearchableSelect(selRegime);
+  }
   const selVinculos = (document.getElementById('filtroVinculosSelect') || document.getElementById('servidorFiltroVinculosSelect')) as HTMLSelectElement | null;
-  if (selVinculos) selVinculos.value = 'todos';
+  if (selVinculos) {
+    selVinculos.value = 'todos';
+    syncSearchableSelect(selVinculos);
+  }
 
   document.querySelectorAll('[data-filtro-ente]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-ente') === 'todos'));
   document.querySelectorAll('[data-filtro-cargo]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-cargo') === 'todos'));
@@ -939,11 +963,20 @@ function init(): void {
     syncSearchableSelect(selQuadroInit);
   }
   const selRegInit = (document.getElementById('filtroRegimeSelect') || document.getElementById('servidorFiltroRegimeSelect')) as HTMLSelectElement | null;
-  if (selRegInit) selRegInit.value = filtroRegime;
+  if (selRegInit) {
+    selRegInit.value = filtroRegime;
+    syncSearchableSelect(selRegInit);
+  }
   const selVincInit = (document.getElementById('filtroVinculosSelect') || document.getElementById('servidorFiltroVinculosSelect')) as HTMLSelectElement | null;
-  if (selVincInit) selVincInit.value = filtroVinculos;
+  if (selVincInit) {
+    selVincInit.value = filtroVinculos;
+    syncSearchableSelect(selVincInit);
+  }
   const selOrdInit = document.getElementById('filtroOrdemServidoresSelect') as HTMLSelectElement | null;
-  if (selOrdInit) selOrdInit.value = ordenacaoAtiva;
+  if (selOrdInit) {
+    selOrdInit.value = ordenacaoAtiva;
+    syncSearchableSelect(selOrdInit);
+  }
   document.querySelectorAll('[data-filtro-ente]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-ente') === filtroEnte));
   document.querySelectorAll('[data-filtro-cargo]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-cargo') === filtroCargo));
   document.querySelectorAll('[data-filtro-regime]').forEach((el) => el.classList.toggle('active', el.getAttribute('data-filtro-regime') === filtroRegime));
@@ -1017,6 +1050,16 @@ function init(): void {
     });
   }
 
+  void enhanceSearchableSelect(
+    (document.getElementById('filtroRegimeSelect') || document.getElementById('servidorFiltroRegimeSelect')) as HTMLSelectElement | null,
+    { placeholder: 'Filtrar regime...' },
+  );
+  void enhanceSearchableSelect(
+    (document.getElementById('filtroVinculosSelect') || document.getElementById('servidorFiltroVinculosSelect')) as HTMLSelectElement | null,
+    { placeholder: 'Filtrar vínculos...' },
+  );
+  void enhanceSearchableSelect(selOrdem, { placeholder: 'Ordenar por...' });
+
   const tblServ = document.getElementById('tabelaServidoresGeral') as BoundElement | null;
   if (tblServ && !tblServ._sortBound) {
     tblServ._sortBound = true;
@@ -1030,6 +1073,7 @@ function init(): void {
         else ordenacaoAtiva = `${col}_${defaultDir}`;
         if (selOrdem && Array.from(selOrdem.options).some((o) => o.value === ordenacaoAtiva)) {
           selOrdem.value = ordenacaoAtiva;
+          syncSearchableSelect(selOrdem);
         }
         atualizarConsultaCompleta();
       };

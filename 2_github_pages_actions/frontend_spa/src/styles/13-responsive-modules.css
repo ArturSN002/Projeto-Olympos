@@ -1442,24 +1442,24 @@ html[data-theme][data-contrast="high"] .btn-mini-accent {
   }
 }
 
-#page-visao-geral .home-personas-grid {
+#homeMemoriasPanel .home-personas-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 12px;
 }
 
 @media (min-width: 640px) and (max-width: 1023px) {
-  #page-visao-geral .home-personas-grid {
+  #homeMemoriasPanel .home-personas-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  #page-visao-geral .home-personas-grid {
+  #homeMemoriasPanel .home-personas-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  #page-visao-geral .home-personas-grid > .home-persona-tile:nth-child(21),
-  #page-visao-geral .home-personas-grid > .home-persona-tile:nth-child(22) {
+  #homeMemoriasPanel .home-personas-grid > .home-persona-tile:nth-child(21),
+  #homeMemoriasPanel .home-personas-grid > .home-persona-tile:nth-child(22) {
     grid-column: span 2;
   }
 }

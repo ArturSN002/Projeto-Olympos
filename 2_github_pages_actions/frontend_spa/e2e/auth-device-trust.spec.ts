@@ -70,9 +70,10 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Usuários & Permissões' })).toBeHidden();
     await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Personas & Memórias' })).toBeHidden();
     await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Auditoria & DR' })).toBeHidden();
-    await expect(page.locator('#page-configuracoes a.folder-chip')).toHaveCount(2);
+    await expect(page.locator('#page-configuracoes a.folder-chip')).toHaveCount(3);
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(0)).toBeHidden();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(1)).toBeHidden();
+    await expect(page.locator('#page-configuracoes a.folder-chip').nth(2)).toBeHidden();
 
     await page.goto('/#configuracoes?tab=automacoes');
     await expect(page.locator('#subpaneAjustesConexao')).toBeVisible();
@@ -88,7 +89,7 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     });
 
     await page.goto('/#visao-geral');
-    await expect(page.locator('#homeMemoriasPanel')).toBeHidden();
+    await expect(page.locator('#page-visao-geral #homeMemoriasPanel')).toHaveCount(0);
 
     await page.goto('/#configuracoes');
     await expect(page.locator('#configSubtabsUi5').getByRole('tab', { name: 'Conectividade & Gateway' })).toBeVisible();
@@ -104,6 +105,7 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     await page.goto('/#configuracoes?tab=personas');
     await expect(page.locator('#subpaneAjustesConexao')).toBeVisible();
     await expect(page.locator('#subpaneAjustesPersonas')).toBeHidden();
+    await expect(page.locator('#subpaneAjustesPersonas #homeMemoriasPanel')).toBeHidden();
   });
 
   test('Ajustes para Gabinete libera Oráculo, Usuários, Personas e atalhos Drive mantendo Auditoria restrita ao Moderador', async ({ page }) => {
@@ -139,5 +141,10 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     await expect(tabsContainer.getByRole('tab', { name: 'Auditoria & DR' })).toBeHidden();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(0)).toBeVisible();
     await expect(page.locator('#page-configuracoes a.folder-chip').nth(1)).toBeVisible();
+
+    await page.goto('/#configuracoes?tab=personas');
+    await expect(page.locator('#subpaneAjustesPersonas')).toBeVisible();
+    await expect(page.locator('#subpaneAjustesPersonas #homeMemoriasPanel')).toBeVisible();
+    await expect(page.locator('#homePersonasConstellation .home-persona-tile').first()).toBeVisible();
   });
 });

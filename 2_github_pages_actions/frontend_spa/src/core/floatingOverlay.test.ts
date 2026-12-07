@@ -119,4 +119,67 @@ describe('floatingOverlay (Popover API + CSS Anchor Positioning + fallback)', ()
     btn.dispatchEvent(new Event('pointerleave', { bubbles: false }));
     expect(tip.classList.contains('hidden')).toBe(true);
   });
+
+  it('attachFloatingDropdown promove menu ao Top Layer via popover="manual" quando suportado e limpa ao fechar', async () => {
+    Object.defineProperty(window, 'CSS', {
+      configurable: true,
+      writable: true,
+      value: {
+        supports: (prop: string, val: string) =>
+          (prop === 'anchor-name' && val === '--a') ||
+          (prop === 'position-area' && val === 'block-end'),
+      },
+    });
+
+    const hasOrigPopover = Object.hasOwn(HTMLElement.prototype, 'popover');
+    const origDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'popover');
+    Object.defineProperty(HTMLElement.prototype, 'popover', {
+      configurable: true,
+      writable: true,
+      value: null,
+    });
+
+    try {
+      document.body.innerHTML = `
+        <div class="nav-dropdown open">
+          <button id="ddPopTrigger" type="button">Documentos</button>
+          <div id="ddPopMenu" class="dropdown-menu"></div>
+        </div>
+      `;
+
+      const trigger = document.getElementById('ddPopTrigger') as HTMLElement;
+      const menu = document.getElementById('ddPopMenu') as HTMLElement;
+      const showSpy = vi.fn();
+      const hideSpy = vi.fn();
+      let isOpen = false;
+      menu.showPopover = () => {
+        isOpen = true;
+        showSpy();
+      };
+      menu.hidePopover = () => {
+        isOpen = false;
+        hideSpy();
+      };
+      const origMatches = menu.matches.bind(menu);
+      menu.matches = (sel: string) => (sel === ':popover-open' ? isOpen : origMatches(sel));
+
+      await attachFloatingDropdown(trigger, menu);
+
+      expect(menu.getAttribute('popover')).toBe('manual');
+      expect(showSpy).toHaveBeenCalledTimes(1);
+      expect(menu.classList.contains('is-anchor-positioned')).toBe(true);
+
+      detachFloatingDropdown(menu);
+
+      expect(hideSpy).toHaveBeenCalledTimes(1);
+      expect(menu.hasAttribute('popover')).toBe(false);
+      expect(menu.classList.contains('is-anchor-positioned')).toBe(false);
+    } finally {
+      if (hasOrigPopover && origDesc) {
+        Object.defineProperty(HTMLElement.prototype, 'popover', origDesc);
+      } else {
+        delete (HTMLElement.prototype as { popover?: unknown }).popover;
+      }
+    }
+  });
 });

@@ -15,6 +15,7 @@ export interface ResumoKpisFolha {
   total_multiplos: number;
   total_entes: number;
   por_ente: Record<string, number>;
+  competencia_por_ente?: Record<string, string>;
 }
 
 export interface ServidoresFiltro {
@@ -1328,7 +1329,7 @@ export const OlymposServidores = {
     const perf = win.OlymposPerfEngine || null;
     const checkIdb: Promise<ServidorSSOT[] | null> =
       perf && typeof perf.getCache === 'function'
-        ? perf.getCache('servidores_consolidados_v4_0')
+        ? perf.getCache('servidores_consolidados_v4_1')
         : Promise.resolve(null);
 
     promessaCarregamentoBase = checkIdb
@@ -1348,7 +1349,17 @@ export const OlymposServidores = {
         const ssotPromise: Promise<any[] | null> =
           win.OlymposLazyData && typeof win.OlymposLazyData.buscarServidoresSSOT === 'function'
             ? win.OlymposLazyData.buscarServidoresSSOT({ page: 1, pageSize: 200 })
-                .then((res: any) => (res && res.fonte === 'supabase_ssot' && Array.isArray(res.items) && res.items.length > 0 ? res.items : null))
+                .then((res: any) =>
+                  res &&
+                  (res.fonte === 'supabase_ssot' ||
+                    res.fonte === 'servidores' ||
+                    res.fonte === 'folha_intermunicipal') &&
+                  Array.isArray(res.items) &&
+                  res.items.length > 0 &&
+                  Number(res.total || 0) <= res.items.length
+                    ? res.items
+                    : null,
+                )
                 .catch(() => null)
             : Promise.resolve(null);
 
@@ -1425,7 +1436,7 @@ export const OlymposServidores = {
             win.OLYMPOS_SERVIDORES_UNIFICADOS = formatados;
           }
           if (perf && typeof perf.setCache === 'function') {
-            perf.setCache('servidores_consolidados_v4_0', formatados);
+            perf.setCache('servidores_consolidados_v4_1', formatados);
           }
           if (perf && typeof perf.buildSearchIndex === 'function') {
             perf.buildSearchIndex(formatados);

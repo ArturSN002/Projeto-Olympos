@@ -257,6 +257,28 @@ if (typeof window !== 'undefined') {
   };
   (window as any).OlymposConfigPersonasMount = () => {
     mountMemoriasGovernanca();
+    const renderConstelacao = () => {
+      if (
+        window.OlymposViews?.visaoGeral &&
+        typeof window.OlymposViews.visaoGeral.renderizarConstelacaoMemorias === 'function'
+      ) {
+        window.OlymposViews.visaoGeral.renderizarConstelacaoMemorias();
+      } else {
+        void import('./visaoGeralView').then((m) => {
+          m.visaoGeralView?.renderizarConstelacaoMemorias?.();
+        });
+      }
+      const btnVoltar = document.getElementById('homeOpenAllMemoriasBtn') as (HTMLButtonElement & { _boundScroll?: boolean }) | null;
+      if (btnVoltar && !btnVoltar._boundScroll) {
+        btnVoltar._boundScroll = true;
+        btnVoltar.addEventListener('click', () => {
+          const target = document.getElementById('subpaneAjustesPersonas') || document.getElementById('memoriasGrid');
+          target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
+    };
+    renderConstelacao();
   };
   (window as any).OlymposConfigAutomacoesMount = () => {
     mountTelegramConfig('configTelegramRoot');
