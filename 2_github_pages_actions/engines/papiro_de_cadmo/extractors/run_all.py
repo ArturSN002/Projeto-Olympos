@@ -134,7 +134,10 @@ def extrair_portal(p: Dict[str, Any], raw_dir: Path, competencia: Optional[str] 
             )
             return {"status": "falha", "ente": ente_nome, "motivo": f"Tipo desconhecido: {tipo}"}
 
-        arquivo_salvo = extractor.extrair(competencia_override=competencia)
+        if tipo == "natal_api":
+            arquivo_salvo = extractor.extrair_com_fallback(competencia_override=competencia)
+        else:
+            arquivo_salvo = extractor.extrair(competencia_override=competencia)
         elapsed = round(time.time() - t0, 2)
 
         # Validação via validar_csv_valido

@@ -37,15 +37,53 @@ def gerar_catalogos_frontend(csv_path: Optional[Path] = None, include_raw_spa: b
         csv_path = arquivos[0]
 
     logger.info(f"Gerando JSONs de alta performance a partir de {csv_path.name}...")
-    df = pd.read_csv(csv_path, dtype=str)
-    df = df.fillna("")
+    df = pd.read_csv(csv_path, dtype=str).fillna("")
+    spa_dir = raiz.parent.parent / "frontend_spa" / "data"
+    snapshot = spa_dir / "servidores_consolidados.json.gz"
+    campos = ("n", "g", "m", "l", "e", "r")
+    vigentes: Dict[str, List[dict]] = {}
+    anteriores: List[dict] = []
+    if snapshot.is_file():
+        with gzip.open(snapshot, "rt", encoding="utf-8") as arquivo:
+            anteriores = json.load(arquivo)
+        for row in anteriores:
+            if row["e"] and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", row["r"]):
+                vigentes.setdefault(row["e"], []).append({k: row[k] for k in campos})
 
-    total_acervo = len(df)
-    counts_ente = df["ente_origem"].value_counts().to_dict()
+    for ente, grupo in df.groupby("ente_origem"):
+        if not ente or ente.casefold() in {"teste", "testerpc"}:
+            continue
+        competencia = grupo["competencia"].max()
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", competencia):
+            raise ValueError(f"Competência inválida no snapshot de {ente}.")
+        if not vigentes.get(ente) or competencia >= max(row["r"] for row in vigentes[ente]):
+            candidatos = [
+                {"n": row["nome_completo"].strip().upper(), "g": row["cargo_funcao"].strip().upper(),
+                 "m": sanitizar_matricula(row["matricula"]), "l": row["lotacao_orgao"].strip().upper(),
+                 "e": ente, "r": competencia}
+                for _, row in grupo[grupo["competencia"].eq(competencia)].iterrows()
+                if row["nome_completo"].strip()
+            ]
+            if candidatos:
+                vigentes[ente] = candidatos
 
-    is_estadual = df["ente_origem"].str.contains("Estado|Governo|SEEC", case=False, na=False)
-    total_estaduais = int(is_estadual.sum())
-    total_municipais = total_acervo - total_estaduais
+    registros = []
+    for ente in sorted(vigentes):
+        grupo = vigentes[ente]
+        if grupo:
+            recente = max(row["r"] for row in grupo)
+            chaves = {tuple(row[k] for k in campos) for row in grupo if row["r"] == recente}
+            registros.extend(dict(zip(campos, chave)) for chave in sorted(chaves))
+    if not registros:
+        raise ValueError("A consolidação gerou um snapshot vazio.")
+
+    counts_ente: Dict[str, int] = {}
+    competencia_por_ente: Dict[str, str] = {}
+    total_estaduais = 0
+    for row in registros:
+        counts_ente[row["e"]] = counts_ente.get(row["e"], 0) + 1
+        competencia_por_ente[row["e"]] = row["r"]
+        total_estaduais += bool(re.search(r"estado|governo|seec", row["e"], re.IGNORECASE))
 
     # Cálculo de múltiplos vínculos (auditoria constitucional: 1 contagem por pessoa única)
     def _norm_chave_pessoa(nome_val: Any) -> str:
@@ -55,48 +93,35 @@ def gerar_catalogos_frontend(csv_path: Optional[Path] = None, include_raw_spa: b
         return re.sub(r"\s+", " ", limpo).strip()
 
     vinculos_por_pessoa: Dict[str, set] = {}
-    for _, row in df.iterrows():
-        chave_pessoa = _norm_chave_pessoa(row.get("nome_completo", ""))
+    for row in registros:
+        chave_pessoa = _norm_chave_pessoa(row["n"])
         if not chave_pessoa:
             continue
-        vid = (
-            str(row.get("ente_origem", "")).strip(),
-            sanitizar_matricula(row.get("matricula", "")),
-            str(row.get("cargo_funcao", "")).strip(),
-        )
+        vid = (row["e"], row["m"], row["g"])
         vinculos_por_pessoa.setdefault(chave_pessoa, set()).add(vid)
 
     total_multiplos = sum(1 for vids in vinculos_por_pessoa.values() if len(vids) > 1)
 
+    atualizado_em = datetime.now(timezone.utc).isoformat()
+    kpis_anteriores = spa_dir / "resumo_kpis.json"
+    if anteriores == registros and kpis_anteriores.is_file():
+        atualizado_em = json.loads(kpis_anteriores.read_text(encoding="utf-8")).get("atualizado_em") or atualizado_em
     resumo_kpis = {
-        "competencia": csv_path.stem.replace("servidores-intermunicipais-", ""),
-        "atualizado_em": datetime.now(timezone.utc).isoformat(),
-        "total_acervo": total_acervo,
-        "total_municipais": total_municipais,
+        "competencia": max(competencia_por_ente.values()),
+        "competencia_por_ente": competencia_por_ente,
+        "atualizado_em": atualizado_em,
+        "total_acervo": len(registros),
+        "total_municipais": len(registros) - total_estaduais,
         "total_estaduais": total_estaduais,
         "total_multiplos": total_multiplos,
         "total_entes": len(counts_ente),
         "por_ente": counts_ente
     }
 
-    # Gera registros compactos estritamente com as 6 chaves públicas (LGPD - zero CPF/carga/situacao)
-    competencia_padrao = str(resumo_kpis.get("competencia", "")).strip()
-    registros = []
-    for _, row in df.iterrows():
-        registros.append({
-            "n": str(row.get("nome_completo", "")).strip().upper(),
-            "g": str(row.get("cargo_funcao", "")).strip().upper(),
-            "m": sanitizar_matricula(row.get("matricula", "")),
-            "l": str(row.get("lotacao_orgao", "")).strip().upper(),
-            "e": str(row.get("ente_origem", "")).strip(),
-            "r": str(row.get("competencia", "")).strip() or competencia_padrao
-        })
-
     # Destinos de gravação
     destinos_dir = [processed_dir]
 
     # Diretório da SPA no monorepo Olympos
-    spa_dir = raiz.parent.parent / "frontend_spa" / "data"
     if spa_dir.parent.exists():
         spa_dir.mkdir(parents=True, exist_ok=True)
         destinos_dir.append(spa_dir)
@@ -116,8 +141,7 @@ def gerar_catalogos_frontend(csv_path: Optional[Path] = None, include_raw_spa: b
             logger.info(f"Base consolidada ({len(registros)} servidores) salva em: {json_servidores_path}")
 
         gz_servidores_path = d / "servidores_consolidados.json.gz"
-        with gzip.open(gz_servidores_path, "wb", compresslevel=9) as f_gz:
-            f_gz.write(payload_bytes)
+        gz_servidores_path.write_bytes(gzip.compress(payload_bytes, compresslevel=9, mtime=0))
         logger.info(f"Base consolidada gzip (nível 9) salva em: {gz_servidores_path}")
 
     return resumo_kpis

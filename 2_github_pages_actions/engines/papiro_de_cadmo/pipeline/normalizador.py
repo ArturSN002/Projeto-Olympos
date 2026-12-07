@@ -299,8 +299,10 @@ def processar_todos(competencia_override: Optional[str] = None):
 
     if dfs_consolidados:
         df_final = pd.concat(dfs_consolidados, ignore_index=True)
-        # Deduplica registros idênticos por ente + matrícula + nome
-        df_final = df_final.drop_duplicates(subset=["ente_origem", "matricula", "nome_completo"])
+        mais_recente = df_final.groupby("ente_origem")["competencia"].transform("max")
+        df_final = df_final[df_final["competencia"].eq(mais_recente)].drop_duplicates(subset=COLUNAS_PADRAO)
+        if df_final.empty:
+            return None
         df_final = df_final.sort_values(by=["ente_origem", "nome_completo"])
 
         nome_saida = f"servidores-intermunicipais-{competencia_padrao}.csv"
@@ -326,4 +328,5 @@ def processar_todos(competencia_override: Optional[str] = None):
 
 
 if __name__ == "__main__":
-    processar_todos()
+    if processar_todos() is None:
+        raise SystemExit("Nenhuma folha nominal válida foi consolidada.")

@@ -3,6 +3,10 @@ name: "Olympos — O Papiro de Cadmo (ETL Mensal de Servidores RN)"
 permissions:
   contents: read
 
+concurrency:
+  group: papiro-cadmo
+  cancel-in-progress: false
+
 on:
   schedule:
     # Executa todo dia 12 às 03:00 UTC (após fechamento das folhas municipais e SEEC/RN)
@@ -66,8 +70,49 @@ jobs:
         run: |
           python -m pipeline.upload_drive
 
+      - name: Preparar snapshots públicos
+        run: python -m pipeline.gerar_json_frontend
+
+      - name: Transferir somente os artefatos da SPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadmo-snapshots
+          path: |
+            2_github_pages_actions/frontend_spa/data/servidores_consolidados.json.gz
+            2_github_pages_actions/frontend_spa/data/resumo_kpis.json
+          if-no-files-found: error
+
       - name: 7. Publicar Resumo Executivo no GitHub Actions ($GITHUB_STEP_SUMMARY)
         if: always()
         run: |
           python -m pipeline.resumo_executivo
+
+  publicar-snapshots:
+    needs: executar-etl
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: cadmo-snapshots
+          path: 2_github_pages_actions/frontend_spa/data
+      - name: Versionar snapshots e publicar no GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir=2_github_pages_actions/frontend_spa/data
+          git add -- "$dir/servidores_consolidados.json.gz" "$dir/resumo_kpis.json"
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Atualiza snapshots do Papiro de Cadmo'
+            git push origin HEAD:main
+          elif test "$(curl -fsS https://artursn002.github.io/Projeto-Olympos/build-info.json | jq -r .commit)" = "$(git rev-parse HEAD)"; then
+            exit 0
+          fi
+          gh workflow run deploy_pages.yml --ref main
 

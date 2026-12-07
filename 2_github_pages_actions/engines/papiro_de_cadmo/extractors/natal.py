@@ -61,6 +61,10 @@ COLUNAS_CANONICAS = [
 ]
 
 
+class NatalPortalIndisponivel(RuntimeError):
+    """A resposta parcial ou indisponível não comprova a competência."""
+
+
 class NatalExtractor(BaseExtractor):
     URL_PORTAL = "https://www2.natal.rn.gov.br/transparencia/servidores.php"
     URL_FOLHA = "https://www2.natal.rn.gov.br/transparencia/servidores-folha.php"
@@ -467,6 +471,7 @@ class NatalExtractor(BaseExtractor):
 
             todas_linhas: List[Dict[str, Any]] = []
             falhas_consecutivas = 0
+            lotacoes_incompletas = False
 
             for idx, lot in enumerate(lotacoes_sme, 1):
                 registros_var = self._consultar_lotacao_com_retry(
@@ -479,6 +484,7 @@ class NatalExtractor(BaseExtractor):
                 )
 
                 if registros_var is None:
+                    lotacoes_incompletas = True
                     self._salvar_parte([], comp_iso, idx, lot)
                     falhas_consecutivas += 1
                     if falhas_consecutivas >= 3:
@@ -501,6 +507,8 @@ class NatalExtractor(BaseExtractor):
                         f"[Natal] [Variação {idx}/{len(lotacoes_sme)}] '{lot}': 0 servidores ativos."
                     )
 
+            if lotacoes_incompletas:
+                raise NatalPortalIndisponivel(f"A folha de Natal de {comp_iso} teve lotações sem resposta válida.")
             if todas_linhas:
                 return self._consolidar_partes(todas_linhas, comp_iso)
             else:
@@ -542,7 +550,11 @@ class NatalExtractor(BaseExtractor):
             else self.config.get("max_retrocesso_meses", 24)
         )
 
-        arquivo = self.extrair(competencia_override=competencia_override)
+        try:
+            arquivo = self.extrair(competencia_override=competencia_override)
+        except NatalPortalIndisponivel as erro:
+            self.logger.warning("%s Preservando a última competência consolidada.", erro)
+            return None
         if arquivo and self.validar_csv_valido(arquivo):
             return arquivo
 
@@ -553,7 +565,11 @@ class NatalExtractor(BaseExtractor):
         for offset in range(1, limite_retrocesso + 1):
             comp_br, comp_iso = self.calcular_competencia(offset_meses_adicional=offset)
             self.logger.info(f"[Natal] Tentando competência {comp_iso} ({comp_br}) (recuo: {offset} mês(es))...")
-            arquivo = self._tentar_extrair_mes(comp_iso)
+            try:
+                arquivo = self._tentar_extrair_mes(comp_iso)
+            except NatalPortalIndisponivel as erro:
+                self.logger.warning("%s Preservando a última competência consolidada.", erro)
+                return None
             if arquivo and self.validar_csv_valido(arquivo):
                 self.logger.info(f"[Natal] SUCESSO! Folha recuperada na competência {comp_iso} -> {arquivo.name}")
                 return arquivo

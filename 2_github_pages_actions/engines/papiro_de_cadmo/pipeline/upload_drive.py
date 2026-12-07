@@ -231,20 +231,17 @@ def main():
 
     arquivos = sorted(processed_dir.glob("servidores-intermunicipais-*.csv"), reverse=True)
     if not arquivos:
-        logger.error("Nenhum arquivo consolidado encontrado em data/processed.")
-        return
+        raise SystemExit("Nenhum arquivo consolidado encontrado em data/processed.")
 
     csv_alvo = arquivos[0]
 
-    # Ingestão e sincronização direta no Supabase (se configurado)
     try:
-        try:
-            from .upload_supabase import sincronizar_folha_supabase
-        except (ImportError, ValueError):
-            from upload_supabase import sincronizar_folha_supabase
-        sincronizar_folha_supabase(csv_alvo)
-    except Exception as eSup:
-        logger.warning(f"[SUPABASE] Falha ao acionar sincronização: {eSup}")
+        from .upload_supabase import sincronizar_cadmo_supabase
+    except ImportError:
+        from upload_supabase import sincronizar_cadmo_supabase
+
+    if not sincronizar_cadmo_supabase(csv_alvo):
+        raise SystemExit("Falha na sincronização da folha e do cadastro de servidores.")
 
     # Espelho documental no Google Drive
     upload_via_service_account(csv_alvo, folder_id)

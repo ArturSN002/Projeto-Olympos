@@ -25,7 +25,7 @@
       "id": "sga",
       "ente": "São Gonçalo do Amarante",
       "tipo": "sga_html",
-      "url": "https://saogoncalodoamarante.ce.gov.br/servidores_nominal.php",
+      "url": "https://www.saogoncalo.rn.gov.br/folhadepagamento.php",
       "ativo": true
     },
     {
@@ -125,6 +125,7 @@
       "tipo": "natal_api",
       "url": "https://www2.natal.rn.gov.br/transparenciaapi/folha_pagamentos",
       "filtro_lotacao_prefixo": "SME",
+      "max_retrocesso_meses": 3,
       "ativo": true
     },
     {
