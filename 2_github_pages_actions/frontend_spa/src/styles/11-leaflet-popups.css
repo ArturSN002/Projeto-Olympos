@@ -188,6 +188,9 @@
   padding: 12px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-hairline);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .escolas-filter-top-row {
@@ -196,6 +199,9 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .escolas-search-and-rede {
@@ -260,7 +266,9 @@
   font-size: 12.5px;
   color: var(--text-muted);
   font-weight: 600;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 @media (max-width: 768px) {
@@ -555,9 +563,10 @@
 
 .escolas-selects-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
+  min-width: 0;
   margin-bottom: 16px;
 }
 
@@ -652,14 +661,14 @@
 
 @media (max-width: 1024px) {
   .escolas-selects-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 }
 
 @media (max-width: 600px) {
   .escolas-selects-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .filter-select-modern {

@@ -5,6 +5,14 @@ import { setupOlymposE2EContext } from './helpers/olymposMock';
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
 async function assertZeroCriticalOrSeriousViolations(page: import('@playwright/test').Page, label: string) {
+  await page.waitForFunction(() => {
+    const views = [...document.querySelectorAll('.page-view:not(.hidden)')];
+    return views.every((el) => {
+      const opacityOk = getComputedStyle(el).opacity === '1';
+      const anims = typeof el.getAnimations === 'function' ? el.getAnimations({ subtree: true }) : [];
+      return opacityOk && anims.every((a) => a.playState !== 'running');
+    });
+  });
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const blockers = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
   expect(
@@ -18,6 +26,7 @@ async function assertZeroCriticalOrSeriousViolations(page: import('@playwright/t
 test.describe('Acessibilidade WCAG 2.2 AA (@axe-core/playwright)', () => {
   test('Visão Geral e Diário Oficial sem violações críticas ou sérias no tema Claro', async ({ page }) => {
     await setupOlymposE2EContext(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/#visao-geral');
     await expect(page.locator('#painelExecutivoGabineteRoot')).toBeVisible();
     await assertZeroCriticalOrSeriousViolations(page, 'Visão Geral Light');
@@ -29,6 +38,7 @@ test.describe('Acessibilidade WCAG 2.2 AA (@axe-core/playwright)', () => {
 
   test('Ajustes e Ofícios sem violações críticas ou sérias no tema Escuro', async ({ page }) => {
     await setupOlymposE2EContext(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => {
       localStorage.setItem('olympos_theme', 'dark');
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -45,6 +55,7 @@ test.describe('Acessibilidade WCAG 2.2 AA (@axe-core/playwright)', () => {
 
   test('Visão Geral e Ajustes sem violações críticas ou sérias no modo Alto Contraste', async ({ page }) => {
     await setupOlymposE2EContext(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => {
       localStorage.setItem('olympos_high_contrast', '1');
       document.documentElement.setAttribute('data-contrast', 'high');

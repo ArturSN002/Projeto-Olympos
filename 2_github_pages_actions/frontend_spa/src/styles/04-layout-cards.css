@@ -22,6 +22,12 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .page-view {
+    animation: none;
+  }
+}
+
 .surface-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);

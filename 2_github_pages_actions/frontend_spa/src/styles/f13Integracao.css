@@ -5,6 +5,15 @@
 
 .ficha360-drawer-panel {
   width: min(640px, 100vw);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#page-escolas,
+#page-escolas > .surface-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .ficha360-header-meta {
