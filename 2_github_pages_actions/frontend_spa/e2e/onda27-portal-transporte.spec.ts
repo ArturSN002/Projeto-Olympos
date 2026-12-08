@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { abrirSecaoPortal, alternarTemaPortal } from './helpers/portalTransporteNav';
 
 function gerarCpfSinteticoE2E(base9: string): string {
   const nums = base9.replace(/\D/g, '').slice(0, 9).split('').map(Number);
@@ -221,6 +222,8 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     });
 
     await page.goto('/transporte/index.html');
+    await expect(page.locator('#viewInicio')).toBeVisible();
+    await abrirSecaoPortal(page, 'consulta');
     await expect(page.locator('#viewConsulta')).toBeVisible();
 
     // Visitantes recebem orientação para entrar na Área do Estudante.
@@ -228,7 +231,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     await expect(page.locator('#consultaResultadoBox')).toContainText('Entre na Área do Estudante');
 
     // 2. Stepper de Inscrição (4 etapas + substituição pontual na etapa 4)
-    await page.click('#tabInscricao');
+    await abrirSecaoPortal(page, 'inscricao');
     await expect(page.locator('#viewInscricao')).toBeVisible();
     await page.fill('#inscCpfInput', cpfAluno);
     await page.click('#btnStep1Avancar');
@@ -278,7 +281,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     await expect(page.getByRole('heading', { name: 'Inscrição protocolada' })).toBeFocused();
 
     // 3. Recuperação, ativação assistida e login de conta já ativada
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
     await page.click('[data-auth-mode="recuperar"]');
     await page.fill('#authRecCpf', cpfAluno);
     await page.click('#btnSolicitarPin');
@@ -293,11 +296,11 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     await expect(page.locator('#contaLogadaBox')).toContainText('Estudante Exemplo SMEB');
 
     // 4. Consulta e substituição de anexo com a sessão ativa
-    await page.click('#tabConsulta');
+    await abrirSecaoPortal(page, 'consulta');
     await page.click('#btnConsultarCpf');
     await expect(page.locator('#consultaIdAluno')).toHaveText('CM-2026-0001');
     await expect(page.locator('#consultaResultadoBox a[href*="drive.google.com"]')).toHaveCount(0);
-    await page.click('#tabResgate');
+    await abrirSecaoPortal(page, 'resgate');
     await page.click('#btnResgateCarregar');
     await expect(page.locator('#resgateFile_COMPROVANTE_RESIDENCIA')).toBeVisible();
     await page.setInputFiles('#resgateFile_COMPROVANTE_RESIDENCIA', {
@@ -307,11 +310,11 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     });
     await page.click('#btnConfirmarResgate');
     await expect(page.locator('#resgateListaBox')).toContainText('EM_ANALISE');
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
 
     // 5. Auditoria WCAG 2.2 AA nos 3 temas (Claro, Escuro, Alto Contraste)
     for (const choice of ['light', 'dark', 'high-contrast']) {
-      await page.click(`[data-theme-choice="${choice}"]`);
+      await alternarTemaPortal(page, choice, 'conta');
       const axeRes = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();

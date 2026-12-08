@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { abrirSecaoPortal, alternarTemaPortal } from './helpers/portalTransporteNav';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
 
 function gerarCpfSinteticoF12(base9: string): string {
@@ -62,7 +63,7 @@ test.describe('Ondas F9–F12 — Auditoria Multi-Viewport, Fluxo de Consulta (F
     for (const vp of viewports) {
       await page.setViewportSize(vp);
       await page.goto('./transporte/');
-      await expect(page.locator('#viewConsulta')).toBeVisible();
+      await expect(page.locator('#viewInicio')).toBeVisible();
       const metricsPortal = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -228,19 +229,20 @@ test.describe('Ondas F9–F12 — Auditoria Multi-Viewport, Fluxo de Consulta (F
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('./transporte/');
 
-    // Faixa horizontal scroll-snap nas abas
-    const tabsBar = page.locator('.portal-tabs');
-    const tabsCss = await tabsBar.evaluate((el) => ({
-      display: getComputedStyle(el).display,
-      overflowX: getComputedStyle(el).overflowX,
-      scrollSnapType: getComputedStyle(el).scrollSnapType,
-    }));
-    expect(tabsCss.display).toBe('flex');
-    expect(tabsCss.overflowX).toBe('auto');
-    expect(tabsCss.scrollSnapType).toContain('x');
+    // Drawer lateral mobile substitui a antiga faixa horizontal de abas
+    const mobileMenuBtn = page.locator('#portalMobileMenuBtn');
+    await expect(mobileMenuBtn).toBeVisible();
+    await expect(page.locator('.portal-nav')).toBeHidden();
+    await mobileMenuBtn.click();
+    const sidebar = page.locator('#portalMobileSidebar');
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar.locator('#portalMobileDropdownEstudante')).toBeVisible();
+    await expect(sidebar.locator('#portalMobileDropdownInscricoes')).toBeVisible();
+    await sidebar.locator('#btnFecharPortalSidebar').click();
+    await expect(sidebar).toHaveAttribute('aria-hidden', 'true');
 
     // Wizard sticky + progresso Etapa 4
-    await page.click('#tabInscricao');
+    await abrirSecaoPortal(page, 'inscricao');
     await page.fill('#inscCpfInput', cpfAluno);
     await page.click('#btnStep1Avancar');
     await expect(page.locator('#inscStep2')).toBeVisible();
@@ -267,13 +269,13 @@ test.describe('Ondas F9–F12 — Auditoria Multi-Viewport, Fluxo de Consulta (F
     await expect(page.locator('#inscAnexosProgresso')).toContainText('0 de 4 documentos obrigatórios anexados');
 
     // Autentica estudante e testa Modo Embarque ("Destacar QR para embarque")
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
     await page.fill('#authLoginIdent', cpfAluno);
     await page.fill('#authLoginSenha', 'Olympos2028');
     await page.click('#btnAuthEntrar');
     await expect(page.locator('#contaLogadaBox')).toContainText('Estudante Campo F12');
 
-    await page.click('#tabCarteira');
+    await abrirSecaoPortal(page, 'carteira');
     const card = page.locator('#carteiraDigitalBox .carteira-card');
     await expect(card).toBeVisible();
 
@@ -289,9 +291,9 @@ test.describe('Ondas F9–F12 — Auditoria Multi-Viewport, Fluxo de Consulta (F
     await expect(card).not.toHaveClass(/carteira-qr-spotlight/);
     await expect(btnSpotlight).toHaveAttribute('aria-pressed', 'false');
 
-    // WCAG 2.2 AA nos 3 temas (light, dark, high-contrast)
+    // WCAG 2.2 AA nos 3 temas (light, dark, high-contrast) via Ajustes
     for (const theme of ['light', 'dark', 'high-contrast'] as const) {
-      await page.click(`[data-theme-choice="${theme}"]`);
+      await alternarTemaPortal(page, theme, 'carteira');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const axeRes = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
       const blockers = axeRes.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');

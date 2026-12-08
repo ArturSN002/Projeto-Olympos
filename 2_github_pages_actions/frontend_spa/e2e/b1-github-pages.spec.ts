@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { abrirSecaoPortal } from './helpers/portalTransporteNav';
 
 const arquivosPublicados = ['index.html', 'sw.js', 'transporte/index.html', 'transporte/sw.js'];
 
@@ -39,7 +40,7 @@ test('abre o Portal pelo Hub e verifica o acesso de visitante no backend ativo',
       && new URL(response.url()).pathname.endsWith('/functions/v1/transporte-publico')
       && req.postDataJSON()?.action === 'obterCatalogoRotasEMural';
   });
-  await page.getByRole('tab', { name: 'Rotas e mural' }).click();
+  await abrirSecaoPortal(page, 'rotas-mural');
   const resposta = await catalogo;
   expect(resposta.status()).toBe(200);
   expect((await resposta.json()).ok).toBe(true);
@@ -74,7 +75,7 @@ test('abre o Portal pelo Hub e verifica o acesso de visitante no backend ativo',
     { action: 'servidores_revelar_pii', status: 401, ok: false, code: 'AUTH_REQUIRED' },
   ]);
 
-  await page.getByRole('tab', { name: 'Área do Estudante' }).click();
+  await abrirSecaoPortal(page, 'conta');
   await page.getByRole('button', { name: 'Primeiro Acesso' }).click();
   await page.getByRole('button', { name: 'Definir senha por PIN' }).click();
   await expect(page.getByRole('button', { name: 'Solicitar PIN' })).toBeVisible();

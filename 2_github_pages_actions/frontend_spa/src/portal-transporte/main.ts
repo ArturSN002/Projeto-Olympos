@@ -43,7 +43,17 @@ import {
 } from '../shared/transporte/muralRotasEngine';
 import { validarSubscriptionWebPushVapid } from '../shared/transporte/comunicacaoTemplatesEngine';
 
-type PortalTab = 'consulta' | 'inscricao' | 'resgate' | 'conta' | 'carteira' | 'cartorio' | 'fiscal' | 'rotas-mural';
+type PortalTab =
+  | 'inicio'
+  | 'consulta'
+  | 'inscricao'
+  | 'resgate'
+  | 'conta'
+  | 'carteira'
+  | 'cartorio'
+  | 'fiscal'
+  | 'rotas-mural'
+  | 'ajustes';
 
 interface SnapshotCatalogoMural {
   atualizadoEm: string;
@@ -191,7 +201,7 @@ const DOC_LABELS: Record<TipoDocPortal, { titulo: string; aceita: string }> = {
 };
 
 const portalState = {
-  tab: 'consulta' as PortalTab,
+  tab: 'inicio' as PortalTab,
   step: 1,
   semestreAtual: null as { id: string; codigo: string; label: string } | null,
   rotas: [] as RotaPublica[],
@@ -203,6 +213,8 @@ const portalState = {
   sessao: obterSessaoCampoLocal(true),
   resumoConta: null as Record<string, unknown> | null,
   swWaiting: null as ServiceWorker | null,
+  swStatus: 'navigator' in globalThis && 'serviceWorker' in navigator ? 'Ativo' : 'Indisponível neste contexto',
+  temaAtual: 'light' as 'light' | 'dark' | 'high-contrast',
   fiscalCameraStream: null as MediaStream | null,
   fiscalScanTimer: 0 as number,
 };
@@ -340,7 +352,8 @@ function encerrarSessaoLocal(): void {
   atualizarPainelConta();
   atualizarPainelFiscal();
   renderizarQuickStartPortal();
-  renderizarQuickStartPortal();
+  renderizarPaginaInicial();
+  renderizarPainelAjustes();
   pararCameraFiscal();
 }
 
@@ -357,32 +370,38 @@ function agendarExpiracaoSessao(): void {
 }
 
 const HERO_CONTEXT: Record<PortalTab, { eyebrow: string; prefixo: string; destaque: string; sub: string }> = {
+  inicio: {
+    eyebrow: 'PORTAL HERMES • TRANSPORTE SMEB',
+    prefixo: 'Transporte Estudantil ',
+    destaque: 'Digital e Transparente',
+    sub: 'Consulte rotas ativas, solicite inscrição ou renovação semestral e acompanhe sua carteirinha digital.',
+  },
   consulta: {
-    eyebrow: 'ATENDIMENTO DIGITAL • TRANSPORTE SMEB',
+    eyebrow: 'ESTUDANTE • CONSULTA DE STATUS',
     prefixo: 'Acompanhamento de ',
     destaque: 'Inscrição & Protocolo',
     sub: 'Consulte a situação do estudante em três dimensões, pareceres e anexos enviados com privacidade.',
   },
   inscricao: {
-    eyebrow: 'ETAPAS SEMESTRAIS • CADASTRO ESTUDANTIL',
+    eyebrow: 'INSCRIÇÕES • ETAPAS SEMESTRAIS',
     prefixo: 'Solicitação de ',
     destaque: 'Vaga & Renovação',
     sub: 'Preencha seus dados em quatro etapas simples e acompanhe cada documento enviado ao repositório SMEB.',
   },
   resgate: {
-    eyebrow: 'AJUSTE DOCUMENTAL • SUBSTITUIÇÃO PONTUAL',
+    eyebrow: 'INSCRIÇÕES • AJUSTE DOCUMENTAL',
     prefixo: 'Atualização rápida de ',
     destaque: 'Documentos Pendentes',
     sub: 'Substitua apenas o comprovante ou documento solicitado sem precisar refazer todo o formulário.',
   },
   conta: {
-    eyebrow: 'AUTENTICAÇÃO SEGURA • ESTUDANTES & FISCAIS',
+    eyebrow: 'ACESSO SEGURO • ESTUDANTES & SERVIDORES',
     prefixo: 'Acesso pessoal à ',
     destaque: 'Área do Estudante',
     sub: 'Acompanhe pareceres oficiais, ative alertas Web Push no aparelho ou acesse o painel de fiscalização.',
   },
   carteira: {
-    eyebrow: 'CREDENCIAL ESTUDANTIL • MODO OFFLINE',
+    eyebrow: 'ESTUDANTE • CREDENCIAL DIGITAL',
     prefixo: 'Emissão digital da ',
     destaque: 'Minha Carteirinha',
     sub: 'Sincronize uma vez conectado para apresentar sua credencial e QR Code mesmo sem internet no embarque.',
@@ -404,6 +423,12 @@ const HERO_CONTEXT: Record<PortalTab, { eyebrow: string; prefixo: string; destaq
     prefixo: 'Catálogo público de ',
     destaque: 'Rotas & Mural SMEB',
     sub: 'Consulte itinerários, pontos de embarque e avisos oficiais moderados pela Secretaria de Educação.',
+  },
+  ajustes: {
+    eyebrow: 'PREFERÊNCIAS & DIAGNÓSTICO • PORTAL HERMES',
+    prefixo: 'Aparência e ',
+    destaque: 'Status do Sistema',
+    sub: 'Personalize o tema de exibição, acompanhe a conectividade do portal e gerencie o armazenamento local.',
   },
 };
 
@@ -437,6 +462,368 @@ function iniciaisPessoa(nome: string): string {
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
 
+const GRUPO_POR_TAB: Partial<Record<PortalTab, 'estudante' | 'inscricoes'>> = {
+  consulta: 'estudante',
+  conta: 'estudante',
+  carteira: 'estudante',
+  inscricao: 'inscricoes',
+  resgate: 'inscricoes',
+};
+
+function renderizarPaginaInicial(): void {
+  const host = $('viewInicio');
+  if (!host) return;
+  const semLabel = portalState.semestreAtual?.label || 'Vigente';
+  const rotasCount = portalState.rotas.length;
+  const sess = portalState.sessao;
+  const statusAcesso = sess
+    ? `${sess.conta.nomeExibicao} (${sess.conta.papel === 'FISCAL' ? 'Servidor' : 'Estudante'})`
+    : 'Acesso público e autenticação individual';
+
+  host.innerHTML = `
+    <div class="portal-home-hero portal-card">
+      <div class="portal-home-hero-top">
+        <span class="eyebrow-pill"><span class="eyebrow-dot" aria-hidden="true"></span><span>PORTAL HERMES • TRANSPORTE UNIVERSITÁRIO &amp; ESCOLAR</span></span>
+        <span class="portal-edition-pill">${escapeHtmlPortal(`SEMESTRE ${semLabel}`)}</span>
+      </div>
+      <h2 class="portal-home-title">Transporte Estudantil <span class="aurora-text">Digital e Transparente</span></h2>
+      <p class="portal-home-subtitle">
+        Central única da SMEB Ceará-Mirim/RN para inscrições semestrais, carteirinha digital com QR Code, acompanhamento de rotas e fiscalização de embarque.
+      </p>
+      <div class="portal-home-cta-row">
+        <button type="button" class="btn-portal btn-portal-primary" data-portal-goto="inscricao">${getPortalIconSvg('filePlus')}Fazer Inscrição ou Renovação</button>
+        <button type="button" class="btn-portal btn-portal-secondary" data-portal-access="${sess?.conta.papel === 'FISCAL' ? 'FISCAL' : 'ESTUDANTE'}">${getPortalIconSvg('user')}${sess ? 'Ir para Minha Área' : 'Entrar como Estudante'}</button>
+        <button type="button" class="btn-portal btn-portal-ghost" data-portal-goto="rotas-mural">${getPortalIconSvg('route')}Ver Rotas e Mural</button>
+      </div>
+      <div class="portal-home-metrics">
+        <div class="portal-metric-chip">
+          <span class="portal-kv-label">Semestre Ativo</span>
+          <strong>${escapeHtmlPortal(semLabel)}</strong>
+        </div>
+        <div class="portal-metric-chip">
+          <span class="portal-kv-label">Rotas Publicadas</span>
+          <strong>${rotasCount > 0 ? `${rotasCount} rota(s)` : 'Catálogo em atualização'}</strong>
+        </div>
+        <div class="portal-metric-chip">
+          <span class="portal-kv-label">Sessão Atual</span>
+          <strong>${escapeHtmlPortal(statusAcesso)}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="portal-home-grid">
+      <article class="portal-card portal-home-card">
+        <div class="portal-home-card-head">
+          <span class="portal-quick-icon" aria-hidden="true">${getPortalIconSvg('user')}</span>
+          <div>
+            <h3>Estudante</h3>
+            <p class="portal-muted">Acompanhamento de protocolo, mensagens e credencial de embarque.</p>
+          </div>
+        </div>
+        <div class="portal-home-card-actions">
+          <button type="button" class="portal-home-link-btn" data-portal-goto="consulta"><span>Consultar inscrição</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="conta"><span>Área do Estudante</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="carteira"><span>Minha carteirinha</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+        </div>
+      </article>
+
+      <article class="portal-card portal-home-card">
+        <div class="portal-home-card-head">
+          <span class="portal-quick-icon" aria-hidden="true">${getPortalIconSvg('filePlus')}</span>
+          <div>
+            <h3>Inscrições</h3>
+            <p class="portal-muted">Cadastro semestral de novas vagas, renovação e envio de anexos.</p>
+          </div>
+        </div>
+        <div class="portal-home-card-actions">
+          <button type="button" class="portal-home-link-btn" data-portal-goto="inscricao"><span>Inscrição e renovação</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="resgate"><span>Substituir anexos</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+        </div>
+      </article>
+
+      <article class="portal-card portal-home-card">
+        <div class="portal-home-card-head">
+          <span class="portal-quick-icon" aria-hidden="true">${getPortalIconSvg('hermes')}</span>
+          <div>
+            <h3>Operação &amp; Transparência</h3>
+            <p class="portal-muted">Itinerários oficiais, validação pública de QR, fiscalização e ajustes.</p>
+          </div>
+        </div>
+        <div class="portal-home-card-actions">
+          <button type="button" class="portal-home-link-btn" data-portal-goto="rotas-mural"><span>Rotas e mural</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="cartorio"><span>Cartório Digital</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="fiscal"><span>Fiscalização QR</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="ajustes"><span>Ajustes e Status</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+        </div>
+      </article>
+    </div>
+  `;
+}
+
+function renderizarMenuAcessoHeader(): void {
+  const btn = $('portalAccessBtn');
+  const initialsEl = $('portalAccessInitials');
+  const nameEl = $('portalAccessName');
+  const roleEl = $('portalAccessRole');
+  const menu = $('portalAccessMenu');
+  const sess = portalState.sessao;
+
+  if (btn) btn.classList.toggle('is-authenticated', Boolean(sess));
+  if (initialsEl) initialsEl.textContent = sess ? iniciaisPessoa(sess.conta.nomeExibicao) : 'VS';
+  if (nameEl) nameEl.textContent = sess ? sess.conta.nomeExibicao : 'Entrar';
+  if (roleEl) {
+    roleEl.textContent = sess
+      ? sess.conta.papel === 'FISCAL'
+        ? 'Servidor / Fiscal'
+        : 'Estudante'
+      : 'Estudante / Servidor';
+  }
+  if (!menu) return;
+
+  if (!sess) {
+    menu.innerHTML = `
+      <button type="button" id="btnAccessEstudante" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-access="ESTUDANTE">
+        ${getPortalIconSvg('user')}
+        <span>Estudante</span>
+      </button>
+      <button type="button" id="btnAccessServidor" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-access="FISCAL">
+        ${getPortalIconSvg('briefcase')}
+        <span>Servidor</span>
+      </button>
+    `;
+    return;
+  }
+
+  menu.innerHTML = `
+    <button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-goto="conta">
+      ${getPortalIconSvg('user')}
+      <span>Minha Área</span>
+    </button>
+    <button type="button" id="btnHeaderAccessLogout" class="portal-nav-link portal-dropdown-item portal-dropdown-danger" role="menuitem" data-portal-logout="true">
+      ${getPortalIconSvg('logOut')}
+      <span>Sair da Conta</span>
+    </button>
+  `;
+}
+
+function abrirAcessoPorPerfil(papel: 'ESTUDANTE' | 'FISCAL'): void {
+  fecharTodosDropdowns();
+  fecharMobileSidebar(false);
+  alternarAba('conta');
+  if (portalState.sessao) return;
+  document.querySelector<HTMLButtonElement>('[data-auth-mode="login"]')?.click();
+  const sel = $('authLoginPapel') as HTMLSelectElement | null;
+  if (sel) {
+    sel.value = papel;
+    sel.dispatchEvent(new Event('change'));
+  }
+  const ident = $('authLoginIdent') as HTMLInputElement | null;
+  if (ident) {
+    ident.placeholder = papel === 'FISCAL' ? 'Identificador funcional ou matrícula' : '000.000.000-00';
+    ident.focus();
+  }
+}
+
+function renderizarMobileSidebar(): void {
+  const sidebar = $('portalMobileSidebar');
+  if (!sidebar) return;
+  const sess = portalState.sessao;
+  const activeTab = portalState.tab;
+  const groupOpen = GRUPO_POR_TAB[activeTab] || null;
+  const isActive = (t: PortalTab) => (activeTab === t ? ' active' : '');
+  const ariaCurrent = (t: PortalTab) => (activeTab === t ? ' aria-current="page"' : '');
+
+  sidebar.innerHTML = `
+    <div class="portal-drawer-header">
+      <div class="portal-drawer-brand">
+        <span class="portal-brand-badge portal-brand-badge-sm" aria-hidden="true">${getPortalIconSvg('hermes')}</span>
+        <span id="portalMobileDrawerTitle" class="portal-drawer-title">Portal do Transporte</span>
+      </div>
+      <button type="button" id="btnFecharPortalSidebar" class="portal-drawer-close-btn" aria-label="Fechar menu">
+        ${getPortalIconSvg('close')}
+      </button>
+    </div>
+
+    <nav class="portal-mobile-nav-inner" aria-label="Navegação lateral do Portal do Transporte">
+      <button type="button" class="portal-nav-link${isActive('inicio')}" data-portal-tab="inicio"${ariaCurrent('inicio')}>
+        ${getPortalIconSvg('home')}<span>Início</span>
+      </button>
+
+      <div class="portal-nav-dropdown portal-mobile-dropdown${groupOpen === 'estudante' ? ' open active' : ''}" id="portalMobileDropdownEstudante">
+        <button type="button" class="portal-nav-link portal-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="${groupOpen === 'estudante' ? 'true' : 'false'}" aria-controls="portalMobileMenuEstudante">
+          <span>Estudante</span>
+          <span class="portal-dropdown-caret" aria-hidden="true">${getPortalIconSvg('chevronDown')}</span>
+        </button>
+        <div id="portalMobileMenuEstudante" class="portal-dropdown-menu portal-mobile-dropdown-menu" role="menu">
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('consulta')}" role="menuitem" data-portal-tab="consulta"${ariaCurrent('consulta')}>${getPortalIconSvg('search')}<span>Consultar inscrição</span></button>
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('conta')}" role="menuitem" data-portal-tab="conta"${ariaCurrent('conta')}>${getPortalIconSvg('user')}<span>Área do Estudante</span></button>
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('carteira')}" role="menuitem" data-portal-tab="carteira"${ariaCurrent('carteira')}>${getPortalIconSvg('idCard')}<span>Minha carteirinha</span></button>
+        </div>
+      </div>
+
+      <div class="portal-nav-dropdown portal-mobile-dropdown${groupOpen === 'inscricoes' ? ' open active' : ''}" id="portalMobileDropdownInscricoes">
+        <button type="button" class="portal-nav-link portal-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="${groupOpen === 'inscricoes' ? 'true' : 'false'}" aria-controls="portalMobileMenuInscricoes">
+          <span>Inscrições</span>
+          <span class="portal-dropdown-caret" aria-hidden="true">${getPortalIconSvg('chevronDown')}</span>
+        </button>
+        <div id="portalMobileMenuInscricoes" class="portal-dropdown-menu portal-mobile-dropdown-menu" role="menu">
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('inscricao')}" role="menuitem" data-portal-tab="inscricao"${ariaCurrent('inscricao')}>${getPortalIconSvg('filePlus')}<span>Inscrição e renovação</span></button>
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('resgate')}" role="menuitem" data-portal-tab="resgate"${ariaCurrent('resgate')}>${getPortalIconSvg('upload')}<span>Substituir anexos</span></button>
+        </div>
+      </div>
+
+      <button type="button" class="portal-nav-link${isActive('cartorio')}" data-portal-tab="cartorio"${ariaCurrent('cartorio')}>
+        ${getPortalIconSvg('shieldCheck')}<span>Cartório Digital</span>
+      </button>
+      <button type="button" class="portal-nav-link${isActive('fiscal')}" data-portal-tab="fiscal"${ariaCurrent('fiscal')}>
+        ${getPortalIconSvg('qrCode')}<span>Fiscalização QR</span>
+      </button>
+      <button type="button" class="portal-nav-link${isActive('rotas-mural')}" data-portal-tab="rotas-mural"${ariaCurrent('rotas-mural')}>
+        ${getPortalIconSvg('route')}<span>Rotas e mural</span>
+      </button>
+      <button type="button" class="portal-nav-link${isActive('ajustes')}" data-portal-tab="ajustes"${ariaCurrent('ajustes')}>
+        ${getPortalIconSvg('settings')}<span>Ajustes</span>
+      </button>
+    </nav>
+
+    <div class="portal-drawer-access-section">
+      <span class="portal-drawer-section-title">Acesso ao Portal</span>
+      ${
+        sess
+          ? `
+        <div class="portal-drawer-user-summary">
+          <strong>${escapeHtmlPortal(sess.conta.nomeExibicao)}</strong>
+          <small class="portal-muted">${sess.conta.papel === 'FISCAL' ? 'Servidor / Fiscal' : 'Estudante'}</small>
+        </div>
+        <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="conta">${getPortalIconSvg('user')}Minha Área</button>
+        <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-logout="true">${getPortalIconSvg('logOut')}Sair da Conta</button>
+      `
+          : `
+        <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-access="ESTUDANTE">${getPortalIconSvg('user')}Entrar como Estudante</button>
+        <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-access="FISCAL">${getPortalIconSvg('briefcase')}Entrar como Servidor</button>
+      `
+      }
+    </div>
+  `;
+}
+
+function fecharTodosDropdowns(exceto?: HTMLElement | null): void {
+  document.querySelectorAll<HTMLElement>('.portal-header .portal-nav-dropdown.open').forEach((dd) => {
+    if (exceto && dd === exceto) return;
+    dd.classList.remove('open');
+    dd.querySelector('.portal-nav-dropdown-trigger, .portal-user-capsule-btn')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+function abrirMobileSidebar(): void {
+  const sidebar = $('portalMobileSidebar');
+  const toggleBtn = $('portalMobileMenuBtn');
+  if (!sidebar) return;
+  fecharTodosDropdowns();
+  renderizarMobileSidebar();
+  document.body.classList.add('portal-drawer-open');
+  sidebar.setAttribute('aria-hidden', 'false');
+  sidebar.removeAttribute('inert');
+  toggleBtn?.setAttribute('aria-expanded', 'true');
+  ($('btnFecharPortalSidebar') || sidebar.querySelector<HTMLElement>('button, [href]'))?.focus();
+}
+
+function fecharMobileSidebar(devolverFoco = true): void {
+  const sidebar = $('portalMobileSidebar');
+  const toggleBtn = $('portalMobileMenuBtn');
+  if (!document.body.classList.contains('portal-drawer-open')) return;
+  document.body.classList.remove('portal-drawer-open');
+  sidebar?.setAttribute('aria-hidden', 'true');
+  sidebar?.setAttribute('inert', '');
+  toggleBtn?.setAttribute('aria-expanded', 'false');
+  if (devolverFoco && toggleBtn && getComputedStyle(toggleBtn).display !== 'none') {
+    toggleBtn.focus();
+  }
+}
+
+function renderizarPainelAjustes(): void {
+  const host = $('viewAjustes');
+  if (!host) return;
+  const tema = portalState.temaAtual;
+  const temCarteira = Boolean(lerSnapshotCarteiraOffline());
+  const filaFiscal = lerFilaInspecoesFiscais().length;
+  const semLabel = portalState.semestreAtual
+    ? `${portalState.semestreAtual.label} (${portalState.semestreAtual.codigo})`
+    : 'Não carregado';
+  const online = navigator.onLine !== false;
+  const sess = portalState.sessao;
+
+  host.innerHTML = `
+    <div class="portal-section-head">
+      <h2>Ajustes &amp; Status do Sistema</h2>
+      <p class="portal-muted">Configure a aparência do portal e acompanhe o funcionamento dos serviços em tempo real.</p>
+    </div>
+
+    <div class="portal-ajustes-grid">
+      <div class="portal-subbox portal-stack">
+        <div>
+          <h3 class="portal-etapa-titulo">Aparência e Acessibilidade</h3>
+          <p class="portal-muted">Escolha o tema visual mais confortável para leitura diurna, noturna ou de alto contraste.</p>
+        </div>
+        <div class="portal-theme-bar" role="group" aria-label="Tema visual do portal">
+          <button type="button" class="theme-btn${tema === 'light' ? ' active' : ''}" data-theme-choice="light" aria-pressed="${tema === 'light' ? 'true' : 'false'}">${getPortalIconSvg('sun')}<span>Claro</span></button>
+          <button type="button" class="theme-btn${tema === 'dark' ? ' active' : ''}" data-theme-choice="dark" aria-pressed="${tema === 'dark' ? 'true' : 'false'}">${getPortalIconSvg('moon')}<span>Escuro</span></button>
+          <button type="button" class="theme-btn${tema === 'high-contrast' ? ' active' : ''}" data-theme-choice="high-contrast" aria-pressed="${tema === 'high-contrast' ? 'true' : 'false'}">${getPortalIconSvg('contrast')}<span>Alto Contraste</span></button>
+        </div>
+      </div>
+
+      <div class="portal-subbox portal-stack">
+        <div>
+          <h3 class="portal-etapa-titulo">Status do Sistema</h3>
+          <p class="portal-muted">Monitoramento técnico de rede, catálogo de rotas e cache offline deste aparelho.</p>
+        </div>
+        <dl class="portal-status-list">
+          <div class="portal-status-item">
+            <dt>Conectividade</dt>
+            <dd><span id="portalAjustesStatusRede" class="portal-badge ${online ? 'badge-ok' : 'badge-warn'}">${getPortalIconSvg(online ? 'wifi' : 'wifiOff')}<span>${online ? 'Online' : 'Modo Offline'}</span></span></dd>
+          </div>
+          <div class="portal-status-item">
+            <dt>Semestre Letivo</dt>
+            <dd>${escapeHtmlPortal(semLabel)}</dd>
+          </div>
+          <div class="portal-status-item">
+            <dt>Rotas Carregadas</dt>
+            <dd>${portalState.rotas.length} linha(s) e ${portalState.paradas.length} parada(s)</dd>
+          </div>
+          <div class="portal-status-item">
+            <dt>Aplicativo Offline (PWA)</dt>
+            <dd>${escapeHtmlPortal(portalState.swStatus)}</dd>
+          </div>
+          <div class="portal-status-item">
+            <dt>Sessão Autenticada</dt>
+            <dd>${sess ? escapeHtmlPortal(`${sess.conta.nomeExibicao} (${sess.conta.papel === 'FISCAL' ? 'Servidor' : 'Estudante'})`) : 'Modo visitante'}</dd>
+          </div>
+          <div class="portal-status-item">
+            <dt>Armazenamento Offline</dt>
+            <dd>Carteirinha: ${temCarteira ? 'Salva' : 'Não salva'} • Vistorias pendentes: ${filaFiscal}</dd>
+          </div>
+        </dl>
+        <div class="portal-inline-actions">
+          <button type="button" id="btnAjustesRecarregarListas" class="btn-portal btn-portal-secondary btn-portal-sm">${getPortalIconSvg('refresh')}Atualizar status e listas</button>
+          <button type="button" id="btnAjustesLimparCache" class="btn-portal btn-portal-ghost btn-portal-sm">${getPortalIconSvg('trash')}Limpar cache local</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function atualizarStatusSistemaAjustes(): void {
+  if (portalState.tab === 'ajustes') {
+    renderizarPainelAjustes();
+    return;
+  }
+  const badge = $('portalAjustesStatusRede');
+  if (badge) {
+    const online = navigator.onLine !== false;
+    badge.className = `portal-badge ${online ? 'badge-ok' : 'badge-warn'}`;
+    badge.innerHTML = `${getPortalIconSvg(online ? 'wifi' : 'wifiOff')}<span>${online ? 'Online' : 'Modo Offline'}</span>`;
+  }
+}
 function renderizarQuickStartPortal(): void {
   const mount = $('portalQuickStart');
   if (!mount) return;
@@ -508,7 +895,11 @@ function renderizarQuickStartPortal(): void {
 }
 
 function atualizarHeroPorAba(tab: PortalTab): void {
-  const cfg = HERO_CONTEXT[tab] || HERO_CONTEXT.consulta;
+  const heroEl = $('portalHero');
+  if (heroEl) {
+    heroEl.classList.toggle('hidden', tab === 'inicio');
+  }
+  const cfg = HERO_CONTEXT[tab] || HERO_CONTEXT.inicio;
   const ey = $('portalHeroEyebrow');
   const title = $('portalHeroTitle');
   const sub = $('portalHeroSub');
@@ -520,11 +911,7 @@ function atualizarHeroPorAba(tab: PortalTab): void {
 }
 
 function atualizarBadgeConectividade(): void {
-  const el = $('portalOnlineBadge');
-  if (!el) return;
-  const online = navigator.onLine !== false;
-  el.className = `portal-badge ${online ? 'badge-ok' : 'badge-warn'}`;
-  el.innerHTML = `${getPortalIconSvg(online ? 'wifi' : 'wifiOff')}<span>${online ? 'Online' : 'Modo Offline'}</span>`;
+  atualizarStatusSistemaAjustes();
 }
 
 function bindSpotlightCards(): void {
@@ -545,6 +932,7 @@ function bindSpotlightCards(): void {
 }
 
 function aplicarTema(tema: 'light' | 'dark' | 'high-contrast'): void {
+  portalState.temaAtual = tema;
   document.documentElement.setAttribute('data-theme', tema);
   const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   if (metaColorScheme) {
@@ -567,10 +955,13 @@ function aplicarTema(tema: 'light' | 'dark' | 'high-contrast'): void {
 }
 
 function alternarAba(tab: PortalTab): void {
+  fecharTodosDropdowns();
+  fecharMobileSidebar(false);
   if (tab !== 'fiscal') {
     pararCameraFiscal();
   }
   const mapaViews: Record<PortalTab, string> = {
+    inicio: 'viewInicio',
     consulta: 'viewConsulta',
     inscricao: 'viewInscricao',
     resgate: 'viewResgate',
@@ -579,6 +970,7 @@ function alternarAba(tab: PortalTab): void {
     cartorio: 'viewCartorio',
     fiscal: 'viewFiscal',
     'rotas-mural': 'viewRotasMural',
+    ajustes: 'viewAjustes',
   };
   const sameTab = portalState.tab === tab && !$(mapaViews[tab])?.classList.contains('hidden');
   portalState.tab = tab;
@@ -592,14 +984,17 @@ function alternarAba(tab: PortalTab): void {
       document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]').forEach((btn) => {
         const active = btn.dataset.portalTab === tab;
         btn.classList.toggle('active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
-        btn.tabIndex = active ? 0 : -1;
+        if (active) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
       });
+      const activeGroup = GRUPO_POR_TAB[tab];
+      $('portalDropdownEstudante')?.classList.toggle('active', activeGroup === 'estudante');
+      $('portalDropdownInscricoes')?.classList.toggle('active', activeGroup === 'inscricoes');
       atualizarHeroPorAba(tab);
-      if (!sameTab && portalBooted && window.matchMedia?.('(max-width: 640px)')?.matches) {
-        const activeBtn = document.querySelector<HTMLButtonElement>(`[data-portal-tab="${tab}"]`);
-        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        activeBtn?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+      if (tab === 'inicio') {
+        renderizarPaginaInicial();
+      } else if (tab === 'ajustes') {
+        renderizarPainelAjustes();
       }
     },
     { skip: sameTab || !portalBooted }
@@ -690,6 +1085,10 @@ async function carregarListasPublicas(): Promise<void> {
           .map((p) => `<option value="${escapeHtmlPortal(p.id)}">${escapeHtmlPortal(p.nome)}${p.bairro ? ` — ${escapeHtmlPortal(p.bairro)}` : ''}</option>`)
           .join('');
     }
+    if (portalState.tab === 'inicio') {
+      renderizarPaginaInicial();
+    }
+    atualizarStatusSistemaAjustes();
   } catch (err) {
     if (badge) {
       badge.textContent = `Não foi possível carregar semestres/rotas agora: ${(err as Error).message}`;
@@ -1349,6 +1748,12 @@ async function handleConfirmarResgate(): Promise<void> {
 function atualizarPainelConta(): void {
   sincronizarAcaoIdentificacao();
   renderizarQuickStartPortal();
+  renderizarMenuAcessoHeader();
+  renderizarMobileSidebar();
+  if (portalState.tab === 'inicio') {
+    renderizarPaginaInicial();
+  }
+  atualizarStatusSistemaAjustes();
   const anonBox = $('contaAnonBox');
   const logadaBox = $('contaLogadaBox');
   const contaPill = $('portalContaPill');
@@ -2299,23 +2704,30 @@ async function carregarNotificacoesEstudantePainel(): Promise<void> {
 }
 
 function registrarServiceWorkerPortal(): void {
-  if (!('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator)) {
+    portalState.swStatus = 'Indisponível neste contexto';
+    return;
+  }
   navigator.serviceWorker
     .register('./sw.js', { scope: './' })
     .then((reg) => {
+      portalState.swStatus = reg.active ? 'Ativo (cache pronto)' : 'Instalando';
+      atualizarStatusSistemaAjustes();
       reg.addEventListener('updatefound', () => {
         const nextSw = reg.installing;
         if (!nextSw) return;
         nextSw.addEventListener('statechange', () => {
           if (nextSw.state === 'installed' && navigator.serviceWorker.controller) {
             portalState.swWaiting = nextSw;
+            portalState.swStatus = 'Atualização disponível';
             $('portalSwBanner')?.classList.remove('hidden');
+            atualizarStatusSistemaAjustes();
           }
         });
       });
     })
     .catch(() => {
-      // ignora em contextos sem HTTPS/SW
+      portalState.swStatus = 'Sem registro ativo';
     });
 
   $('btnPortalSwAtualizar')?.addEventListener('click', () => {
@@ -2329,10 +2741,97 @@ function bindEventos(): void {
     window.clearTimeout(toastTimer);
     $('portalToast')?.classList.add('hidden');
   });
-  $('portalMain')?.addEventListener('click', (e) => {
-    const gotoEl = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-portal-goto]');
-    const destino = gotoEl?.dataset.portalGoto as PortalTab | undefined;
-    if (destino) alternarAba(destino);
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    const themeBtn = target.closest<HTMLButtonElement>('[data-theme-choice]');
+    if (themeBtn) {
+      const choice = (themeBtn.dataset.themeChoice || 'light') as 'light' | 'dark' | 'high-contrast';
+      aplicarTema(choice);
+      return;
+    }
+
+    if (target.closest('#btnAjustesRecarregarListas')) {
+      void carregarListasPublicas().then(() => {
+        atualizarStatusSistemaAjustes();
+        showToast('Status e catálogo de rotas atualizados.');
+      });
+      return;
+    }
+
+    if (target.closest('#btnAjustesLimparCache')) {
+      try {
+        localStorage.removeItem(OFFLINE_ROTAS_MURAL_KEY);
+      } catch {
+        // ignore
+      }
+      atualizarStatusSistemaAjustes();
+      showToast('Cache público de rotas/avisos limpo deste aparelho.');
+      return;
+    }
+
+    const accessBtn = target.closest<HTMLElement>('[data-portal-access]');
+    if (accessBtn) {
+      const papel = accessBtn.dataset.portalAccess === 'FISCAL' ? 'FISCAL' : 'ESTUDANTE';
+      abrirAcessoPorPerfil(papel);
+      return;
+    }
+
+    if (target.closest('[data-portal-logout]')) {
+      fecharTodosDropdowns();
+      fecharMobileSidebar(false);
+      encerrarSessaoLocal();
+      showToast('Sessão encerrada neste aparelho.');
+      return;
+    }
+
+    const tabBtn = target.closest<HTMLElement>('[data-portal-tab]');
+    if (tabBtn?.dataset.portalTab) {
+      alternarAba(tabBtn.dataset.portalTab as PortalTab);
+      return;
+    }
+
+    const gotoEl = target.closest<HTMLElement>('[data-portal-goto]');
+    if (gotoEl?.dataset.portalGoto) {
+      alternarAba(gotoEl.dataset.portalGoto as PortalTab);
+      return;
+    }
+
+    if (target.closest('#portalMobileMenuBtn')) {
+      abrirMobileSidebar();
+      return;
+    }
+
+    if (target.closest('#btnFecharPortalSidebar') || target.id === 'portalSidebarBackdrop') {
+      fecharMobileSidebar();
+      return;
+    }
+
+    const ddTrigger = target.closest<HTMLElement>('.portal-nav-dropdown-trigger, .portal-user-capsule-btn');
+    if (ddTrigger) {
+      const dd = ddTrigger.closest<HTMLElement>('.portal-nav-dropdown');
+      if (dd) {
+        const insideMobile = Boolean(dd.closest('#portalMobileSidebar'));
+        const isOpen = dd.classList.contains('open');
+        if (!insideMobile) fecharTodosDropdowns(dd);
+        dd.classList.toggle('open', !isOpen);
+        ddTrigger.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+      }
+      return;
+    }
+
+    if (!target.closest('.portal-nav-dropdown')) {
+      fecharTodosDropdowns();
+    }
+  });
+
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      fecharTodosDropdowns();
+      fecharMobileSidebar();
+    }
   });
 
   window.addEventListener(EVENTO_SESSAO_CAMPO_ENCERRADA, (e) => {
@@ -2345,40 +2844,12 @@ function bindEventos(): void {
     const savedTheme = localStorage.getItem('olympos_transporte_theme') as 'light' | 'dark' | 'high-contrast' | null;
     if (savedTheme === 'dark' || savedTheme === 'high-contrast') {
       aplicarTema(savedTheme);
+    } else {
+      aplicarTema('light');
     }
   } catch {
-    // ignore
+    aplicarTema('light');
   }
-
-  document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const choice = (btn.dataset.themeChoice || 'light') as 'light' | 'dark' | 'high-contrast';
-      aplicarTema(choice);
-    });
-  });
-
-  const abas = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-portal-tab]'));
-  abas.forEach((btn, indice) => {
-    btn.addEventListener('click', () => alternarAba((btn.dataset.portalTab || 'consulta') as PortalTab));
-    btn.addEventListener('keydown', (e) => {
-      const destinos = new Map([
-        ['ArrowLeft', (indice - 1 + abas.length) % abas.length],
-        ['ArrowRight', (indice + 1) % abas.length],
-        ['Home', 0],
-        ['End', abas.length - 1],
-      ]);
-      const destino = destinos.get(e.key);
-      if (destino === undefined) return;
-      e.preventDefault();
-      abas.forEach((aba, i) => { aba.tabIndex = i === destino ? 0 : -1; });
-      abas[destino]?.focus();
-    });
-  });
-  abas[0]?.parentElement?.addEventListener('focusout', (e) => {
-    const proximo = e.relatedTarget;
-    if (proximo instanceof Node && abas[0]?.parentElement?.contains(proximo)) return;
-    abas.forEach((aba) => { aba.tabIndex = aba.dataset.portalTab === portalState.tab ? 0 : -1; });
-  });
 
   bindMascaraCpf('inscCpfInput');
   $('inscCpfInput')?.addEventListener('input', (e) => {
@@ -2684,15 +3155,82 @@ function montarAtmosferaEHero(): void {
   if (hero && !$('portalHeroTitle')) {
     hero.innerHTML = `
       <div class="portal-hero-top">
-        <span class="eyebrow-pill"><span class="eyebrow-dot" aria-hidden="true"></span><span id="portalHeroEyebrow">ATENDIMENTO DIGITAL • TRANSPORTE SMEB</span></span>
+        <span class="eyebrow-pill"><span class="eyebrow-dot" aria-hidden="true"></span><span id="portalHeroEyebrow">PORTAL HERMES • TRANSPORTE SMEB</span></span>
         <div class="portal-hero-meta">
-          <span id="portalOnlineBadge" class="portal-badge badge-ok">Online</span>
           <span id="portalContaPill" class="portal-badge badge-info hidden"></span>
         </div>
       </div>
-      <h2 id="portalHeroTitle" class="portal-hero-title">Acompanhamento de <span id="portalHeroAccent" class="aurora-text">Inscrição &amp; Protocolo</span></h2>
+      <h2 id="portalHeroTitle" class="portal-hero-title">Transporte Estudantil <span id="portalHeroAccent" class="aurora-text">Digital e Transparente</span></h2>
       <p id="portalHeroSub" class="portal-hero-sub"></p>
     `;
+  }
+}
+
+function hidratarSecoesEstaticas(): void {
+  const fiscal = $('viewFiscal');
+  if (fiscal && !fiscal.children.length) {
+    fiscal.innerHTML = `
+      <div class="portal-section-head">
+        <h2>Fiscalização de Embarque — Leitor QR Offline</h2>
+        <p id="fiscalStatusModo" class="portal-muted" aria-live="polite">Baixe a base semestral como Fiscal para validar carteirinhas offline e sincronizar as vistorias depois.</p>
+      </div>
+      <div class="portal-header-actions portal-actions-row fiscal-ops-bar">
+        <button type="button" id="btnFiscalBaixarSnapshot" class="btn-portal btn-portal-primary btn-portal-sm">Baixar Base Offline</button>
+        <button type="button" id="btnFiscalSincronizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Sincronizar Fila</button>
+        <span id="fiscalContadorFila" class="portal-badge badge-warn">Fila: 0 pendente(s)</span>
+      </div>
+      <div id="fiscalAvisoAuth" class="portal-subbox hidden">
+        <p><strong>Acesso de Fiscal necessário para baixar snapshot e sincronizar vistorias.</strong> Entre com uma conta <strong>FISCAL</strong> na Área de Acesso ou utilize a base offline já salva neste aparelho.</p>
+        <div><button type="button" id="btnFiscalIrLogin" class="btn-portal btn-portal-secondary btn-portal-sm">Ir para Acesso Fiscal</button></div>
+      </div>
+      <div id="fiscalPainelOperacional" class="portal-stack">
+        <div class="portal-header-actions portal-actions-row">
+          <button type="button" id="btnFiscalIniciarCamera" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="camera"></span>Ler QR com Câmera</button>
+          <button type="button" id="btnFiscalPararCamera" class="btn-portal btn-portal-ghost btn-portal-sm hidden">Parar Câmera</button>
+        </div>
+        <video id="fiscalVideoPreview" class="fiscal-video hidden" autoplay playsinline muted></video>
+        <form id="formFiscalValidar" class="portal-form-row" novalidate>
+          <div class="portal-field portal-field-grow">
+            <label for="fiscalCodigoInput">Código QR Lido ou Protocolo CM-AAAA-NNNN *</label>
+            <input id="fiscalCodigoInput" type="text" maxlength="220" placeholder="OLYMPOS-CM|v1|CM-2026-0001|..." autocomplete="off" required />
+          </div>
+          <div class="portal-field-action portal-inline-actions">
+            <button type="submit" id="btnFiscalValidar" class="btn-portal btn-portal-primary">Validar Embarque</button>
+            <button type="button" id="btnFiscalLimpar" class="btn-portal btn-portal-ghost btn-portal-sm">Limpar</button>
+          </div>
+        </form>
+        <div id="fiscalResultadoBox" class="portal-result-area" aria-live="polite"></div>
+        <div id="fiscalFilaBox" class="portal-result-area" aria-live="polite"></div>
+      </div>`;
+  }
+  const rotas = $('viewRotasMural');
+  if (rotas && !rotas.children.length) {
+    rotas.innerHTML = `
+      <div class="portal-section-head">
+        <h2>Rotas Disponíveis &amp; Mural Oficial</h2>
+        <p id="rotasMuralStatusModo" class="portal-muted" aria-live="polite">Consulte as linhas ativas, pontos de embarque e avisos oficiais da SMEB (disponível offline).</p>
+      </div>
+      <div class="portal-filter-bar">
+        <div class="portal-field">
+          <label for="rotasMuralTurnoFilter">Turno</label>
+          <select id="rotasMuralTurnoFilter">
+            <option value="">Todos</option>
+            <option value="MATUTINO">Matutino</option>
+            <option value="VESPERTINO">Vespertino</option>
+            <option value="NOTURNO">Noturno</option>
+          </select>
+        </div>
+        <div class="portal-field portal-field-grow">
+          <label for="rotasMuralBusca">Buscar rota ou instituição</label>
+          <input id="rotasMuralBusca" type="search" maxlength="80" placeholder="Ex.: UFRN, IFRN, Natal, Centro..." />
+        </div>
+        <div class="portal-field-action">
+          <button type="button" id="btnRotasMuralAtualizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar</button>
+        </div>
+      </div>
+      <div id="muralContribuirMount" class="portal-result-area"></div>
+      <div id="muralAvisosBox" class="portal-result-area" aria-live="polite"></div>
+      <div id="catalogoRotasBox" class="portal-result-area" aria-live="polite"></div>`;
   }
 }
 
@@ -2703,7 +3241,12 @@ async function initPortal(): Promise<void> {
   } catch {
     // A fila legada permanece intocada para triagem da operação.
   }
+  hidratarSecoesEstaticas();
   montarAtmosferaEHero();
+  renderizarPaginaInicial();
+  renderizarPainelAjustes();
+  renderizarMenuAcessoHeader();
+  renderizarMobileSidebar();
   hydratePortalIcons(document);
   bindSpotlightCards();
   bindEventos();
@@ -2727,6 +3270,8 @@ async function initPortal(): Promise<void> {
   atualizarPainelConta();
   atualizarPainelFiscal();
   renderizarQuickStartPortal();
+  renderizarPaginaInicial();
+  renderizarPainelAjustes();
 
   try {
     const params = new URLSearchParams(window.location.search);

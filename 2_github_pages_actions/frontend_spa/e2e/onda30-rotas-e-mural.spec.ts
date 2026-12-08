@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
+import { abrirSecaoPortal } from './helpers/portalTransporteNav';
 
 function gerarCpfSinteticoO30(base9: string): string {
   const nums = base9.replace(/\D/g, '').slice(0, 9).split('').map(Number);
@@ -210,7 +211,7 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
     });
 
     await page.goto('/transporte/');
-    await page.click('#tabRotasMural');
+    await abrirSecaoPortal(page, 'rotas-mural');
     await expect(page.locator('#viewRotasMural')).toBeVisible();
     await expect(page.locator('#catalogoRotasBox')).toContainText('Rota Natal — Campus Central');
     await expect(page.locator('#catalogoRotasBox')).toContainText('Praça da Matriz → IFRN Central');
@@ -230,18 +231,18 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
 
     simularOffline = true;
     await page.reload();
-    await page.click('#tabRotasMural');
+    await abrirSecaoPortal(page, 'rotas-mural');
     await expect(page.locator('#catalogoRotasBox')).toContainText('Rota Natal — Campus Central');
     await expect(page.locator('#muralAvisosBox')).toContainText('[FIXADO] Embarque Praça da Matriz 06:00');
 
     simularOffline = false;
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
     await page.fill('#authLoginIdent', cpfEstudante);
     await page.fill('#authLoginSenha', 'SenhaForte@2026');
     await page.click('#formContaLogin button[type="submit"]');
     await expect(page.locator('#contaLogadaBox')).toContainText('Estudante Rotas Mural E2E');
 
-    await page.click('#tabRotasMural');
+    await abrirSecaoPortal(page, 'rotas-mural');
     await expect(page.locator('#formMuralContribuir')).toBeVisible();
     await page.fill('#muralInputTitulo', 'Parada temporária no anexo');
     await page.fill('#muralInputTexto', 'O embarque de sexta-feira ocorrerá na esquina da biblioteca.');

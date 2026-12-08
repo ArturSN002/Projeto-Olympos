@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { abrirSecaoPortal, alternarTemaPortal } from './helpers/portalTransporteNav';
 
 function gerarCpfSinteticoO33(base9: string): string {
   const nums = base9.replace(/\D/g, '').slice(0, 9).split('').map(Number);
@@ -12,28 +13,27 @@ function gerarCpfSinteticoO33(base9: string): string {
   return nums.join('');
 }
 
-test('Onda 41 mantém as seções visíveis no celular e orienta CPF e PIN no formulário', async ({ page }) => {
+test('Onda 41 mantém navegação por barra lateral no celular e orienta CPF e PIN no formulário', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.route('**/functions/v1/transporte-publico', async (route) => {
     await route.fulfill({ json: { ok: true, rotas: [], paradas: [] } });
   });
   await page.goto('./transporte/');
-  const abas = page.getByRole('tablist', { name: 'Seções disponíveis' });
-  await expect(abas.locator('[tabindex="0"], [role="tab"]:not([tabindex])')).toHaveCount(1);
+  await expect(page.locator('#viewInicio')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-  const tabsLayout = await abas.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { overflowX: cs.overflowX, scrollSnapType: cs.scrollSnapType };
-  });
-  expect(tabsLayout.overflowX).toBe('auto');
-  expect(tabsLayout.scrollSnapType).toContain('x');
-  const consulta = page.locator('#tabConsulta');
-  expect(await consulta.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-  await consulta.focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#tabInscricao')).toBeFocused();
-  await expect(consulta).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('Enter');
+
+  const mobileBtn = page.locator('#portalMobileMenuBtn');
+  await expect(mobileBtn).toBeVisible();
+  await expect(page.locator('.portal-nav')).toBeHidden();
+  expect(await mobileBtn.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+
+  await mobileBtn.click();
+  const sidebar = page.locator('#portalMobileSidebar');
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar.locator('#portalMobileDropdownEstudante > .portal-nav-dropdown-trigger')).toBeVisible();
+  await expect(sidebar.locator('#portalMobileDropdownInscricoes > .portal-nav-dropdown-trigger')).toBeVisible();
+
+  await abrirSecaoPortal(page, 'inscricao');
   await expect(page.locator('#viewInscricao')).toBeVisible();
   await page.locator('#btnStep1Avancar').click();
   await expect(page.locator('#inscStep1Feedback')).toContainText('CPF inválido');
@@ -85,25 +85,60 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/transporte/');
 
-    // 1. Brand mark Templo Olympos hidratado, pílula de semestre e card 24px
-    await expect(page.locator('.portal-brand-badge svg')).toBeVisible();
+    // 1. Emblema Hermes hidratado, pílula de semestre, ausência de badge Online/Voltar ao Hub e Hero inicial
+    await expect(page.locator('#portalBrandHomeBtn .portal-brand-badge svg')).toBeVisible();
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', /hermes-favicon/);
     await expect(page.locator('#portalHeaderSemestrePill')).toContainText('2026.1');
+    await expect(page.locator('#portalOnlineBadge')).toHaveCount(0);
+    await expect(page.locator('a[href="../"], a[href*="Voltar ao Hub"]')).toHaveCount(0);
+
+    await expect(page.locator('#viewInicio')).toBeVisible();
+    await expect(page.locator('#portalHero')).toBeHidden();
+    await expect(page.locator('#viewInicio .portal-home-card')).toHaveCount(3);
+
+    // 2. Navbar estilo Hub: dropdowns Estudante/Inscrições, botão Rotas e mural sem corte e botão de Acesso
+    await page.locator('#btnDropdownEstudante').click();
+    await expect(page.locator('#menuDropdownEstudante')).toBeVisible();
+    await expect(page.locator('#tabConsulta')).toBeVisible();
+    await expect(page.locator('#tabConta')).toBeVisible();
+    await expect(page.locator('#tabCarteira')).toBeVisible();
+
+    await page.locator('#btnDropdownInscricoes').click();
+    await expect(page.locator('#menuDropdownInscricoes')).toBeVisible();
+    await expect(page.locator('#tabInscricao')).toBeVisible();
+    await expect(page.locator('#tabResgate')).toBeVisible();
+
+    const rotasBox = await page.locator('#tabRotasMural').boundingBox();
+    expect(rotasBox).not.toBeNull();
+    expect((rotasBox?.x ?? 0) + (rotasBox?.width ?? 0)).toBeLessThanOrEqual(1280);
+
+    await page.locator('#portalAccessBtn').click();
+    const accessMenu = page.locator('#portalAccessMenu');
+    await expect(accessMenu).toBeVisible();
+    await expect(accessMenu).toContainText('Estudante');
+    await expect(accessMenu).toContainText('Servidor');
+    await accessMenu.locator('[data-portal-access="FISCAL"]').click();
+    await expect(page.locator('#viewConta')).toBeVisible();
+    await expect(page.locator('#authLoginPapel')).toHaveValue('FISCAL');
+
+    // 3. Card 24px e Hero dinâmico acompanham troca de abas
+    await abrirSecaoPortal(page, 'consulta');
     const cardRadius = await page.locator('#viewConsulta').evaluate((el) => getComputedStyle(el).borderRadius);
     expect(cardRadius).toBe('24px');
-
-    // 2. Hero dinâmico acompanha a troca de abas
+    await expect(page.locator('#portalHero')).toBeVisible();
     await expect(page.locator('#portalHeroAccent')).toContainText('Inscrição & Protocolo');
-    await page.click('#tabInscricao');
+
+    await abrirSecaoPortal(page, 'inscricao');
     await expect(page.locator('#portalHeroAccent')).toContainText('Vaga & Renovação');
 
-    // 3. Stepper conectado marca Etapa 1 como 'done' ao avançar para Etapa 2
+    // 4. Stepper conectado marca Etapa 1 como 'done' ao avançar para Etapa 2
     await page.fill('#inscCpfInput', cpfAluno);
     await page.click('#btnStep1Avancar');
     await expect(page.locator('#inscStep2')).toBeVisible();
     await expect(page.locator('[data-step-indicator="1"]')).toHaveAttribute('data-step-state', 'done');
     await expect(page.locator('[data-step-indicator="2"]')).toHaveAttribute('data-step-state', 'active');
 
-    // 4. Paridade cromática 60-30-10 & meta[name="theme-color"] + WCAG 2.2 AA em 3 temas (1280px e 360px)
+    // 5. Paridade cromática 60-30-10 & Ajustes (tema + status do sistema) + WCAG 2.2 AA em 3 temas (1280px e 360px)
     const themeExpectations = [
       { choice: 'light', bg: 'rgb(248, 249, 250)', meta: '#F8F9FA' },
       { choice: 'dark', bg: 'rgb(11, 13, 18)', meta: '#0B0D12' },
@@ -122,7 +157,7 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
       expect(overflow, `Overflow horizontal no viewport ${vp.width}x${vp.height}`).toBeLessThanOrEqual(1);
     }
 
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
     const painelConta = page.locator('#viewConta');
     await expect(painelConta).toBeVisible();
     await painelConta.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
@@ -130,7 +165,11 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await expect(page.locator('#btnSolicitarPin')).toBeInViewport();
     const excessoConta = await painelConta.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(excessoConta).toBeLessThanOrEqual(1);
-    await page.click('#tabInscricao');
+
+    await abrirSecaoPortal(page, 'ajustes');
+    await expect(page.locator('#viewAjustes')).toBeVisible();
+    await expect(page.locator('#portalAjustesStatusRede')).toBeVisible();
+    await expect(page.locator('#viewAjustes')).toContainText('2026.1');
 
     for (const vp of [
       { width: 1280, height: 800 },
@@ -138,7 +177,7 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     ]) {
       await page.setViewportSize(vp);
       for (const item of themeExpectations) {
-        await page.click(`[data-theme-choice="${item.choice}"]`);
+        await alternarTemaPortal(page, item.choice, 'ajustes');
         const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         expect(bodyBg, `Body BG em ${item.choice} (${vp.width}px)`).toBe(item.bg);
         const metaContent = await page.locator('meta[name="theme-color"]').getAttribute('content');

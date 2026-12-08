@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
+import { abrirSecaoPortal } from './helpers/portalTransporteNav';
 
 test.describe('Ondas F5–F8 — Modernização Nativa (Top Layer, <dialog>, View Transitions, Switch & PWA)', () => {
   test('1. Toasts Popover Top Layer acima de <dialog>, <dialog> de domínio com Escape/foco e Switch acessível', async ({
@@ -178,9 +179,9 @@ test.describe('Ondas F5–F8 — Modernização Nativa (Top Layer, <dialog>, Vie
     expect(sharedPayloads[0].url).not.toMatch(/cpf/i);
 
     // Alternar abas com reduced-motion ativo não deve lançar erro nem travar exibição
-    await page.click('#tabConsulta');
+    await abrirSecaoPortal(page, 'consulta');
     await expect(page.locator('#viewConsulta')).toBeVisible();
-    await page.click('#tabCartorio');
+    await abrirSecaoPortal(page, 'cartorio');
     await expect(page.locator('#viewCartorio')).toBeVisible();
 
     expect(pageErrors).toEqual([]);

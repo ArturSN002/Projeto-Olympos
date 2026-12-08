@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
+import { abrirSecaoPortal, alternarTemaPortal } from './helpers/portalTransporteNav';
 
 function gerarCpfSinteticoO28(base9: string): string {
   const nums = base9.replace(/\D/g, '').slice(0, 9).split('').map(Number);
@@ -160,16 +161,16 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     });
 
     await page.goto('./transporte/');
-    await page.click('#tabCarteira');
+    await abrirSecaoPortal(page, 'carteira');
     await expect(page.locator('#btnCarteiraImprimir')).toBeDisabled();
     await expect(page.locator('#btnCarteiraLimparOffline')).toBeDisabled();
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
     await page.fill('#authLoginIdent', cpfAluno);
     await page.fill('#authLoginSenha', 'Olympos2028');
     await page.click('#btnAuthEntrar');
     await expect(page.locator('#contaLogadaBox')).toContainText('Estudante Carteira Offline');
 
-    await page.click('#tabCarteira');
+    await abrirSecaoPortal(page, 'carteira');
     await expect(page.locator('#carteiraDigitalBox')).toContainText('M+N');
     await expect(page.locator('#carteiraDigitalBox .carteira-qr-img')).toBeVisible();
     await expect(page.locator('#carteiraStatusModo')).toContainText('disponível offline');
@@ -179,7 +180,7 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     // Simula perda total de rede (modo ônibus) e recarrega o Portal
     simularOffline = true;
     await page.reload();
-    await page.click('#tabCarteira');
+    await abrirSecaoPortal(page, 'carteira');
     await expect(page.locator('#carteiraDigitalBox')).toContainText('CM-2026-0001');
     await expect(page.locator('#carteiraDigitalBox')).toContainText('Modo Offline');
     await expect(page.locator('#carteiraStatusModo')).toContainText('Cópia offline');
@@ -187,7 +188,7 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     expect(await page.locator('.carteira-card').evaluate((card) => card.scrollWidth - card.clientWidth)).toBeLessThanOrEqual(1);
 
     for (const choice of ['light', 'dark', 'high-contrast']) {
-      await page.click(`[data-theme-choice="${choice}"]`);
+      await alternarTemaPortal(page, choice, 'carteira');
       const axeRes = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();

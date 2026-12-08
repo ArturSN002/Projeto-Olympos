@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { OFFLINE_CARTEIRA_STORAGE_KEY } from '../src/shared/transporte/carteiraEngine';
+import { abrirSecaoPortal } from './helpers/portalTransporteNav';
 
 const cpf = '529.104.837-97';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -9,7 +10,7 @@ const residenciaAnterior = '11111111-1111-4111-8111-111111111111';
 const residenciaNova = '22222222-2222-4222-8222-222222222222';
 
 async function entrar(page: Page) {
-  await page.locator('#tabConta').click();
+  await abrirSecaoPortal(page, 'conta');
   await page.locator('#authLoginIdent').fill(cpf);
   await page.locator('#authLoginSenha').fill('senha-sintetica');
   await page.locator('#btnAuthEntrar').click();
@@ -103,7 +104,7 @@ test('renova a inscrição autenticada e retoma a substituição de PDF na mesma
 
   await page.goto('./transporte/');
   await entrar(page);
-  await page.locator('#tabInscricao').click();
+  await abrirSecaoPortal(page, 'inscricao');
   await page.locator('#inscTipoFluxo').selectOption('RENOVACAO');
   await page.locator('#inscCpfInput').fill(cpf);
   await page.locator('#btnStep1Avancar').click();
@@ -118,7 +119,7 @@ test('renova a inscrição autenticada e retoma a substituição de PDF na mesma
   await expect(page.locator('#protocoloIdAluno')).toHaveText('CM-E2E-039');
   expect(renovou).toBe(true);
 
-  await page.locator('#tabResgate').click();
+  await abrirSecaoPortal(page, 'resgate');
   await page.locator('#formResgateIdentificar button[type="submit"]').click();
   const input = page.locator('#resgateFile_COMPROVANTE_RESIDENCIA');
   const arquivo = { name: 'residencia.pdf', mimeType: 'application/pdf', buffer: Buffer.from('arquivo inválido') };
@@ -163,7 +164,7 @@ for (const motivo of ['prazo', 'revogação'] as const) {
     });
     await page.goto('./transporte/');
     await entrar(page);
-    await page.locator('#tabConsulta').click();
+    await abrirSecaoPortal(page, 'consulta');
     await page.locator('#btnConsultarCpf').click();
     await expect(page.locator('#consultaResultadoBox')).toContainText('PRIVADO-39');
     const carteira = OFFLINE_CARTEIRA_STORAGE_KEY + ':v2:aparelho-e2e:conta-e2e';
@@ -174,7 +175,7 @@ for (const motivo of ['prazo', 'revogação'] as const) {
     if (motivo === 'prazo') await page.clock.fastForward(120_001);
     else await page.locator('#btnConsultarCpf').click();
     await expect(page.locator('#consultaResultadoBox')).toBeEmpty();
-    await page.locator('#tabConta').click();
+    await abrirSecaoPortal(page, 'conta');
     await expect(page.locator('#formContaLogin')).toBeVisible();
     expect(await page.evaluate((chave) => ({
       sessao: sessionStorage.getItem('olympos_transporte_campo_session'),

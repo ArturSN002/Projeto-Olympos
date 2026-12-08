@@ -14,8 +14,8 @@
   <meta name="description" content="Portal do Transporte Escolar e Universitário — SMEB Ceará-Mirim/RN" />
   <title>Portal do Transporte — SMEB Ceará-Mirim</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="../assets/favicon.svg" />
+  <link rel="icon" href="../assets/hermes-favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/hermes-favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
@@ -25,42 +25,78 @@
 
   <header class="portal-header">
     <div class="portal-header-inner">
-      <div class="portal-brand">
-        <span class="portal-brand-badge" data-portal-icon="temple" aria-hidden="true"></span>
-        <div class="portal-brand-meta">
-          <span class="portal-eyebrow">SMEB Ceará-Mirim/RN • Transporte Escolar</span>
-          <div class="portal-title-row">
-            <h1 class="portal-title">Portal do Transporte</h1>
-            <span id="portalHeaderSemestrePill" class="portal-edition-pill">SMEB • TRANSPORTE</span>
-          </div>
-        </div>
+      <div class="portal-brand-group">
+        <button type="button" id="portalMobileMenuBtn" class="portal-icon-capsule-btn portal-mobile-menu-btn" aria-label="Abrir navegação" aria-expanded="false" aria-controls="portalMobileSidebar"><span data-portal-icon="menu"></span></button>
+        <button type="button" id="portalBrandHomeBtn" class="portal-brand" data-portal-goto="inicio" aria-label="Portal do Transporte — Página Inicial">
+          <span class="portal-brand-badge" data-portal-icon="hermes" aria-hidden="true"></span>
+          <span class="portal-brand-meta">
+            <span class="portal-eyebrow">SMEB Ceará-Mirim/RN • Transporte Escolar</span>
+            <span class="portal-title-row">
+              <h1 class="portal-title">Portal do Transporte</h1>
+              <span id="portalHeaderSemestrePill" class="portal-edition-pill">SMEB • TRANSPORTE</span>
+            </span>
+          </span>
+        </button>
       </div>
 
-      <div class="portal-theme-bar" role="group" aria-label="Tema visual do portal">
-        <button type="button" class="theme-btn active" data-theme-choice="light" aria-pressed="true"><span data-portal-icon="sun"></span><span class="theme-btn-label">Claro</span></button>
-        <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false"><span data-portal-icon="moon"></span><span class="theme-btn-label">Escuro</span></button>
-        <button type="button" class="theme-btn" data-theme-choice="high-contrast" aria-pressed="false"><span data-portal-icon="contrast"></span><span class="theme-btn-label">Alto Contraste</span></button>
+      <div class="portal-header-controls">
+        <div class="portal-nav-dropdown portal-access-dropdown" id="portalAccessDropdown">
+          <button type="button" id="portalAccessBtn" class="portal-user-capsule-btn" aria-haspopup="true" aria-expanded="false" aria-controls="portalAccessMenu" title="Acessar como Estudante ou Servidor">
+            <span class="portal-user-avatar-dot" id="portalAccessInitials">VS</span>
+            <span class="portal-user-capsule-meta">
+              <span id="portalAccessName" class="portal-user-capsule-name">Entrar</span>
+              <span id="portalAccessRole" class="portal-user-capsule-role">Estudante / Servidor</span>
+            </span>
+            <span class="portal-dropdown-caret" data-portal-icon="chevronDown" aria-hidden="true"></span>
+          </button>
+          <div id="portalAccessMenu" class="portal-dropdown-menu portal-dropdown-menu-right" role="menu" aria-labelledby="portalAccessBtn"></div>
+        </div>
       </div>
     </div>
 
-    <nav class="portal-nav" aria-label="Serviços do Portal do Transporte">
+    <nav class="portal-nav" aria-label="Navegação do Portal do Transporte">
       <div class="portal-nav-inner">
-        <div class="portal-tabs" role="tablist" aria-label="Seções disponíveis">
-          <button type="button" id="tabConsulta" class="portal-tab active" role="tab" aria-selected="true" aria-controls="viewConsulta" data-portal-tab="consulta"><span data-portal-icon="search"></span>Consultar inscrição</button>
-          <button type="button" id="tabInscricao" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewInscricao" data-portal-tab="inscricao"><span data-portal-icon="filePlus"></span>Inscrição e renovação</button>
-          <button type="button" id="tabResgate" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewResgate" data-portal-tab="resgate"><span data-portal-icon="upload"></span>Substituir anexos</button>
-          <button type="button" id="tabConta" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewConta" data-portal-tab="conta"><span data-portal-icon="user"></span>Área do Estudante</button>
-          <button type="button" id="tabCarteira" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewCarteira" data-portal-tab="carteira"><span data-portal-icon="idCard"></span>Minha carteirinha</button>
-          <button type="button" id="tabCartorio" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewCartorio" data-portal-tab="cartorio"><span data-portal-icon="shieldCheck"></span>Cartório Digital</button>
-          <button type="button" id="tabFiscal" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewFiscal" data-portal-tab="fiscal"><span data-portal-icon="qrCode"></span>Fiscalização QR</button>
-          <button type="button" id="tabRotasMural" class="portal-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="viewRotasMural" data-portal-tab="rotas-mural"><span data-portal-icon="route"></span>Rotas e mural</button>
+        <button type="button" id="tabInicio" class="portal-nav-link active" data-portal-tab="inicio" aria-current="page">Início</button>
+        <span class="portal-nav-divider" aria-hidden="true"></span>
+
+        <div class="portal-nav-dropdown" id="portalDropdownEstudante">
+          <button type="button" id="btnDropdownEstudante" class="portal-nav-link portal-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="menuDropdownEstudante">
+            <span>Estudante</span>
+            <span class="portal-dropdown-caret" data-portal-icon="chevronDown" aria-hidden="true"></span>
+          </button>
+          <div id="menuDropdownEstudante" class="portal-dropdown-menu" role="menu" aria-labelledby="btnDropdownEstudante">
+            <button type="button" id="tabConsulta" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-tab="consulta"><span data-portal-icon="search"></span><span>Consultar inscrição</span></button>
+            <button type="button" id="tabConta" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-tab="conta"><span data-portal-icon="user"></span><span>Área do Estudante</span></button>
+            <button type="button" id="tabCarteira" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-tab="carteira"><span data-portal-icon="idCard"></span><span>Minha carteirinha</span></button>
+          </div>
         </div>
+
+        <div class="portal-nav-dropdown" id="portalDropdownInscricoes">
+          <button type="button" id="btnDropdownInscricoes" class="portal-nav-link portal-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="menuDropdownInscricoes">
+            <span>Inscrições</span>
+            <span class="portal-dropdown-caret" data-portal-icon="chevronDown" aria-hidden="true"></span>
+          </button>
+          <div id="menuDropdownInscricoes" class="portal-dropdown-menu" role="menu" aria-labelledby="btnDropdownInscricoes">
+            <button type="button" id="tabInscricao" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-tab="inscricao"><span data-portal-icon="filePlus"></span><span>Inscrição e renovação</span></button>
+            <button type="button" id="tabResgate" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-tab="resgate"><span data-portal-icon="upload"></span><span>Substituir anexos</span></button>
+          </div>
+        </div>
+
+        <span class="portal-nav-divider" aria-hidden="true"></span>
+        <button type="button" id="tabCartorio" class="portal-nav-link" data-portal-tab="cartorio">Cartório Digital</button>
+        <button type="button" id="tabFiscal" class="portal-nav-link" data-portal-tab="fiscal">Fiscalização QR</button>
+        <button type="button" id="tabRotasMural" class="portal-nav-link" data-portal-tab="rotas-mural">Rotas e mural</button>
+        <span class="portal-nav-divider" aria-hidden="true"></span>
+        <button type="button" id="tabAjustes" class="portal-nav-link" data-portal-tab="ajustes">Ajustes</button>
       </div>
     </nav>
   </header>
 
+  <div id="portalSidebarBackdrop" class="portal-sidebar-backdrop" aria-hidden="true"></div>
+  <aside id="portalMobileSidebar" class="portal-mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="portalMobileDrawerTitle" aria-hidden="true" inert></aside>
+
   <main id="portalMain" class="portal-main">
-    <section id="portalHero" class="portal-hero" aria-label="Contexto do serviço ativo"></section>
+    <section id="portalHero" class="portal-hero hidden" aria-label="Contexto do serviço ativo"></section>
 
     <div id="portalSwBanner" class="portal-alert hidden" role="status">
       <span>Nova versão do Portal disponível.</span>
@@ -69,7 +105,9 @@
 
     <div id="portalToast" class="portal-toast hidden" role="status" aria-live="polite"></div>
 
-    <section id="viewConsulta" class="portal-card" role="tabpanel" aria-labelledby="tabConsulta">
+    <section id="viewInicio" class="portal-home-view" aria-label="Página inicial do Portal do Transporte"></section>
+
+    <section id="viewConsulta" class="portal-card hidden" aria-labelledby="tabConsulta">
       <div class="portal-section-head">
         <h2>Consultar Minha Inscrição</h2>
         <p class="portal-muted">Entre na Área do Estudante para ver o status da sua inscrição, os pareceres e os anexos.</p>
@@ -83,7 +121,7 @@
       <div id="portalQuickStart" class="portal-quickstart"></div>
     </section>
 
-    <section id="viewInscricao" class="portal-card hidden" role="tabpanel" aria-labelledby="tabInscricao">
+    <section id="viewInscricao" class="portal-card hidden" aria-labelledby="tabInscricao">
       <div class="portal-section-head">
         <h2>Inscrição &amp; Renovação Semestral</h2>
         <p id="inscSemestreBadge" class="portal-muted">Carregando semestre letivo vigente e rotas...</p>
@@ -262,7 +300,7 @@
       <div id="inscProtocoloBox" class="portal-result-area hidden" aria-live="polite"></div>
     </section>
 
-    <section id="viewResgate" class="portal-card hidden" role="tabpanel" aria-labelledby="tabResgate">
+    <section id="viewResgate" class="portal-card hidden" aria-labelledby="tabResgate">
       <div class="portal-section-head">
         <h2>Substituição Pontual de Anexos</h2>
         <p class="portal-muted">Corrija um documento rejeitado ou desatualizado sem precisar refazer toda a inscrição.</p>
@@ -285,7 +323,7 @@
       </div>
     </section>
 
-    <section id="viewConta" class="portal-card hidden" role="tabpanel" aria-labelledby="tabConta">
+    <section id="viewConta" class="portal-card hidden" aria-labelledby="tabConta">
       <div class="portal-section-head">
         <h2>Área do Estudante &amp; Fiscais</h2>
         <p class="portal-muted">Acesso pessoal para acompanhar sua inscrição, comunicados e documentos.</p>
@@ -304,7 +342,7 @@
               <label for="authLoginPapel">Perfil de Acesso</label>
               <select id="authLoginPapel">
                 <option value="ESTUDANTE">Estudante</option>
-                <option value="FISCAL">Fiscal Autorizado</option>
+                <option value="FISCAL">Servidor / Fiscal Autorizado</option>
               </select>
             </div>
             <div class="portal-field">
@@ -336,7 +374,7 @@
               <label for="authRecPapel">Perfil de acesso</label>
               <select id="authRecPapel">
                 <option value="ESTUDANTE">Estudante</option>
-                <option value="FISCAL">Fiscal autorizado</option>
+                <option value="FISCAL">Servidor / Fiscal autorizado</option>
               </select>
             </div>
             <div class="portal-field portal-field-grow">
@@ -373,7 +411,7 @@
       <div id="contaLogadaBox" class="portal-stack hidden"></div>
     </section>
 
-    <section id="viewCarteira" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCarteira">
+    <section id="viewCarteira" class="portal-card hidden" aria-labelledby="tabCarteira">
       <div class="portal-section-head">
         <h2>Minha carteirinha digital</h2>
         <p id="carteiraStatusModo" class="portal-muted carteira-status" role="status"></p>
@@ -388,7 +426,7 @@
       <div id="carteiraDigitalBox" class="portal-result-area"></div>
     </section>
 
-    <section id="viewCartorio" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCartorio">
+    <section id="viewCartorio" class="portal-card hidden" aria-labelledby="tabCartorio">
       <div class="portal-section-head">
         <h2>Cartório Digital Público — Validação de Autenticidade</h2>
         <p class="portal-muted">Verifique a autenticidade da carteirinha ou declaração de transporte da SMEB com privacidade preservada.</p>
@@ -407,80 +445,15 @@
       <div id="cartorioResultadoBox" class="portal-result-area" aria-live="polite"></div>
     </section>
 
-    <section id="viewFiscal" class="portal-card hidden" role="tabpanel" aria-labelledby="tabFiscal">
-      <div class="portal-section-head">
-        <h2>Fiscalização de Embarque — Leitor QR Offline</h2>
-        <p id="fiscalStatusModo" class="portal-muted" aria-live="polite">Baixe a base semestral como Fiscal para validar carteirinhas offline e sincronizar as vistorias depois.</p>
-      </div>
+    <section id="viewFiscal" class="portal-card hidden" aria-labelledby="tabFiscal"></section>
 
-      <div class="portal-header-actions portal-actions-row fiscal-ops-bar">
-        <button type="button" id="btnFiscalBaixarSnapshot" class="btn-portal btn-portal-primary btn-portal-sm">Baixar Base Offline</button>
-        <button type="button" id="btnFiscalSincronizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Sincronizar Fila</button>
-        <span id="fiscalContadorFila" class="portal-badge badge-warn">Fila: 0 pendente(s)</span>
-      </div>
+    <section id="viewRotasMural" class="portal-card hidden" aria-labelledby="tabRotasMural"></section>
 
-      <div id="fiscalAvisoAuth" class="portal-subbox hidden">
-        <p><strong>Acesso de Fiscal necessário para baixar snapshot e sincronizar vistorias.</strong> Entre com uma conta <strong>FISCAL</strong> na Área de Acesso ou utilize a base offline já salva neste aparelho.</p>
-        <div>
-          <button type="button" id="btnFiscalIrLogin" class="btn-portal btn-portal-secondary btn-portal-sm">Ir para Acesso Fiscal</button>
-        </div>
-      </div>
-
-      <div id="fiscalPainelOperacional" class="portal-stack">
-        <div class="portal-header-actions portal-actions-row">
-          <button type="button" id="btnFiscalIniciarCamera" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="camera"></span>Ler QR com Câmera</button>
-          <button type="button" id="btnFiscalPararCamera" class="btn-portal btn-portal-ghost btn-portal-sm hidden">Parar Câmera</button>
-        </div>
-        <video id="fiscalVideoPreview" class="fiscal-video hidden" autoplay playsinline muted></video>
-
-        <form id="formFiscalValidar" class="portal-form-row" novalidate>
-          <div class="portal-field portal-field-grow">
-            <label for="fiscalCodigoInput">Código QR Lido ou Protocolo CM-AAAA-NNNN *</label>
-            <input id="fiscalCodigoInput" type="text" maxlength="220" placeholder="OLYMPOS-CM|v1|CM-2026-0001|..." autocomplete="off" required />
-          </div>
-          <div class="portal-field-action portal-inline-actions">
-            <button type="submit" id="btnFiscalValidar" class="btn-portal btn-portal-primary">Validar Embarque</button>
-            <button type="button" id="btnFiscalLimpar" class="btn-portal btn-portal-ghost btn-portal-sm">Limpar</button>
-          </div>
-        </form>
-
-        <div id="fiscalResultadoBox" class="portal-result-area" aria-live="polite"></div>
-        <div id="fiscalFilaBox" class="portal-result-area" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section id="viewRotasMural" class="portal-card hidden" role="tabpanel" aria-labelledby="tabRotasMural">
-      <div class="portal-section-head">
-        <h2>Rotas Disponíveis &amp; Mural Oficial</h2>
-        <p id="rotasMuralStatusModo" class="portal-muted" aria-live="polite">Consulte as linhas ativas, pontos de embarque e avisos oficiais da SMEB (disponível offline).</p>
-      </div>
-      <div class="portal-filter-bar">
-        <div class="portal-field">
-          <label for="rotasMuralTurnoFilter">Turno</label>
-          <select id="rotasMuralTurnoFilter">
-            <option value="">Todos</option>
-            <option value="MATUTINO">Matutino</option>
-            <option value="VESPERTINO">Vespertino</option>
-            <option value="NOTURNO">Noturno</option>
-          </select>
-        </div>
-        <div class="portal-field portal-field-grow">
-          <label for="rotasMuralBusca">Buscar rota ou instituição</label>
-          <input id="rotasMuralBusca" type="search" maxlength="80" placeholder="Ex.: UFRN, IFRN, Natal, Centro..." />
-        </div>
-        <div class="portal-field-action">
-          <button type="button" id="btnRotasMuralAtualizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar</button>
-        </div>
-      </div>
-      <div id="muralContribuirMount" class="portal-result-area"></div>
-      <div id="muralAvisosBox" class="portal-result-area" aria-live="polite"></div>
-      <div id="catalogoRotasBox" class="portal-result-area" aria-live="polite"></div>
-    </section>
+    <section id="viewAjustes" class="portal-card hidden" aria-labelledby="tabAjustes"></section>
   </main>
 
   <footer class="portal-footer">
-    <span>Hub Olympos V7.1.0 • Secretaria Municipal de Educação Básica de Ceará-Mirim/RN</span>
-    <a href="../" class="portal-footer-link"><span>Voltar ao Hub Olympos</span><span data-portal-icon="externalLink"></span></a>
+    <span>Transporte SMEB • Secretaria Municipal de Educação Básica de Ceará-Mirim/RN</span>
   </footer>
 
   <script type="module" src="../src/portal-transporte/main.ts"></script>

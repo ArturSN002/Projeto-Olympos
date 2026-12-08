@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
+import { abrirSecaoPortal, alternarTemaPortal } from './helpers/portalTransporteNav';
 
 test.describe('Onda 29 — Cartório Digital Público Zero-PII & Fiscal QR Offline', () => {
   test('Backoffice SMEB: provisiona conta FISCAL e consulta histórico de fiscalizações QR (WCAG 2.2 AA)', async ({ page }) => {
@@ -118,7 +119,7 @@ test.describe('Onda 29 — Cartório Digital Público Zero-PII & Fiscal QR Offli
     expect(portalHtml).not.toContain('btnAcionarSos');
 
     for (const theme of ['light', 'dark', 'high-contrast'] as const) {
-      await page.click(`[data-theme-choice="${theme}"]`);
+      await alternarTemaPortal(page, theme, 'cartorio');
       const axe = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -244,7 +245,7 @@ test.describe('Onda 29 — Cartório Digital Público Zero-PII & Fiscal QR Offli
     });
 
     await page.goto('/transporte/');
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
     await page.selectOption('#authLoginPapel', 'FISCAL');
     await page.fill('#authLoginIdent', 'FISCAL_E2E_01');
     await page.fill('#authLoginSenha', 'FiscalSeguro123');

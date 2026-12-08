@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
+import { abrirSecaoPortal } from './helpers/portalTransporteNav';
 
 function gerarCpfSinteticoO31(base9: string): string {
   const nums = base9.replace(/\D/g, '').slice(0, 9).split('').map(Number);
@@ -177,7 +178,7 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
     });
 
     await page.goto('./transporte/');
-    await page.click('#tabConta');
+    await abrirSecaoPortal(page, 'conta');
     await page.fill('#authLoginIdent', cpfEstudante);
     await page.fill('#authLoginSenha', 'SenhaForte@2026');
     await page.click('#formContaLogin button[type="submit"]');
