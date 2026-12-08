@@ -10,7 +10,7 @@
       <h3 id="modalTranspSemestreTitle" class="modal-title">Cadastrar Semestre Letivo</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspSemestre" aria-label="Fechar modal de semestre">&times;</button>
     </div>
-    <form id="formTranspSemestre" class="modal-body" style="display: grid; gap: 12px;">
+    <form id="formTranspSemestre" class="modal-body transp-modal-form">
       <input type="hidden" id="transpSemestreId" value="" />
       <div class="transp-field-grid-3">
         <div>
@@ -27,9 +27,9 @@
         <div>
           <label for="transpSemestreStatus" class="form-label">Status *</label>
           <select id="transpSemestreStatus" class="form-input" required>
-            <option value="ATUAL">ATUAL</option>
-            <option value="PASSADO">PASSADO</option>
-            <option value="ARQUIVADO">ARQUIVADO</option>
+            <option value="ATUAL">Atual</option>
+            <option value="PASSADO">Encerrado</option>
+            <option value="ARQUIVADO">Arquivado</option>
           </select>
         </div>
       </div>
@@ -77,7 +77,7 @@
       <h3 id="modalTranspRotaTitle" class="modal-title">Cadastrar Rota de Transporte</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspRota" aria-label="Fechar modal de rota">&times;</button>
     </div>
-    <form id="formTranspRota" class="modal-body" style="display: grid; gap: 12px;">
+    <form id="formTranspRota" class="modal-body transp-modal-form">
       <input type="hidden" id="transpRotaId" value="" />
       <div class="transp-field-grid-2">
         <div>
@@ -150,7 +150,7 @@
       <h3 id="modalTranspVeiculoTitle" class="modal-title">Cadastrar Veículo da Frota</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspVeiculo" aria-label="Fechar modal de veículo">&times;</button>
     </div>
-    <form id="formTranspVeiculo" class="modal-body" style="display: grid; gap: 12px;">
+    <form id="formTranspVeiculo" class="modal-body transp-modal-form">
       <input type="hidden" id="transpVeiculoId" value="" />
       <div class="transp-field-grid-3">
         <div>
@@ -207,7 +207,7 @@
       <h3 id="modalTranspParadaTitle" class="modal-title">Cadastrar Parada Georreferenciada</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspParada" aria-label="Fechar modal de parada">&times;</button>
     </div>
-    <form id="formTranspParada" class="modal-body" style="display: grid; gap: 12px;">
+    <form id="formTranspParada" class="modal-body transp-modal-form">
       <input type="hidden" id="transpParadaId" value="" />
       <div class="transp-field-grid-2">
         <div>
@@ -260,7 +260,7 @@
   </div>
 </dialog>
 
-<!-- Modal 5: Contas de Campo & Reset Administrativo de Senha (Onda 27) -->
+<!-- Modal 5: Contas de Campo & Reset Administrativo de Senha -->
 <dialog
   id="modalTranspContasCampo"
   class="olympos-native-dialog olympos-modal-dialog olympos-modal-lg"
@@ -269,11 +269,11 @@
 >
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="modalTranspContasCampoTitle" class="modal-title">Contas de Campo &amp; Reset Administrativo</h3>
+      <h3 id="modalTranspContasCampoTitle" class="modal-title">Contas de Campo &amp; Fiscais</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspContasCampo" aria-label="Fechar modal de contas de campo">&times;</button>
     </div>
-    <div class="modal-body" style="display: grid; gap: 12px;">
-      <form id="formTranspNovoFiscal" class="transp-info-card" style="display:grid; gap:8px;" data-requires-auth="true" data-perm="transporte.operar">
+    <div class="modal-body transp-modal-form">
+      <form id="formTranspNovoFiscal" class="transp-info-card transp-modal-subcard" data-requires-auth="true" data-perm="transporte.operar">
         <strong>Cadastrar / Reativar Fiscal de Embarque (SMEB)</strong>
         <div class="transp-field-grid-2">
           <div>
@@ -285,26 +285,25 @@
             <input type="text" id="transpFiscalIdentificador" class="form-input" maxlength="40" placeholder="Ex.: FISCAL_SMEB01" required />
           </div>
         </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end;">
-          <div style="flex: 1 1 220px;">
+        <div class="transp-modal-search-bar transp-modal-search-end">
+          <div class="transp-flex-grow">
             <label for="transpFiscalEmail" class="form-label">E-mail Institucional (para 1º acesso)</label>
             <input type="email" id="transpFiscalEmail" class="form-input" maxlength="120" placeholder="fiscal@smeb.rn.gov.br" />
           </div>
           <button type="submit" id="btnSalvarTranspFiscal" class="btn btn-primary btn-sm">Provisionar Fiscal</button>
         </div>
       </form>
-      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+      <div class="transp-modal-search-bar">
         <label for="transpContasBuscaInput" class="sr-only">Buscar conta de campo</label>
         <input
           type="search"
           id="transpContasBuscaInput"
-          class="form-input"
-          style="flex: 1 1 240px;"
+          class="form-input transp-flex-grow"
           placeholder="Buscar por nome, ID CM-YYYY-NNNN ou CPF mascarado..."
         />
         <button type="button" id="btnTranspContasBuscar" class="btn btn-secondary btn-sm">Buscar</button>
       </div>
-      <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+      <div class="table-responsive transp-modal-table-scroll">
         <table class="data-table">
           <thead>
             <tr>
@@ -316,7 +315,7 @@
           </thead>
           <tbody id="transpContasTbody">
             <tr>
-              <td colspan="4" style="text-align:center; padding:1rem;">Abra a lista para carregar contas de campo.</td>
+              <td colspan="4" class="transp-empty-cell">Abra a lista para carregar contas de campo.</td>
             </tr>
           </tbody>
         </table>
@@ -328,7 +327,7 @@
   </div>
 </dialog>
 
-<!-- Modal 6: Dossiê de Auditoria Humana & Visualizador Seguro Drive (Onda 28) -->
+<!-- Modal 6: Dossiê de Auditoria Humana & Visualizador de Documentos -->
 <dialog
   id="modalTranspAuditoriaDetalhe"
   class="olympos-native-dialog olympos-modal-dialog olympos-modal-xl"
@@ -345,11 +344,13 @@
       <div class="transp-auditoria-split">
         <!-- Coluna Esquerda: Dossiê e Anexos -->
         <div class="transp-info-card">
-          <div id="transpAudDossieResumo" class="transp-submeta">Carregando dados do estudante...</div>
-          <div id="transpAudRevelarBloco" hidden>
+          <div id="transpAudDossieResumo" class="transp-submeta transp-dossie-summary">Carregando dados do estudante...</div>
+          <div id="transpAudRevelarBloco" class="transp-revelar-box" hidden>
             <label for="transpAudMotivoRevelacao" class="form-label">Justificativa para abrir dados e anexos restritos</label>
-            <input id="transpAudMotivoRevelacao" class="form-input" type="text" maxlength="400" />
-            <button type="button" id="btnTranspAudRevelar" class="btn btn-secondary btn-sm">Solicitar acesso com 2FA</button>
+            <div class="transp-modal-search-bar">
+              <input id="transpAudMotivoRevelacao" class="form-input transp-flex-grow" type="text" maxlength="400" placeholder="Descreva o motivo da conferência..." />
+              <button type="button" id="btnTranspAudRevelar" class="btn btn-secondary btn-sm">Solicitar acesso com 2FA</button>
+            </div>
           </div>
 
           <div class="transp-field-grid-2">
@@ -366,14 +367,14 @@
           </div>
 
           <div>
-            <h4 style="margin:0 0 0.4rem;">Anexos Enviados (Drive Privado)</h4>
+            <h4 class="transp-section-mini-title">Anexos Enviados (Google Drive)</h4>
             <div id="transpAudAnexosList" class="transp-aud-anexos-list"></div>
           </div>
 
           <div>
-            <label for="transpAudTemplateSelect" class="form-label">Resposta Pré-Pronta (sem IA — Onda 31)</label>
-            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-              <select id="transpAudTemplateSelect" class="form-input" style="flex: 1 1 240px;">
+            <label for="transpAudTemplateSelect" class="form-label">Resposta Pré-Pronta</label>
+            <div class="transp-modal-search-bar">
+              <select id="transpAudTemplateSelect" class="form-input transp-flex-grow">
                 <option value="">Selecione um modelo de resposta...</option>
               </select>
               <button type="button" id="btnTranspAudAplicarTemplate" class="btn btn-secondary btn-sm">Aplicar Resposta</button>
@@ -390,23 +391,23 @@
             <textarea id="transpAudObsInternas" class="form-input" rows="2" maxlength="500"></textarea>
           </div>
 
-          <div class="transp-header-actions">
+          <div class="transp-aud-actions-bar">
             <button type="button" id="btnTranspAudAprovar" class="btn btn-primary btn-sm" data-aud-decisao="APROVAR">Aprovar &amp; Emitir Carteira</button>
             <button type="button" id="btnTranspAudPendencia" class="btn btn-secondary btn-sm" data-aud-decisao="PENDENCIA">Apontar Pendência</button>
-            <button type="button" id="btnTranspAudRejeitar" class="btn btn-ghost btn-sm" data-aud-decisao="REJEITAR">Rejeitar</button>
+            <button type="button" id="btnTranspAudRejeitar" class="btn btn-ghost btn-sm transp-btn-danger-soft" data-aud-decisao="REJEITAR">Rejeitar</button>
             <button type="button" id="btnTranspAudSuspender" class="btn btn-ghost btn-sm" data-aud-decisao="SUSPENDER">Suspender</button>
           </div>
         </div>
 
-        <!-- Coluna Direita: Visualizador Seguro Drive + Prévia da Carteirinha -->
+        <!-- Coluna Direita: Visualizador de Documentos + Prévia da Carteirinha -->
         <div class="transp-info-card">
-          <div class="transp-panel-head" style="margin-bottom:0.25rem;">
-            <h3>Visualizador Seguro (Drive HMAC)</h3>
+          <div class="transp-panel-head transp-panel-head-tight">
+            <h3>Visualizador de Documentos</h3>
             <span id="transpDriveViewerMeta" class="transp-submeta" role="status">Selecione um anexo para visualizar.</span>
           </div>
           <div id="transpDriveViewerPane" class="transp-viewer-pane" role="region" aria-label="Pré-visualização segura de anexo"></div>
 
-          <div class="transp-panel-head" style="margin:0.5rem 0 0.25rem;">
+          <div class="transp-panel-head transp-panel-head-tight transp-preview-head">
             <h3>Prévia da Carteirinha Digital</h3>
             <div class="transp-header-actions">
               <button type="button" id="btnTranspAudPdfCarteira" class="btn btn-secondary btn-sm">Baixar Carteirinha (PDF)</button>
@@ -420,7 +421,7 @@
   </div>
 </dialog>
 
-<!-- Modal 7: Histórico de Fiscalizações QR em Campo (Onda 29) -->
+<!-- Modal 7: Histórico de Fiscalizações QR em Campo -->
 <dialog
   id="modalTranspInspecoesHist"
   class="olympos-native-dialog olympos-modal-dialog olympos-modal-xl"
@@ -432,22 +433,22 @@
       <h3 id="modalTranspInspecoesTitle" class="modal-title">Histórico de Fiscalizações QR (Campo)</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspInspecoesHist" aria-label="Fechar histórico de fiscalizações">&times;</button>
     </div>
-    <div class="modal-body" style="display: grid; gap: 12px;">
-      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+    <div class="modal-body transp-modal-form">
+      <div class="transp-modal-search-bar">
         <label for="transpInspResultadoFilter" class="sr-only">Filtrar resultado</label>
-        <select id="transpInspResultadoFilter" class="form-input" style="max-width: 210px;">
+        <select id="transpInspResultadoFilter" class="form-input transp-select-compact">
           <option value="">Todos os Resultados</option>
-          <option value="VALIDA">VALIDA</option>
-          <option value="SUSPENSA">SUSPENSA</option>
-          <option value="VENCIDA">VENCIDA</option>
-          <option value="HASH_DIVERGENTE">HASH_DIVERGENTE</option>
-          <option value="NAO_ENCONTRADA">NAO_ENCONTRADA</option>
+          <option value="VALIDA">Válida</option>
+          <option value="SUSPENSA">Suspensa</option>
+          <option value="VENCIDA">Vencida</option>
+          <option value="HASH_DIVERGENTE">Hash divergente</option>
+          <option value="NAO_ENCONTRADA">Não encontrada</option>
         </select>
         <label for="transpInspBuscaInput" class="sr-only">Buscar inspeção</label>
-        <input type="search" id="transpInspBuscaInput" class="form-input" style="flex: 1 1 220px;" placeholder="Buscar por fiscal, estudante ou protocolo..." />
+        <input type="search" id="transpInspBuscaInput" class="form-input transp-flex-grow" placeholder="Buscar por fiscal, estudante ou protocolo..." />
         <button type="button" id="btnTranspInspBuscar" class="btn btn-secondary btn-sm">Filtrar</button>
       </div>
-      <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+      <div class="table-responsive transp-modal-table-scroll">
         <table class="data-table">
           <thead>
             <tr>
@@ -460,7 +461,7 @@
           </thead>
           <tbody id="transpInspTbody">
             <tr>
-              <td colspan="5" style="text-align:center; padding:1rem;">Carregando registros de fiscalização...</td>
+              <td colspan="5" class="transp-empty-cell">Carregando registros de fiscalização...</td>
             </tr>
           </tbody>
         </table>
@@ -472,14 +473,14 @@
   </div>
 </dialog>
 
-<!-- Modal 8: Aviso do Mural SMEB (Onda 30) -->
+<!-- Modal 8: Aviso do Mural SMEB -->
 <dialog id="modalTranspMuralAviso" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalTranspMuralTitle">
   <div class="modal-card">
     <div class="modal-header">
       <h3 id="modalTranspMuralTitle" class="modal-title">Publicar Aviso no Mural</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspMuralAviso" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formTranspMuralAviso" class="modal-body" style="display:grid; gap:12px;">
+    <form id="formTranspMuralAviso" class="modal-body transp-modal-form">
       <input type="hidden" id="transpMuralId" value="" />
       <div>
         <label for="transpMuralTitulo" class="form-label">Título *</label>
@@ -489,11 +490,11 @@
         <div>
           <label for="transpMuralCategoria" class="form-label">Categoria</label>
           <select id="transpMuralCategoria" class="form-input">
-            <option value="AVISO_GERAL">AVISO_GERAL</option>
-            <option value="ALTERACAO_ROTA">ALTERACAO_ROTA</option>
-            <option value="HORARIO">HORARIO</option>
-            <option value="CALENDARIO">CALENDARIO</option>
-            <option value="URGENTE">URGENTE</option>
+            <option value="AVISO_GERAL">Aviso Geral</option>
+            <option value="ALTERACAO_ROTA">Alteração de Rota</option>
+            <option value="HORARIO">Horário</option>
+            <option value="CALENDARIO">Calendário</option>
+            <option value="URGENTE">Urgente</option>
           </select>
         </div>
         <div>
@@ -507,7 +508,7 @@
         <label for="transpMuralTexto" class="form-label">Texto do Aviso *</label>
         <textarea id="transpMuralTexto" class="form-input" rows="3" maxlength="800" required></textarea>
       </div>
-      <label style="display:flex; gap:0.5rem; align-items:center;">
+      <label class="transp-checkbox-item" for="transpMuralFixado">
         <input type="checkbox" id="transpMuralFixado" /> Fixar no topo do mural
       </label>
       <div class="modal-footer modal-footer-end">
@@ -518,14 +519,14 @@
   </div>
 </dialog>
 
-<!-- Modal 9: Template de Resposta Pré-Pronta (Onda 31) -->
+<!-- Modal 9: Modelo de Resposta Pré-Pronta -->
 <dialog id="modalTranspTemplateMsg" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="modalTranspTemplateTitle">
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="modalTranspTemplateTitle" class="modal-title">Template de Resposta Pré-Pronta</h3>
+      <h3 id="modalTranspTemplateTitle" class="modal-title">Modelo de Resposta Pré-Pronta</h3>
       <button type="button" class="modal-close-btn" data-transp-close="modalTranspTemplateMsg" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formTranspTemplateMsg" class="modal-body" style="display:grid; gap:12px;">
+    <form id="formTranspTemplateMsg" class="modal-body transp-modal-form">
       <input type="hidden" id="transpTmplId" value="" />
       <div class="transp-field-grid-2">
         <div>
@@ -535,15 +536,15 @@
         <div>
           <label for="transpTmplCategoria" class="form-label">Categoria</label>
           <select id="transpTmplCategoria" class="form-input">
-            <option value="ANEXO_PENDENTE">ANEXO_PENDENTE</option>
-            <option value="FOTO_INVALIDA">FOTO_INVALIDA</option>
-            <option value="VINCULO_ACADEMICO">VINCULO_ACADEMICO</option>
-            <option value="ESTAGIO">ESTAGIO</option>
-            <option value="MENOR_IDADE">MENOR_IDADE</option>
-            <option value="APROVACAO">APROVACAO</option>
-            <option value="SUSPENSAO">SUSPENSAO</option>
-            <option value="ROTA_OPERACAO">ROTA_OPERACAO</option>
-            <option value="GERAL">GERAL</option>
+            <option value="ANEXO_PENDENTE">Anexo pendente</option>
+            <option value="FOTO_INVALIDA">Foto inválida</option>
+            <option value="VINCULO_ACADEMICO">Vínculo acadêmico</option>
+            <option value="ESTAGIO">Estágio</option>
+            <option value="MENOR_IDADE">Menor de idade</option>
+            <option value="APROVACAO">Aprovação</option>
+            <option value="SUSPENSAO">Suspensão</option>
+            <option value="ROTA_OPERACAO">Operação de rota</option>
+            <option value="GERAL">Geral</option>
           </select>
         </div>
       </div>
@@ -557,7 +558,7 @@
       </div>
       <div class="modal-footer modal-footer-end">
         <button type="button" class="btn btn-ghost btn-sm" data-transp-close="modalTranspTemplateMsg">Cancelar</button>
-        <button type="submit" id="btnSalvarTranspTemplate" class="btn btn-primary btn-sm">Salvar Template</button>
+        <button type="submit" id="btnSalvarTranspTemplate" class="btn btn-primary btn-sm">Salvar Modelo</button>
       </div>
     </form>
   </div>

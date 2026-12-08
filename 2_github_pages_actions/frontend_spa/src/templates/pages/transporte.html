@@ -1,83 +1,112 @@
 <section id="page-transporte" class="page-view hidden" aria-labelledby="transpPageTitle">
   <div class="section-shell">
     <div id="transpStaffSection" class="transp-shell">
-      <div class="onda6-page-head onda6-compact-head">
-        <div>
-          <span class="eyebrow">Setor de Transporte Escolar • SMEB Ceará-Mirim/RN</span>
-          <h2 id="transpPageTitle" class="page-title">Transporte Escolar &amp; Universitário</h2>
-          <p class="page-subtitle">
-            Gestão de semestres letivos, cadastro de rotas, frota de veículos, paradas georreferenciadas no mapa e integração segura com o Google Drive.
-          </p>
+      <!-- Cabeçalho Editorial -->
+      <header class="transp-hero-band">
+        <div class="transp-hero-main">
+          <div class="transp-hero-copy">
+            <div class="transp-hero-meta">
+              <span class="eyebrow">Setor de Transporte Escolar • SMEB Ceará-Mirim/RN</span>
+              <span id="transpViewModeBadge" class="badge badge-info">Operação Ativa</span>
+            </div>
+            <h2 id="transpPageTitle" class="page-title">Transporte Escolar &amp; Universitário</h2>
+            <p class="page-subtitle">
+              Gerencie semestres, rotas, frota, pontos de embarque e solicitações estudantis em um único painel operacional.
+            </p>
+          </div>
+          <div class="transp-header-actions transp-hero-actions">
+            <button
+              type="button"
+              id="btnTranspNovoSemestre"
+              class="btn btn-primary btn-sm"
+              data-requires-auth="true"
+              data-perm="transporte.gerir_semestres"
+            >
+              + Novo Semestre
+            </button>
+            <button
+              type="button"
+              id="btnTranspNovaRota"
+              class="btn btn-secondary btn-sm"
+              data-requires-auth="true"
+              data-perm="transporte.operar"
+            >
+              + Nova Rota
+            </button>
+            <button
+              type="button"
+              id="btnTranspNovoVeiculo"
+              class="btn btn-secondary btn-sm"
+              data-requires-auth="true"
+              data-perm="transporte.operar"
+            >
+              + Novo Veículo
+            </button>
+            <button
+              type="button"
+              id="btnTranspNovaParada"
+              class="btn btn-secondary btn-sm"
+              data-requires-auth="true"
+              data-perm="transporte.operar"
+            >
+              + Nova Parada
+            </button>
+            <button type="button" id="btnTranspRecarregar" class="btn btn-ghost btn-sm">
+              Atualizar
+            </button>
+          </div>
         </div>
-        <div class="transp-header-actions">
-          <button
-            type="button"
-            id="btnTranspNovoSemestre"
-            class="btn btn-primary btn-sm"
-            data-requires-auth="true"
-            data-perm="transporte.gerir_semestres"
-          >
-            + Novo Semestre
-          </button>
-          <button
-            type="button"
-            id="btnTranspNovaRota"
-            class="btn btn-secondary btn-sm"
-            data-requires-auth="true"
-            data-perm="transporte.operar"
-          >
-            + Nova Rota
-          </button>
-          <button
-            type="button"
-            id="btnTranspNovoVeiculo"
-            class="btn btn-secondary btn-sm"
-            data-requires-auth="true"
-            data-perm="transporte.operar"
-          >
-            + Novo Veículo
-          </button>
-          <button
-            type="button"
-            id="btnTranspNovaParada"
-            class="btn btn-secondary btn-sm"
-            data-requires-auth="true"
-            data-perm="transporte.operar"
-          >
-            + Nova Parada
-          </button>
-          <button type="button" id="btnTranspRecarregar" class="btn btn-ghost btn-sm">
-            Atualizar
-          </button>
-        </div>
-      </div>
+      </header>
 
-      <!-- KPIs -->
+      <!-- KPIs Interativos -->
       <div class="transp-kpi-grid" aria-label="Indicadores do Transporte Escolar">
-        <div class="glass-card transp-kpi-card">
-          <span class="transp-kpi-label">Semestre Ativo</span>
+        <button type="button" class="glass-card transp-kpi-card" data-transp-goto="semestres">
+          <span class="transp-kpi-top">
+            <span class="transp-kpi-label">Semestre Ativo</span>
+            <span class="transp-kpi-icon is-primary" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </span>
+          </span>
           <strong id="transpKpiSemestreAtual" class="transp-kpi-value">—</strong>
           <span id="transpKpiSemestreSub" class="transp-kpi-sub">Período vigente para inscrições</span>
-        </div>
-        <div class="glass-card transp-kpi-card">
-          <span class="transp-kpi-label">Rotas Ativas</span>
+        </button>
+
+        <button type="button" class="glass-card transp-kpi-card" data-transp-goto="rotas">
+          <span class="transp-kpi-top">
+            <span class="transp-kpi-label">Rotas Ativas</span>
+            <span class="transp-kpi-icon is-cyan" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+            </span>
+          </span>
           <strong id="transpKpiRotasAtivas" class="transp-kpi-value">0</strong>
           <span id="transpKpiRotasSub" class="transp-kpi-sub">Linhas municipais e intermunicipais</span>
-        </div>
-        <div class="glass-card transp-kpi-card">
-          <span class="transp-kpi-label">Veículos em Operação</span>
+        </button>
+
+        <button type="button" class="glass-card transp-kpi-card" data-transp-goto="rotas">
+          <span class="transp-kpi-top">
+            <span class="transp-kpi-label">Veículos em Operação</span>
+            <span class="transp-kpi-icon is-emerald" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
+            </span>
+          </span>
           <strong id="transpKpiVeiculosAtivos" class="transp-kpi-value">0</strong>
           <span id="transpKpiVeiculosSub" class="transp-kpi-sub">Frota vinculada às rotas</span>
-        </div>
-        <div class="glass-card transp-kpi-card">
-          <span class="transp-kpi-label">Paradas Georreferenciadas</span>
+        </button>
+
+        <button type="button" class="glass-card transp-kpi-card" data-transp-goto="paradas">
+          <span class="transp-kpi-top">
+            <span class="transp-kpi-label">Paradas Georreferenciadas</span>
+            <span class="transp-kpi-icon is-amber" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </span>
+          </span>
           <strong id="transpKpiParadasAtivas" class="transp-kpi-value">0</strong>
           <span id="transpKpiParadasSub" class="transp-kpi-sub">Pontos de embarque cadastrados</span>
-        </div>
+        </button>
       </div>
 
       <!-- Abas Operacionais -->
-      <div class="glass-card" style="padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 1rem;">
+      <div class="glass-card transp-workspace-card">
         <div class="transp-tabs-bar">
           <div class="transp-tabs-group" role="tablist" aria-label="Seções do Transporte Escolar">
             <button
@@ -89,7 +118,8 @@
               aria-selected="true"
               aria-controls="transpTabPainel"
             >
-              Painel &amp; Drive
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              <span>Visão Geral</span>
             </button>
             <button
               type="button"
@@ -100,7 +130,8 @@
               aria-selected="false"
               aria-controls="transpTabSemestres"
             >
-              Semestres Letivos
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <span>Semestres Letivos</span>
             </button>
             <button
               type="button"
@@ -111,7 +142,9 @@
               aria-selected="false"
               aria-controls="transpTabRotasFrota"
             >
-              Rotas &amp; Frota
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+              <span>Rotas &amp; Frota</span>
+              <span id="transpBadgeRotas" class="transp-tab-count hidden">0</span>
             </button>
             <button
               type="button"
@@ -122,7 +155,9 @@
               aria-selected="false"
               aria-controls="transpTabParadas"
             >
-              Paradas &amp; Mapa
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Paradas &amp; Mapa</span>
+              <span id="transpBadgeParadas" class="transp-tab-count hidden">0</span>
             </button>
             <button
               type="button"
@@ -135,7 +170,9 @@
               data-requires-auth="true"
               data-perm="transporte.auditar"
             >
-              Mesa de Auditoria
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              <span>Mesa de Auditoria</span>
+              <span id="transpBadgeAuditoria" class="transp-tab-count is-alert hidden">0</span>
             </button>
             <button
               type="button"
@@ -148,7 +185,9 @@
               data-requires-auth="true"
               data-perm="transporte.ver"
             >
-              Mural &amp; Avisos
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Mural &amp; Avisos</span>
+              <span id="transpBadgeMural" class="transp-tab-count is-alert hidden">0</span>
             </button>
             <button
               type="button"
@@ -161,7 +200,8 @@
               data-requires-auth="true"
               data-perm="transporte.ver"
             >
-              Respostas Pré-Prontas
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Respostas Pré-Prontas</span>
             </button>
             <button
               type="button"
@@ -174,54 +214,91 @@
               data-requires-auth="true"
               data-perm="transporte.auditar"
             >
-              LGPD e importação histórica
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>LGPD e Importação</span>
             </button>
           </div>
-          <span id="transpViewModeBadge" class="badge badge-info">V7.0.0 • Transporte Completo (Ondas 26–32)</span>
         </div>
 
-        <!-- Aba 1: Painel & Drive -->
+        <!-- Aba 1: Visão Geral -->
         <div id="transpTabPainel" role="tabpanel" aria-labelledby="tabBtnTranspPainel">
           <div class="transp-overview-grid">
+            <!-- Card Esquerdo: Acesso Rápido & Atendimento -->
             <div class="transp-info-card">
-              <h3>Integração Segura com Google Drive</h3>
-              <p class="transp-submeta">
-                Os anexos estudantis ficam armazenados de forma privada em pasta dedicada no Google Drive via Gateway HMAC-SHA256; o Supabase mantém apenas metadados, versionamento de substituições e links controlados.
-              </p>
-              <div id="transpDriveStatusBox" class="transp-submeta" aria-live="polite">
-                Verificando pasta dedicada do Transporte no Google Drive...
+              <div class="transp-card-head">
+                <div>
+                  <h3>Acesso Rápido &amp; Atendimento</h3>
+                  <p class="transp-submeta">Atalhos para análise de cadastros, atendimento ao estudante e fiscalização em campo.</p>
+                </div>
               </div>
-              <div class="transp-header-actions">
-                <button type="button" id="btnTranspTestarDrive" class="btn btn-secondary btn-sm">
-                  Verificar Pasta Drive
-                </button>
-                <a
-                  id="linkTranspAbrirPastaDrive"
-                  href="#transporte"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-ghost btn-sm hidden"
+
+              <div class="transp-quick-grid">
+                <button
+                  type="button"
+                  class="transp-quick-tile"
+                  data-transp-goto="auditoria"
+                  data-requires-auth="true"
+                  data-perm="transporte.auditar"
                 >
-                  Abrir Pasta no Drive ↗
-                </a>
+                  <span class="transp-quick-icon is-primary" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  </span>
+                  <span class="transp-quick-text">
+                    <strong>Mesa de Auditoria</strong>
+                    <span>Conferir anexos e aprovar carteirinhas</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  class="transp-quick-tile"
+                  data-transp-goto="mural"
+                  data-requires-auth="true"
+                  data-perm="transporte.ver"
+                >
+                  <span class="transp-quick-icon is-amber" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <span class="transp-quick-text">
+                    <strong>Mural &amp; Avisos</strong>
+                    <span>Publicar comunicados e moderar avisos</span>
+                  </span>
+                </button>
+
                 <a
                   id="linkTranspAbrirPortal"
                   href="./transporte/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn btn-secondary btn-sm"
+                  class="transp-quick-tile"
                 >
-                  Abrir Portal do Estudante ↗
+                  <span class="transp-quick-icon is-cyan" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </span>
+                  <span class="transp-quick-text">
+                    <strong>Portal do Estudante ↗</strong>
+                    <span>Inscrição, renovação e carteirinha digital</span>
+                  </span>
                 </a>
+
                 <a
                   id="linkTranspCartorioPublico"
                   href="./transporte/?validar="
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn btn-ghost btn-sm"
+                  class="transp-quick-tile"
                 >
-                  Cartório Digital ↗
+                  <span class="transp-quick-icon is-emerald" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  </span>
+                  <span class="transp-quick-text">
+                    <strong>Cartório Digital ↗</strong>
+                    <span>Validar carteirinhas e declarações</span>
+                  </span>
                 </a>
+              </div>
+
+              <div class="transp-secondary-actions">
                 <button
                   type="button"
                   id="btnTranspContasCampo"
@@ -243,51 +320,87 @@
               </div>
             </div>
 
+            <!-- Card Direito: Documentos no Google Drive & Resumo -->
             <div class="transp-info-card">
-              <h3>Arquitetura Híbrida &amp; Roadmap Integrado</h3>
-              <ul class="transp-roadmap-list">
-                <li><strong>Onda 26 (Concluída):</strong> Fundação SQL (`061–062`), RBAC do setor, ponte Drive e gestão de Semestres, Rotas, Frota e Paradas.</li>
-                <li><strong>Onda 27 (Concluída):</strong> Portal Dual-PWA (`/transporte/`), contas externas (`063`), inscrição/renovação nativa com substituição pontual de anexos e consulta pública.</li>
-                <li><strong>Onda 28 (Concluída):</strong> Mesa de auditoria humana, visualizador seguro Drive via Gateway HMAC, carteirinha offline com variações de turno e PDF nativo (sem Google Slides e sem OCR/IA).</li>
-                <li><strong>Onda 29 (Concluída):</strong> Cartório Digital Público Zero-PII (`?validar=`), contas de Fiscal SMEB (`065`), snapshot offline e leitor QR com fila idempotente.</li>
-                <li><strong>Ondas 30–32 (Ativas — V7.0.0):</strong> Catálogo de rotas + mural moderado (`066`), respostas pré-prontas + Web Push VAPID (`067`), governança LGPD e importação histórica no Olympos (`068`).</li>
-              </ul>
+              <div class="transp-card-head">
+                <div>
+                  <h3>Documentos no Google Drive &amp; Resumo</h3>
+                  <p class="transp-submeta">
+                    Os documentos enviados pelos estudantes ficam armazenados com acesso restrito na pasta oficial do Transporte Escolar no Google Drive.
+                  </p>
+                </div>
+              </div>
+
+              <div id="transpDriveStatusWrap" class="transp-drive-status is-loading">
+                <span class="transp-drive-dot" aria-hidden="true"></span>
+                <div id="transpDriveStatusBox" class="transp-drive-status-text" aria-live="polite">
+                  Verificando pasta dedicada do Transporte no Google Drive...
+                </div>
+              </div>
+
+              <div class="transp-mini-stats-row">
+                <div class="transp-mini-stat">
+                  <span class="transp-mini-stat-label">Inscrições ativas no semestre</span>
+                  <strong id="transpOverviewInscricoesAtivas" class="transp-mini-stat-value">0</strong>
+                </div>
+                <div class="transp-mini-stat">
+                  <span class="transp-mini-stat-label">Anexos confirmados</span>
+                  <strong id="transpOverviewAnexosConfirmados" class="transp-mini-stat-value">0</strong>
+                </div>
+              </div>
+
+              <div class="transp-header-actions">
+                <button type="button" id="btnTranspTestarDrive" class="btn btn-secondary btn-sm">
+                  Verificar Conexão
+                </button>
+                <a
+                  id="linkTranspAbrirPastaDrive"
+                  href="#transporte"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-ghost btn-sm hidden"
+                >
+                  Abrir Pasta no Drive ↗
+                </a>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Aba 2: Semestres Letivos -->
         <div id="transpTabSemestres" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspSemestres">
-          <div class="transp-panel-head">
-            <div>
-              <h3>Semestres Letivos do Transporte</h3>
-              <p class="transp-submeta">No máximo um semestre pode permanecer marcado como ATUAL por vez.</p>
+          <div class="transp-section-card">
+            <div class="transp-panel-head">
+              <div>
+                <h3>Semestres Letivos do Transporte</h3>
+                <p class="transp-submeta">Apenas um semestre pode permanecer marcado como ATUAL para receber inscrições e renovações.</p>
+              </div>
             </div>
-          </div>
-          <div class="table-responsive">
-            <table id="transpSemestresTable" class="data-table">
-              <thead>
-                <tr>
-                  <th>Código</th>
-                  <th>Rótulo</th>
-                  <th>Ano / Período</th>
-                  <th>Vigência</th>
-                  <th>Status</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody id="transpSemestresTbody">
-                <tr>
-                  <td colspan="6" style="text-align:center; padding:1.25rem;">Carregando semestres...</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de semestres letivos">
+              <table id="transpSemestresTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Rótulo</th>
+                    <th>Ano / Período</th>
+                    <th>Vigência</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="transpSemestresTbody">
+                  <tr>
+                    <td colspan="6" class="transp-empty-cell">Carregando semestres...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Aba 3: Rotas & Frota -->
         <div id="transpTabRotasFrota" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspRotasFrota">
-          <div class="transp-filter-row hub-filter-bar" role="group" aria-label="Filtros de rotas e frota">
+          <div class="transp-filter-row hub-filter-bar transp-toolbar-card" role="group" aria-label="Filtros de rotas e frota">
             <div class="filter-select-field">
               <label for="transpSearchRotasFrota" class="filter-select-label">Pesquisar rotas ou veículos</label>
               <input
@@ -298,12 +411,15 @@
               />
             </div>
           </div>
-          <div class="transp-split-grid">
-            <div>
+          <div class="transp-rotas-frota-layout">
+            <div class="transp-section-card">
               <div class="transp-panel-head">
-                <h3>Rotas Cadastradas</h3>
+                <div>
+                  <h3>Rotas Cadastradas</h3>
+                  <p class="transp-submeta">Linhas atendidas pelo transporte escolar e universitário.</p>
+                </div>
               </div>
-              <div class="table-responsive">
+              <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de rotas cadastradas">
                 <table id="transpRotasTable" class="data-table">
                   <thead>
                     <tr>
@@ -317,18 +433,21 @@
                   </thead>
                   <tbody id="transpRotasTbody">
                     <tr>
-                      <td colspan="6" style="text-align:center; padding:1.25rem;">Carregando rotas...</td>
+                      <td colspan="6" class="transp-empty-cell">Carregando rotas...</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             </div>
 
-            <div>
+            <div class="transp-section-card">
               <div class="transp-panel-head">
-                <h3>Frota de Veículos</h3>
+                <div>
+                  <h3>Frota de Veículos</h3>
+                  <p class="transp-submeta">Ônibus e veículos vinculados às linhas ativas.</p>
+                </div>
               </div>
-              <div class="table-responsive">
+              <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela da frota de veículos">
                 <table id="transpFrotaTable" class="data-table">
                   <thead>
                     <tr>
@@ -341,7 +460,7 @@
                   </thead>
                   <tbody id="transpFrotaTbody">
                     <tr>
-                      <td colspan="5" style="text-align:center; padding:1.25rem;">Carregando frota...</td>
+                      <td colspan="5" class="transp-empty-cell">Carregando frota...</td>
                     </tr>
                   </tbody>
                 </table>
@@ -352,13 +471,15 @@
 
         <!-- Aba 4: Paradas & Mapa -->
         <div id="transpTabParadas" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspParadas">
-          <div class="transp-split-grid">
-            <div>
+          <div class="transp-paradas-layout">
+            <div class="transp-section-card">
               <div class="transp-panel-head">
-                <h3>Pontos de Embarque / Paradas</h3>
-                <span class="transp-submeta">Clique no mapa ao lado com o modal aberto para capturar latitude/longitude.</span>
+                <div>
+                  <h3>Pontos de Embarque / Paradas</h3>
+                  <p class="transp-submeta">Abra o cadastro de parada e clique no mapa para preencher latitude e longitude automaticamente.</p>
+                </div>
               </div>
-              <div class="table-responsive">
+              <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de pontos de embarque">
                 <table id="transpParadasTable" class="data-table">
                   <thead>
                     <tr>
@@ -371,163 +492,175 @@
                   </thead>
                   <tbody id="transpParadasTbody">
                     <tr>
-                      <td colspan="5" style="text-align:center; padding:1.25rem;">Carregando paradas...</td>
+                      <td colspan="5" class="transp-empty-cell">Carregando paradas...</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             </div>
 
-            <div>
+            <div class="transp-section-card">
               <div class="transp-panel-head">
-                <h3>Mapa de Paradas (Ceará-Mirim/RN)</h3>
-                <span id="transpCoordLiveDisplay" class="transp-submeta">Clique no mapa para inspecionar coordenadas</span>
+                <div>
+                  <h3>Mapa de Paradas (Ceará-Mirim/RN)</h3>
+                  <span id="transpCoordLiveDisplay" class="transp-code-pill">Clique no mapa para inspecionar coordenadas</span>
+                </div>
               </div>
               <div id="transpMapaParadas" class="transp-map-box" role="region" aria-label="Mapa interativo de paradas do transporte escolar"></div>
             </div>
           </div>
         </div>
 
-        <!-- Aba 5: Mesa de Auditoria Humana (Onda 28 — Zero OCR/IA) -->
+        <!-- Aba 5: Mesa de Auditoria Humana -->
         <div id="transpTabAuditoria" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspAuditoria">
-          <div class="transp-panel-head">
-            <div>
-              <h3>Mesa de Auditoria Documental Humana</h3>
-              <p class="transp-submeta">
-                Verificação manual dos anexos armazenados privadamente no Drive, definição de rota e emissão da carteirinha digital por combinação de turnos.
-              </p>
+          <div class="transp-section-card">
+            <div class="transp-panel-head">
+              <div>
+                <h3>Mesa de Auditoria Documental</h3>
+                <p class="transp-submeta">
+                  Conferência manual dos documentos enviados no Portal, definição da rota autorizada e liberação da carteirinha digital.
+                </p>
+              </div>
+              <div id="transpAuditoriaContadores" class="transp-header-actions" aria-live="polite">
+                <span class="badge badge-warning">Pendentes: 0</span>
+                <span class="badge badge-info">Em análise: 0</span>
+                <span class="badge badge-success">Aprovados: 0</span>
+              </div>
             </div>
-            <div id="transpAuditoriaContadores" class="transp-header-actions" aria-live="polite">
-              <span class="badge badge-warning">Pendentes: 0</span>
-              <span class="badge badge-info">Em análise: 0</span>
-              <span class="badge badge-success">Aprovados: 0</span>
-            </div>
-          </div>
 
-          <form id="formTranspFiltroAuditoria" class="transp-filter-row hub-filter-bar" role="group" aria-label="Filtros da auditoria">
-            <div class="filter-select-field">
-              <label for="transpAuditoriaStatusFilter" class="filter-select-label">Status da auditoria</label>
-              <select id="transpAuditoriaStatusFilter" class="form-input">
-                <option value="">Todos os Status</option>
-                <option value="PENDENTE">PENDENTE</option>
-                <option value="EM_ANALISE">EM_ANALISE</option>
-                <option value="PENDENCIA">PENDENCIA</option>
-                <option value="APROVADO">APROVADO</option>
-                <option value="REJEITADO">REJEITADO</option>
-                <option value="SUSPENSO">SUSPENSO</option>
-              </select>
-            </div>
-            <div class="filter-select-field">
-              <label for="transpAuditoriaBusca" class="filter-select-label">Buscar estudante na auditoria</label>
-              <input
-                type="search"
-                id="transpAuditoriaBusca"
-                class="form-input"
-                placeholder="Buscar por nome, protocolo CM-YYYY-NNNN ou CPF mascarado..."
-              />
-            </div>
-            <button type="submit" id="btnTranspAuditoriaAtualizar" class="btn btn-secondary btn-sm">
-              Atualizar Fila
-            </button>
-          </form>
+            <form id="formTranspFiltroAuditoria" class="transp-filter-row hub-filter-bar transp-toolbar-card" role="group" aria-label="Filtros da auditoria">
+              <div class="filter-select-field">
+                <label for="transpAuditoriaStatusFilter" class="filter-select-label">Status da auditoria</label>
+                <select id="transpAuditoriaStatusFilter" class="form-input">
+                  <option value="">Todos os Status</option>
+                  <option value="PENDENTE">Pendente</option>
+                  <option value="EM_ANALISE">Em análise</option>
+                  <option value="PENDENCIA">Com pendência</option>
+                  <option value="APROVADO">Aprovado</option>
+                  <option value="REJEITADO">Rejeitado</option>
+                  <option value="SUSPENSO">Suspenso</option>
+                </select>
+              </div>
+              <div class="filter-select-field">
+                <label for="transpAuditoriaBusca" class="filter-select-label">Buscar estudante na auditoria</label>
+                <input
+                  type="search"
+                  id="transpAuditoriaBusca"
+                  class="form-input"
+                  placeholder="Buscar por nome, protocolo CM-YYYY-NNNN ou CPF mascarado..."
+                />
+              </div>
+              <button type="submit" id="btnTranspAuditoriaAtualizar" class="btn btn-secondary btn-sm">
+                Atualizar Fila
+              </button>
+            </form>
 
-          <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela da fila de auditoria">
-            <table id="transpAuditoriaTable" class="data-table">
-              <thead>
-                <tr>
-                  <th>Protocolo / Estudante</th>
-                  <th>Rota / Turnos</th>
-                  <th>Anexos</th>
-                  <th>Status Auditoria</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody id="transpAuditoriaTbody">
-                <tr>
-                  <td colspan="5" style="text-align:center; padding:1.25rem;">Selecione a aba para carregar a fila de auditoria.</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela da fila de auditoria">
+              <table id="transpAuditoriaTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Protocolo / Estudante</th>
+                    <th>Rota / Turnos</th>
+                    <th>Anexos</th>
+                    <th>Status Auditoria</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="transpAuditoriaTbody">
+                  <tr>
+                    <td colspan="5" class="transp-empty-cell">Selecione a aba para carregar a fila de auditoria.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <!-- Aba 6: Mural & Avisos Oficiais SMEB (Onda 30) -->
+        <!-- Aba 6: Mural & Avisos -->
         <div id="transpTabMural" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspMural">
-          <div class="transp-panel-head">
-            <div>
-              <h3>Mural de Avisos &amp; Moderação Comunitária</h3>
-              <p class="transp-submeta">Publique comunicados oficiais e modere contribuições de estudantes antes da exibição pública no Portal.</p>
+          <div class="transp-section-card">
+            <div class="transp-panel-head">
+              <div>
+                <h3>Mural de Avisos &amp; Moderação</h3>
+                <p class="transp-submeta">Publique comunicados oficiais por rota e aprove ou rejeite avisos enviados pelos estudantes.</p>
+              </div>
+              <button type="button" id="btnTranspNovoAvisoMural" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="transporte.operar">+ Novo Aviso Oficial</button>
             </div>
-            <button type="button" id="btnTranspNovoAvisoMural" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="transporte.operar">+ Novo Aviso Oficial</button>
-          </div>
-          <form id="formTranspFiltroMural" class="transp-filter-row hub-filter-bar" role="group" aria-label="Filtros do mural">
-            <div class="filter-select-field">
-              <label for="transpMuralStatusFilter" class="filter-select-label">Status da moderação</label>
-              <select id="transpMuralStatusFilter" class="form-input">
-                <option value="">Todos os Status</option>
-                <option value="PENDENTE_MODERACAO">PENDENTE_MODERACAO</option>
-                <option value="APROVADA">APROVADA</option>
-                <option value="REJEITADA">REJEITADA</option>
-              </select>
+            <form id="formTranspFiltroMural" class="transp-filter-row hub-filter-bar transp-toolbar-card" role="group" aria-label="Filtros do mural">
+              <div class="filter-select-field">
+                <label for="transpMuralStatusFilter" class="filter-select-label">Status da moderação</label>
+                <select id="transpMuralStatusFilter" class="form-input">
+                  <option value="">Todos os Status</option>
+                  <option value="PENDENTE_MODERACAO">Aguardando moderação</option>
+                  <option value="APROVADA">Aprovado</option>
+                  <option value="REJEITADA">Rejeitado</option>
+                </select>
+              </div>
+              <div class="filter-select-field">
+                <label for="transpMuralBusca" class="filter-select-label">Buscar no mural</label>
+                <input type="search" id="transpMuralBusca" class="form-input" placeholder="Buscar por título, rota ou texto..." />
+              </div>
+              <button type="submit" id="btnTranspMuralAtualizar" class="btn btn-secondary btn-sm">Atualizar Mural</button>
+            </form>
+            <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de avisos do mural">
+              <table id="transpMuralTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Título / Categoria</th>
+                    <th>Autor / Rota</th>
+                    <th>Status</th>
+                    <th>Votos</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="transpMuralTbody">
+                  <tr><td colspan="5" class="transp-empty-cell">Selecione a aba para carregar o mural.</td></tr>
+                </tbody>
+              </table>
             </div>
-            <div class="filter-select-field">
-              <label for="transpMuralBusca" class="filter-select-label">Buscar no mural</label>
-              <input type="search" id="transpMuralBusca" class="form-input" placeholder="Buscar por título, rota ou texto..." />
-            </div>
-            <button type="submit" id="btnTranspMuralAtualizar" class="btn btn-secondary btn-sm">Atualizar Mural</button>
-          </form>
-          <div class="table-responsive">
-            <table id="transpMuralTable" class="data-table">
-              <thead>
-                <tr>
-                  <th>Título / Categoria</th>
-                  <th>Autor / Rota</th>
-                  <th>Status</th>
-                  <th>Votos</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody id="transpMuralTbody">
-                <tr><td colspan="5" style="text-align:center; padding:1.25rem;">Selecione a aba para carregar o mural.</td></tr>
-              </tbody>
-            </table>
           </div>
         </div>
 
-        <!-- Aba 7: Respostas Pré-Prontas & Comunicação Padronizada (Onda 31) -->
+        <!-- Aba 7: Respostas Pré-Prontas -->
         <div id="transpTabTemplates" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspTemplates">
-          <div class="transp-panel-head">
-            <div>
-              <h3>Respostas Pré-Prontas (Auditoria &amp; Atendimento Humano)</h3>
-              <p class="transp-submeta">Modelos determinísticos com placeholders <code>{{nome}}</code>, <code>{{protocolo}}</code>, <code>{{semestre}}</code> e <code>{{rota}}</code> — estritamente sem IA ou OCR.</p>
+          <div class="transp-section-card">
+            <div class="transp-panel-head">
+              <div>
+                <h3>Respostas Pré-Prontas de Atendimento</h3>
+                <p class="transp-submeta">Modelos padronizados de parecer com preenchimento automático de <code>{{nome}}</code>, <code>{{protocolo}}</code>, <code>{{semestre}}</code> e <code>{{rota}}</code>.</p>
+              </div>
+              <button type="button" id="btnTranspNovoTemplate" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="transporte.operar">+ Novo Modelo</button>
             </div>
-            <button type="button" id="btnTranspNovoTemplate" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="transporte.operar">+ Novo Template</button>
-          </div>
-          <div class="table-responsive">
-            <table id="transpTemplatesTable" class="data-table">
-              <thead>
-                <tr>
-                  <th>Código / Título</th>
-                  <th>Categoria</th>
-                  <th>Texto Padrão</th>
-                  <th>Status</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody id="transpTemplatesTbody">
-                <tr><td colspan="5" style="text-align:center; padding:1.25rem;">Selecione a aba para carregar os templates.</td></tr>
-              </tbody>
-            </table>
+            <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de respostas pré-prontas">
+              <table id="transpTemplatesTable" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Código / Título</th>
+                    <th>Categoria</th>
+                    <th>Texto Padrão</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="transpTemplatesTbody">
+                  <tr><td colspan="5" class="transp-empty-cell">Selecione a aba para carregar os modelos.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <!-- Aba 8: Governança LGPD e importação histórica do Transporte -->
+        <!-- Aba 8: LGPD e Importação -->
         <div id="transpTabLgpdMigracao" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspLgpdMigracao">
           <div class="transp-overview-grid">
             <div class="transp-info-card">
-              <h3>Central LGPD — Portabilidade &amp; Anonimização</h3>
-              <p class="transp-submeta">Exporte portabilidade em JSON estruturado ou execute anonimização irreversível (exclusiva do Moderador).</p>
-              <form id="formTranspFiltroLgpd" class="transp-filter-row hub-filter-bar" role="group" aria-label="Pesquisa de titulares">
+              <div class="transp-card-head">
+                <div>
+                  <h3>Central LGPD — Portabilidade &amp; Anonimização</h3>
+                  <p class="transp-submeta">Exporte dados em JSON estruturado para atendimento ao titular ou execute anonimização irreversível.</p>
+                </div>
+              </div>
+              <form id="formTranspFiltroLgpd" class="transp-filter-row hub-filter-bar transp-toolbar-card" role="group" aria-label="Pesquisa de titulares">
                 <div class="filter-select-field">
                   <label for="transpLgpdBusca" class="filter-select-label">Buscar titular LGPD</label>
                   <input type="search" id="transpLgpdBusca" class="form-input" placeholder="Nome, protocolo CM ou CPF mascarado..." />
@@ -538,7 +671,7 @@
                 <label for="transpLgpdJustificativa" class="form-label">Justificativa formal para anonimização irreversível (&gt;= 10 caracteres)</label>
                 <input type="text" id="transpLgpdJustificativa" class="form-input" maxlength="240" placeholder="Protocolo SEI / solicitação formal do titular..." />
               </div>
-              <div class="table-responsive" style="margin-top:0.5rem;">
+              <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de titulares LGPD">
                 <table class="data-table">
                   <thead>
                     <tr>
@@ -548,7 +681,7 @@
                     </tr>
                   </thead>
                   <tbody id="transpLgpdTbody">
-                    <tr><td colspan="3" style="text-align:center; padding:1rem;">Busque ou selecione a aba para listar titulares.</td></tr>
+                    <tr><td colspan="3" class="transp-empty-cell">Busque ou selecione a aba para listar titulares.</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -556,24 +689,28 @@
             </div>
 
             <div class="transp-info-card">
-              <h3>Importação histórica de registros do Transporte</h3>
-              <p class="transp-submeta">A prévia aceita JSON ou CSV. A gravação de lotes depende da liberação operacional e da conferência das identidades.</p>
+              <div class="transp-card-head">
+                <div>
+                  <h3>Importação Histórica de Registros</h3>
+                  <p class="transp-submeta">Valide planilhas ou arquivos JSON históricos em etapas antes de gravar registros no semestre selecionado.</p>
+                </div>
+              </div>
               <div>
                 <label for="transpMaestroSemestre" class="form-label">Semestre de destino (AAAA_1 ou AAAA_2)</label>
-                <input type="text" id="transpMaestroSemestre" class="form-input" maxlength="6" />
+                <input type="text" id="transpMaestroSemestre" class="form-input" maxlength="6" placeholder="2026_1" />
               </div>
               <div>
                 <label for="transpMaestroFileInput" class="form-label">Arquivo de origem (.json ou .csv)</label>
                 <input type="file" id="transpMaestroFileInput" class="form-input" accept=".json,.csv,application/json,text/csv" />
               </div>
-              <div class="transp-header-actions" style="margin-top:0.5rem;">
-                <button type="button" id="btnTranspMaestroDryRun" class="btn btn-secondary btn-sm">Simular Dry-Run</button>
+              <div class="transp-header-actions">
+                <button type="button" id="btnTranspMaestroDryRun" class="btn btn-secondary btn-sm">Simular Prévia</button>
                 <button type="button" id="btnTranspMaestroConferir" class="btn btn-secondary btn-sm" disabled>Conferir identidades</button>
                 <button type="button" id="btnTranspMaestroImportar" class="btn btn-primary btn-sm" disabled data-requires-auth="true" data-perm="transporte.operar">Importar Lote Validado</button>
               </div>
-              <div id="transpMaestroDryRunBox" class="transp-submeta" aria-live="polite" style="margin-top:0.5rem;">Carregue um arquivo .json/.csv para visualizar o resumo Dry-Run.</div>
+              <div id="transpMaestroDryRunBox" class="transp-submeta transp-feedback-box" aria-live="polite">Carregue um arquivo .json/.csv para visualizar a prévia de importação.</div>
               <p id="transpMaestroConferencia" class="transp-submeta" aria-live="polite"></p>
-              <div class="table-responsive" style="margin-top:0.5rem;">
+              <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Histórico de lotes importados">
                 <table class="data-table">
                   <thead>
                     <tr>
@@ -583,7 +720,7 @@
                     </tr>
                   </thead>
                   <tbody id="transpMaestroLotesTbody">
-                    <tr><td colspan="3" style="text-align:center; padding:1rem;">Nenhum lote importado ainda.</td></tr>
+                    <tr><td colspan="3" class="transp-empty-cell">Nenhum lote importado ainda.</td></tr>
                   </tbody>
                 </table>
               </div>

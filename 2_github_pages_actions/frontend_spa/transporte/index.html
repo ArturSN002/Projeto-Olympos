@@ -37,9 +37,9 @@
       </div>
 
       <div class="portal-theme-bar" role="group" aria-label="Tema visual do portal">
-        <button type="button" class="theme-btn active" data-theme-choice="light" aria-pressed="true"><span data-portal-icon="sun"></span>Claro</button>
-        <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false"><span data-portal-icon="moon"></span>Escuro</button>
-        <button type="button" class="theme-btn" data-theme-choice="high-contrast" aria-pressed="false"><span data-portal-icon="contrast"></span>Alto Contraste</button>
+        <button type="button" class="theme-btn active" data-theme-choice="light" aria-pressed="true"><span data-portal-icon="sun"></span><span class="theme-btn-label">Claro</span></button>
+        <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false"><span data-portal-icon="moon"></span><span class="theme-btn-label">Escuro</span></button>
+        <button type="button" class="theme-btn" data-theme-choice="high-contrast" aria-pressed="false"><span data-portal-icon="contrast"></span><span class="theme-btn-label">Alto Contraste</span></button>
       </div>
     </div>
 
@@ -75,11 +75,12 @@
         <p class="portal-muted">Entre na Área do Estudante para ver o status da sua inscrição, os pareceres e os anexos.</p>
       </div>
 
-      <form id="formConsultaInscricao" class="portal-form-row">
+      <form id="formConsultaInscricao" class="portal-action-bar">
         <button type="submit" id="btnConsultarCpf" class="btn-portal btn-portal-primary">Consultar Status</button>
       </form>
 
       <div id="consultaResultadoBox" class="portal-result-area" aria-live="polite"></div>
+      <div id="portalQuickStart" class="portal-quickstart"></div>
     </section>
 
     <section id="viewInscricao" class="portal-card hidden" role="tabpanel" aria-labelledby="tabInscricao">
@@ -197,13 +198,16 @@
           </div>
         </fieldset>
 
-        <div class="portal-check-row">
-          <label class="portal-check"><input type="checkbox" id="inscTransp23h" /> Retorno 23h</label>
-          <label class="portal-check"><input type="checkbox" id="inscPcd" /> Pessoa com Deficiência (PCD)</label>
-          <label class="portal-check"><input type="checkbox" id="inscMenorIdade" /> Estudante menor de 18 anos</label>
-          <label class="portal-check"><input type="checkbox" id="inscAcompanhadoCrianca" /> Acompanhado de criança</label>
-          <label class="portal-check"><input type="checkbox" id="inscEstagioAtivo" /> Realizo estágio obrigatório</label>
-        </div>
+        <fieldset class="portal-fieldset">
+          <legend>Condições especiais (opcional)</legend>
+          <div class="portal-check-row">
+            <label class="portal-check"><input type="checkbox" id="inscTransp23h" /> Retorno 23h</label>
+            <label class="portal-check"><input type="checkbox" id="inscPcd" /> Pessoa com Deficiência (PCD)</label>
+            <label class="portal-check"><input type="checkbox" id="inscMenorIdade" /> Estudante menor de 18 anos</label>
+            <label class="portal-check"><input type="checkbox" id="inscAcompanhadoCrianca" /> Acompanhado de criança</label>
+            <label class="portal-check"><input type="checkbox" id="inscEstagioAtivo" /> Realizo estágio obrigatório</label>
+          </div>
+        </fieldset>
 
         <div id="inscBairro23hBox" class="portal-field hidden">
           <label for="inscBairro23h">Bairro / Comunidade do Retorno 23h</label>
@@ -264,7 +268,7 @@
         <p class="portal-muted">Corrija um documento rejeitado ou desatualizado sem precisar refazer toda a inscrição.</p>
       </div>
 
-      <form id="formResgateIdentificar" class="portal-form-row">
+      <form id="formResgateIdentificar" class="portal-action-bar">
         <div class="portal-field-action">
           <button type="submit" id="btnResgateCarregar" class="btn-portal btn-portal-secondary">Carregar Anexos Atuais</button>
         </div>
@@ -284,7 +288,7 @@
     <section id="viewConta" class="portal-card hidden" role="tabpanel" aria-labelledby="tabConta">
       <div class="portal-section-head">
         <h2>Área do Estudante &amp; Fiscais</h2>
-        <p class="portal-muted">Acesso com senha própria desacoplada para acompanhar sua inscrição, alertas e substituir documentos com rapidez.</p>
+        <p class="portal-muted">Acesso pessoal para acompanhar sua inscrição, comunicados e documentos.</p>
       </div>
 
       <div id="contaAnonBox">
@@ -327,7 +331,7 @@
         <div id="formContaRecuperarBox" class="portal-stack hidden">
           <div class="portal-subbox portal-stack">
           <h3 class="portal-etapa-titulo">1. Solicitar o PIN</h3>
-          <form id="formSolicitarPin" class="portal-form-row" novalidate>
+          <form id="formSolicitarPin" class="portal-pin-row" novalidate>
             <div class="portal-field">
               <label for="authRecPapel">Perfil de acesso</label>
               <select id="authRecPapel">
@@ -387,12 +391,12 @@
     <section id="viewCartorio" class="portal-card hidden" role="tabpanel" aria-labelledby="tabCartorio">
       <div class="portal-section-head">
         <h2>Cartório Digital Público — Validação de Autenticidade</h2>
-        <p class="portal-muted">Verifique a autenticidade da carteirinha ou declaração de transporte da SMEB com privacidade Zero-PII.</p>
+        <p class="portal-muted">Verifique a autenticidade da carteirinha ou declaração de transporte da SMEB com privacidade preservada.</p>
       </div>
 
       <form id="formCartorioValidar" class="portal-form-row" novalidate>
         <div class="portal-field portal-field-grow">
-          <label for="cartorioCodigoInput">Payload QR, Protocolo CM-AAAA-NNNN ou Hash (&gt;= 12 hex) *</label>
+          <label for="cartorioCodigoInput">Código QR, protocolo (CM-AAAA-NNNN) ou hash de verificação *</label>
           <input id="cartorioCodigoInput" type="text" maxlength="220" placeholder="OLYMPOS-CM|v1|CM-2026-0001|... ou CM-2026-0001" autocomplete="off" required />
         </div>
         <div class="portal-field-action">
@@ -406,10 +410,10 @@
     <section id="viewFiscal" class="portal-card hidden" role="tabpanel" aria-labelledby="tabFiscal">
       <div class="portal-section-head">
         <h2>Fiscalização de Embarque — Leitor QR Offline</h2>
-        <p id="fiscalStatusModo" class="portal-muted" aria-live="polite">Baixe o snapshot semestral autenticado como Fiscal para validar carteirinhas 100% offline e sincronizar as vistorias depois.</p>
+        <p id="fiscalStatusModo" class="portal-muted" aria-live="polite">Baixe a base semestral como Fiscal para validar carteirinhas offline e sincronizar as vistorias depois.</p>
       </div>
 
-      <div class="portal-header-actions portal-actions-row">
+      <div class="portal-header-actions portal-actions-row fiscal-ops-bar">
         <button type="button" id="btnFiscalBaixarSnapshot" class="btn-portal btn-portal-primary btn-portal-sm">Baixar Base Offline</button>
         <button type="button" id="btnFiscalSincronizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Sincronizar Fila</button>
         <span id="fiscalContadorFila" class="portal-badge badge-warn">Fila: 0 pendente(s)</span>
@@ -450,7 +454,7 @@
         <h2>Rotas Disponíveis &amp; Mural Oficial</h2>
         <p id="rotasMuralStatusModo" class="portal-muted" aria-live="polite">Consulte as linhas ativas, pontos de embarque e avisos oficiais da SMEB (disponível offline).</p>
       </div>
-      <div class="portal-form-row">
+      <div class="portal-filter-bar">
         <div class="portal-field">
           <label for="rotasMuralTurnoFilter">Turno</label>
           <select id="rotasMuralTurnoFilter">

@@ -152,6 +152,18 @@ function fmtDataBr(iso: string | null | undefined): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
 }
 
+function atualizarContadorAba(id: string, count: number): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (count > 0) {
+    el.textContent = String(count);
+    el.classList.remove('hidden');
+  } else {
+    el.textContent = '0';
+    el.classList.add('hidden');
+  }
+}
+
 function atualizarKpis(): void {
   const setText = (id: string, val: string) => {
     const el = document.getElementById(id);
@@ -178,6 +190,11 @@ function atualizarKpis(): void {
   setText('transpKpiVeiculosSub', `${state.frota.length} veículo(s) na frota`);
   setText('transpKpiParadasAtivas', String(paradasAtivas));
   setText('transpKpiParadasSub', `${state.paradas.length} parada(s) mapeada(s)`);
+
+  setText('transpOverviewInscricoesAtivas', String(state.stats?.inscricoes_ativas ?? 0));
+  setText('transpOverviewAnexosConfirmados', String(state.stats?.anexos_confirmados ?? 0));
+  atualizarContadorAba('transpBadgeRotas', state.rotas.length);
+  atualizarContadorAba('transpBadgeParadas', state.paradas.length);
 }
 
 function popularSelectsRotas(): void {
@@ -392,11 +409,19 @@ function renderAll(): void {
 
 async function verificarPastaDrive(): Promise<void> {
   const statusBox = document.getElementById('transpDriveStatusBox');
+  const statusWrap = document.getElementById('transpDriveStatusWrap');
   const linkEl = document.getElementById('linkTranspAbrirPastaDrive') as HTMLAnchorElement | null;
-  if (statusBox) statusBox.textContent = 'Consultando Gateway GAS / Google Drive...';
+  const setDriveState = (cls: 'is-loading' | 'is-ok' | 'is-warn') => {
+    if (!statusWrap) return;
+    statusWrap.classList.remove('is-loading', 'is-ok', 'is-warn');
+    statusWrap.classList.add(cls);
+  };
+  setDriveState('is-loading');
+  if (statusBox) statusBox.textContent = 'Consultando conexão com o Google Drive...';
   try {
     const res = await obterStatusPastaDriveTransporte();
     if (res.configured && res.folderId) {
+      setDriveState('is-ok');
       if (statusBox) {
         statusBox.textContent = `Pasta conectada: ${res.folderName} (${res.subpastasCount ?? 0} subpasta(s) de semestre).`;
       }
@@ -408,16 +433,18 @@ async function verificarPastaDrive(): Promise<void> {
         }
       }
     } else {
+      setDriveState('is-warn');
       if (statusBox) {
         statusBox.textContent =
           res.mensagem ||
-          'Pasta dedicada ainda não configurada em ScriptProperties (TRANSPORTE_DRIVE_ROOT_ID).';
+          'Pasta dedicada ainda não configurada para o Transporte Escolar.';
       }
       linkEl?.classList.add('hidden');
     }
   } catch (err: any) {
+    setDriveState('is-warn');
     if (statusBox) {
-      statusBox.textContent = err?.message || 'Não foi possível consultar o Gateway Drive agora.';
+      statusBox.textContent = err?.message || 'Não foi possível consultar a pasta no Google Drive agora.';
     }
     linkEl?.classList.add('hidden');
   }
@@ -447,11 +474,23 @@ async function garantirMapaQuandoAbaVisivel(): Promise<void> {
 
 function switchTab(tab: TranspTab): void {
   state.tab = tab;
+  let activeBtn: HTMLButtonElement | null = null;
   document.querySelectorAll<HTMLButtonElement>('[data-transp-tab]').forEach((btn) => {
     const active = btn.dataset.transpTab === tab;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    if (active) activeBtn = btn;
   });
+  if (activeBtn && typeof (activeBtn as HTMLButtonElement).scrollIntoView === 'function') {
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    (activeBtn as HTMLButtonElement).scrollIntoView({
+      inline: 'nearest',
+      block: 'nearest',
+      behavior: reduceMotion ? 'auto' : 'smooth'
+    });
+  }
   document.getElementById('transpTabPainel')?.classList.toggle('hidden', tab !== 'painel');
   document.getElementById('transpTabSemestres')?.classList.toggle('hidden', tab !== 'semestres');
   document.getElementById('transpTabRotasFrota')?.classList.toggle('hidden', tab !== 'rotas');
@@ -751,6 +790,28 @@ function bindEventsOnce(): void {
     });
   });
 
+  const tablistEl = document.querySelector<HTMLElement>('.transp-tabs-group[role="tablist"]');
+  bindOnce(tablistEl, 'keydown', (evt: Event) => {
+    const kev = evt as KeyboardEvent;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(kev.key)) return;
+    const visiveis = Array.from(
+      tablistEl?.querySelectorAll<HTMLButtonElement>('[data-transp-tab]') || []
+    ).filter((b) => !b.classList.contains('hidden') && !b.hasAttribute('hidden') && b.offsetParent !== null);
+    if (visiveis.length === 0) return;
+    const idxAtual = visiveis.indexOf(document.activeElement as HTMLButtonElement);
+    if (idxAtual === -1) return;
+    kev.preventDefault();
+    let proxIdx = idxAtual;
+    if (kev.key === 'ArrowRight') proxIdx = (idxAtual + 1) % visiveis.length;
+    else if (kev.key === 'ArrowLeft') proxIdx = (idxAtual - 1 + visiveis.length) % visiveis.length;
+    else if (kev.key === 'Home') proxIdx = 0;
+    else if (kev.key === 'End') proxIdx = visiveis.length - 1;
+    const alvo = visiveis[proxIdx];
+    alvo.focus();
+    const targetTab = alvo.dataset.transpTab as TranspTab | undefined;
+    if (targetTab) switchTab(targetTab);
+  });
+
   document.querySelectorAll<HTMLElement>('[data-transp-close]').forEach((btn) => {
     bindOnce(btn, 'click', () => {
       const id = btn.getAttribute('data-transp-close');
@@ -920,6 +981,24 @@ function bindEventsOnce(): void {
       return;
     }
 
+    const gotoTrigger = target.closest<HTMLElement>('[data-transp-goto]');
+    if (gotoTrigger) {
+      const destino = gotoTrigger.dataset.transpGoto as TranspTab | undefined;
+      if (destino) {
+        switchTab(destino);
+        const tabBtn = document.querySelector<HTMLElement>(`[data-transp-tab="${destino}"]`);
+        const reduceMotion =
+          typeof window !== 'undefined' &&
+          window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        tabBtn?.scrollIntoView({
+          inline: 'nearest',
+          block: 'nearest',
+          behavior: reduceMotion ? 'auto' : 'smooth'
+        });
+      }
+      return;
+    }
+
     const focusParada = target.closest<HTMLElement>('.transp-btn-focus-parada');
     if (focusParada) {
       const lat = Number(focusParada.dataset.lat);
@@ -935,8 +1014,8 @@ export async function recarregar(): Promise<void> {
   const badge = document.getElementById('transpViewModeBadge');
   if (badge) {
     badge.textContent = temPerm('transporte.operar')
-      ? 'V7.0.0 • Transporte Completo'
-      : 'V7.0.0 • Somente Leitura';
+      ? 'Operação Ativa'
+      : 'Somente Leitura';
   }
   (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(document.getElementById('page-transporte'));
 
@@ -1190,6 +1269,7 @@ async function carregarFilaAuditoria(): Promise<void> {
     if (error) throw error;
 
     const c = data?.contadores || {};
+    atualizarContadorAba('transpBadgeAuditoria', Number(c.pendentes ?? 0));
     const contBox = document.getElementById('transpAuditoriaContadores');
     if (contBox) {
       contBox.innerHTML = `
@@ -1555,6 +1635,8 @@ async function carregarMuralStaff(): Promise<void> {
     if (error) throw error;
     const rows: any[] = Array.isArray(data?.avisos) ? data.avisos : [];
     state.muralAvisos = rows;
+    const pendentesMod = rows.filter((r) => r.status_moderacao === 'PENDENTE_MODERACAO').length;
+    atualizarContadorAba('transpBadgeMural', pendentesMod);
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1rem;">Nenhum aviso no mural.</td></tr>';
       return;
