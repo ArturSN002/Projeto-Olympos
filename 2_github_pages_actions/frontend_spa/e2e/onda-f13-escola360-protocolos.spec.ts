@@ -240,16 +240,27 @@ test.describe('Onda F13 — Escola 360 (INEP) + Ofícios Recebidos ↔ Chamados 
     page,
   }) => {
     await setupOlymposE2EContext(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
 
-    for (const theme of ['light', 'dark'] as const) {
-      await page.addInitScript((t) => {
+    const aplicarTemaEEsperarFade = async (theme: 'light' | 'dark', pageSelector: string) => {
+      await page.evaluate((t) => {
         localStorage.setItem('olympos_theme', t);
         document.documentElement.setAttribute('data-theme', t);
       }, theme);
+      await page.waitForFunction((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return false;
+        const opacityOk = getComputedStyle(el).opacity === '1';
+        const anims = typeof el.getAnimations === 'function' ? el.getAnimations({ subtree: true }) : [];
+        return opacityOk && anims.every((a) => a.playState !== 'running');
+      }, pageSelector);
+    };
 
+    for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/#escolas');
       await expect(page.locator('#tabelaEscolasBody')).toBeVisible();
+      await aplicarTemaEEsperarFade(theme, '#page-escolas');
       await page.locator('#tabelaEscolasBody tr').filter({ hasText: /\b\d{8}\b/ }).first().getByRole('button', { name: /Ficha 360/i }).click();
       await expect(page.locator('#fichaEscola360Drawer')).toBeVisible();
       await assertZeroCriticalOrSeriousViolations(page, `Ficha 360 (${theme})`, '#fichaEscola360Drawer');
@@ -265,6 +276,7 @@ test.describe('Onda F13 — Escola 360 (INEP) + Ofícios Recebidos ↔ Chamados 
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/#oficios');
       await expect(page.locator('#formProtocoloEntrada')).toBeVisible();
+      await aplicarTemaEEsperarFade(theme, '#page-oficios');
       await assertZeroCriticalOrSeriousViolations(page, `Ofícios + Protocolos 1:N (${theme})`);
 
       for (const width of [360, 1280]) {

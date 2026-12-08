@@ -553,6 +553,11 @@
   gap: 0.65rem;
 }
 
+.transp-panel-head > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 .transp-panel-head h3 {
   margin: 0;
   font-size: 1rem;
@@ -635,6 +640,7 @@
 .transp-code-pill {
   display: inline-flex;
   align-items: center;
+  max-inline-size: 100%;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 0.78rem;
   font-weight: 700;
@@ -643,7 +649,9 @@
   background: var(--bg-tonal, rgba(148, 163, 184, 0.14));
   color: var(--text-primary);
   border: 1px solid var(--border-hairline);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 .transp-submeta {
