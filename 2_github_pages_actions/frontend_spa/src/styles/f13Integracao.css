@@ -1,0 +1,401 @@
+/* ==========================================================================
+   ONDA F13 (Ciclo 01 Frontend) — Escola 360 (INEP) + Protocolos 1:N & Chamados
+   Carregado exclusivamente de forma lazy nos módulos #escolas, #chamados e #oficios.
+   ========================================================================== */
+
+.ficha360-drawer-panel {
+  width: min(640px, 100vw);
+}
+
+.ficha360-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ficha360-info-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-hairline);
+}
+
+.ficha360-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ficha360-info-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.ficha360-info-val {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.ficha360-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-hairline);
+}
+
+.ficha360-tab-btn {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.ficha360-tab-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-tonal);
+  background-color: var(--bg-tonal);
+}
+
+.ficha360-tab-btn.is-active,
+.ficha360-tab-btn[aria-selected="true"] {
+  background: var(--cta-primary-bg, var(--accent-primary));
+  background-color: var(--cta-primary-bg, var(--accent-primary));
+  color: var(--cta-primary-text, #ffffff);
+  border-color: transparent;
+}
+
+.ficha360-conciliation-alert {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--warning, #f59e0b);
+  border-left-width: 4px;
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  display: grid;
+  gap: 6px;
+}
+
+.ficha360-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.ficha360-status-tile {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ficha360-status-num {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.ficha360-ticket-list,
+.ficha360-sub-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ficha360-ticket-item,
+.ficha360-sub-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.ficha360-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Chamados — Pílula INEP clicável & Banner Escola no Modal */
+.chamado-inep-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  min-height: 28px;
+  border-radius: 9999px;
+  border: 1px solid var(--accent-gold-border, rgba(78, 141, 245, 0.35));
+  background: var(--bg-base);
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.chamado-inep-pill:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-tonal);
+  background-color: var(--bg-tonal);
+}
+
+.chamado-proto-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  min-height: 28px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chamado-proto-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+}
+
+/* Ofícios Recebidos ↔ Chamados 1:N */
+.prot-ent-shell {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.prot-ent-shell > *,
+.prot-ent-form > *,
+.prot-ent-grid > *,
+.prot-ent-school-picker > *,
+.prot-ent-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.prot-ent-form {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-hairline);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.prot-ent-form .form-control {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.prot-ent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.prot-ent-school-picker {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.prot-ent-school-list {
+  max-height: 210px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 6px;
+  padding-right: 4px;
+  min-width: 0;
+}
+
+.prot-ent-school-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-base);
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.prot-ent-school-opt:has(input:checked) {
+  border-color: var(--accent-primary);
+  background: var(--bg-tonal);
+}
+
+.prot-ent-selected-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prot-ent-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--accent-gold-border, rgba(78, 141, 245, 0.35));
+  background: var(--bg-tonal);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.prot-ent-tag-rm {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+}
+
+.prot-ent-tag-rm:hover {
+  color: var(--danger, #ef4444);
+}
+
+.prot-ent-cards-list {
+  display: grid;
+  gap: 12px;
+}
+
+.prot-ent-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-hairline);
+  display: grid;
+  gap: 12px;
+}
+
+.prot-ent-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.prot-ent-schools-status {
+  display: grid;
+  gap: 8px;
+}
+
+.prot-ent-school-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.82rem;
+}
+
+.prot-ent-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+[data-contrast="high"] .ficha360-info-card,
+[data-contrast="high"] .ficha360-status-tile,
+[data-contrast="high"] .ficha360-ticket-item,
+[data-contrast="high"] .ficha360-sub-item,
+[data-contrast="high"] .prot-ent-form,
+[data-contrast="high"] .prot-ent-card,
+[data-contrast="high"] .prot-ent-school-row,
+[data-contrast="high"] .chamado-inep-pill {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+[data-contrast="high"] .ficha360-tab-btn.is-active,
+[data-contrast="high"] .ficha360-tab-btn[aria-selected="true"] {
+  background: #facc15 !important;
+  background-color: #facc15 !important;
+  color: #000000 !important;
+}
+
+@media (max-width: 640px) {
+  .ficha360-info-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ficha360-tabs {
+    border-radius: 14px;
+  }
+
+  .prot-ent-school-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

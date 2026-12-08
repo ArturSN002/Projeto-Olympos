@@ -56,6 +56,8 @@
                   <select id="chamadosSetorSelect" class="input-clean" style="height: 42px; border-radius: 9999px;">
                     <option value="TODOS">Todos os Setores</option>
                     <option value="Gabinete">Gabinete</option>
+                    <option value="ENGENHARIA">Engenharia / Manutenção</option>
+                    <option value="ADMINISTRATIVO">Administrativo</option>
                     <option value="Recursos Humanos">Recursos Humanos (RH)</option>
                     <option value="Pedagógico">Pedagógico</option>
                     <option value="Inspeção Escolar">Inspeção Escolar</option>
@@ -130,6 +132,7 @@
             </div>
             <form id="formNovaPendenciaInterna" class="modal-body" style="display: grid; gap: 14px;">
               <div id="novaPendenciaChatRefBanner" class="mural-card-event-link hidden"></div>
+              <div id="novaPendenciaEscolaBanner" class="mural-card-event-link hidden"></div>
               <div>
                 <label for="novaPendenciaAssunto" class="form-label">Assunto / Título da Demanda *</label>
                 <input
@@ -146,6 +149,8 @@
                   <label for="novaPendenciaSetor" class="form-label">Setor Solicitante *</label>
                   <select id="novaPendenciaSetor" class="form-input" required>
                     <option value="Gabinete SMEB">Gabinete SMEB</option>
+                    <option value="ENGENHARIA">Engenharia / Manutenção</option>
+                    <option value="ADMINISTRATIVO">Administrativo</option>
                     <option value="RH / Gestão de Pessoal">RH / Gestão de Pessoal</option>
                     <option value="Coordenação Pedagógica">Coordenação Pedagógica</option>
                     <option value="Transporte">Transporte</option>

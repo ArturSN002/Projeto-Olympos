@@ -328,8 +328,21 @@ function setFiltroZona(zona: string): void {
   renderizarInterface();
 }
 
+async function abrirFicha360(
+  escolaOrId: string | { id?: string | null; inep?: string | null; nome?: string | null }
+): Promise<void> {
+  const todas = obterEscolas();
+  const alvo =
+    typeof escolaOrId === 'string'
+      ? todas.find((e) => String(e.id) === escolaOrId || String(e.inep || '') === escolaOrId) || { id: escolaOrId }
+      : escolaOrId;
+  const { openFichaEscola360Drawer } = await import('./fichaEscola360Drawer');
+  await openFichaEscola360Drawer(alvo);
+}
+
 export const escolasView = {
   init,
+  abrirFicha360,
   abrirModalCadastro,
   abrirModalEdicao,
   fecharModal,

@@ -1424,6 +1424,88 @@ export type Database = {
           },
         ]
       }
+      oficios_protocolos_entrada: {
+        Row: {
+          assunto: string
+          atualizado_em: string
+          codigos_inep_envolvidos: string[]
+          criado_em: string
+          data_recebimento: string
+          drive_file_id: string | null
+          drive_url: string | null
+          id: string
+          numero_oficio_origem: string
+          numero_protocolo_entrada: string
+          oficio_resposta_id: number | null
+          orgao_remetente: string
+          rascunho_resposta_md: string | null
+          registrado_por: string | null
+          resumo_demanda: string | null
+          setor_destino_codigo: string
+          status_protocolo: string
+        }
+        Insert: {
+          assunto: string
+          atualizado_em?: string
+          codigos_inep_envolvidos: string[]
+          criado_em?: string
+          data_recebimento?: string
+          drive_file_id?: string | null
+          drive_url?: string | null
+          id?: string
+          numero_oficio_origem: string
+          numero_protocolo_entrada: string
+          oficio_resposta_id?: number | null
+          orgao_remetente: string
+          rascunho_resposta_md?: string | null
+          registrado_por?: string | null
+          resumo_demanda?: string | null
+          setor_destino_codigo: string
+          status_protocolo?: string
+        }
+        Update: {
+          assunto?: string
+          atualizado_em?: string
+          codigos_inep_envolvidos?: string[]
+          criado_em?: string
+          data_recebimento?: string
+          drive_file_id?: string | null
+          drive_url?: string | null
+          id?: string
+          numero_oficio_origem?: string
+          numero_protocolo_entrada?: string
+          oficio_resposta_id?: number | null
+          orgao_remetente?: string
+          rascunho_resposta_md?: string | null
+          registrado_por?: string | null
+          resumo_demanda?: string | null
+          setor_destino_codigo?: string
+          status_protocolo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oficios_protocolos_entrada_oficio_resposta_id_fkey"
+            columns: ["oficio_resposta_id"]
+            isOneToOne: false
+            referencedRelation: "documentos_emitidos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "oficios_protocolos_entrada_registrado_por_fkey"
+            columns: ["registrado_por"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "oficios_protocolos_entrada_setor_destino_codigo_fkey"
+            columns: ["setor_destino_codigo"]
+            isOneToOne: false
+            referencedRelation: "setores_organizacionais"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
       olympos_knowledge_chunks: {
         Row: {
           atualizado_em: string
@@ -1636,6 +1718,8 @@ export type Database = {
           atualizado_em: string
           auto_promovido_urgencia: boolean
           carimbo_data_hora: string
+          categoria_operacional: string
+          codigo_inep: string | null
           criado_em: string
           data_limite_entrega: string | null
           dia_entrega: string | null
@@ -1643,6 +1727,7 @@ export type Database = {
           documento_vinculado_numero: string | null
           documento_vinculado_url: string | null
           email: string
+          escola_id: string | null
           finalizado_em: string | null
           id: number
           justificativa: string
@@ -1653,6 +1738,7 @@ export type Database = {
           observacoes_resolucao: string | null
           planilha_origem_id: string
           promovido_urgencia_em: string | null
+          protocolo_entrada_id: string | null
           resolvido_por: string | null
           responsavel_id: string | null
           setor: string
@@ -1676,6 +1762,8 @@ export type Database = {
           atualizado_em?: string
           auto_promovido_urgencia?: boolean
           carimbo_data_hora?: string
+          categoria_operacional?: string
+          codigo_inep?: string | null
           criado_em?: string
           data_limite_entrega?: string | null
           dia_entrega?: string | null
@@ -1683,6 +1771,7 @@ export type Database = {
           documento_vinculado_numero?: string | null
           documento_vinculado_url?: string | null
           email: string
+          escola_id?: string | null
           finalizado_em?: string | null
           id?: number
           justificativa: string
@@ -1693,6 +1782,7 @@ export type Database = {
           observacoes_resolucao?: string | null
           planilha_origem_id?: string
           promovido_urgencia_em?: string | null
+          protocolo_entrada_id?: string | null
           resolvido_por?: string | null
           responsavel_id?: string | null
           setor: string
@@ -1716,6 +1806,8 @@ export type Database = {
           atualizado_em?: string
           auto_promovido_urgencia?: boolean
           carimbo_data_hora?: string
+          categoria_operacional?: string
+          codigo_inep?: string | null
           criado_em?: string
           data_limite_entrega?: string | null
           dia_entrega?: string | null
@@ -1723,6 +1815,7 @@ export type Database = {
           documento_vinculado_numero?: string | null
           documento_vinculado_url?: string | null
           email?: string
+          escola_id?: string | null
           finalizado_em?: string | null
           id?: number
           justificativa?: string
@@ -1733,6 +1826,7 @@ export type Database = {
           observacoes_resolucao?: string | null
           planilha_origem_id?: string
           promovido_urgencia_em?: string | null
+          protocolo_entrada_id?: string | null
           resolvido_por?: string | null
           responsavel_id?: string | null
           setor?: string
@@ -3409,6 +3503,8 @@ export type Database = {
           atualizado_em: string | null
           auto_promovido_urgencia: boolean | null
           carimbo_data_hora: string | null
+          categoria_operacional: string | null
+          codigo_inep: string | null
           criado_em: string | null
           data_limite_entrega: string | null
           dia_entrega: string | null
@@ -3416,6 +3512,7 @@ export type Database = {
           documento_vinculado_numero: string | null
           documento_vinculado_url: string | null
           email: string | null
+          escola_id: string | null
           finalizado_em: string | null
           id: number | null
           justificativa: string | null
@@ -3426,6 +3523,7 @@ export type Database = {
           observacoes_resolucao: string | null
           planilha_origem_id: string | null
           promovido_urgencia_em: string | null
+          protocolo_entrada_id: string | null
           resolvido_por: string | null
           responsavel_id: string | null
           setor: string | null
@@ -3444,6 +3542,8 @@ export type Database = {
           atualizado_em?: string | null
           auto_promovido_urgencia?: never
           carimbo_data_hora?: string | null
+          categoria_operacional?: string | null
+          codigo_inep?: string | null
           criado_em?: string | null
           data_limite_entrega?: string | null
           dia_entrega?: string | null
@@ -3451,6 +3551,7 @@ export type Database = {
           documento_vinculado_numero?: string | null
           documento_vinculado_url?: string | null
           email?: string | null
+          escola_id?: string | null
           finalizado_em?: string | null
           id?: number | null
           justificativa?: string | null
@@ -3461,6 +3562,7 @@ export type Database = {
           observacoes_resolucao?: string | null
           planilha_origem_id?: string | null
           promovido_urgencia_em?: string | null
+          protocolo_entrada_id?: string | null
           resolvido_por?: string | null
           responsavel_id?: string | null
           setor?: string | null
@@ -3479,6 +3581,8 @@ export type Database = {
           atualizado_em?: string | null
           auto_promovido_urgencia?: never
           carimbo_data_hora?: string | null
+          categoria_operacional?: string | null
+          codigo_inep?: string | null
           criado_em?: string | null
           data_limite_entrega?: string | null
           dia_entrega?: string | null
@@ -3486,6 +3590,7 @@ export type Database = {
           documento_vinculado_numero?: string | null
           documento_vinculado_url?: string | null
           email?: string | null
+          escola_id?: string | null
           finalizado_em?: string | null
           id?: number | null
           justificativa?: string | null
@@ -3496,6 +3601,7 @@ export type Database = {
           observacoes_resolucao?: string | null
           planilha_origem_id?: string | null
           promovido_urgencia_em?: string | null
+          protocolo_entrada_id?: string | null
           resolvido_por?: string | null
           responsavel_id?: string | null
           setor?: string | null
@@ -3833,7 +3939,19 @@ export type Database = {
         Returns: Json
       }
       rpc_obter_contexto_acesso_atual: { Args: never; Returns: Json }
+      rpc_obter_ficha_escola_360: {
+        Args: { p_codigo_inep: string | null; p_escola_id?: string | null }
+        Returns: Json
+      }
       rpc_obter_status_cotas_ia: { Args: never; Returns: Json }
+      rpc_protocolo_abrir_chamados_vinculados: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
+      rpc_protocolo_gerar_minuta_resposta: {
+        Args: { p_protocolo_id: string }
+        Returns: Json
+      }
       rpc_pss_aplicar_retencao_lgpd: {
         Args: { p_dias_apos_vigencia?: number; p_edital_id: string }
         Returns: Json

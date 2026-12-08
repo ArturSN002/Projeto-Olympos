@@ -7,6 +7,7 @@
                 <p class="section-desc">Preenche o modelo institucional no Google Docs, arquiva na pasta oficial de Ofícios 2026 e incrementa a numeração setorial ou a memória de Apolo.</p>
               </div>
               <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="btnIrProtocolosEntrada" class="btn btn-secondary btn-sm">Protocolos Recebidos ↔ Chamados</button>
                 <a href="https://drive.google.com/drive/folders/1UMHKKCWgJTq4YtcWni1ixL6tHKwyLpcK" target="_blank" rel="noopener" class="folder-chip">
                   <span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Ofícios 2026 <span class="external-arrow">↗</span>
                 </a>
@@ -95,6 +96,10 @@
               <iframe id="oficioDocsEmbedIframe" title="Editor Google Docs Embutido" style="width: 100%; height: clamp(420px, 68dvh, 720px); border: 1px solid var(--border-hairline); border-radius: 10px; background: #fff;"></iframe>
             </div>
           </div>
+
+          <section id="oficiosProtocolosCard" class="surface-card" data-requires-auth="true">
+            <div id="oficiosProtocolosEntradaRoot"></div>
+          </section>
 
           <section id="oficiosAcervoCard" class="surface-card oficios-acervo-card">
             <div class="card-header-row">

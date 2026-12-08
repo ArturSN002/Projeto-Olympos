@@ -320,11 +320,32 @@ function renderDetalhesTicket(): void {
           .join('')
       : '<span class="text-muted">Nenhum anexo</span>';
 
+    const escolaItemHtml =
+      activeTicket.codigo_inep || activeTicket.escola_id
+        ? `<div class="timeline-meta-item"><strong>Unidade Escolar</strong><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span class="font-mono">${esc(activeTicket.codigo_inep ? `INEP ${activeTicket.codigo_inep}` : activeTicket.escola_id)}</span><button type="button" id="timelineAbrirFicha360Btn" class="btn btn-secondary btn-sm">Abrir Ficha 360</button></div></div>`
+        : '';
+
+    const catOp = String(activeTicket.categoria_operacional || '').toUpperCase();
+    const catItemHtml =
+      catOp && catOp !== 'GERAL'
+        ? `<div class="timeline-meta-item"><strong>Categoria Operacional</strong><span>${esc(catOp)}</span></div>`
+        : '';
+
     metaEl.innerHTML =
       `<div class="timeline-meta-item"><strong>Setor</strong><span>${esc(setor)}</span></div>` +
       `<div class="timeline-meta-item"><strong>Solicitante / E-mail</strong><span>${esc(email)}</span></div>` +
       `<div class="timeline-meta-item"><strong>Data Limite / Carimbo</strong><span>${esc(dataLim)} • ${esc(formatarDataHoraBr(activeTicket.criado_em || activeTicket.carimbo_data_hora))}</span></div>` +
-      `<div class="timeline-meta-item"><strong>Anexos</strong><div>${anexosHtml}</div></div>`;
+      `<div class="timeline-meta-item"><strong>Anexos</strong><div>${anexosHtml}</div></div>` +
+      escolaItemHtml +
+      catItemHtml;
+
+    document.getElementById('timelineAbrirFicha360Btn')?.addEventListener('click', () => {
+      const inep = activeTicket?.codigo_inep || null;
+      const escolaId = activeTicket?.escola_id || null;
+      void import('./escolas/fichaEscola360Drawer').then((m) =>
+        m.openFichaEscola360Drawer({ id: escolaId, inep })
+      );
+    });
   }
 
   if (descEl) descEl.textContent = justificativa;

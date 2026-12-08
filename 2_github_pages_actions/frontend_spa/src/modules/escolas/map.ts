@@ -212,7 +212,7 @@ export function renderizarMarcadores(): void {
         (escola.inep ? `<div class="escola-popup-detail">INEP: <code>${escapeHtml(escola.inep)}</code></div>` : '') +
         (escola.telefone ? `<div class="escola-popup-detail">Tel: ${escapeHtml(escola.telefone)}</div>` : '') +
         `<div class="escola-popup-coords">${lat.toFixed(6)}, ${lng.toFixed(6)}</div>` +
-        `<div class="escola-popup-actions">${editActionsHtml}<a href="${rotaUrl}" target="_blank" rel="noopener" class="btn-map-action">${icCompass} Rota</a><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.copiarCoordenadas(${lat}, ${lng})">${icCopy} Copiar</button></div>` +
+        `<div class="escola-popup-actions"><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>${editActionsHtml}<a href="${rotaUrl}" target="_blank" rel="noopener" class="btn-map-action">${icCompass} Rota</a><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.copiarCoordenadas(${lat}, ${lng})">${icCopy} Copiar</button></div>` +
       '</div>';
 
     marker.bindPopup(popupHtml);

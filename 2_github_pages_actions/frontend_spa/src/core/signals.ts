@@ -101,6 +101,8 @@ const ticketsSignal = signal<TicketRecord[]>([]);
 const filterUrgenciaSignal = signal<string>('TODOS');
 const filterSetorSignal = signal<string>('TODOS');
 const filterStatusSignal = signal<string>('ABERTOS');
+const filterInepSignal = signal<string>('');
+const filterProtocoloEntradaSignal = signal<string>('');
 const searchQuerySignal = signal<string>('');
 
 function parseDateSafe(val: unknown): Date {
@@ -214,6 +216,8 @@ function getFilteredTickets(nowDt?: Date | string | number): TicketRecord[] {
   const urgFilter = filterUrgenciaSignal.value;
   const setorFilter = filterSetorSignal.value;
   const statusFilter = filterStatusSignal.value;
+  const inepFilter = (filterInepSignal.value || '').trim();
+  const protoFilter = (filterProtocoloEntradaSignal.value || '').trim();
   const query = (searchQuerySignal.value || '').trim().toLowerCase();
 
   const filtered: TicketRecord[] = [];
@@ -241,6 +245,17 @@ function getFilteredTickets(nowDt?: Date | string | number): TicketRecord[] {
       if (tSetor !== setorFilter.toLowerCase()) continue;
     }
 
+    if (inepFilter) {
+      const matchInep =
+        String(enriched.codigo_inep || '').trim() === inepFilter ||
+        (inepFilter === 'esc_000' && String(enriched.escola_id || '').trim() === 'esc_000');
+      if (!matchInep) continue;
+    }
+
+    if (protoFilter) {
+      if (String(enriched.protocolo_entrada_id || '').trim() !== protoFilter) continue;
+    }
+
     if (query) {
       const haystack = [
         enriched.id,
@@ -253,6 +268,10 @@ function getFilteredTickets(nowDt?: Date | string | number): TicketRecord[] {
         enriched.assunto_tipo,
         enriched.justificativa,
         enriched.descricao,
+        enriched.codigo_inep,
+        enriched.escola_id,
+        enriched.categoria_operacional,
+        enriched.protocolo_entrada_id,
         enriched.dia_entrega,
         enriched.data_limite_entrega,
         enriched.dia_entrega_solicitado
@@ -278,6 +297,8 @@ export const OlymposSignals = {
   filterUrgencia: filterUrgenciaSignal,
   filterSetor: filterSetorSignal,
   filterStatus: filterStatusSignal,
+  filterInep: filterInepSignal,
+  filterProtocoloEntrada: filterProtocoloEntradaSignal,
   searchQuery: searchQuerySignal,
   loadTickets,
   load_tickets: loadTickets,

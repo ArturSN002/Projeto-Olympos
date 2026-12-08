@@ -140,6 +140,8 @@ function obterTicketsParaKanban(): any[] {
   const urgFilter = String(signals.filterUrgencia?.value || 'TODOS');
   const setorFilter = String(signals.filterSetor?.value || 'TODOS');
   const statusFilter = String(signals.filterStatus?.value || 'ABERTOS');
+  const inepFilter = String(signals.filterInep?.value || '').trim();
+  const protoFilter = String(signals.filterProtocoloEntrada?.value || '').trim();
   const query = String(signals.searchQuery?.value || '').trim().toLowerCase();
 
   const now = Date.now();
@@ -170,6 +172,15 @@ function obterTicketsParaKanban(): any[] {
       if (setorFilter !== 'TODOS' && String(item.setor || '').toLowerCase() !== setorFilter.toLowerCase()) {
         return false;
       }
+      if (inepFilter) {
+        const okInep =
+          String(item.codigo_inep || '').trim() === inepFilter ||
+          (inepFilter === 'esc_000' && String(item.escola_id || '').trim() === 'esc_000');
+        if (!okInep) return false;
+      }
+      if (protoFilter && String(item.protocolo_entrada_id || '').trim() !== protoFilter) {
+        return false;
+      }
       if (query) {
         const hay = [
           item.id,
@@ -181,6 +192,9 @@ function obterTicketsParaKanban(): any[] {
           item.assunto_tipo,
           item.justificativa,
           item.descricao,
+          item.codigo_inep,
+          item.escola_id,
+          item.categoria_operacional,
           item.documento_vinculado_numero
         ]
           .filter(Boolean)

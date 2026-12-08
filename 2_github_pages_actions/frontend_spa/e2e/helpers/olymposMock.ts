@@ -273,7 +273,7 @@ export async function setupOlymposE2EContext(
     },
   ];
 
-  const mockPendencias = options.pendenciasChamados || [
+  const mockPendencias: Array<Record<string, any>> = [...(options.pendenciasChamados || [
     {
       id: 'ch-1',
       status: 'ABERTO',
@@ -286,7 +286,7 @@ export async function setupOlymposE2EContext(
       prioridade: 'NORMAL',
       criado_em: new Date().toISOString(),
     },
-  ];
+  ])];
 
   const mockBackups = options.backupRuns || [
     {
@@ -522,6 +522,8 @@ export async function setupOlymposE2EContext(
   ];
 
   const mockTranspMaestroLotes: Array<Record<string, unknown>> = [];
+  const mockProtocolosEntrada: Array<Record<string, any>> = [];
+  let nextMockTicketSeq = 100;
 
   await page.route(`${SUPABASE_HOST}/**`, async (route) => {
     const req = route.request();
@@ -539,6 +541,14 @@ export async function setupOlymposE2EContext(
         contentType: 'application/json; charset=utf-8',
         headers: { ...corsHeaders, ...extraHeaders },
         body: isHead ? '' : JSON.stringify(body),
+      });
+
+    const jsonErr = (status: number, code: string, message: string) =>
+      route.fulfill({
+        status,
+        contentType: 'application/json; charset=utf-8',
+        headers: corsHeaders,
+        body: isHead ? '' : JSON.stringify({ code, message, details: null, hint: null }),
       });
 
     if (options.failRestCalls && pathname.startsWith('/rest/v1/')) {
@@ -664,8 +674,75 @@ export async function setupOlymposE2EContext(
     if (pathname === '/rest/v1/publicacoes_diario') {
       return jsonOk(mockPublicacoesDiario);
     }
-    if (pathname === '/rest/v1/pendencias_solicitacoes' || pathname === '/rest/v1/pendencias_chamados') {
-      return jsonOk(mockPendencias);
+    if (
+      pathname === '/rest/v1/pendencias_solicitacoes' ||
+      pathname === '/rest/v1/vw_pendencias_solicitacoes_ativas' ||
+      pathname === '/rest/v1/pendencias_chamados'
+    ) {
+      const accept = String(req.headers()['accept'] || '');
+      const params = url.searchParams;
+      if (req.method() === 'POST') {
+        const rawBody = req.postDataJSON?.() || {};
+        const items = Array.isArray(rawBody) ? rawBody : [rawBody];
+        const nowIso = new Date().toISOString();
+        const created = items.map((item: Record<string, any>) => {
+          const id = ++nextMockTicketSeq;
+          const novo = {
+            id,
+            numero_protocolo: item.numero_protocolo || `INT-2026-${id}`,
+            status: item.status || 'PENDENTE',
+            prioridade: item.urgencia ? 'URGENTE' : 'NORMAL',
+            categoria_operacional: item.categoria_operacional || 'GERAL',
+            criado_em: nowIso,
+            atualizado_em: nowIso,
+            ...item,
+          };
+          mockPendencias.push(novo);
+          return novo;
+        });
+        return jsonOk(accept.includes('vnd.pgrst.object+json') ? created[0] : created);
+      }
+      if (req.method() === 'PATCH') {
+        const patchBody = (req.postDataJSON?.() || {}) as Record<string, any>;
+        const nowIso = new Date().toISOString();
+        const updated: Array<Record<string, any>> = [];
+        const eqFilters: Array<[string, string]> = [];
+        params.forEach((val, key) => {
+          if (val.startsWith('eq.')) eqFilters.push([key, val.slice(3)]);
+        });
+        for (const row of mockPendencias) {
+          const matchesAll =
+            eqFilters.length === 0 ||
+            eqFilters.every(([col, expected]) => String(row[col] ?? '') === expected);
+          if (matchesAll) {
+            Object.assign(row, patchBody, { atualizado_em: nowIso });
+            updated.push(row);
+          }
+        }
+        return jsonOk(accept.includes('vnd.pgrst.object+json') ? updated[0] ?? null : updated);
+      }
+
+      let rows = [...mockPendencias];
+      const idEq = params.get('id');
+      if (idEq && idEq.startsWith('eq.')) {
+        const targetId = idEq.slice(3);
+        rows = rows.filter((r) => String(r.id) === String(targetId));
+      }
+      const protoIn = params.get('protocolo_entrada_id');
+      if (protoIn && protoIn.startsWith('in.(') && protoIn.endsWith(')')) {
+        const allowed = new Set(
+          protoIn
+            .slice(4, -1)
+            .split(',')
+            .map((v) => v.trim().replace(/^"|"$/g, ''))
+            .filter(Boolean),
+        );
+        rows = rows.filter((r) => r.protocolo_entrada_id && allowed.has(String(r.protocolo_entrada_id)));
+      }
+      return jsonOk(accept.includes('vnd.pgrst.object+json') ? rows[0] ?? null : rows);
+    }
+    if (pathname === '/rest/v1/oficios_protocolos_entrada') {
+      return jsonOk([...mockProtocolosEntrada].reverse());
     }
     if (pathname === '/rest/v1/backup_runs') {
       return jsonOk(mockBackups);
@@ -1072,6 +1149,174 @@ export async function setupOlymposE2EContext(
         },
       });
     }
+    if (pathname === '/rest/v1/rpc/rpc_obter_ficha_escola_360') {
+      const body = (req.postDataJSON?.() || {}) as { p_codigo_inep?: string | null; p_escola_id?: string | null };
+      const inep = body.p_codigo_inep ? String(body.p_codigo_inep).trim() : null;
+      const escolaId = body.p_escola_id ? String(body.p_escola_id).trim() : null;
+
+      if (inep === '24999999') {
+        return jsonErr(404, 'P0002', 'Escola não localizada na base oficial.');
+      }
+
+      if (!inep && escolaId === 'esc_000') {
+        const matching = mockPendencias.filter((p) => String(p.escola_id || '') === 'esc_000');
+        const porStatus: Record<string, number> = {};
+        for (const p of matching) {
+          const st = String(p.status || 'PENDENTE');
+          porStatus[st] = (porStatus[st] || 0) + 1;
+        }
+        return jsonOk({
+          cadastro: {
+            id: 'esc_000',
+            inep: null,
+            nome: 'Secretaria Municipal de Educação Básica (SMEB - Sede)',
+            categoria: 'Instituição',
+            rede: 'Municipal',
+            zona: 'Urbana',
+            endereco: 'Rua Dr. Heráclito Vilar, Centro Administrativo',
+            bairro_distrito: 'Centro',
+            diretor: 'Gabinete SMEB',
+            telefone: '(84) 3274-0000',
+            latitude: -5.635,
+            longitude: -35.425,
+            segmentos: [],
+          },
+          manutencao: {
+            por_status: porStatus,
+            ultimos: matching.slice(-5).reverse(),
+          },
+          inventario_resumo: {
+            total: 4,
+            por_categoria_estado: [
+              { categoria: 'INFORMATICA', estado_conservacao: 'BOM', total: 4 },
+            ],
+          },
+          rotas_vigentes: [],
+        });
+      }
+
+      const resolvedInep = inep || '24041234';
+      const matching = mockPendencias.filter((p) => String(p.codigo_inep || '') === resolvedInep);
+      const porStatus: Record<string, number> = {};
+      for (const p of matching) {
+        const st = String(p.status || 'PENDENTE');
+        porStatus[st] = (porStatus[st] || 0) + 1;
+      }
+      return jsonOk({
+        cadastro: {
+          id: escolaId || `esc_e2e_${resolvedInep}`,
+          inep: resolvedInep,
+          nome: `Escola Municipal Base INEP ${resolvedInep}`,
+          categoria: 'Escola',
+          rede: 'Municipal',
+          zona: 'Urbana',
+          endereco: 'Rua da Educação, 100',
+          bairro_distrito: 'Centro',
+          diretor: 'Gestão Escolar E2E',
+          telefone: '(84) 99999-0000',
+          latitude: -5.634,
+          longitude: -35.423,
+          segmentos: ['Ensino Fundamental'],
+        },
+        manutencao: {
+          por_status: porStatus,
+          ultimos: matching.slice(-5).reverse(),
+        },
+        inventario_resumo: {
+          total: 2,
+          por_categoria_estado: [
+            { categoria: 'INFORMATICA', estado_conservacao: 'BOM', total: 2 },
+          ],
+        },
+        rotas_vigentes: [
+          { id: 'rota-natal-1', codigo: 'ROT-01', nome: 'Rota Natal — Campus Central' },
+        ],
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_protocolo_abrir_chamados_vinculados') {
+      const reqBody = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = reqBody.p_payload || {};
+      const ineps = Array.isArray(p.codigos_inep_envolvidos) ? p.codigos_inep_envolvidos.map(String) : [];
+      const protoId = `proto-e2e-${mockProtocolosEntrada.length + 1}`;
+      const nowIso = new Date().toISOString();
+      const protoRow = {
+        id: protoId,
+        numero_protocolo_entrada: String(p.numero_protocolo_entrada || `PROT-E2E-${mockProtocolosEntrada.length + 1}`),
+        numero_oficio_origem: String(p.numero_oficio_origem || 'Ofício E2E'),
+        orgao_remetente: String(p.orgao_remetente || 'Órgão Externo'),
+        data_recebimento: String(p.data_recebimento || nowIso.slice(0, 10)),
+        assunto: String(p.assunto || 'Demanda escolar'),
+        resumo_demanda: p.resumo_demanda || null,
+        setor_destino_codigo: String(p.setor_destino_codigo || 'ENGENHARIA'),
+        codigos_inep_envolvidos: ineps,
+        status_protocolo: 'ABERTO',
+        criado_em: nowIso,
+        atualizado_em: nowIso,
+      };
+      mockProtocolosEntrada.push(protoRow);
+
+      const chamados = ineps.map((codigoInep, idx) => {
+        const ticketId = ++nextMockTicketSeq;
+        const ticketRow = {
+          id: ticketId,
+          numero_protocolo: `PROT-${protoRow.numero_protocolo_entrada}-${idx + 1}`,
+          status: 'RECEBIDO',
+          prioridade: 'NORMAL',
+          setor: protoRow.setor_destino_codigo,
+          setor_codigo: protoRow.setor_destino_codigo,
+          assunto_tipo: protoRow.assunto,
+          justificativa: protoRow.resumo_demanda || protoRow.assunto,
+          codigo_inep: codigoInep,
+          escola_id: `esc_e2e_${codigoInep}`,
+          categoria_operacional: String(p.categoria_operacional || 'MANUTENCAO_ESCOLAR'),
+          protocolo_entrada_id: protoId,
+          parecer_tecnico: null,
+          criado_em: nowIso,
+          atualizado_em: nowIso,
+        };
+        mockPendencias.push(ticketRow);
+        return {
+          id: ticketRow.id,
+          codigo_inep: codigoInep,
+          status: ticketRow.status,
+        };
+      });
+
+      return jsonOk({
+        protocolo_entrada_id: protoId,
+        numero_protocolo_entrada: protoRow.numero_protocolo_entrada,
+        chamados,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_protocolo_gerar_minuta_resposta') {
+      const reqBody = (req.postDataJSON?.() || {}) as { p_protocolo_id?: string };
+      const pid = String(reqBody.p_protocolo_id || '');
+      const proto = mockProtocolosEntrada.find((r) => r.id === pid);
+      if (!proto) {
+        return jsonErr(404, 'P0002', 'Protocolo não encontrado.');
+      }
+      const linked = mockPendencias.filter((t) => String(t.protocolo_entrada_id || '') === pid);
+      const abertasCount = linked.filter((t) => !['RESOLVIDO', 'ARQUIVADO'].includes(String(t.status || ''))).length;
+      return jsonOk({
+        modo: 'RASCUNHO',
+        protocolo_entrada_id: pid,
+        destinatario_sugerido: proto.orgao_remetente,
+        assunto_sugerido: `Resposta ao ${proto.numero_oficio_origem} — ${proto.assunto}`,
+        paragrafos_andamento_por_escola: linked.map((t) => ({
+          chamado_id: Number(t.id),
+          codigo_inep: String(t.codigo_inep || ''),
+          escola: `Escola INEP ${t.codigo_inep}`,
+          status: String(t.status || 'RECEBIDO'),
+          parecer_tecnico: t.parecer_tecnico || null,
+          atualizado_em: t.atualizado_em || proto.atualizado_em,
+          texto: `Escola INEP ${t.codigo_inep}: status ${t.status}${t.parecer_tecnico ? ` — ${t.parecer_tecnico}` : ''}`,
+        })),
+        pendencias_abertas_count: abertasCount,
+      });
+    }
+
     if (pathname === '/rest/v1/rpc/rpc_chat_contar_nao_lidas') {
       return jsonOk([]);
     }

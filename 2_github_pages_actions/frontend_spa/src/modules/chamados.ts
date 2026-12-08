@@ -1,8 +1,15 @@
 import '../styles/onda2.css';
+import '../styles/f13Integracao.css';
 import chamadosHtml from '../templates/pages/chamados.html?raw';
 import './chamadosView';
 import { mountChamadosKanban, renderKanbanBoard, setKanbanViewMode } from './chamadosKanban';
 import { openChamadoTimelineDrawer } from './chamadosTimelineDrawer';
+import {
+  ESCOLA360_PREFILL_STORAGE_KEY,
+  type EscolaManutencaoPrefill,
+  traduzirErroSqlB2
+} from './f13Contratos';
+import { syncSearchableSelect } from '../core/searchableSelect';
 import { setButtonBusy } from '../core/uiStates';
 
 export const routeId = 'chamados';
@@ -79,6 +86,7 @@ interface ChatPrefillPendencia {
 }
 
 let activeChatRef: ChatPrefillPendencia['referenciaChat'] | null = null;
+let activeEscolaPrefill: EscolaManutencaoPrefill | null = null;
 let novaPendenciaHashBound = false;
 
 function showChamadosToast(msg: string, isErr = false): void {
@@ -87,7 +95,39 @@ function showChamadosToast(msg: string, isErr = false): void {
   }
 }
 
-function abrirModalNovaPendencia(prefill?: ChatPrefillPendencia): void {
+function atualizarBannerEscolaModal(prefill: EscolaManutencaoPrefill | null): void {
+  const banner = document.getElementById('novaPendenciaEscolaBanner');
+  if (!banner) return;
+  if (!prefill) {
+    banner.replaceChildren();
+    banner.classList.add('hidden');
+    return;
+  }
+
+  const esc = (v: unknown) =>
+    window.OlymposApp?.escapeHtml ? window.OlymposApp.escapeHtml(String(v ?? '')) : String(v ?? '');
+  const idLabel = prefill.codigo_inep ? `INEP ${prefill.codigo_inep}` : `ID ${prefill.escola_id}`;
+  const locText = [prefill.endereco, prefill.bairro_distrito].filter(Boolean).join(' — ');
+
+  banner.innerHTML =
+    `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; width:100%;">` +
+      `<div>` +
+        `<strong>Manutenção Escolar vinculada: ${esc(prefill.nome)}</strong>` +
+        `<div style="font-size:0.78rem; color:var(--text-secondary);">` +
+          `${esc(idLabel)}${locText ? ` • ${esc(locText)}` : ''} • Categoria: <code>MANUTENCAO_ESCOLAR</code>` +
+        `</div>` +
+      `</div>` +
+      `<button type="button" id="btnDesvincularEscolaPendencia" class="btn btn-ghost btn-sm">Desvincular escola</button>` +
+    `</div>`;
+  banner.classList.remove('hidden');
+
+  document.getElementById('btnDesvincularEscolaPendencia')?.addEventListener('click', () => {
+    activeEscolaPrefill = null;
+    atualizarBannerEscolaModal(null);
+  });
+}
+
+function abrirModalNovaPendencia(prefill?: ChatPrefillPendencia, escolaPrefill?: EscolaManutencaoPrefill | null): void {
   const modal = document.getElementById('modalNovaPendenciaInterna');
   if (!modal) return;
 
@@ -95,6 +135,7 @@ function abrirModalNovaPendencia(prefill?: ChatPrefillPendencia): void {
   const justEl = document.getElementById('novaPendenciaJustificativa') as HTMLTextAreaElement | null;
   const urgEl = document.getElementById('novaPendenciaUrgencia') as HTMLInputElement | null;
   const dataEl = document.getElementById('novaPendenciaDataLimite') as HTMLInputElement | null;
+  const setorEl = document.getElementById('novaPendenciaSetor') as HTMLSelectElement | null;
   const bannerEl = document.getElementById('novaPendenciaChatRefBanner');
 
   if (assuntoEl) assuntoEl.value = prefill?.titulo || '';
@@ -113,7 +154,14 @@ function abrirModalNovaPendencia(prefill?: ChatPrefillPendencia): void {
     }
   }
 
-  if (!prefill?.titulo && !prefill?.justificativa) {
+  activeEscolaPrefill = escolaPrefill || null;
+  atualizarBannerEscolaModal(activeEscolaPrefill);
+  if (activeEscolaPrefill && setorEl) {
+    setorEl.value = activeEscolaPrefill.setor_sugerido || 'ENGENHARIA';
+    syncSearchableSelect(setorEl);
+  }
+
+  if (!prefill?.titulo && !prefill?.justificativa && !activeEscolaPrefill) {
     window.OlymposDraftGuard?.bindFormDraft?.({
       key: 'chamado_novo',
       title: 'Pendência interna em rascunho',
@@ -128,6 +176,49 @@ function abrirModalNovaPendencia(prefill?: ChatPrefillPendencia): void {
   }
 
   window.OlymposModalManager?.openModal?.(modal);
+  if (activeEscolaPrefill) {
+    assuntoEl?.focus();
+  }
+}
+
+function consumirPrefillChamadoEscola360(): void {
+  try {
+    const raw = sessionStorage.getItem(ESCOLA360_PREFILL_STORAGE_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(ESCOLA360_PREFILL_STORAGE_KEY);
+    const parsed = JSON.parse(raw) as EscolaManutencaoPrefill;
+    if (parsed && parsed.escola_id && parsed.nome) {
+      abrirModalNovaPendencia(undefined, parsed);
+    }
+  } catch {
+    // prefill inválido ignorado silenciosamente
+  }
+}
+
+function aplicarFiltrosHashChamados(): void {
+  const hash = String(window.location.hash || '');
+  const qIdx = hash.indexOf('?');
+  if (qIdx < 0) return;
+  const params = new URLSearchParams(hash.slice(qIdx + 1));
+  const inepParam = (params.get('inep') || '').trim();
+  const escolaParam = (params.get('escola') || '').trim();
+  const protoParam = (params.get('protocolo') || '').trim();
+  const sig = window.OlymposSignals;
+  if (!sig) return;
+
+  let mudou = false;
+  if (inepParam || escolaParam === 'esc_000') {
+    sig.filterInep.value = inepParam || 'esc_000';
+    mudou = true;
+  }
+  if (protoParam) {
+    sig.filterProtocoloEntrada.value = protoParam;
+    mudou = true;
+  }
+  if (mudou) {
+    window.OlymposViews?.chamados?.renderFila?.();
+    renderKanbanBoard();
+  }
 }
 
 function consumirPrefillPendenciaDoChat(): void {
@@ -172,6 +263,16 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
     justificativa += `\n\n[Ref. Chat: Sala ${activeChatRef.sala_nome || activeChatRef.sala_id || 'SMEB'} #${activeChatRef.mensagem_id || ''}]`;
   }
 
+  if (activeEscolaPrefill) {
+    const locParts = [activeEscolaPrefill.endereco, activeEscolaPrefill.bairro_distrito].filter(Boolean);
+    const locTag = locParts.length ? ` | Endereço: ${locParts.join(' — ')}` : '';
+    const coordTag =
+      activeEscolaPrefill.latitude != null && activeEscolaPrefill.longitude != null
+        ? ` | Coords: ${activeEscolaPrefill.latitude}, ${activeEscolaPrefill.longitude}`
+        : '';
+    justificativa += `\n\n[Unidade: ${activeEscolaPrefill.nome} | ${activeEscolaPrefill.codigo_inep ? `INEP ${activeEscolaPrefill.codigo_inep}` : `ID ${activeEscolaPrefill.escola_id}`}${locTag}${coordTag}]`;
+  }
+
   if (submitBtn) setButtonBusy(submitBtn, true, 'Registrando...');
   try {
     const sess = window.OlymposApp?.getSession?.();
@@ -185,8 +286,7 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
     const protoSuffix = String(Date.now()).slice(-6);
     const protocolo = `INT-${year}-${protoSuffix}`;
 
-    // Inserção direta interna sem disparo de e-mail
-    const { error } = await client.from('pendencias_solicitacoes').insert({
+    const insertPayload: Record<string, any> = {
       numero_protocolo: protocolo,
       email: userEmail,
       nome: userName,
@@ -196,10 +296,21 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
       urgencia,
       data_limite_entrega: dataLimite,
       status: 'PENDENTE'
-    });
+    };
+    if (activeEscolaPrefill) {
+      insertPayload.codigo_inep = activeEscolaPrefill.codigo_inep;
+      insertPayload.escola_id = activeEscolaPrefill.escola_id;
+      insertPayload.categoria_operacional = 'MANUTENCAO_ESCOLAR';
+    }
+
+    // Inserção direta interna sem disparo de e-mail
+    const { error } = await client.from('pendencias_solicitacoes').insert(insertPayload);
 
     if (error) {
-      showChamadosToast('Erro ao registrar pendência: ' + error.message, true);
+      const msg = activeEscolaPrefill
+        ? traduzirErroSqlB2(error, 'chamado').mensagem
+        : 'Erro ao registrar pendência: ' + error.message;
+      showChamadosToast(msg, true);
       return;
     }
 
@@ -208,6 +319,8 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
     (document.getElementById('formNovaPendenciaInterna') as HTMLFormElement | null)?.reset();
     window.OlymposDraftGuard?.clearDraft?.('chamado_novo');
     activeChatRef = null;
+    activeEscolaPrefill = null;
+    atualizarBannerEscolaModal(null);
     document.getElementById('novaPendenciaChatRefBanner')?.classList.add('hidden');
     showChamadosToast(`Pendência ${protocolo} registrada na fila (sem envio de e-mail).`);
 
@@ -263,10 +376,17 @@ export async function mount(): Promise<void> {
     window.addEventListener('hashchange', () => {
       const hash = window.location.hash.replace('#', '').trim().split(/[/?]/)[0];
       if (hash === 'chamados' || hash === 'pendencias') {
+        aplicarFiltrosHashChamados();
         consumirPrefillPendenciaDoChat();
+        consumirPrefillChamadoEscola360();
       }
+    });
+    window.addEventListener('olympos:escola360-prefill', () => {
+      consumirPrefillChamadoEscola360();
     });
   }
 
+  aplicarFiltrosHashChamados();
   consumirPrefillPendenciaDoChat();
+  consumirPrefillChamadoEscola360();
 }

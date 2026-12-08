@@ -564,6 +564,7 @@ export function renderizarTabela(): void {
     html += `<td data-label="Bairro / Distrito">${escapeHtml(escola.bairroDistrito || '—')}</td>`;
     html += `<td data-label="Coordenadas"><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary);">${lat.toFixed(6)}, ${lng.toFixed(6)}</span></td>`;
     html += '<td data-label="Ações" class="text-right" style="white-space: nowrap;"><div class="escola-row-actions" style="display: inline-flex; gap: 6px; flex-wrap: wrap;">';
+    html += `<button type="button" class="btn btn-primary btn-mini" title="Abrir Ficha Escola 360" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>`;
     html += `<button type="button" class="btn btn-secondary btn-mini" title="Visualizar e centralizar no mapa" onclick="window.OlymposViews.escolas.centralizarEscola(${lat}, ${lng}, '${escapeHtml(escola.id)}')">${icPinRow} Mapa</button>`;
     if (canEdit) {
       html += `<button type="button" class="btn btn-secondary btn-mini" title="Editar informações cadastrais" onclick="window.OlymposViews.escolas.abrirModalEdicao('${escapeHtml(escola.id)}')">${icEditRow} Editar</button>`;

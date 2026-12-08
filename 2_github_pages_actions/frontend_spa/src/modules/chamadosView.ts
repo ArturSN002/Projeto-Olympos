@@ -30,6 +30,8 @@ function limparFiltrosChamados(): void {
   sig.filterSetor.value = 'TODOS';
   sig.filterStatus.value = 'ABERTOS';
   sig.filterUrgencia.value = 'TODOS';
+  if (sig.filterInep) sig.filterInep.value = '';
+  if (sig.filterProtocoloEntrada) sig.filterProtocoloEntrada.value = '';
   const buscaInput = document.getElementById('chamadosBuscaInput') as HTMLInputElement | null;
   if (buscaInput) buscaInput.value = '';
   const setorSel = document.getElementById('chamadosSetorSelect') as HTMLSelectElement | null;
@@ -54,12 +56,16 @@ function sincronizarChipsChamados(resultCount: number): void {
   const setor = String(sig.filterSetor?.value || 'TODOS');
   const status = String(sig.filterStatus?.value || 'ABERTOS');
   const urgencia = String(sig.filterUrgencia?.value || 'TODOS');
+  const inep = String(sig.filterInep?.value || '').trim();
+  const protocolo = String(sig.filterProtocoloEntrada?.value || '').trim();
 
   const nextState: Record<string, string> = {};
   if (search) nextState.search = search;
   if (setor && setor !== 'TODOS') nextState.setor = setor;
   if (status && status !== 'ABERTOS') nextState.status = status;
   if (urgencia && urgencia !== 'TODOS') nextState.urgencia = urgencia;
+  if (inep) nextState.inep = inep;
+  if (protocolo) nextState.protocolo = protocolo;
   saveModuleFilters('chamados', nextState);
 
   const chips: ActiveFilterChip[] = [];
@@ -67,6 +73,8 @@ function sincronizarChipsChamados(resultCount: number): void {
   if (setor && setor !== 'TODOS') chips.push({ key: 'setor', label: 'Setor', value: setor });
   if (status && status !== 'ABERTOS') chips.push({ key: 'status', label: 'Status', value: status });
   if (urgencia && urgencia !== 'TODOS') chips.push({ key: 'urgencia', label: 'Prioridade', value: urgencia });
+  if (inep) chips.push({ key: 'inep', label: 'Escola/INEP', value: inep });
+  if (protocolo) chips.push({ key: 'protocolo', label: 'Protocolo Entrada', value: protocolo.slice(0, 12) });
 
   renderActiveFilterChips(
     document.getElementById('chamadosActiveFilterChips'),
@@ -93,6 +101,10 @@ function sincronizarChipsChamados(resultCount: number): void {
         document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
           p.classList.toggle('active', p.getAttribute('data-urgencia') === 'TODOS');
         });
+      } else if (key === 'inep' && sig.filterInep) {
+        sig.filterInep.value = '';
+      } else if (key === 'protocolo' && sig.filterProtocoloEntrada) {
+        sig.filterProtocoloEntrada.value = '';
       }
       paginaAtual = 1;
       renderFila();
@@ -130,6 +142,12 @@ function restaurarFiltrosChamados(): void {
     document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
       p.classList.toggle('active', p.getAttribute('data-urgencia') === saved.urgencia);
     });
+  }
+  if (saved.inep && sig.filterInep) {
+    sig.filterInep.value = saved.inep;
+  }
+  if (saved.protocolo && sig.filterProtocoloEntrada) {
+    sig.filterProtocoloEntrada.value = saved.protocolo;
   }
 }
 
@@ -565,6 +583,21 @@ function renderFila(): void {
       ? `<span class="badge-assunto" style="background: var(--bg-base); color: var(--text-primary); border: 1px solid var(--border-hairline); padding: 2px 8px; border-radius: 9999px; font-size: 0.72rem; font-weight: 600;">${esc(assuntoTipo)}</span>`
       : '';
 
+    const catOp = String(t.categoria_operacional || '').toUpperCase();
+    const catOpHtml =
+      catOp && catOp !== 'GERAL'
+        ? `<span class="badge-assunto" style="background: var(--bg-base); color: var(--text-primary); border: 1px solid var(--border-hairline); padding: 2px 8px; border-radius: 9999px; font-size: 0.72rem; font-weight: 600;">${catOp === 'MANUTENCAO_ESCOLAR' ? 'Manutenção Escolar' : esc(catOp)}</span>`
+        : '';
+
+    const inepPillHtml =
+      t.codigo_inep || t.escola_id
+        ? `<button type="button" class="chamado-inep-pill" data-open-ficha-inep="${esc(t.codigo_inep || '')}" data-open-ficha-escola="${esc(t.escola_id || '')}" title="Abrir Ficha Escola 360">${t.codigo_inep ? `INEP ${esc(t.codigo_inep)}` : `Unidade ${esc(t.escola_id)}`}</button>`
+        : '';
+
+    const protoEntradaHtml = t.protocolo_entrada_id
+      ? `<button type="button" class="chamado-proto-btn" data-filter-protocolo-entrada="${esc(t.protocolo_entrada_id)}" title="Filtrar chamados deste ofício/protocolo">Protocolo 1:N</button>`
+      : '';
+
     const emailHtml = solicitanteEmail ? ` • <span>E-mail: <strong>${esc(solicitanteEmail)}</strong></span>` : '';
 
     htmlParts.push(`
@@ -575,6 +608,9 @@ function renderFila(): void {
           <div class="chamado-header">
             <span class="chamado-id font-mono">#${esc(protocoloExibir)}</span>
             ${t.numero_protocolo ? `<olympos-copy-chip value="${esc(t.numero_protocolo)}" label="Copiar protocolo"></olympos-copy-chip>` : ''}
+            ${inepPillHtml}
+            ${catOpHtml}
+            ${protoEntradaHtml}
             ${assuntoHtml}
             ${badgeUrgente}
             <span class="badge-sla sla-badge">Previsão: ${esc(slaFormatado)}</span>
@@ -603,6 +639,36 @@ function renderFila(): void {
 
   container.innerHTML = htmlParts.join('\n');
   bindSpotlightInteractions(container);
+
+  if (!(container as BoundElement & { _boundF13Clicks?: boolean })._boundF13Clicks) {
+    (container as BoundElement & { _boundF13Clicks?: boolean })._boundF13Clicks = true;
+    container.addEventListener('click', (ev: Event) => {
+      const target = ev.target as HTMLElement | null;
+      if (!target || typeof target.closest !== 'function') return;
+
+      const fichaBtn = target.closest<HTMLElement>('[data-open-ficha-inep]');
+      if (fichaBtn) {
+        ev.stopPropagation();
+        const inep = fichaBtn.getAttribute('data-open-ficha-inep') || null;
+        const escolaId = fichaBtn.getAttribute('data-open-ficha-escola') || null;
+        void import('./escolas/fichaEscola360Drawer').then((m) =>
+          m.openFichaEscola360Drawer({ id: escolaId, inep })
+        );
+        return;
+      }
+
+      const protoBtn = target.closest<HTMLElement>('[data-filter-protocolo-entrada]');
+      if (protoBtn) {
+        ev.stopPropagation();
+        const protoId = protoBtn.getAttribute('data-filter-protocolo-entrada') || '';
+        if (window.OlymposSignals?.filterProtocoloEntrada) {
+          window.OlymposSignals.filterProtocoloEntrada.value = protoId;
+          paginaAtual = 1;
+          renderFila();
+        }
+      }
+    });
+  }
 
   if (window.OlymposPagination && typeof window.OlymposPagination.renderizarControles === 'function') {
     const resPag = window.OlymposPagination.renderizarControles({
