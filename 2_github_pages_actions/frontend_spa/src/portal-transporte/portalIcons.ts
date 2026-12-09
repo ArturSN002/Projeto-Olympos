@@ -44,7 +44,9 @@ export type PortalIconName =
   | 'logOut'
   | 'fileCheck'
   | 'bus'
-  | 'info';
+  | 'info'
+  | 'arrowUpRight'
+  | 'send';
 
 const PORTAL_ICONS: Record<PortalIconName, string> = {
   hermes:
@@ -129,6 +131,10 @@ const PORTAL_ICONS: Record<PortalIconName, string> = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M16 6v6M2 12h20"/><path d="M5 18v2M19 18v2"/><rect x="4" y="4" width="16" height="14" rx="3"/><circle cx="7.5" cy="15" r="1"/><circle cx="16.5" cy="15" r="1"/></svg>',
   info:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+  arrowUpRight:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>',
+  send:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
 };
 
 export function getPortalIconSvg(name: PortalIconName, extraClass = ''): string {

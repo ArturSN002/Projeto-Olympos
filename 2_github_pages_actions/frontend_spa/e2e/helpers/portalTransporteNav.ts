@@ -58,7 +58,7 @@ export async function abrirSecaoPortal(page: Page, tab: PortalTabSlug): Promise<
 
 export async function alternarTemaPortal(
   page: Page,
-  theme: 'light' | 'dark' | 'high-contrast',
+  theme: 'light' | 'dark',
   returnToTab?: PortalTabSlug,
 ): Promise<void> {
   if (!(await page.locator('#viewAjustes').isVisible())) {

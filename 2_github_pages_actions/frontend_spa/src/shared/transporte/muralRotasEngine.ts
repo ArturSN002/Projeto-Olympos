@@ -138,3 +138,90 @@ export function ordenarAvisosMural(avisos: readonly AvisoMuralDTO[]): AvisoMural
     return String(b.criado_em || '').localeCompare(String(a.criado_em || ''));
   });
 }
+
+export interface NoDiagramaParada {
+  id: string;
+  ordem: number;
+  indice: number;
+  nome: string;
+  bairro: string | null;
+  referencia: string | null;
+  turnos: string[];
+  tipo: 'origem' | 'intermediaria' | 'destino';
+  xPct: number;
+  yPct: number;
+}
+
+/**
+ * Converte a sequência real de paradas (ordenada por `ordem_rota`) em nós esquemáticos
+ * distribuídos de forma determinística no palco SVG, sem coordenadas geográficas simuladas.
+ */
+export function construirNosDiagramaParadas(
+  paradas: readonly ParadaCatalogoDTO[],
+): NoDiagramaParada[] {
+  if (!Array.isArray(paradas) || paradas.length === 0) return [];
+  const ordenadas = [...paradas].sort(
+    (a, b) => Number(a.ordem_rota || 0) - Number(b.ordem_rota || 0),
+  );
+  const total = ordenadas.length;
+  if (total === 1) {
+    const p = ordenadas[0];
+    return [
+      {
+        id: p.id,
+        ordem: Number(p.ordem_rota || 1),
+        indice: 1,
+        nome: p.nome,
+        bairro: p.bairro ?? null,
+        referencia: p.referencia ?? null,
+        turnos: Array.isArray(p.turnos) ? [...p.turnos] : [],
+        tipo: 'origem',
+        xPct: 50,
+        yPct: 50,
+      },
+    ];
+  }
+
+  return ordenadas.map((p, i) => {
+    const t = i / (total - 1);
+    const xPct = Number((14 + t * 72).toFixed(2));
+    const yPct = Number((72 - t * 44 - Math.sin(t * Math.PI) * 8).toFixed(2));
+    const tipo: NoDiagramaParada['tipo'] =
+      i === 0 ? 'origem' : i === total - 1 ? 'destino' : 'intermediaria';
+    return {
+      id: p.id,
+      ordem: Number(p.ordem_rota || i + 1),
+      indice: i + 1,
+      nome: p.nome,
+      bairro: p.bairro ?? null,
+      referencia: p.referencia ?? null,
+      turnos: Array.isArray(p.turnos) ? [...p.turnos] : [],
+      tipo,
+      xPct,
+      yPct,
+    };
+  });
+}
+
+/**
+ * Gera o atributo `d` de um trajeto SVG suave ligando os nós esquemáticos em sequência.
+ */
+export function construirPathSvgTrajeto(
+  nos: readonly NoDiagramaParada[],
+  largura = 800,
+  altura = 300,
+): string {
+  if (!Array.isArray(nos) || nos.length < 2) return '';
+  const pts = nos.map((n) => ({
+    x: Number(((n.xPct / 100) * largura).toFixed(1)),
+    y: Number(((n.yPct / 100) * altura).toFixed(1)),
+  }));
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const cx = Number(((prev.x + curr.x) / 2).toFixed(1));
+    d += ` C ${cx} ${prev.y}, ${cx} ${curr.y}, ${curr.x} ${curr.y}`;
+  }
+  return d;
+}

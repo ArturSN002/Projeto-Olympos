@@ -312,8 +312,8 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     await expect(page.locator('#resgateListaBox')).toContainText('EM_ANALISE');
     await abrirSecaoPortal(page, 'conta');
 
-    // 5. Auditoria WCAG 2.2 AA nos 3 temas (Claro, Escuro, Alto Contraste)
-    for (const choice of ['light', 'dark', 'high-contrast']) {
+    // 5. Auditoria WCAG 2.2 AA nos 2 temas (Claro e Escuro)
+    for (const choice of ['light', 'dark'] as const) {
       await alternarTemaPortal(page, choice, 'conta');
       const axeRes = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])

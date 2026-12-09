@@ -187,7 +187,7 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     await expect(page.locator('#carteiraDigitalBox .carteira-qr-img')).toBeVisible();
     expect(await page.locator('.carteira-card').evaluate((card) => card.scrollWidth - card.clientWidth)).toBeLessThanOrEqual(1);
 
-    for (const choice of ['light', 'dark', 'high-contrast']) {
+    for (const choice of ['light', 'dark'] as const) {
       await alternarTemaPortal(page, choice, 'carteira');
       const axeRes = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])

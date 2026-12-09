@@ -20,6 +20,7 @@ import {
 } from './portalApi';
 import {
   construirPayloadQrCarteira,
+  obterVariantePorCodigo,
   OFFLINE_CARTEIRA_STORAGE_KEY,
   renderizarHtmlCarteiraDigital,
   type CarteiraDigitalDTO,
@@ -33,11 +34,14 @@ import {
 } from '../shared/transporte/cartorioFiscalEngine';
 import {
   agruparParadasPorRota,
+  construirNosDiagramaParadas,
+  construirPathSvgTrajeto,
   filtrarRotasCatalogo,
   OFFLINE_ROTAS_MURAL_KEY,
   ordenarAvisosMural,
   sanitizarTextoMural,
   type AvisoMuralDTO,
+  type NoDiagramaParada,
   type ParadaCatalogoDTO,
   type RotaCatalogoDTO,
 } from '../shared/transporte/muralRotasEngine';
@@ -55,6 +59,10 @@ type PortalTab =
   | 'rotas-mural'
   | 'ajustes';
 
+type PortalTheme = 'light' | 'dark';
+type RotasMuralSubView = 'tudo' | 'rotas' | 'mural';
+type MuralCategoriaFiltro = 'TODOS' | 'OFICIAIS' | 'ALTERACAO_ROTA' | 'COMUNITARIO';
+
 interface SnapshotCatalogoMural {
   atualizadoEm: string;
   rotas: RotaCatalogoDTO[];
@@ -66,6 +74,7 @@ export const FISCAL_SNAPSHOT_STORAGE_KEY = 'olympos_transp_fiscal_snapshot_v1';
 export const FISCAL_QUEUE_STORAGE_KEY = 'olympos_transp_fiscal_fila_v1';
 const OFFLINE_TTL_MS = 24 * 60 * 60 * 1000;
 const OFFLINE_APARELHO_KEY = 'olympos_transporte_aparelho';
+const NOTIF_LIDAS_STORAGE_PREFIX = 'olympos_transp_notif_lidas_v1:';
 const enviosAnexosPendentes = new Map<string, string>();
 
 function obterEnvioAnexo(escopo: string, tipo: string, anexo: string | null, hash: string): { chave: string; id: string } {
@@ -214,7 +223,14 @@ const portalState = {
   resumoConta: null as Record<string, unknown> | null,
   swWaiting: null as ServiceWorker | null,
   swStatus: 'navigator' in globalThis && 'serviceWorker' in navigator ? 'Ativo' : 'Indisponível neste contexto',
-  temaAtual: 'light' as 'light' | 'dark' | 'high-contrast',
+  temaAtual: 'light' as PortalTheme,
+  notificacoes: [] as Array<Record<string, unknown>>,
+  notificacoesCarregadas: false,
+  notificacoesCarregando: false,
+  rotasMuralSubView: 'tudo' as RotasMuralSubView,
+  muralCategoriaFiltro: 'TODOS' as MuralCategoriaFiltro,
+  rotaDiagramaSelecionadaId: '',
+  paradaDiagramaSelecionadaId: '',
   fiscalCameraStream: null as MediaStream | null,
   fiscalScanTimer: 0 as number,
 };
@@ -318,9 +334,17 @@ function encerrarSessaoLocal(): void {
   window.clearTimeout(temporizadorSessao);
   limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE', sessao);
   limparSnapshotPrivado(FISCAL_SNAPSHOT_STORAGE_KEY, 'FISCAL', sessao);
+  try {
+    localStorage.removeItem(`${NOTIF_LIDAS_STORAGE_PREFIX}${sessao.conta.id}`);
+  } catch {
+    // ignore
+  }
   salvarSessaoCampoLocal(null);
   portalState.sessao = null;
   portalState.resumoConta = null;
+  portalState.notificacoes = [];
+  portalState.notificacoesCarregadas = false;
+  portalState.notificacoesCarregando = false;
   portalState.uploadsInscricao.clear();
   portalState.enviosInscricao.clear();
   enviosAnexosPendentes.clear();
@@ -354,6 +378,7 @@ function encerrarSessaoLocal(): void {
   renderizarQuickStartPortal();
   renderizarPaginaInicial();
   renderizarPainelAjustes();
+  renderizarPopoverNotificacoes();
   pararCameraFiscal();
 }
 
@@ -470,44 +495,155 @@ const GRUPO_POR_TAB: Partial<Record<PortalTab, 'estudante' | 'inscricoes'>> = {
   resgate: 'inscricoes',
 };
 
+function renderCardCredencialInicio(): string {
+  const sess = portalState.sessao;
+  if (!sess) {
+    return `
+      <aside class="portal-home-credential-card" aria-label="Acesso à credencial digital">
+        <div class="portal-credential-banner portal-credential-banner-neutral">
+          <div>
+            <span class="portal-credential-eyebrow">CREDENCIAL DIGITAL • OFFLINE</span>
+            <strong class="portal-credential-title">Carteirinha Estudantil</strong>
+          </div>
+          <span class="portal-credential-sigla" aria-hidden="true">${getPortalIconSvg('idCard')}</span>
+        </div>
+        <div class="portal-credential-body">
+          <p class="portal-muted">Entre na sua conta para visualizar sua carteirinha digital, QR Code de embarque e pareceres da SMEB mesmo sem internet.</p>
+          <div class="portal-credential-actions">
+            <button type="button" class="btn-portal btn-portal-primary btn-portal-sm" data-portal-open-login-modal="ESTUDANTE">${getPortalIconSvg('lock')}Entrar na Conta</button>
+            <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="cartorio">${getPortalIconSvg('shieldCheck')}Validar QR no Cartório</button>
+          </div>
+        </div>
+      </aside>
+    `;
+  }
+
+  if (sess.conta.papel === 'FISCAL') {
+    const snapFiscal = lerSnapshotFiscalOffline();
+    const filaCount = lerFilaInspecoesFiscais().length;
+    const qtdSnap = snapFiscal?.registros?.length ?? 0;
+    return `
+      <aside class="portal-home-credential-card" aria-label="Resumo da operação fiscal">
+        <div class="portal-credential-banner" style="background: #1E3282; color: #FFFFFF;">
+          <div>
+            <span class="portal-credential-eyebrow">OPERAÇÃO DE CAMPO • FISCAL SMEB</span>
+            <strong class="portal-credential-title">Fiscalização QR</strong>
+          </div>
+          <span class="portal-credential-sigla" aria-hidden="true">FS</span>
+        </div>
+        <div class="portal-credential-body">
+          <div class="portal-credential-person">
+            <span class="portal-avatar-circle" aria-hidden="true">${escapeHtmlPortal(iniciaisPessoa(sess.conta.nomeExibicao))}</span>
+            <div class="portal-credential-person-meta">
+              <strong>${escapeHtmlPortal(sess.conta.nomeExibicao)}</strong>
+              <span class="portal-muted">${qtdSnap > 0 ? `${qtdSnap} carteirinha(s) offline` : 'Base offline pendente'} • ${filaCount} na fila</span>
+            </div>
+          </div>
+          <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm portal-btn-full" data-portal-goto="fiscal">${getPortalIconSvg('qrCode')}Abrir Fiscalização QR</button>
+        </div>
+      </aside>
+    `;
+  }
+
+  const snap = lerSnapshotCarteiraOffline();
+  const c = snap?.carteira;
+  const resumo = portalState.resumoConta;
+  const turnos = c?.turnos?.length
+    ? c.turnos
+    : Array.isArray(resumo?.turnos)
+      ? (resumo.turnos as string[])
+      : [];
+  const variante = obterVariantePorCodigo(
+    c?.carteiraVarianteTurno || (resumo?.carteiraVarianteTurno ? String(resumo.carteiraVarianteTurno) : undefined),
+    turnos,
+  );
+  const nome = c?.nomeCompleto || sess.conta.nomeExibicao;
+  const rotaNome = c?.rotaNome || (resumo?.rotaNome ? String(resumo.rotaNome) : 'Rota vinculada');
+  const turnoResumo = turnos.length ? turnos.join(' / ') : 'Semestre vigente';
+  const validade = c?.carteiraValidaAte
+    ? `Válida até ${escapeHtmlPortal(String(c.carteiraValidaAte).slice(0, 10))}`
+    : resumo?.statusValidacao
+      ? `Situação: ${escapeHtmlPortal(String(resumo.statusValidacao))}`
+      : 'Disponível na aba Minha Carteirinha';
+  const fotoSafe = c?.fotoDataUrl && /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(c.fotoDataUrl) ? c.fotoDataUrl : '';
+
+  return `
+    <aside class="portal-home-credential-card" aria-label="Resumo da credencial ativa">
+      <div class="portal-credential-banner" style="background: ${escapeHtmlPortal(variante.corBannerHex)}; color: ${escapeHtmlPortal(variante.corTextoBannerHex)};">
+        <div>
+          <span class="portal-credential-eyebrow">CREDENCIAL ATIVA</span>
+          <strong class="portal-credential-title">${escapeHtmlPortal(variante.tituloCartao)}</strong>
+        </div>
+        <span class="portal-credential-sigla" aria-hidden="true">${escapeHtmlPortal(variante.sigla)}</span>
+      </div>
+      <div class="portal-credential-body">
+        <div class="portal-credential-person">
+          ${
+            fotoSafe
+              ? `<img src="${escapeHtmlPortal(fotoSafe)}" alt="Foto de ${escapeHtmlPortal(nome)}" class="portal-credential-photo" />`
+              : `<span class="portal-avatar-circle portal-credential-avatar" aria-hidden="true">${escapeHtmlPortal(iniciaisPessoa(nome))}</span>`
+          }
+          <div class="portal-credential-person-meta">
+            <strong>${escapeHtmlPortal(nome)}</strong>
+            <span class="portal-muted">${escapeHtmlPortal(rotaNome)} • ${escapeHtmlPortal(turnoResumo)}</span>
+            <span class="portal-credential-validity">${validade}</span>
+          </div>
+        </div>
+        <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm portal-btn-full" data-portal-goto="carteira">${getPortalIconSvg('qrCode')}Abrir Carteirinha Digital</button>
+      </div>
+    </aside>
+  `;
+}
+
 function renderizarPaginaInicial(): void {
   const host = $('viewInicio');
   if (!host) return;
   const semLabel = portalState.semestreAtual?.label || 'Vigente';
   const rotasCount = portalState.rotas.length;
   const sess = portalState.sessao;
+  const resumo = portalState.resumoConta;
+  const protocolo = resumo?.idAluno ? String(resumo.idAluno) : '';
   const statusAcesso = sess
     ? `${sess.conta.nomeExibicao} (${sess.conta.papel === 'FISCAL' ? 'Servidor' : 'Estudante'})`
-    : 'Acesso público e autenticação individual';
+    : 'Visitante • Acesso público';
 
   host.innerHTML = `
     <div class="portal-home-hero portal-card">
-      <div class="portal-home-hero-top">
-        <span class="eyebrow-pill"><span class="eyebrow-dot" aria-hidden="true"></span><span>PORTAL HERMES • TRANSPORTE UNIVERSITÁRIO &amp; ESCOLAR</span></span>
-        <span class="portal-edition-pill">${escapeHtmlPortal(`SEMESTRE ${semLabel}`)}</span>
-      </div>
-      <h2 class="portal-home-title">Transporte Estudantil <span class="aurora-text">Digital e Transparente</span></h2>
-      <p class="portal-home-subtitle">
-        Central única da SMEB Ceará-Mirim/RN para inscrições semestrais, carteirinha digital com QR Code, acompanhamento de rotas e fiscalização de embarque.
-      </p>
-      <div class="portal-home-cta-row">
-        <button type="button" class="btn-portal btn-portal-primary" data-portal-goto="inscricao">${getPortalIconSvg('filePlus')}Fazer Inscrição ou Renovação</button>
-        <button type="button" class="btn-portal btn-portal-secondary" data-portal-access="${sess?.conta.papel === 'FISCAL' ? 'FISCAL' : 'ESTUDANTE'}">${getPortalIconSvg('user')}${sess ? 'Ir para Minha Área' : 'Entrar como Estudante'}</button>
-        <button type="button" class="btn-portal btn-portal-ghost" data-portal-goto="rotas-mural">${getPortalIconSvg('route')}Ver Rotas e Mural</button>
-      </div>
-      <div class="portal-home-metrics">
-        <div class="portal-metric-chip">
-          <span class="portal-kv-label">Semestre Ativo</span>
-          <strong>${escapeHtmlPortal(semLabel)}</strong>
+      <div class="portal-home-hero-grid">
+        <div class="portal-home-hero-main">
+          <div class="portal-home-hero-top">
+            <span class="eyebrow-pill"><span class="eyebrow-dot" aria-hidden="true"></span><span>PORTAL HERMES • TRANSPORTE ESTUDANTIL</span></span>
+            <span class="portal-edition-pill">${escapeHtmlPortal(`SEMESTRE ${semLabel}`)}</span>
+          </div>
+          <h2 class="portal-home-title">Transporte Estudantil <span class="aurora-text">Digital e Transparente</span></h2>
+          <p class="portal-home-subtitle">
+            Central única da SMEB Ceará-Mirim/RN para inscrições semestrais, carteirinha digital com QR Code, acompanhamento de rotas e fiscalização de embarque.
+          </p>
+          <div class="portal-home-cta-row">
+            <button type="button" class="btn-portal btn-portal-primary" data-portal-goto="inscricao">${getPortalIconSvg('filePlus')}Fazer Inscrição ou Renovação</button>
+            <button type="button" class="btn-portal btn-portal-secondary" data-portal-goto="rotas-mural">${getPortalIconSvg('route')}Ver Rotas e Mural</button>
+            ${
+              sess
+                ? `<button type="button" class="btn-portal btn-portal-ghost" data-portal-goto="conta">${getPortalIconSvg('user')}Ir para Minha Área</button>`
+                : `<button type="button" class="btn-portal btn-portal-ghost" data-portal-open-login-modal="ESTUDANTE">${getPortalIconSvg('lock')}Entrar</button>`
+            }
+          </div>
+          <div class="portal-home-metrics">
+            <div class="portal-metric-chip">
+              <span class="portal-kv-label">Semestre Ativo</span>
+              <strong>${escapeHtmlPortal(semLabel)}</strong>
+            </div>
+            <div class="portal-metric-chip">
+              <span class="portal-kv-label">Rotas Publicadas</span>
+              <strong>${rotasCount > 0 ? `${rotasCount} ${rotasCount === 1 ? 'rota ativa' : 'rotas ativas'}` : 'Catálogo em atualização'}</strong>
+            </div>
+            <div class="portal-metric-chip">
+              <span class="portal-kv-label">${protocolo ? 'Protocolo' : 'Sessão Atual'}</span>
+              <strong${protocolo ? ' class="portal-mono-val"' : ''}>${escapeHtmlPortal(protocolo || statusAcesso)}</strong>
+            </div>
+          </div>
         </div>
-        <div class="portal-metric-chip">
-          <span class="portal-kv-label">Rotas Publicadas</span>
-          <strong>${rotasCount > 0 ? `${rotasCount} rota(s)` : 'Catálogo em atualização'}</strong>
-        </div>
-        <div class="portal-metric-chip">
-          <span class="portal-kv-label">Sessão Atual</span>
-          <strong>${escapeHtmlPortal(statusAcesso)}</strong>
-        </div>
+        ${renderCardCredencialInicio()}
       </div>
     </div>
 
@@ -521,9 +657,9 @@ function renderizarPaginaInicial(): void {
           </div>
         </div>
         <div class="portal-home-card-actions">
-          <button type="button" class="portal-home-link-btn" data-portal-goto="consulta"><span>Consultar inscrição</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
-          <button type="button" class="portal-home-link-btn" data-portal-goto="conta"><span>Área do Estudante</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
-          <button type="button" class="portal-home-link-btn" data-portal-goto="carteira"><span>Minha carteirinha</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="consulta"><span class="portal-home-link-label">${getPortalIconSvg('search')}<span>Consultar inscrição</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="conta"><span class="portal-home-link-label">${getPortalIconSvg('idCard')}<span>Área do Estudante</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="carteira"><span class="portal-home-link-label">${getPortalIconSvg('qrCode')}<span>Minha carteirinha</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
         </div>
       </article>
 
@@ -536,24 +672,24 @@ function renderizarPaginaInicial(): void {
           </div>
         </div>
         <div class="portal-home-card-actions">
-          <button type="button" class="portal-home-link-btn" data-portal-goto="inscricao"><span>Inscrição e renovação</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
-          <button type="button" class="portal-home-link-btn" data-portal-goto="resgate"><span>Substituir anexos</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="inscricao"><span class="portal-home-link-label">${getPortalIconSvg('fileCheck')}<span>Inscrição e renovação</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="resgate"><span class="portal-home-link-label">${getPortalIconSvg('upload')}<span>Substituir anexos</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
         </div>
       </article>
 
       <article class="portal-card portal-home-card">
         <div class="portal-home-card-head">
-          <span class="portal-quick-icon" aria-hidden="true">${getPortalIconSvg('hermes')}</span>
+          <span class="portal-quick-icon" aria-hidden="true">${getPortalIconSvg('shieldCheck')}</span>
           <div>
             <h3>Operação &amp; Transparência</h3>
             <p class="portal-muted">Itinerários oficiais, validação pública de QR, fiscalização e ajustes.</p>
           </div>
         </div>
         <div class="portal-home-card-actions">
-          <button type="button" class="portal-home-link-btn" data-portal-goto="rotas-mural"><span>Rotas e mural</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
-          <button type="button" class="portal-home-link-btn" data-portal-goto="cartorio"><span>Cartório Digital</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
-          <button type="button" class="portal-home-link-btn" data-portal-goto="fiscal"><span>Fiscalização QR</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
-          <button type="button" class="portal-home-link-btn" data-portal-goto="ajustes"><span>Ajustes e Status</span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="rotas-mural"><span class="portal-home-link-label">${getPortalIconSvg('route')}<span>Rotas e mural</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="cartorio"><span class="portal-home-link-label">${getPortalIconSvg('shieldCheck')}<span>Cartório Digital</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="fiscal"><span class="portal-home-link-label">${getPortalIconSvg('qrCode')}<span>Fiscalização QR</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
+          <button type="button" class="portal-home-link-btn" data-portal-goto="ajustes"><span class="portal-home-link-label">${getPortalIconSvg('settings')}<span>Ajustes e Status</span></span><span aria-hidden="true">${getPortalIconSvg('chevronRight')}</span></button>
         </div>
       </article>
     </div>
@@ -568,7 +704,10 @@ function renderizarMenuAcessoHeader(): void {
   const menu = $('portalAccessMenu');
   const sess = portalState.sessao;
 
-  if (btn) btn.classList.toggle('is-authenticated', Boolean(sess));
+  if (btn) {
+    btn.classList.toggle('is-authenticated', Boolean(sess));
+    btn.setAttribute('aria-label', sess ? `Perfil de ${sess.conta.nomeExibicao}` : 'Acessar como Estudante ou Servidor');
+  }
   if (initialsEl) initialsEl.textContent = sess ? iniciaisPessoa(sess.conta.nomeExibicao) : 'VS';
   if (nameEl) nameEl.textContent = sess ? sess.conta.nomeExibicao : 'Entrar';
   if (roleEl) {
@@ -582,27 +721,231 @@ function renderizarMenuAcessoHeader(): void {
 
   if (!sess) {
     menu.innerHTML = `
-      <button type="button" id="btnAccessEstudante" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-access="ESTUDANTE">
-        ${getPortalIconSvg('user')}
-        <span>Estudante</span>
-      </button>
-      <button type="button" id="btnAccessServidor" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-access="FISCAL">
-        ${getPortalIconSvg('briefcase')}
-        <span>Servidor</span>
+      <div class="portal-profile-menu-head">
+        <span class="portal-user-avatar-dot" aria-hidden="true">VS</span>
+        <div class="portal-profile-menu-meta">
+          <strong>Acesso ao Portal</strong>
+          <span class="portal-muted">Escolha seu perfil para entrar</span>
+        </div>
+      </div>
+      <div class="portal-profile-menu-list">
+        <button type="button" id="btnAccessEstudante" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-access="ESTUDANTE">
+          ${getPortalIconSvg('user')}
+          <span>Estudante</span>
+        </button>
+        <button type="button" id="btnAccessServidor" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-access="FISCAL">
+          ${getPortalIconSvg('briefcase')}
+          <span>Servidor</span>
+        </button>
+      </div>
+      <div class="portal-profile-menu-divider"></div>
+      <button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-open-login-modal="ESTUDANTE">
+        ${getPortalIconSvg('lock')}
+        <span>Entrar em janela rápida</span>
       </button>
     `;
     return;
   }
 
+  const rotaSub = portalState.resumoConta?.rotaNome
+    ? ` • ${String(portalState.resumoConta.rotaNome)}`
+    : '';
+  const papelLabel = sess.conta.papel === 'FISCAL' ? 'Servidor / Fiscal' : 'Estudante';
+
   menu.innerHTML = `
-    <button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-goto="conta">
-      ${getPortalIconSvg('user')}
-      <span>Minha Área</span>
-    </button>
+    <div class="portal-profile-menu-head">
+      <span class="portal-user-avatar-dot is-auth" aria-hidden="true">${escapeHtmlPortal(iniciaisPessoa(sess.conta.nomeExibicao))}</span>
+      <div class="portal-profile-menu-meta">
+        <strong>${escapeHtmlPortal(sess.conta.nomeExibicao)}</strong>
+        <span class="portal-muted">${escapeHtmlPortal(`${papelLabel}${rotaSub}`)}</span>
+      </div>
+    </div>
+    <div class="portal-profile-menu-list">
+      <button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-goto="conta">
+        ${getPortalIconSvg('user')}
+        <span>Área do Estudante</span>
+      </button>
+      ${
+        sess.conta.papel === 'FISCAL'
+          ? `<button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-goto="fiscal">${getPortalIconSvg('qrCode')}<span>Fiscalização QR</span></button>`
+          : `<button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-goto="carteira">${getPortalIconSvg('idCard')}<span>Minha Carteirinha</span></button>`
+      }
+      <button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-goto="ajustes">
+        ${getPortalIconSvg('settings')}
+        <span>Ajustes e Status</span>
+      </button>
+    </div>
+    <div class="portal-profile-menu-divider"></div>
     <button type="button" id="btnHeaderAccessLogout" class="portal-nav-link portal-dropdown-item portal-dropdown-danger" role="menuitem" data-portal-logout="true">
       ${getPortalIconSvg('logOut')}
-      <span>Sair da Conta</span>
+      <span>Sair da conta</span>
     </button>
+  `;
+}
+
+function aprimorarDropdownsNav(): void {
+  const itens: Array<{ id: string; icon: PortalIconName; titulo: string; desc: string }> = [
+    { id: 'tabConsulta', icon: 'search', titulo: 'Consultar inscrição', desc: 'Acompanhe protocolo e pendências' },
+    { id: 'tabConta', icon: 'user', titulo: 'Área do Estudante', desc: 'Dados cadastrais, avisos e histórico' },
+    { id: 'tabCarteira', icon: 'qrCode', titulo: 'Minha carteirinha', desc: 'Credencial digital com QR Code' },
+    { id: 'tabInscricao', icon: 'filePlus', titulo: 'Inscrição e renovação', desc: 'Cadastro semestral de novas vagas' },
+    { id: 'tabResgate', icon: 'upload', titulo: 'Substituir anexos', desc: 'Reenviar comprovantes pendentes' },
+  ];
+  for (const item of itens) {
+    const el = $(item.id);
+    if (!el || el.classList.contains('portal-dropdown-item-rich')) continue;
+    el.classList.add('portal-dropdown-item-rich');
+    el.innerHTML = `
+      <span class="portal-dropdown-item-icon" aria-hidden="true">${getPortalIconSvg(item.icon)}</span>
+      <span class="portal-dropdown-item-copy">
+        <span class="portal-dropdown-item-title">${escapeHtmlPortal(item.titulo)}</span>
+        <span class="portal-dropdown-item-desc">${escapeHtmlPortal(item.desc)}</span>
+      </span>
+    `;
+  }
+  $('menuDropdownEstudante')?.classList.add('portal-dropdown-menu-rich');
+  $('menuDropdownInscricoes')?.classList.add('portal-dropdown-menu-rich');
+}
+
+function chaveNotifLidasConta(): string | null {
+  const contaId = portalState.sessao?.conta?.id;
+  return contaId ? `${NOTIF_LIDAS_STORAGE_PREFIX}${contaId}` : null;
+}
+
+function obterIdsNotifLidas(): Set<string> {
+  const chave = chaveNotifLidasConta();
+  if (!chave) return new Set();
+  try {
+    const raw = localStorage.getItem(chave);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return new Set(Array.isArray(arr) ? arr.map(String) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function idNotificacaoPortal(n: Record<string, unknown>, idx: number): string {
+  return String(n.id || `${n.criado_em || ''}:${n.titulo || idx}`);
+}
+
+function marcarNotificacoesComoLidas(): void {
+  const chave = chaveNotifLidasConta();
+  if (!chave || !portalState.notificacoes.length) return;
+  const ids = portalState.notificacoes.map((n, idx) => idNotificacaoPortal(n, idx));
+  try {
+    localStorage.setItem(chave, JSON.stringify(ids));
+  } catch {
+    // ignore
+  }
+  renderizarPopoverNotificacoes();
+}
+
+function montarPopoverNotificacoesHeader(): void {
+  const controls = document.querySelector<HTMLElement>('.portal-header-controls');
+  if (!controls || $('portalNotifDropdown')) return;
+
+  const wrapper = document.createElement('div');
+  wrapper.id = 'portalNotifDropdown';
+  wrapper.className = 'portal-nav-dropdown portal-notif-dropdown';
+  wrapper.innerHTML = `
+    <button type="button" id="portalNotifBtn" class="portal-icon-capsule-btn portal-notif-btn" aria-label="Notificações" aria-haspopup="true" aria-expanded="false" aria-controls="portalNotifPopover">
+      ${getPortalIconSvg('bell')}
+      <span id="portalNotifDot" class="portal-notif-dot hidden" aria-hidden="true"></span>
+    </button>
+    <div id="portalNotifPopover" class="portal-dropdown-menu portal-dropdown-menu-right portal-notif-popover" role="region" aria-label="Notificações"></div>
+  `;
+  const accessDropdown = $('portalAccessDropdown');
+  if (accessDropdown) {
+    controls.insertBefore(wrapper, accessDropdown);
+  } else {
+    controls.prepend(wrapper);
+  }
+  renderizarPopoverNotificacoes();
+}
+
+function renderizarPopoverNotificacoes(): void {
+  const pop = $('portalNotifPopover');
+  const dot = $('portalNotifDot');
+  const sess = portalState.sessao;
+  if (!pop) return;
+
+  if (!sess) {
+    dot?.classList.add('hidden');
+    pop.innerHTML = `
+      <div class="portal-notif-head">
+        <strong>Notificações</strong>
+        <span class="portal-badge badge-info">Visitante</span>
+      </div>
+      <div class="portal-notif-empty">
+        <p class="portal-muted">Entre na Área do Estudante para acompanhar pareceres, comunicados e alertas da sua rota.</p>
+        <button type="button" class="btn-portal btn-portal-primary btn-portal-sm" data-portal-open-login-modal="ESTUDANTE">${getPortalIconSvg('lock')}Entrar na conta</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (sess.conta.papel === 'FISCAL') {
+    const filaCount = lerFilaInspecoesFiscais().length;
+    dot?.classList.toggle('hidden', filaCount === 0);
+    pop.innerHTML = `
+      <div class="portal-notif-head">
+        <strong>Notificações</strong>
+        <span class="portal-badge ${filaCount > 0 ? 'badge-warn' : 'badge-ok'}">${filaCount > 0 ? `${filaCount} pendente(s)` : 'Em dia'}</span>
+      </div>
+      <div class="portal-notif-empty">
+        <p class="portal-muted">${filaCount > 0 ? `Há ${filaCount} vistoria(s) offline aguardando sincronização no módulo Fiscalização QR.` : 'Nenhuma pendência de sincronização fiscal neste aparelho.'}</p>
+        <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="fiscal">${getPortalIconSvg('qrCode')}Abrir Fiscalização QR</button>
+      </div>
+    `;
+    return;
+  }
+
+  const lidas = obterIdsNotifLidas();
+  const lista = portalState.notificacoes.slice(0, 5);
+  const naoLidas = portalState.notificacoes.filter((n, idx) => !lidas.has(idNotificacaoPortal(n, idx))).length;
+  dot?.classList.toggle('hidden', naoLidas === 0);
+
+  const badgeTxt = portalState.notificacoesCarregando
+    ? 'Buscando…'
+    : naoLidas > 0
+      ? `${naoLidas} ${naoLidas === 1 ? 'nova' : 'novas'}`
+      : 'Em dia';
+
+  const bodyHtml = portalState.notificacoesCarregando
+    ? '<div class="portal-notif-empty"><p class="portal-muted">Buscando comunicados…</p></div>'
+    : lista.length === 0
+      ? '<div class="portal-notif-empty"><p class="portal-muted">Nenhum comunicado recente para sua inscrição.</p></div>'
+      : `<div class="portal-notif-items">${lista
+          .map((n, idx) => {
+            const unread = !lidas.has(idNotificacaoPortal(n, idx));
+            const data = new Date(String(n.criado_em || ''));
+            const dataTxt = Number.isFinite(data.getTime()) ? formatoDataHoraPortal.format(data) : '';
+            return `
+              <div class="portal-notif-item${unread ? ' is-unread' : ''}">
+                <span class="portal-notif-item-dot" aria-hidden="true"></span>
+                <div class="portal-notif-item-copy">
+                  <div class="portal-notif-item-top">
+                    <strong>${escapeHtmlPortal(String(n.titulo || 'Comunicado SMEB'))}</strong>
+                    ${dataTxt ? `<span class="portal-muted">${escapeHtmlPortal(dataTxt)}</span>` : ''}
+                  </div>
+                  <p class="portal-muted">${escapeHtmlPortal(String(n.mensagem || ''))}</p>
+                </div>
+              </div>
+            `;
+          })
+          .join('')}</div>`;
+
+  pop.innerHTML = `
+    <div class="portal-notif-head">
+      <strong>Notificações</strong>
+      <span class="portal-badge ${naoLidas > 0 ? 'badge-info' : 'badge-ok'}">${escapeHtmlPortal(badgeTxt)}</span>
+    </div>
+    ${bodyHtml}
+    <div class="portal-notif-footer">
+      ${naoLidas > 0 ? '<button type="button" id="btnPortalNotifMarcarLidas" class="portal-notif-footer-btn">Marcar todas como lidas</button>' : ''}
+      <button type="button" class="portal-notif-footer-btn" data-portal-goto="conta">Ver na Área do Estudante</button>
+    </div>
   `;
 }
 
@@ -686,6 +1029,14 @@ function renderizarMobileSidebar(): void {
       </button>
     </nav>
 
+    <div class="portal-drawer-shortcuts">
+      <span class="portal-drawer-section-title">Atalhos rápidos</span>
+      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="carteira"><span>${getPortalIconSvg('idCard')}<span>Minha Carteirinha</span></span>${getPortalIconSvg('arrowUpRight')}</button>
+      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="consulta"><span>${getPortalIconSvg('search')}<span>Consultar Inscrição</span></span>${getPortalIconSvg('arrowUpRight')}</button>
+      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="conta"><span>${getPortalIconSvg('user')}<span>Área do Estudante</span></span>${getPortalIconSvg('arrowUpRight')}</button>
+      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="resgate"><span>${getPortalIconSvg('upload')}<span>Substituir Anexos</span></span>${getPortalIconSvg('arrowUpRight')}</button>
+    </div>
+
     <div class="portal-drawer-access-section">
       <span class="portal-drawer-section-title">Acesso ao Portal</span>
       ${
@@ -699,10 +1050,18 @@ function renderizarMobileSidebar(): void {
         <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-logout="true">${getPortalIconSvg('logOut')}Sair da Conta</button>
       `
           : `
+        <button type="button" class="btn-portal btn-portal-primary btn-portal-sm" data-portal-open-login-modal="ESTUDANTE">${getPortalIconSvg('lock')}Entrar na Conta</button>
         <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-access="ESTUDANTE">${getPortalIconSvg('user')}Entrar como Estudante</button>
         <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-access="FISCAL">${getPortalIconSvg('briefcase')}Entrar como Servidor</button>
       `
       }
+      <button type="button" id="btnMobileResetCache" class="portal-drawer-reset-btn">
+        ${getPortalIconSvg('refresh')}
+        <span class="portal-drawer-reset-copy">
+          <strong>Limpar Cache Local</strong>
+          <span class="portal-muted">Atualizar listas e cache público</span>
+        </span>
+      </button>
     </div>
   `;
 }
@@ -762,13 +1121,12 @@ function renderizarPainelAjustes(): void {
     <div class="portal-ajustes-grid">
       <div class="portal-subbox portal-stack">
         <div>
-          <h3 class="portal-etapa-titulo">Aparência e Acessibilidade</h3>
-          <p class="portal-muted">Escolha o tema visual mais confortável para leitura diurna, noturna ou de alto contraste.</p>
+          <h3 class="portal-etapa-titulo">Aparência</h3>
+          <p class="portal-muted">Escolha o tema visual mais confortável para leitura diurna ou noturna.</p>
         </div>
         <div class="portal-theme-bar" role="group" aria-label="Tema visual do portal">
           <button type="button" class="theme-btn${tema === 'light' ? ' active' : ''}" data-theme-choice="light" aria-pressed="${tema === 'light' ? 'true' : 'false'}">${getPortalIconSvg('sun')}<span>Claro</span></button>
           <button type="button" class="theme-btn${tema === 'dark' ? ' active' : ''}" data-theme-choice="dark" aria-pressed="${tema === 'dark' ? 'true' : 'false'}">${getPortalIconSvg('moon')}<span>Escuro</span></button>
-          <button type="button" class="theme-btn${tema === 'high-contrast' ? ' active' : ''}" data-theme-choice="high-contrast" aria-pressed="${tema === 'high-contrast' ? 'true' : 'false'}">${getPortalIconSvg('contrast')}<span>Alto Contraste</span></button>
         </div>
       </div>
 
@@ -931,24 +1289,25 @@ function bindSpotlightCards(): void {
   });
 }
 
-function aplicarTema(tema: 'light' | 'dark' | 'high-contrast'): void {
-  portalState.temaAtual = tema;
-  document.documentElement.setAttribute('data-theme', tema);
+function aplicarTema(tema: PortalTheme | string): void {
+  const temaNormalizado: PortalTheme = tema === 'dark' ? 'dark' : 'light';
+  portalState.temaAtual = temaNormalizado;
+  document.documentElement.setAttribute('data-theme', temaNormalizado);
   const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   if (metaColorScheme) {
-    metaColorScheme.content = tema === 'light' ? 'light' : 'dark';
+    metaColorScheme.content = temaNormalizado;
   }
   const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.content = tema === 'dark' ? '#0B0D12' : tema === 'high-contrast' ? '#000000' : '#F8F9FA';
+    metaTheme.content = temaNormalizado === 'dark' ? '#0B0D12' : '#F8F9FA';
   }
   document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]').forEach((btn) => {
-    const active = btn.dataset.themeChoice === tema;
+    const active = btn.dataset.themeChoice === temaNormalizado;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
   try {
-    localStorage.setItem('olympos_transporte_theme', tema);
+    localStorage.setItem('olympos_transporte_theme', temaNormalizado);
   } catch {
     // ignore
   }
@@ -2377,13 +2736,215 @@ function renderizarContribuicaoMural(rotas: readonly RotaCatalogoDTO[]): void {
   });
 }
 
+function aplicarSubViewRotasMural(sub: RotasMuralSubView): void {
+  portalState.rotasMuralSubView = sub;
+  document.querySelectorAll<HTMLButtonElement>('[data-rotas-mural-subview]').forEach((btn) => {
+    const active = btn.dataset.rotasMuralSubview === sub;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const showRotas = sub === 'tudo' || sub === 'rotas';
+  const showMural = sub === 'tudo' || sub === 'mural';
+  $('catalogoRotasBox')?.classList.toggle('hidden', !showRotas);
+  $('muralContribuirMount')?.classList.toggle('hidden', !showMural);
+  $('muralAvisosBox')?.classList.toggle('hidden', !showMural);
+  $('muralCategoriaBar')?.classList.toggle('hidden', !showMural);
+}
+
+function filtrarAvisosPorCategoria(avisos: readonly AvisoMuralDTO[], cat: MuralCategoriaFiltro): AvisoMuralDTO[] {
+  if (cat === 'TODOS') return [...avisos];
+  if (cat === 'OFICIAIS') {
+    return avisos.filter((a) => String(a.autor_papel || '').toUpperCase().includes('STAFF') || String(a.categoria || '').toUpperCase() === 'AVISO_GERAL');
+  }
+  if (cat === 'ALTERACAO_ROTA') {
+    return avisos.filter((a) => ['ALTERACAO_ROTA', 'HORARIO', 'URGENTE'].includes(String(a.categoria || '').toUpperCase()));
+  }
+  return avisos.filter((a) => String(a.categoria || '').toUpperCase() === 'COMUNITARIO');
+}
+
+function etiquetaTipoParada(no: NoDiagramaParada): string {
+  if (no.tipo === 'origem') return 'Ponto inicial';
+  if (no.tipo === 'destino') return 'Ponto final';
+  return `Parada ${no.indice}`;
+}
+
+function descreverLocalParada(no: NoDiagramaParada): string {
+  const partes = [no.bairro, no.referencia].map((v) => String(v || '').trim()).filter(Boolean);
+  return partes.length > 0 ? partes.join(' • ') : 'Ponto cadastrado no itinerário oficial SMEB';
+}
+
+function descreverMetaParada(no: NoDiagramaParada, rota?: RotaCatalogoDTO): string {
+  const turnos = no.turnos.length > 0 ? no.turnos : rota?.turnos || [];
+  const turnoStr = turnos.length > 0 ? turnos.join(', ') : 'Turnos da rota';
+  return `Ordem ${no.ordem} • ${turnoStr}`;
+}
+
+function renderizarDiagramaRotasHtml(
+  rotasFiltradas: readonly RotaCatalogoDTO[],
+  paradasMapa: Map<string, ParadaCatalogoDTO[]>,
+): string {
+  if (!rotasFiltradas.length) return '';
+  const rotaAtiva =
+    rotasFiltradas.find((r) => r.id === portalState.rotaDiagramaSelecionadaId) || rotasFiltradas[0];
+  portalState.rotaDiagramaSelecionadaId = rotaAtiva.id;
+
+  const paradasRota = paradasMapa.get(rotaAtiva.id) || [];
+  const nos = construirNosDiagramaParadas(paradasRota);
+  const noAtivo = nos.find((n) => n.id === portalState.paradaDiagramaSelecionadaId) || nos[0] || null;
+  portalState.paradaDiagramaSelecionadaId = noAtivo?.id || '';
+
+  const trajetoD = construirPathSvgTrajeto(nos, 800, 300);
+  const origemDestino = [rotaAtiva.origem, rotaAtiva.destino].filter(Boolean).join(' → ');
+  const capMeta =
+    Number(rotaAtiva.capacidade_estimada || 0) > 0
+      ? ` • Cap. est.: ${Number(rotaAtiva.capacidade_estimada)}`
+      : '';
+
+  return `
+    <section id="rotasDiagramaSection" class="portal-route-diagram-shell" aria-label="Diagrama de rotas e pontos de embarque">
+      <div class="portal-route-diagram-head">
+        <div class="portal-route-diagram-title-wrap">
+          <span class="portal-route-diagram-icon" aria-hidden="true">${getPortalIconSvg('route')}</span>
+          <div class="portal-route-diagram-title-copy">
+            <h3>${escapeHtmlPortal(rotaAtiva.nome)}</h3>
+            <p class="portal-muted">${escapeHtmlPortal(origemDestino || 'Itinerário oficial da SMEB')}</p>
+          </div>
+        </div>
+        <div class="portal-route-diagram-controls">
+          <span class="portal-code-pill">${escapeHtmlPortal(rotaAtiva.codigo)} • ${nos.length} ${nos.length === 1 ? 'parada' : 'paradas'}${escapeHtmlPortal(capMeta)}</span>
+          ${
+            rotasFiltradas.length > 1
+              ? `<select id="rotasDiagramaSelect" class="portal-route-diagram-select" aria-label="Selecionar rota no diagrama">
+                  ${rotasFiltradas
+                    .map(
+                      (r) =>
+                        `<option value="${escapeHtmlPortal(r.id)}"${r.id === rotaAtiva.id ? ' selected' : ''}>${escapeHtmlPortal(r.nome)} (${escapeHtmlPortal(r.codigo)})</option>`,
+                    )
+                    .join('')}
+                </select>`
+              : ''
+          }
+        </div>
+      </div>
+
+      ${
+        nos.length > 0 && noAtivo
+          ? `<div class="portal-route-diagram-grid">
+              <div class="portal-route-canvas-card">
+                <div class="portal-route-stage">
+                  <svg viewBox="0 0 800 300" class="portal-route-svg" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <pattern id="portalRouteGridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" stroke-opacity="0.09" stroke-width="1"></path>
+                      </pattern>
+                    </defs>
+                    <rect width="800" height="300" fill="url(#portalRouteGridPattern)"></rect>
+                    ${trajetoD ? `<path d="${trajetoD}" class="portal-route-path" fill="none" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"></path>` : ''}
+                  </svg>
+                  ${nos
+                    .map((n) => {
+                      const active = n.id === noAtivo.id;
+                      const kindCls = `is-${n.tipo}`;
+                      return `
+                        <button
+                          type="button"
+                          class="portal-stop-pin ${kindCls}${active ? ' is-active' : ''}"
+                          style="left: ${n.xPct}%; top: ${n.yPct}%"
+                          data-diagram-stop-id="${escapeHtmlPortal(n.id)}"
+                          aria-pressed="${active ? 'true' : 'false'}"
+                          aria-label="${escapeHtmlPortal(`${n.indice}. ${n.nome} (${etiquetaTipoParada(n)})`)}"
+                        >
+                          <span class="portal-stop-pin-label">
+                            <span class="portal-stop-pin-num">${n.indice}</span>
+                            <span class="portal-stop-pin-name">• ${escapeHtmlPortal(n.nome)}</span>
+                          </span>
+                          <span class="portal-stop-pin-dot" aria-hidden="true"></span>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+
+                <div class="portal-stop-detail-card" aria-live="polite">
+                  <div class="portal-stop-detail-top">
+                    <strong id="rotasDiagramaStopTitle">${escapeHtmlPortal(noAtivo.nome)}</strong>
+                    <span id="rotasDiagramaStopBadge" class="portal-badge badge-info">${escapeHtmlPortal(etiquetaTipoParada(noAtivo))}</span>
+                  </div>
+                  <p id="rotasDiagramaStopRef" class="portal-muted">${escapeHtmlPortal(descreverLocalParada(noAtivo))}</p>
+                  <div class="portal-stop-detail-foot">
+                    <span id="rotasDiagramaStopMeta" class="portal-code-pill">${escapeHtmlPortal(descreverMetaParada(noAtivo, rotaAtiva))}</span>
+                    <span class="portal-muted portal-stop-detail-note">Sequência oficial de pontos de embarque — itinerário SMEB</span>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="portal-stop-list-panel" aria-label="Sequência de pontos de embarque">
+                <div class="portal-stop-list-head">
+                  <strong>Pontos de Embarque</strong>
+                  <span class="portal-code-pill">${escapeHtmlPortal(rotaAtiva.codigo)}</span>
+                </div>
+                <div class="portal-stop-list">
+                  ${nos
+                    .map((n) => {
+                      const active = n.id === noAtivo.id;
+                      const loc = [n.bairro, n.referencia].filter(Boolean).join(' • ');
+                      return `
+                        <button
+                          type="button"
+                          class="portal-stop-list-item${active ? ' is-active' : ''}"
+                          data-diagram-stop-id="${escapeHtmlPortal(n.id)}"
+                          aria-pressed="${active ? 'true' : 'false'}"
+                        >
+                          <span class="portal-stop-list-copy">
+                            <span class="portal-stop-list-name">${n.indice}. ${escapeHtmlPortal(n.nome)}</span>
+                            ${loc ? `<span class="portal-muted portal-stop-list-sub">${escapeHtmlPortal(loc)}</span>` : ''}
+                          </span>
+                          <span class="portal-code-pill">#${n.ordem}</span>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </aside>
+            </div>`
+          : `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('mapPin')}</span><p>Esta rota ainda não possui pontos de embarque cadastrados no catálogo.</p></div>`
+      }
+    </section>
+  `;
+}
+
+function selecionarParadaNoDiagrama(stopId: string): void {
+  if (!catalogoMuralMemoria || !stopId) return;
+  const paradasMapa = agruparParadasPorRota(catalogoMuralMemoria.paradas);
+  const rotaAtiva = catalogoMuralMemoria.rotas.find((r) => r.id === portalState.rotaDiagramaSelecionadaId);
+  if (!rotaAtiva) return;
+  const nos = construirNosDiagramaParadas(paradasMapa.get(rotaAtiva.id) || []);
+  const no = nos.find((n) => n.id === stopId);
+  if (!no) return;
+
+  portalState.paradaDiagramaSelecionadaId = no.id;
+  document.querySelectorAll<HTMLButtonElement>('[data-diagram-stop-id]').forEach((btn) => {
+    const active = btn.dataset.diagramStopId === no.id;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const titleEl = $('rotasDiagramaStopTitle');
+  const badgeEl = $('rotasDiagramaStopBadge');
+  const refEl = $('rotasDiagramaStopRef');
+  const metaEl = $('rotasDiagramaStopMeta');
+  if (titleEl) titleEl.textContent = no.nome;
+  if (badgeEl) badgeEl.textContent = etiquetaTipoParada(no);
+  if (refEl) refEl.textContent = descreverLocalParada(no);
+  if (metaEl) metaEl.textContent = descreverMetaParada(no, rotaAtiva);
+}
+
 function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
   const avisosBox = $('muralAvisosBox');
   const rotasBox = $('catalogoRotasBox');
   const turnoFiltro = ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value || '';
   const busca = ($('rotasMuralBusca') as HTMLInputElement | null)?.value || '';
 
-  const avisosOrdenados = ordenarAvisosMural(snap.avisos);
+  const avisosOrdenados = filtrarAvisosPorCategoria(ordenarAvisosMural(snap.avisos), portalState.muralCategoriaFiltro);
   if (avisosBox) {
     if (avisosOrdenados.length === 0) {
       avisosBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('megaphone')}</span><p>Nenhum aviso publicado no mural no momento.</p></div>`;
@@ -2447,6 +3008,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
     } else {
       rotasBox.innerHTML = `
         <div class="portal-stack">
+          ${renderizarDiagramaRotasHtml(rotasFiltradas, paradasMapa)}
           <div class="portal-section-subhead">
             <h3>Rotas Disponíveis (${rotasFiltradas.length})</h3>
           </div>
@@ -2454,6 +3016,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
             ${rotasFiltradas
               .map((r) => {
                 const paradasRota = paradasMapa.get(r.id) || [];
+                const isDiag = r.id === portalState.rotaDiagramaSelecionadaId;
                 return `
                   <article class="rota-catalogo-card">
                     <div class="rota-catalogo-head">
@@ -2476,6 +3039,9 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
                         ? `<p class="rota-paradas-line"><strong>Paradas (${paradasRota.length}):</strong> ${paradasRota.map((p) => escapeHtmlPortal(p.nome)).join(' → ')}</p>`
                         : '<p class="portal-muted">Sem paradas cadastradas para esta linha.</p>'
                     }
+                    <div class="rota-catalogo-foot">
+                      <button type="button" class="btn-portal ${isDiag ? 'btn-portal-secondary' : 'btn-portal-ghost'} btn-portal-sm" data-diagram-select-rota="${escapeHtmlPortal(r.id)}">${getPortalIconSvg('route')}${isDiag ? 'No diagrama acima' : 'Ver no diagrama'}</button>
+                    </div>
                   </article>
                 `;
               })
@@ -2483,10 +3049,17 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
           </div>
         </div>
       `;
+
+      $('rotasDiagramaSelect')?.addEventListener('change', (e) => {
+        portalState.rotaDiagramaSelecionadaId = (e.target as HTMLSelectElement).value || '';
+        portalState.paradaDiagramaSelecionadaId = '';
+        if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
+      });
     }
   }
 
   renderizarContribuicaoMural(snap.rotas);
+  aplicarSubViewRotasMural(portalState.rotasMuralSubView);
 }
 
 async function carregarCatalogoRotasEMural(forcarRede = false): Promise<void> {
@@ -2654,6 +3227,24 @@ function rotuloPushComunicado(estado: unknown): string {
   }
 }
 
+async function carregarNotificacoesHeaderSobDemanda(): Promise<void> {
+  const sessao = obterSessaoCampoLocal();
+  if (!sessao?.conta.estudanteId || portalState.notificacoesCarregando) return;
+  portalState.notificacoesCarregando = true;
+  renderizarPopoverNotificacoes();
+  try {
+    const res = await chamarTransportePublico('listarNotificacoesEstudante', {});
+    if (obterSessaoCampoLocal()?.token !== sessao.token) return;
+    portalState.notificacoes = Array.isArray(res.notificacoes) ? res.notificacoes : [];
+    portalState.notificacoesCarregadas = true;
+  } catch {
+    // silencioso no popover do header
+  } finally {
+    portalState.notificacoesCarregando = false;
+    renderizarPopoverNotificacoes();
+  }
+}
+
 async function carregarNotificacoesEstudantePainel(): Promise<void> {
   const listaBox = $('contaNotificacoesLista');
   const status = $('contaNotificacoesStatus');
@@ -2668,6 +3259,9 @@ async function carregarNotificacoesEstudantePainel(): Promise<void> {
     const res = await chamarTransportePublico('listarNotificacoesEstudante', {});
     if (!painelAtivo()) return;
     const lista = Array.isArray(res.notificacoes) ? res.notificacoes : [];
+    portalState.notificacoes = lista;
+    portalState.notificacoesCarregadas = true;
+    renderizarPopoverNotificacoes();
     status.textContent = lista.length === 0 ? 'Nenhum comunicado para sua inscrição até o momento.'
       : lista.length === 1 ? '1 comunicado' : `${lista.length} comunicados`;
     listaBox.innerHTML = lista.map((n: Record<string, unknown>) => {
@@ -2748,7 +3342,7 @@ function bindEventos(): void {
 
     const themeBtn = target.closest<HTMLButtonElement>('[data-theme-choice]');
     if (themeBtn) {
-      const choice = (themeBtn.dataset.themeChoice || 'light') as 'light' | 'dark' | 'high-contrast';
+      const choice: PortalTheme = themeBtn.dataset.themeChoice === 'dark' ? 'dark' : 'light';
       aplicarTema(choice);
       return;
     }
@@ -2761,14 +3355,62 @@ function bindEventos(): void {
       return;
     }
 
-    if (target.closest('#btnAjustesLimparCache')) {
+    if (target.closest('#btnAjustesLimparCache') || target.closest('#btnMobileResetCache')) {
       try {
         localStorage.removeItem(OFFLINE_ROTAS_MURAL_KEY);
       } catch {
         // ignore
       }
       atualizarStatusSistemaAjustes();
+      fecharMobileSidebar(false);
       showToast('Cache público de rotas/avisos limpo deste aparelho.');
+      return;
+    }
+
+    if (target.closest('#btnPortalNotifMarcarLidas')) {
+      marcarNotificacoesComoLidas();
+      fecharTodosDropdowns();
+      return;
+    }
+
+    const loginModalBtn = target.closest<HTMLElement>('[data-portal-open-login-modal]');
+    if (loginModalBtn) {
+      const papel = loginModalBtn.dataset.portalOpenLoginModal === 'FISCAL' ? 'FISCAL' : 'ESTUDANTE';
+      abrirModalLogin(papel);
+      return;
+    }
+
+    const subViewBtn = target.closest<HTMLButtonElement>('[data-rotas-mural-subview]');
+    if (subViewBtn?.dataset.rotasMuralSubview) {
+      aplicarSubViewRotasMural(subViewBtn.dataset.rotasMuralSubview as RotasMuralSubView);
+      return;
+    }
+
+    const catBtn = target.closest<HTMLButtonElement>('[data-mural-cat]');
+    if (catBtn?.dataset.muralCat) {
+      portalState.muralCategoriaFiltro = catBtn.dataset.muralCat as MuralCategoriaFiltro;
+      document.querySelectorAll<HTMLButtonElement>('[data-mural-cat]').forEach((b) => {
+        const active = b.dataset.muralCat === portalState.muralCategoriaFiltro;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
+      return;
+    }
+
+    const diagStopBtn = target.closest<HTMLButtonElement>('[data-diagram-stop-id]');
+    if (diagStopBtn?.dataset.diagramStopId) {
+      selecionarParadaNoDiagrama(diagStopBtn.dataset.diagramStopId);
+      return;
+    }
+
+    const diagRotaBtn = target.closest<HTMLButtonElement>('[data-diagram-select-rota]');
+    if (diagRotaBtn?.dataset.diagramSelectRota && catalogoMuralMemoria) {
+      portalState.rotaDiagramaSelecionadaId = diagRotaBtn.dataset.diagramSelectRota;
+      portalState.paradaDiagramaSelecionadaId = '';
+      renderizarCatalogoEMural(catalogoMuralMemoria);
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      $('rotasDiagramaSection')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
       return;
     }
 
@@ -2809,7 +3451,7 @@ function bindEventos(): void {
       return;
     }
 
-    const ddTrigger = target.closest<HTMLElement>('.portal-nav-dropdown-trigger, .portal-user-capsule-btn');
+    const ddTrigger = target.closest<HTMLElement>('.portal-nav-dropdown-trigger, .portal-user-capsule-btn, #portalNotifBtn');
     if (ddTrigger) {
       const dd = ddTrigger.closest<HTMLElement>('.portal-nav-dropdown');
       if (dd) {
@@ -2818,6 +3460,13 @@ function bindEventos(): void {
         if (!insideMobile) fecharTodosDropdowns(dd);
         dd.classList.toggle('open', !isOpen);
         ddTrigger.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+        if (!isOpen && ddTrigger.id === 'portalNotifBtn') {
+          if (portalState.sessao?.conta.papel === 'ESTUDANTE' && !portalState.notificacoesCarregadas) {
+            void carregarNotificacoesHeaderSobDemanda();
+          } else {
+            renderizarPopoverNotificacoes();
+          }
+        }
       }
       return;
     }
@@ -2841,12 +3490,8 @@ function bindEventos(): void {
   });
   document.addEventListener('visibilitychange', agendarExpiracaoSessao);
   try {
-    const savedTheme = localStorage.getItem('olympos_transporte_theme') as 'light' | 'dark' | 'high-contrast' | null;
-    if (savedTheme === 'dark' || savedTheme === 'high-contrast') {
-      aplicarTema(savedTheme);
-    } else {
-      aplicarTema('light');
-    }
+    const savedTheme = localStorage.getItem('olympos_transporte_theme');
+    aplicarTema(savedTheme === 'dark' ? 'dark' : 'light');
   } catch {
     aplicarTema('light');
   }
@@ -2856,7 +3501,12 @@ function bindEventos(): void {
     (e.target as HTMLInputElement).removeAttribute('aria-invalid');
     informarNoFormulario('inscStep1Feedback', '');
   });
-  for (const [papelId, campoId] of [['authLoginPapel', 'authLoginIdent'], ['authRecPapel', 'authRecCpf']]) {
+  for (const [papelId, campoId] of [
+    ['authLoginPapel', 'authLoginIdent'],
+    ['authRecPapel', 'authRecCpf'],
+    ['modalLoginPapel', 'modalLoginIdent'],
+    ['modalRecPapel', 'modalRecCpf'],
+  ]) {
     const papel = $(papelId) as HTMLSelectElement | null;
     const campo = $(campoId) as HTMLInputElement | null;
     if (!papel || !campo) continue;
@@ -3039,21 +3689,9 @@ function bindEventos(): void {
     if (botao) botao.disabled = true;
     informarNoFormulario('authLoginFeedback', 'Verificando seu acesso…');
     try {
-      const res = await chamarTransporteAuth('autenticar_campo', {
-        papel: ($('authLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
-        cpf: ident.value,
-        senha: senha.value,
-      });
-      const sess: SessaoCampoArmazenada = {
-        token: res.token,
-        expiraEm: res.expiraEm,
-        conta: res.conta,
-      };
-      salvarSessaoCampoLocal(sess);
-      portalState.sessao = sess;
+      const papel = ($('authLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+      const sess = await executarAutenticacaoCampo(papel, ident.value, senha.value);
       if (senha) senha.value = '';
-      agendarExpiracaoSessao();
-      atualizarPainelConta();
       informarNoFormulario('authLoginFeedback', '');
       if (portalState.tab === 'conta') {
         if (sess.conta.papel === 'ESTUDANTE' && ($('inscTipoFluxo') as HTMLSelectElement | null)?.value === 'RENOVACAO') {
@@ -3210,6 +3848,19 @@ function hidratarSecoesEstaticas(): void {
         <h2>Rotas Disponíveis &amp; Mural Oficial</h2>
         <p id="rotasMuralStatusModo" class="portal-muted" aria-live="polite">Consulte as linhas ativas, pontos de embarque e avisos oficiais da SMEB (disponível offline).</p>
       </div>
+      <div class="portal-rotas-toolbar">
+        <div class="portal-view-pills" role="group" aria-label="Visualização de rotas e mural">
+          <button type="button" class="portal-pill-tab active" data-rotas-mural-subview="tudo" aria-pressed="true">Tudo</button>
+          <button type="button" class="portal-pill-tab" data-rotas-mural-subview="rotas" aria-pressed="false">Rotas</button>
+          <button type="button" class="portal-pill-tab" data-rotas-mural-subview="mural" aria-pressed="false">Mural</button>
+        </div>
+        <div id="muralCategoriaBar" class="portal-category-chips" role="group" aria-label="Filtrar avisos do mural">
+          <button type="button" class="portal-chip-filter active" data-mural-cat="TODOS" aria-pressed="true">Todos</button>
+          <button type="button" class="portal-chip-filter" data-mural-cat="OFICIAIS" aria-pressed="false">Avisos Oficiais</button>
+          <button type="button" class="portal-chip-filter" data-mural-cat="ALTERACAO_ROTA" aria-pressed="false">Alterações de Rota</button>
+          <button type="button" class="portal-chip-filter" data-mural-cat="COMUNITARIO" aria-pressed="false">Comunidade</button>
+        </div>
+      </div>
       <div class="portal-filter-bar">
         <div class="portal-field">
           <label for="rotasMuralTurnoFilter">Turno</label>
@@ -3234,6 +3885,221 @@ function hidratarSecoesEstaticas(): void {
   }
 }
 
+async function executarAutenticacaoCampo(papel: string, cpf: string, senha: string): Promise<SessaoCampoArmazenada> {
+  const res = await chamarTransporteAuth('autenticar_campo', { papel, cpf, senha });
+  const sess: SessaoCampoArmazenada = {
+    token: res.token,
+    expiraEm: res.expiraEm,
+    conta: res.conta,
+  };
+  salvarSessaoCampoLocal(sess);
+  portalState.sessao = sess;
+  portalState.notificacoes = [];
+  portalState.notificacoesCarregadas = false;
+  agendarExpiracaoSessao();
+  atualizarPainelConta();
+  renderizarPopoverNotificacoes();
+  return sess;
+}
+
+function alternarAbaModalLogin(mode: 'login' | 'primeiro-acesso' | 'pin'): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-modal-auth-mode]').forEach((tab) => {
+    const sel = tab.dataset.modalAuthMode === mode;
+    tab.classList.toggle('active', sel);
+    tab.setAttribute('aria-selected', sel ? 'true' : 'false');
+  });
+  $('formModalLogin')?.classList.toggle('hidden', mode !== 'login');
+  $('modalPrimeiroAcessoBox')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
+  $('formModalSolicitarPin')?.classList.toggle('hidden', mode !== 'pin');
+}
+
+function abrirModalLogin(papel: 'ESTUDANTE' | 'FISCAL' = 'ESTUDANTE'): void {
+  fecharTodosDropdowns();
+  fecharMobileSidebar(false);
+  const dlg = $('portalLoginDialog') as HTMLDialogElement | null;
+  if (!dlg) {
+    abrirAcessoPorPerfil(papel);
+    return;
+  }
+  alternarAbaModalLogin('login');
+  const sel = $('modalLoginPapel') as HTMLSelectElement | null;
+  if (sel) {
+    sel.value = papel;
+    sel.dispatchEvent(new Event('change'));
+  }
+  const ident = $('modalLoginIdent') as HTMLInputElement | null;
+  if (ident) {
+    ident.placeholder = papel === 'FISCAL' ? 'Identificador funcional ou matrícula' : '000.000.000-00';
+  }
+  informarNoFormulario('modalLoginFeedback', '');
+  if (typeof dlg.showModal === 'function') {
+    if (!dlg.open) dlg.showModal();
+  } else {
+    dlg.setAttribute('open', '');
+  }
+  ident?.focus();
+}
+
+function fecharModalLogin(): void {
+  const dlg = $('portalLoginDialog') as HTMLDialogElement | null;
+  if (!dlg) return;
+  if (typeof dlg.close === 'function' && dlg.open) {
+    dlg.close();
+  } else {
+    dlg.removeAttribute('open');
+  }
+}
+
+function montarModalLogin(): void {
+  if ($('portalLoginDialog')) return;
+  const dlg = document.createElement('dialog');
+  dlg.id = 'portalLoginDialog';
+  dlg.className = 'portal-login-dialog';
+  dlg.setAttribute('aria-labelledby', 'portalLoginModalTitle');
+  dlg.innerHTML = `
+    <article class="portal-login-dialog-card">
+      <header class="portal-login-dialog-head">
+        <div class="portal-login-head-ident">
+          <span class="portal-login-head-icon" aria-hidden="true">${getPortalIconSvg('lock')}</span>
+          <div>
+            <span class="portal-login-eyebrow">PORTAL HERMES • ACESSO SEGURO</span>
+            <h2 id="portalLoginModalTitle">Área do Estudante &amp; Fiscais</h2>
+          </div>
+        </div>
+        <button type="button" id="btnFecharPortalLoginModal" class="portal-drawer-close-btn" aria-label="Fechar janela de login">
+          ${getPortalIconSvg('close')}
+        </button>
+      </header>
+      <div class="portal-login-dialog-body">
+        <p class="portal-muted">Entre com seu CPF ou identificador para acompanhar sua inscrição, comunicados e carteirinha digital.</p>
+        <div class="portal-login-tabs" role="tablist" aria-label="Modos de acesso rápido">
+          <button type="button" role="tab" aria-selected="true" class="portal-login-tab active" data-modal-auth-mode="login">Entrar</button>
+          <button type="button" role="tab" aria-selected="false" class="portal-login-tab" data-modal-auth-mode="primeiro-acesso">1º Acesso</button>
+          <button type="button" role="tab" aria-selected="false" class="portal-login-tab" data-modal-auth-mode="pin">PIN</button>
+        </div>
+
+        <form id="formModalLogin" class="portal-stack" novalidate>
+          <div class="portal-field">
+            <label for="modalLoginPapel">Perfil de Acesso</label>
+            <select id="modalLoginPapel">
+              <option value="ESTUDANTE">Estudante</option>
+              <option value="FISCAL">Servidor / Fiscal Autorizado</option>
+            </select>
+          </div>
+          <div class="portal-field">
+            <label for="modalLoginIdent">CPF ou Identificador *</label>
+            <input id="modalLoginIdent" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
+          </div>
+          <div class="portal-field">
+            <label for="modalLoginSenha">Senha *</label>
+            <input id="modalLoginSenha" type="password" autocomplete="current-password" maxlength="128" placeholder="••••••••" required />
+          </div>
+          <div id="modalLoginFeedback" class="portal-inline-msg" role="status"></div>
+          <button type="submit" id="btnModalLoginEntrar" class="btn-portal btn-portal-primary portal-btn-full">Entrar na Área ${getPortalIconSvg('arrowRight')}</button>
+        </form>
+
+        <div id="modalPrimeiroAcessoBox" class="portal-subbox hidden">
+          <p class="portal-muted">Procure a equipe do Transporte Escolar da SMEB para ativar sua conta.</p>
+          <p class="portal-muted">Após confirmar seu e-mail no atendimento, solicite o PIN na aba ao lado para definir sua senha.</p>
+          <button type="button" id="btnModalIrPin" class="btn-portal btn-portal-secondary btn-portal-sm">Definir senha por PIN</button>
+        </div>
+
+        <form id="formModalSolicitarPin" class="portal-stack hidden" novalidate>
+          <div class="portal-field">
+            <label for="modalRecPapel">Perfil de acesso</label>
+            <select id="modalRecPapel">
+              <option value="ESTUDANTE">Estudante</option>
+              <option value="FISCAL">Servidor / Fiscal Autorizado</option>
+            </select>
+          </div>
+          <div class="portal-field">
+            <label for="modalRecCpf">CPF ou identificador para envio do PIN *</label>
+            <input id="modalRecCpf" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
+          </div>
+          <div id="modalPinFeedback" class="portal-inline-msg" role="status"></div>
+          <div class="portal-inline-actions">
+            <button type="submit" id="btnModalSolicitarPin" class="btn-portal btn-portal-primary btn-portal-sm">Solicitar PIN</button>
+            <button type="button" id="btnModalAbrirRecuperarCompleto" class="btn-portal btn-portal-ghost btn-portal-sm">Já tenho o código PIN</button>
+          </div>
+        </form>
+      </div>
+    </article>
+  `;
+  document.body.appendChild(dlg);
+
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) fecharModalLogin();
+  });
+  $('btnFecharPortalLoginModal')?.addEventListener('click', fecharModalLogin);
+  dlg.querySelectorAll<HTMLButtonElement>('[data-modal-auth-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      alternarAbaModalLogin((btn.dataset.modalAuthMode as 'login' | 'primeiro-acesso' | 'pin') || 'login');
+    });
+  });
+  $('btnModalIrPin')?.addEventListener('click', () => {
+    alternarAbaModalLogin('pin');
+    $('modalRecCpf')?.focus();
+  });
+  $('btnModalAbrirRecuperarCompleto')?.addEventListener('click', () => {
+    fecharModalLogin();
+    alternarAba('conta');
+    document.querySelector<HTMLButtonElement>('[data-auth-mode="recuperar"]')?.click();
+    $('authPinCodigo')?.focus();
+  });
+
+  $('formModalLogin')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const botao = $('btnModalLoginEntrar') as HTMLButtonElement | null;
+    const ident = $('modalLoginIdent') as HTMLInputElement | null;
+    const senha = $('modalLoginSenha') as HTMLInputElement | null;
+    if (botao?.disabled || portalState.sessao) return;
+    if (!ident?.value.trim() || !senha?.value) {
+      informarNoFormulario('modalLoginFeedback', 'Informe seu CPF ou identificador e a senha.', 'erro');
+      (ident?.value.trim() ? senha : ident)?.focus();
+      return;
+    }
+    if (botao) botao.disabled = true;
+    informarNoFormulario('modalLoginFeedback', 'Verificando seu acesso…');
+    try {
+      const papel = ($('modalLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+      const sess = await executarAutenticacaoCampo(papel, ident.value, senha.value);
+      if (senha) senha.value = '';
+      informarNoFormulario('modalLoginFeedback', '');
+      fecharModalLogin();
+      showToast(`Bem-vindo(a), ${sess.conta.nomeExibicao}!`);
+    } catch (err) {
+      informarNoFormulario('modalLoginFeedback', (err as Error).message, 'erro');
+    } finally {
+      if (botao) botao.disabled = false;
+    }
+  });
+
+  $('formModalSolicitarPin')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const botao = $('btnModalSolicitarPin') as HTMLButtonElement | null;
+    const ident = $('modalRecCpf') as HTMLInputElement | null;
+    if (botao?.disabled) return;
+    if (!ident?.value.trim()) {
+      informarNoFormulario('modalPinFeedback', 'Informe seu CPF ou identificador para solicitar o PIN.', 'erro');
+      ident?.focus();
+      return;
+    }
+    if (botao) botao.disabled = true;
+    informarNoFormulario('modalPinFeedback', 'Solicitando o código…');
+    try {
+      const res = await chamarTransporteAuth('solicitar_recuperacao', {
+        papel: ($('modalRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
+        identificador: ident.value,
+      });
+      informarNoFormulario('modalPinFeedback', String(res.mensagem || 'Solicitação registrada.'), 'sucesso');
+    } catch (err) {
+      informarNoFormulario('modalPinFeedback', (err as Error).message, 'erro');
+    } finally {
+      if (botao) botao.disabled = false;
+    }
+  });
+}
+
 async function initPortal(): Promise<void> {
   try {
     localStorage.removeItem(OFFLINE_CARTEIRA_STORAGE_KEY);
@@ -3242,6 +4108,9 @@ async function initPortal(): Promise<void> {
     // A fila legada permanece intocada para triagem da operação.
   }
   hidratarSecoesEstaticas();
+  aprimorarDropdownsNav();
+  montarPopoverNotificacoesHeader();
+  montarModalLogin();
   montarAtmosferaEHero();
   renderizarPaginaInicial();
   renderizarPainelAjustes();
@@ -3272,6 +4141,7 @@ async function initPortal(): Promise<void> {
   renderizarQuickStartPortal();
   renderizarPaginaInicial();
   renderizarPainelAjustes();
+  renderizarPopoverNotificacoes();
 
   try {
     const params = new URLSearchParams(window.location.search);

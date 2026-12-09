@@ -217,7 +217,7 @@ test.describe('Onda 31 — Respostas Pré-Prontas (Humanas) & Web Push VAPID W3C
     expect(pageContent).not.toContain('firebase-messaging');
     expect(pageContent).not.toContain('tesseract.js');
 
-    for (const theme of ['light', 'dark', 'high-contrast']) {
+    for (const theme of ['light', 'dark']) {
       await page.evaluate((t) => {
         document.documentElement.setAttribute('data-theme', t);
       }, theme);

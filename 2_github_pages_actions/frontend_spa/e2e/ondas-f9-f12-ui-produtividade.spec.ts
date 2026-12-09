@@ -291,8 +291,8 @@ test.describe('Ondas F9–F12 — Auditoria Multi-Viewport, Fluxo de Consulta (F
     await expect(card).not.toHaveClass(/carteira-qr-spotlight/);
     await expect(btnSpotlight).toHaveAttribute('aria-pressed', 'false');
 
-    // WCAG 2.2 AA nos 3 temas (light, dark, high-contrast) via Ajustes
-    for (const theme of ['light', 'dark', 'high-contrast'] as const) {
+    // WCAG 2.2 AA nos 2 temas (light, dark) via Ajustes
+    for (const theme of ['light', 'dark'] as const) {
       await alternarTemaPortal(page, theme, 'carteira');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const axeRes = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();

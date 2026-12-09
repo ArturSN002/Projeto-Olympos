@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   agruparParadasPorRota,
   calcularSemanaIsoAtual,
+  construirNosDiagramaParadas,
+  construirPathSvgTrajeto,
   filtrarRotasCatalogo,
   OFFLINE_ROTAS_MURAL_KEY,
   ordenarAvisosMural,
@@ -93,5 +95,36 @@ describe('muralRotasEngine (Onda 30)', () => {
       },
     ];
     expect(ordenarAvisosMural(avisos).map((a) => a.id)).toEqual(['a2', 'a1']);
+  });
+
+  it('constrói nós esquemáticos ordenados por ordem_rota e gera path SVG válido', () => {
+    expect(construirNosDiagramaParadas([])).toEqual([]);
+    expect(construirPathSvgTrajeto([])).toBe('');
+
+    const umNo = construirNosDiagramaParadas([
+      { id: 'u1', rota_id: 'r1', nome: 'Ponto Único', ordem_rota: 5 },
+    ]);
+    expect(umNo).toHaveLength(1);
+    expect(umNo[0]).toMatchObject({ id: 'u1', tipo: 'origem', xPct: 50, yPct: 50, indice: 1 });
+    expect(construirPathSvgTrajeto(umNo)).toBe('');
+
+    const paradas: ParadaCatalogoDTO[] = [
+      { id: 'p4', rota_id: 'r1', nome: 'Campus UFRN', ordem_rota: 4 },
+      { id: 'p2', rota_id: 'r1', nome: 'Estação', ordem_rota: 2, bairro: 'Centro' },
+      { id: 'p1', rota_id: 'r1', nome: 'Praça Matriz', ordem_rota: 1, referencia: 'Igreja' },
+      { id: 'p3', rota_id: 'r1', nome: 'Trevo BR-406', ordem_rota: 3 },
+    ];
+    const nos = construirNosDiagramaParadas(paradas);
+    expect(nos.map((n) => n.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
+    expect(nos.map((n) => n.tipo)).toEqual(['origem', 'intermediaria', 'intermediaria', 'destino']);
+    for (const n of nos) {
+      expect(n.xPct).toBeGreaterThanOrEqual(14);
+      expect(n.xPct).toBeLessThanOrEqual(86);
+      expect(n.yPct).toBeGreaterThanOrEqual(20);
+      expect(n.yPct).toBeLessThanOrEqual(74);
+    }
+    const path = construirPathSvgTrajeto(nos, 800, 300);
+    expect(path.startsWith('M ')).toBe(true);
+    expect(path).toContain(' C ');
   });
 });

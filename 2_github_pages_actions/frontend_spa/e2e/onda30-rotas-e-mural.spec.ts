@@ -95,8 +95,8 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
     ];
 
     const paradasCatalogo = [
-      { id: 'p-1', rota_id: rotasCatalogo[0].id, nome: 'Praça da Matriz', ordem_rota: 1 },
-      { id: 'p-2', rota_id: rotasCatalogo[0].id, nome: 'IFRN Central', ordem_rota: 2 },
+      { id: 'p-1', rota_id: rotasCatalogo[0].id, nome: 'Praça da Matriz', bairro: 'Centro', referencia: 'Igreja Matriz', ordem_rota: 1 },
+      { id: 'p-2', rota_id: rotasCatalogo[0].id, nome: 'IFRN Central', bairro: 'Tirol', referencia: 'Av. Sen. Salgado Filho', ordem_rota: 2 },
     ];
 
     await page.route('**/functions/v1/transporte-auth', async (route) => {
@@ -213,6 +213,11 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
     await page.goto('/transporte/');
     await abrirSecaoPortal(page, 'rotas-mural');
     await expect(page.locator('#viewRotasMural')).toBeVisible();
+    await expect(page.locator('#rotasDiagramaSection')).toBeVisible();
+    await expect(page.locator('#rotasDiagramaStopTitle')).toHaveText('Praça da Matriz');
+    await page.locator('.portal-stop-list-item[data-diagram-stop-id="p-2"]').click();
+    await expect(page.locator('#rotasDiagramaStopTitle')).toHaveText('IFRN Central');
+    await expect(page.locator('.portal-stop-list-item[data-diagram-stop-id="p-2"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#catalogoRotasBox')).toContainText('Rota Natal — Campus Central');
     await expect(page.locator('#catalogoRotasBox')).toContainText('Praça da Matriz → IFRN Central');
     await expect(page.locator('#muralAvisosBox')).toContainText('[FIXADO] Embarque Praça da Matriz 06:00');
@@ -254,7 +259,7 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
     expect(bodyText.toLowerCase()).not.toContain('botão sos');
     expect(bodyText.toLowerCase()).not.toContain('rastreamento gps em tempo real');
 
-    for (const theme of ['light', 'dark', 'high-contrast']) {
+    for (const theme of ['light', 'dark']) {
       await page.evaluate((t) => {
         document.documentElement.setAttribute('data-theme', t);
       }, theme);
@@ -264,6 +269,9 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
       const blockers = axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
       expect(blockers, `WCAG Dual-PWA Rotas & Mural (${theme}): ${JSON.stringify(blockers.map((b) => b.id))}`).toEqual([]);
     }
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 
     expect(pageErrors).toEqual([]);
   });

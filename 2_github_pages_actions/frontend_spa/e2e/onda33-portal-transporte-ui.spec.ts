@@ -95,6 +95,23 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await expect(page.locator('#viewInicio')).toBeVisible();
     await expect(page.locator('#portalHero')).toBeHidden();
     await expect(page.locator('#viewInicio .portal-home-card')).toHaveCount(3);
+    await expect(page.locator('#viewInicio .portal-home-credential-card')).toBeVisible();
+
+    // 1b. Popover de Notificações e Modal de Login (<dialog>)
+    await page.locator('#portalNotifBtn').click();
+    await expect(page.locator('#portalNotifPopover')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#portalNotifPopover')).toBeHidden();
+
+    await page.locator('#viewInicio [data-portal-open-login-modal]').first().click();
+    const loginDlg = page.locator('#portalLoginDialog');
+    await expect(loginDlg).toBeVisible();
+    await loginDlg.locator('[data-modal-auth-mode="pin"]').click();
+    await expect(page.locator('#formModalSolicitarPin')).toBeVisible();
+    await loginDlg.locator('[data-modal-auth-mode="primeiro-acesso"]').click();
+    await expect(page.locator('#modalPrimeiroAcessoBox')).toBeVisible();
+    await page.locator('#btnFecharPortalLoginModal').click();
+    await expect(loginDlg).toBeHidden();
 
     // 2. Navbar estilo Hub: dropdowns Estudante/Inscrições, botão Rotas e mural sem corte e botão de Acesso
     await page.locator('#btnDropdownEstudante').click();
@@ -138,11 +155,10 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await expect(page.locator('[data-step-indicator="1"]')).toHaveAttribute('data-step-state', 'done');
     await expect(page.locator('[data-step-indicator="2"]')).toHaveAttribute('data-step-state', 'active');
 
-    // 5. Paridade cromática 60-30-10 & Ajustes (tema + status do sistema) + WCAG 2.2 AA em 3 temas (1280px e 360px)
+    // 5. Paridade cromática 60-30-10 & Ajustes (tema + status do sistema) + WCAG 2.2 AA em 2 temas (1280px e 360px), sem Alto Contraste
     const themeExpectations = [
       { choice: 'light', bg: 'rgb(248, 249, 250)', meta: '#F8F9FA' },
       { choice: 'dark', bg: 'rgb(11, 13, 18)', meta: '#0B0D12' },
-      { choice: 'high-contrast', bg: 'rgb(0, 0, 0)', meta: '#000000' },
     ] as const;
 
     for (const vp of [
@@ -169,6 +185,7 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await abrirSecaoPortal(page, 'ajustes');
     await expect(page.locator('#viewAjustes')).toBeVisible();
     await expect(page.locator('#portalAjustesStatusRede')).toBeVisible();
+    await expect(page.locator('#viewAjustes [data-theme-choice="high-contrast"]')).toHaveCount(0);
     await expect(page.locator('#viewAjustes')).toContainText('2026.1');
 
     for (const vp of [

@@ -118,7 +118,7 @@ test.describe('Onda 29 — Cartório Digital Público Zero-PII & Fiscal QR Offli
     expect(portalHtml).not.toContain('painelMotorista');
     expect(portalHtml).not.toContain('btnAcionarSos');
 
-    for (const theme of ['light', 'dark', 'high-contrast'] as const) {
+    for (const theme of ['light', 'dark'] as const) {
       await alternarTemaPortal(page, theme, 'cartorio');
       const axe = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
