@@ -51,6 +51,8 @@ test.describe('Ondas F9–F12 — Auditoria Multi-Viewport, Fluxo de Consulta (F
     // Alvos de toque mobile (>= 44px) em 360px no Diário Oficial e Menu Mobile
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto('/#diario-oficial');
+    await expect(page.locator('#page-diario-oficial')).toBeVisible();
+    await expect(page.locator('#diarioToggleFiltrosMobileBtn')).toBeVisible();
     const toggleBtnHeight = await page
       .locator('#diarioToggleFiltrosMobileBtn')
       .evaluate((el) => el.getBoundingClientRect().height);
