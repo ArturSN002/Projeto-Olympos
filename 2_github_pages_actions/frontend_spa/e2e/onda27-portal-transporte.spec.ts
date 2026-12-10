@@ -323,7 +323,10 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
     }
 
     await page.click('#btnAuthSair');
-    await expect(page.locator('#contaAnonBox')).toBeVisible();
+    await expect(page.locator('#contaAnonBox')).toHaveCount(0);
+    await expect(page.locator('#viewConta')).toBeHidden();
+    await expect(page.locator('#viewInicio')).toBeVisible();
+    await expect(page.locator('#portalAccessName')).toHaveText('Entrar');
     await expect(page.locator('#consultaIdAluno')).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });

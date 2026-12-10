@@ -95,8 +95,8 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
     ];
 
     const paradasCatalogo = [
-      { id: 'p-1', rota_id: rotasCatalogo[0].id, nome: 'Praça da Matriz', bairro: 'Centro', referencia: 'Igreja Matriz', ordem_rota: 1 },
-      { id: 'p-2', rota_id: rotasCatalogo[0].id, nome: 'IFRN Central', bairro: 'Tirol', referencia: 'Av. Sen. Salgado Filho', ordem_rota: 2 },
+      { id: 'p-1', rota_id: rotasCatalogo[0].id, nome: 'Praça da Matriz', bairro: 'Centro', referencia: 'Igreja Matriz', latitude: -5.634, longitude: -35.428, ordem_rota: 1 },
+      { id: 'p-2', rota_id: rotasCatalogo[0].id, nome: 'IFRN Central', bairro: 'Tirol', referencia: 'Av. Sen. Salgado Filho', latitude: -5.7945, longitude: -35.2065, ordem_rota: 2 },
     ];
 
     await page.route('**/functions/v1/transporte-auth', async (route) => {
@@ -213,11 +213,13 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
     await page.goto('/transporte/');
     await abrirSecaoPortal(page, 'rotas-mural');
     await expect(page.locator('#viewRotasMural')).toBeVisible();
-    await expect(page.locator('#rotasDiagramaSection')).toBeVisible();
-    await expect(page.locator('#rotasDiagramaStopTitle')).toHaveText('Praça da Matriz');
-    await page.locator('.portal-stop-list-item[data-diagram-stop-id="p-2"]').click();
-    await expect(page.locator('#rotasDiagramaStopTitle')).toHaveText('IFRN Central');
-    await expect(page.locator('.portal-stop-list-item[data-diagram-stop-id="p-2"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#rotasMapaSection')).toBeVisible();
+    await expect(page.locator('#mapaParadasPortal')).toBeVisible();
+    await expect(page.locator('#fiscalMapaToolbar')).toBeHidden();
+    await expect(page.locator('#rotasMapaStopTitle')).toHaveText('Praça da Matriz');
+    await page.locator('.portal-stop-list-item[data-map-stop-id="p-2"]').click();
+    await expect(page.locator('#rotasMapaStopTitle')).toHaveText('IFRN Central');
+    await expect(page.locator('.portal-stop-list-item[data-map-stop-id="p-2"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#catalogoRotasBox')).toContainText('Rota Natal — Campus Central');
     await expect(page.locator('#catalogoRotasBox')).toContainText('Praça da Matriz → IFRN Central');
     await expect(page.locator('#muralAvisosBox')).toContainText('[FIXADO] Embarque Praça da Matriz 06:00');
@@ -273,6 +275,187 @@ test.describe('Onda 30 — Catálogo de Rotas Disponíveis & Mural Moderado (Zer
     await page.setViewportSize({ width: 360, height: 740 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Dual-PWA (/transporte/): fiscal acrescenta, edita e remove pontos de embarque no mapa Carto com WCAG 2.2 AA', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    const rotasCatalogo = [
+      {
+        id: '11111111-1111-4111-8111-111111111101',
+        codigo: 'ROTA_NATAL_01',
+        nome: 'Rota Natal — Campus Central',
+        turnos: ['MATUTINO', 'NOTURNO'],
+        dias_semana: ['SEG', 'TER', 'QUA', 'QUI', 'SEX'],
+        origem: 'Ceará-Mirim Centro',
+        destino: 'UFRN / IFRN Natal',
+        instituicoes_atendidas: ['UFRN', 'IFRN'],
+      },
+    ];
+
+    let paradasCatalogo = [
+      {
+        id: '33333333-3333-4333-8333-333333333301',
+        rota_id: rotasCatalogo[0].id,
+        nome: 'Praça da Matriz',
+        bairro: 'Centro',
+        referencia: 'Igreja Matriz',
+        latitude: -5.634,
+        longitude: -35.428,
+        ordem_rota: 1,
+        turnos: ['MATUTINO'],
+      },
+    ];
+
+    await page.route('https://unpkg.com/**', async (route) => {
+      await route.abort('failed');
+    });
+
+    await page.route('**/functions/v1/transporte-auth', async (route) => {
+      const body = route.request().postDataJSON() as { action?: string };
+      if (body?.action === 'autenticar_campo' || body?.action === 'validar_sessao') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            ok: true,
+            token: 'token-fiscal-mapa-e2e',
+            expiraEm: new Date(Date.now() + 86400000).toISOString(),
+            conta: {
+              id: 'conta-fiscal-mapa-1',
+              papel: 'FISCAL',
+              estudanteId: null,
+              identificadorMascarado: 'FISCAL_MAPA_01',
+              nomeExibicao: 'Fiscal de Rotas E2E',
+              primeiroAcesso: false,
+            },
+            resumoInscricao: null,
+          }),
+        });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    });
+
+    await page.route('**/functions/v1/transporte-publico', async (route) => {
+      const body = route.request().postDataJSON() as { action?: string; payload?: Record<string, any> };
+      if (body?.action === 'getListsInscricao') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, semestreAtual: { id: 'sem-1', codigo: '2026_1', label: '2026.1' }, rotas: rotasCatalogo, paradas: paradasCatalogo }),
+        });
+        return;
+      }
+      if (body?.action === 'obterCatalogoRotasEMural') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, atualizado_em: new Date().toISOString(), rotas: rotasCatalogo, paradas: paradasCatalogo, avisos: [] }),
+        });
+        return;
+      }
+      if (body?.action === 'gerenciarParadaFiscal') {
+        expect(route.request().headers()['x-transporte-session']).toBe('token-fiscal-mapa-e2e');
+        const p = body.payload || {};
+        const modo = String(p.modo || '').toUpperCase();
+        if (modo === 'CRIAR') {
+          const nova = {
+            id: '33333333-3333-4333-8333-333333333302',
+            rota_id: p.rota_id || rotasCatalogo[0].id,
+            nome: String(p.nome),
+            bairro: p.bairro || null,
+            referencia: p.referencia || null,
+            latitude: Number(p.latitude),
+            longitude: Number(p.longitude),
+            ordem_rota: Number(p.ordem_rota || 2),
+            turnos: Array.isArray(p.turnos) ? p.turnos : ['MATUTINO'],
+          };
+          paradasCatalogo.push(nova);
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, modo: 'CRIAR', parada: nova, paradaId: nova.id, mensagem: 'Ponto de embarque cadastrado com sucesso.' }) });
+          return;
+        }
+        if (modo === 'ATUALIZAR') {
+          const alvo = paradasCatalogo.find((item) => item.id === p.id);
+          if (alvo) {
+            alvo.nome = String(p.nome);
+            alvo.bairro = p.bairro || null;
+            alvo.referencia = p.referencia || null;
+            alvo.latitude = Number(p.latitude);
+            alvo.longitude = Number(p.longitude);
+            alvo.ordem_rota = Number(p.ordem_rota || alvo.ordem_rota);
+          }
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, modo: 'ATUALIZAR', parada: alvo, paradaId: alvo?.id, mensagem: 'Ponto de embarque atualizado com sucesso.' }) });
+          return;
+        }
+        if (modo === 'REMOVER') {
+          paradasCatalogo = paradasCatalogo.filter((item) => item.id !== p.id);
+          await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, modo: 'REMOVER', parada: null, paradaId: p.id, mensagem: 'Ponto de embarque removido do mapa.' }) });
+          return;
+        }
+      }
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    });
+
+    await page.goto('/transporte/');
+    await page.locator('#portalAccessBtn').click();
+    await page.locator('#portalAccessMenu [data-portal-access="FISCAL"]').click();
+    await expect(page.locator('#portalLoginDialog')).toBeVisible();
+    await page.selectOption('#authLoginPapel', 'FISCAL');
+    await page.fill('#authLoginIdent', 'FISCAL_MAPA_01');
+    await page.fill('#authLoginSenha', 'FiscalMapa2026');
+    await page.click('#btnAuthEntrar');
+    await expect(page.locator('#contaLogadaBox')).toContainText('Fiscal de Rotas E2E');
+
+    await abrirSecaoPortal(page, 'rotas-mural');
+    await expect(page.locator('#fiscalMapaToolbar')).toBeVisible();
+    await expect(page.locator('#btnFiscalNovaParada')).toBeVisible();
+
+    // 1. Acrescentar ponto de embarque
+    await page.click('#btnFiscalNovaParada');
+    await expect(page.locator('#portalParadaDialog')).toBeVisible();
+    await page.fill('#paradaNomeInput', 'Parada Rodoviária Nova');
+    await page.selectOption('#paradaRotaSelect', rotasCatalogo[0].id);
+    await page.fill('#paradaBairroInput', 'São Geraldo');
+    await page.fill('#paradaRefInput', 'Em frente ao terminal');
+    await page.fill('#paradaOrdemInput', '2');
+    await page.fill('#paradaLatInput', '-5.635200');
+    await page.fill('#paradaLngInput', '-35.427100');
+    await page.click('#btnSalvarParadaFiscal');
+    await expect(page.locator('#portalParadaDialog')).toBeHidden();
+    await expect(page.locator('#rotasParadasList')).toContainText('Parada Rodoviária Nova');
+
+    // 2. Editar ponto de embarque
+    await page.locator('[data-fiscal-editar-parada="33333333-3333-4333-8333-333333333302"]').click();
+    await expect(page.locator('#portalParadaDialog')).toBeVisible();
+    await page.fill('#paradaNomeInput', 'Parada Rodoviária Atualizada');
+    await page.click('#btnSalvarParadaFiscal');
+    await expect(page.locator('#portalParadaDialog')).toBeHidden();
+    await expect(page.locator('#rotasParadasList')).toContainText('Parada Rodoviária Atualizada');
+    await expect(page.locator('#rotasMapaStopTitle')).toHaveText('Parada Rodoviária Atualizada');
+
+    // 3. Remover ponto de embarque
+    await page.locator('[data-fiscal-remover-parada="33333333-3333-4333-8333-333333333302"]').click();
+    await expect(page.locator('#portalConfirmarRemoverParadaDialog')).toBeVisible();
+    await page.click('#btnConfirmarRemoverParada');
+    await expect(page.locator('#portalConfirmarRemoverParadaDialog')).toBeHidden();
+    await expect(page.locator('#rotasParadasList')).not.toContainText('Parada Rodoviária Atualizada');
+
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate((t) => {
+        document.documentElement.setAttribute('data-theme', t);
+      }, theme);
+      const axe = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      const blockers = axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+      expect(blockers, `WCAG Fiscal Mapa Paradas (${theme}): ${JSON.stringify(blockers.map((b) => b.id))}`).toEqual([]);
+    }
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     expect(pageErrors).toEqual([]);
   });
 });

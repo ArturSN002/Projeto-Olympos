@@ -19,6 +19,14 @@ import {
   type SessaoCampoArmazenada,
 } from './portalApi';
 import {
+  atualizarMarcadoresMapaParadasPortal,
+  centralizarParadaNoMapaPortal,
+  definirModoCapturaMapaPortal,
+  inicializarMapaParadasPortal,
+  invalidarMapaParadasPortal,
+  recentralizarMapaParadasPortal,
+} from './paradasCartoMap';
+import {
   construirPayloadQrCarteira,
   obterVariantePorCodigo,
   OFFLINE_CARTEIRA_STORAGE_KEY,
@@ -34,18 +42,20 @@ import {
 } from '../shared/transporte/cartorioFiscalEngine';
 import {
   agruparParadasPorRota,
-  construirNosDiagramaParadas,
-  construirPathSvgTrajeto,
   filtrarRotasCatalogo,
   OFFLINE_ROTAS_MURAL_KEY,
   ordenarAvisosMural,
   sanitizarTextoMural,
   type AvisoMuralDTO,
-  type NoDiagramaParada,
   type ParadaCatalogoDTO,
   type RotaCatalogoDTO,
 } from '../shared/transporte/muralRotasEngine';
+import { validarCoordenadasParada } from '../shared/transporte/types';
 import { validarSubscriptionWebPushVapid } from '../shared/transporte/comunicacaoTemplatesEngine';
+
+if (typeof window !== 'undefined' && import.meta.env.VITE_CARTO_API_KEY) {
+  window.__OLYMPOS_CARTO_API_KEY__ = String(import.meta.env.VITE_CARTO_API_KEY).trim();
+}
 
 type PortalTab =
   | 'inicio'
@@ -229,8 +239,12 @@ const portalState = {
   notificacoesCarregando: false,
   rotasMuralSubView: 'tudo' as RotasMuralSubView,
   muralCategoriaFiltro: 'TODOS' as MuralCategoriaFiltro,
-  rotaDiagramaSelecionadaId: '',
-  paradaDiagramaSelecionadaId: '',
+  rotaMapaSelecionadaId: '',
+  paradaMapaSelecionadaId: '',
+  mapaCartoPronto: false,
+  mapaCartoStatusMsg: '',
+  fiscalPickMode: false,
+  ultimoCliqueMapa: null as { lat: number; lng: number } | null,
   fiscalCameraStream: null as MediaStream | null,
   fiscalScanTimer: 0 as number,
 };
@@ -238,6 +252,7 @@ const portalState = {
 let temporizadorSessao: number | undefined;
 let toastTimer: number | undefined;
 let portalBooted = false;
+let portalLoginReturnTab: PortalTab | null = null;
 let wakeLockSentinel: { release: () => Promise<void>; addEventListener?: (type: string, cb: () => void) => void } | null =
   null;
 
@@ -332,6 +347,9 @@ function encerrarSessaoLocal(): void {
   const sessao = portalState.sessao;
   if (!sessao) return;
   window.clearTimeout(temporizadorSessao);
+  fecharDialogSeguro($('portalParadaDialog') as HTMLDialogElement | null);
+  fecharDialogSeguro($('portalConfirmarRemoverParadaDialog') as HTMLDialogElement | null);
+  desativarModoCapturaMapa();
   limparSnapshotPrivado(OFFLINE_CARTEIRA_STORAGE_KEY, 'ESTUDANTE', sessao);
   limparSnapshotPrivado(FISCAL_SNAPSHOT_STORAGE_KEY, 'FISCAL', sessao);
   try {
@@ -738,11 +756,6 @@ function renderizarMenuAcessoHeader(): void {
           <span>Servidor</span>
         </button>
       </div>
-      <div class="portal-profile-menu-divider"></div>
-      <button type="button" class="portal-nav-link portal-dropdown-item" role="menuitem" data-portal-open-login-modal="ESTUDANTE">
-        ${getPortalIconSvg('lock')}
-        <span>Entrar em janela rápida</span>
-      </button>
     `;
     return;
   }
@@ -952,19 +965,11 @@ function renderizarPopoverNotificacoes(): void {
 function abrirAcessoPorPerfil(papel: 'ESTUDANTE' | 'FISCAL'): void {
   fecharTodosDropdowns();
   fecharMobileSidebar(false);
-  alternarAba('conta');
-  if (portalState.sessao) return;
-  document.querySelector<HTMLButtonElement>('[data-auth-mode="login"]')?.click();
-  const sel = $('authLoginPapel') as HTMLSelectElement | null;
-  if (sel) {
-    sel.value = papel;
-    sel.dispatchEvent(new Event('change'));
+  if (portalState.sessao) {
+    alternarAba('conta');
+    return;
   }
-  const ident = $('authLoginIdent') as HTMLInputElement | null;
-  if (ident) {
-    ident.placeholder = papel === 'FISCAL' ? 'Identificador funcional ou matrícula' : '000.000.000-00';
-    ident.focus();
-  }
+  abrirModalLogin(papel, { returnTab: 'conta' });
 }
 
 function renderizarMobileSidebar(): void {
@@ -1316,6 +1321,10 @@ function aplicarTema(tema: PortalTheme | string): void {
 function alternarAba(tab: PortalTab): void {
   fecharTodosDropdowns();
   fecharMobileSidebar(false);
+  if (tab === 'conta' && !portalState.sessao) {
+    abrirModalLogin('ESTUDANTE', { returnTab: 'conta' });
+    return;
+  }
   if (tab !== 'fiscal') {
     pararCameraFiscal();
   }
@@ -1639,8 +1648,7 @@ async function handleConsultarInscricao(e: Event): Promise<void> {
       </div>
     `;
     box.querySelector('[data-consulta-auth-cta]')?.addEventListener('click', () => {
-      alternarAba('conta');
-      $('authLoginIdent')?.focus();
+      abrirModalLogin('ESTUDANTE', { returnTab: 'consulta' });
     });
     renderizarQuickStartPortal();
     return;
@@ -1784,9 +1792,10 @@ async function handleCarregarRenovacao(): Promise<void> {
   const cpfRaw = cpfInput?.value || '';
   const sessao = obterSessaoCampoLocal();
   if (sessao?.conta.papel !== 'ESTUDANTE') {
-    alternarAba('conta');
-    informarNoFormulario('authLoginFeedback', 'Entre com sua conta de estudante para continuar a renovação.');
-    $('authLoginIdent')?.focus();
+    abrirModalLogin('ESTUDANTE', {
+      returnTab: 'inscricao',
+      feedback: 'Entre com sua conta de estudante para continuar a renovação.',
+    });
     return;
   }
   if (!validarCpfModulo11(cpfRaw)) {
@@ -1955,8 +1964,7 @@ async function handleCarregarAnexosResgate(e: Event): Promise<void> {
         </div>
       `;
       box.querySelector('[data-resgate-auth-cta]')?.addEventListener('click', () => {
-        alternarAba('conta');
-        $('authLoginIdent')?.focus();
+        abrirModalLogin('ESTUDANTE', { returnTab: 'resgate' });
       });
     }
     return;
@@ -2113,7 +2121,6 @@ function atualizarPainelConta(): void {
     renderizarPaginaInicial();
   }
   atualizarStatusSistemaAjustes();
-  const anonBox = $('contaAnonBox');
   const logadaBox = $('contaLogadaBox');
   const contaPill = $('portalContaPill');
   const sess = portalState.sessao;
@@ -2128,20 +2135,24 @@ function atualizarPainelConta(): void {
     }
   }
 
-  if (!anonBox || !logadaBox) return;
+  if (!logadaBox) return;
   if (!sess) {
     $('consultaResultadoBox')?.replaceChildren();
     $('resgateListaBox')?.replaceChildren();
     $('resgateConfirmarWrap')?.classList.add('hidden');
     portalState.resgateAnexosAtuais = [];
     portalState.resgateSubstituicoes.clear();
-    anonBox.classList.remove('hidden');
     logadaBox.classList.add('hidden');
     logadaBox.replaceChildren();
+    if (portalState.tab === 'conta') {
+      alternarAba('inicio');
+    }
+    if (catalogoMuralMemoria) {
+      renderizarCatalogoEMural(catalogoMuralMemoria);
+    }
     return;
   }
 
-  anonBox.classList.add('hidden');
   logadaBox.classList.remove('hidden');
   const resInsc = portalState.resumoConta;
   logadaBox.innerHTML = `
@@ -2163,7 +2174,10 @@ function atualizarPainelConta(): void {
       }
       ${
         sess.conta.papel === 'FISCAL'
-          ? '<div><button type="button" id="btnAuthIrFiscal" class="btn-portal btn-portal-primary btn-portal-sm">Abrir Módulo de Fiscalização QR</button></div>'
+          ? `<div class="portal-actions-row">
+              <button type="button" id="btnAuthIrFiscal" class="btn-portal btn-portal-primary btn-portal-sm">Abrir Módulo de Fiscalização QR</button>
+              <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="rotas-mural">${getPortalIconSvg('mapPin')}Gerenciar Pontos de Embarque</button>
+            </div>`
           : `<div class="portal-actions-row">
               <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="consulta">${getPortalIconSvg('search')}Ver inscrição</button>
               <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="carteira">${getPortalIconSvg('idCard')}Carteirinha</button>
@@ -2745,10 +2759,14 @@ function aplicarSubViewRotasMural(sub: RotasMuralSubView): void {
   });
   const showRotas = sub === 'tudo' || sub === 'rotas';
   const showMural = sub === 'tudo' || sub === 'mural';
+  $('rotasMapaSection')?.classList.toggle('hidden', !showRotas);
   $('catalogoRotasBox')?.classList.toggle('hidden', !showRotas);
   $('muralContribuirMount')?.classList.toggle('hidden', !showMural);
   $('muralAvisosBox')?.classList.toggle('hidden', !showMural);
   $('muralCategoriaBar')?.classList.toggle('hidden', !showMural);
+  if (showRotas) {
+    invalidarMapaParadasPortal();
+  }
 }
 
 function filtrarAvisosPorCategoria(avisos: readonly AvisoMuralDTO[], cat: MuralCategoriaFiltro): AvisoMuralDTO[] {
@@ -2762,180 +2780,658 @@ function filtrarAvisosPorCategoria(avisos: readonly AvisoMuralDTO[], cat: MuralC
   return avisos.filter((a) => String(a.categoria || '').toUpperCase() === 'COMUNITARIO');
 }
 
-function etiquetaTipoParada(no: NoDiagramaParada): string {
-  if (no.tipo === 'origem') return 'Ponto inicial';
-  if (no.tipo === 'destino') return 'Ponto final';
-  return `Parada ${no.indice}`;
+function usuarioEhFiscal(): boolean {
+  return portalState.sessao?.conta.papel === 'FISCAL';
 }
 
-function descreverLocalParada(no: NoDiagramaParada): string {
-  const partes = [no.bairro, no.referencia].map((v) => String(v || '').trim()).filter(Boolean);
+function paradasVisiveisNoMapa(
+  snap: SnapshotCatalogoMural,
+  rotasFiltradas: readonly RotaCatalogoDTO[],
+): ParadaCatalogoDTO[] {
+  const selecionada = portalState.rotaMapaSelecionadaId;
+  if (selecionada && rotasFiltradas.some((r) => r.id === selecionada)) {
+    return snap.paradas
+      .filter((p) => p.rota_id === selecionada)
+      .sort((a, b) => Number(a.ordem_rota || 0) - Number(b.ordem_rota || 0));
+  }
+  const rotasIds = new Set(rotasFiltradas.map((r) => r.id));
+  const temFiltroTextoOuTurno = Boolean(
+    ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value ||
+      ($('rotasMuralBusca') as HTMLInputElement | null)?.value?.trim(),
+  );
+  return snap.paradas
+    .filter((p) => {
+      if (!p.rota_id) return !temFiltroTextoOuTurno;
+      return rotasIds.has(p.rota_id);
+    })
+    .sort((a, b) => Number(a.ordem_rota || 0) - Number(b.ordem_rota || 0));
+}
+
+function descreverLocalParada(p: ParadaCatalogoDTO): string {
+  const partes = [p.bairro, p.referencia].map((v) => String(v || '').trim()).filter(Boolean);
   return partes.length > 0 ? partes.join(' • ') : 'Ponto cadastrado no itinerário oficial SMEB';
 }
 
-function descreverMetaParada(no: NoDiagramaParada, rota?: RotaCatalogoDTO): string {
-  const turnos = no.turnos.length > 0 ? no.turnos : rota?.turnos || [];
+function descreverMetaParada(p: ParadaCatalogoDTO, rotas: readonly RotaCatalogoDTO[]): string {
+  const rota = p.rota_id ? rotas.find((r) => r.id === p.rota_id) : undefined;
+  const turnos = Array.isArray(p.turnos) && p.turnos.length > 0 ? p.turnos : rota?.turnos || [];
   const turnoStr = turnos.length > 0 ? turnos.join(', ') : 'Turnos da rota';
-  return `Ordem ${no.ordem} • ${turnoStr}`;
+  const ordemTxt = Number.isFinite(Number(p.ordem_rota)) ? `Ordem ${Number(p.ordem_rota)}` : 'Parada';
+  return rota ? `${rota.codigo} • ${ordemTxt} • ${turnoStr}` : `${ordemTxt} • ${turnoStr}`;
 }
 
-function renderizarDiagramaRotasHtml(
-  rotasFiltradas: readonly RotaCatalogoDTO[],
-  paradasMapa: Map<string, ParadaCatalogoDTO[]>,
-): string {
-  if (!rotasFiltradas.length) return '';
-  const rotaAtiva =
-    rotasFiltradas.find((r) => r.id === portalState.rotaDiagramaSelecionadaId) || rotasFiltradas[0];
-  portalState.rotaDiagramaSelecionadaId = rotaAtiva.id;
+function atualizarCartaoDetalheParada(
+  parada: ParadaCatalogoDTO | null,
+  rotas: readonly RotaCatalogoDTO[],
+  indice = 0,
+  total = 0,
+): void {
+  const titleEl = $('rotasMapaStopTitle');
+  const badgeEl = $('rotasMapaStopBadge');
+  const refEl = $('rotasMapaStopRef');
+  const metaEl = $('rotasMapaStopMeta');
+  if (!titleEl || !badgeEl || !refEl || !metaEl) return;
 
-  const paradasRota = paradasMapa.get(rotaAtiva.id) || [];
-  const nos = construirNosDiagramaParadas(paradasRota);
-  const noAtivo = nos.find((n) => n.id === portalState.paradaDiagramaSelecionadaId) || nos[0] || null;
-  portalState.paradaDiagramaSelecionadaId = noAtivo?.id || '';
+  if (!parada) {
+    titleEl.textContent = 'Nenhum ponto de embarque selecionado';
+    badgeEl.textContent = 'Mapa Carto';
+    refEl.textContent = usuarioEhFiscal()
+      ? 'Clique no mapa Carto para capturar coordenadas ou adicione um novo ponto.'
+      : 'Selecione uma rota ou ponto de embarque para visualizar localização e turnos.';
+    metaEl.textContent = 'Itinerário oficial SMEB';
+    return;
+  }
 
-  const trajetoD = construirPathSvgTrajeto(nos, 800, 300);
-  const origemDestino = [rotaAtiva.origem, rotaAtiva.destino].filter(Boolean).join(' → ');
-  const capMeta =
-    Number(rotaAtiva.capacidade_estimada || 0) > 0
-      ? ` • Cap. est.: ${Number(rotaAtiva.capacidade_estimada)}`
-      : '';
+  titleEl.textContent = parada.nome;
+  badgeEl.textContent = indice === 1 && total > 1
+    ? 'Ponto inicial'
+    : indice > 1 && indice === total
+      ? 'Ponto final'
+      : `Parada #${Number(parada.ordem_rota || indice || 1)}`;
+  refEl.textContent = descreverLocalParada(parada);
+  metaEl.textContent = descreverMetaParada(parada, rotas);
+}
 
-  return `
-    <section id="rotasDiagramaSection" class="portal-route-diagram-shell" aria-label="Diagrama de rotas e pontos de embarque">
-      <div class="portal-route-diagram-head">
-        <div class="portal-route-diagram-title-wrap">
-          <span class="portal-route-diagram-icon" aria-hidden="true">${getPortalIconSvg('route')}</span>
-          <div class="portal-route-diagram-title-copy">
-            <h3>${escapeHtmlPortal(rotaAtiva.nome)}</h3>
-            <p class="portal-muted">${escapeHtmlPortal(origemDestino || 'Itinerário oficial da SMEB')}</p>
+function selecionarParadaNoMapa(stopId: string, voarNoMapa = true): void {
+  if (!catalogoMuralMemoria || !stopId) return;
+  const turnoFiltro = ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value || '';
+  const busca = ($('rotasMuralBusca') as HTMLInputElement | null)?.value || '';
+  const rotasFiltradas = filtrarRotasCatalogo(catalogoMuralMemoria.rotas, turnoFiltro, busca);
+  const paradas = paradasVisiveisNoMapa(catalogoMuralMemoria, rotasFiltradas);
+  const idx = paradas.findIndex((p) => p.id === stopId);
+  const parada = idx >= 0 ? paradas[idx] : paradas[0] || null;
+  if (!parada) return;
+
+  portalState.paradaMapaSelecionadaId = parada.id;
+  document.querySelectorAll<HTMLElement>('[data-map-stop-row]').forEach((row) => {
+    const active = row.dataset.mapStopRow === parada.id;
+    row.classList.toggle('is-active', active);
+    const btn = row.querySelector<HTMLButtonElement>('[data-map-stop-id]');
+    if (btn) btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+
+  atualizarCartaoDetalheParada(parada, catalogoMuralMemoria.rotas, idx + 1, paradas.length);
+  atualizarMarcadoresMapaParadasPortal({
+    paradas,
+    rotas: catalogoMuralMemoria.rotas,
+    rotaSelecionadaId: portalState.rotaMapaSelecionadaId,
+    paradaSelecionadaId: parada.id,
+    isFiscal: usuarioEhFiscal(),
+    fitBounds: false,
+  });
+  if (voarNoMapa) {
+    centralizarParadaNoMapaPortal(parada.id);
+  }
+}
+
+interface ParadaFormDraft {
+  id: string;
+  nome: string;
+  rotaId: string;
+  bairro: string;
+  referencia: string;
+  ordemRota: number;
+  turnos: string[];
+  latitude: string;
+  longitude: string;
+}
+
+let paradaDraftAtivo: ParadaFormDraft | null = null;
+let paradaParaRemover: ParadaCatalogoDTO | null = null;
+
+function popularSelectRotaModalParada(rotaSelecionada = ''): void {
+  const sel = $('paradaRotaSelect') as HTMLSelectElement | null;
+  if (!sel) return;
+  const rotas = catalogoMuralMemoria?.rotas || portalState.rotas;
+  sel.innerHTML =
+    '<option value="">Sem vínculo exclusivo (geral)</option>' +
+    rotas
+      .map(
+        (r) =>
+          `<option value="${escapeHtmlPortal(r.id)}"${r.id === rotaSelecionada ? ' selected' : ''}>${escapeHtmlPortal(r.nome)} (${escapeHtmlPortal(r.codigo)})</option>`,
+      )
+      .join('');
+}
+
+function capturarDraftDoModalParada(): ParadaFormDraft {
+  const turnos = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="paradaTurnos"]:checked')).map(
+    (cb) => cb.value,
+  );
+  return {
+    id: ($('paradaEditId') as HTMLInputElement | null)?.value || '',
+    nome: ($('paradaNomeInput') as HTMLInputElement | null)?.value || '',
+    rotaId: ($('paradaRotaSelect') as HTMLSelectElement | null)?.value || '',
+    bairro: ($('paradaBairroInput') as HTMLInputElement | null)?.value || '',
+    referencia: ($('paradaRefInput') as HTMLInputElement | null)?.value || '',
+    ordemRota: Math.max(0, Number(($('paradaOrdemInput') as HTMLInputElement | null)?.value || '1') || 1),
+    turnos,
+    latitude: ($('paradaLatInput') as HTMLInputElement | null)?.value || '-5.634000',
+    longitude: ($('paradaLngInput') as HTMLInputElement | null)?.value || '-35.428000',
+  };
+}
+
+function fecharDialogSeguro(dlg: HTMLDialogElement | null): void {
+  if (!dlg) return;
+  if (typeof dlg.close === 'function' && dlg.open) {
+    dlg.close();
+  } else {
+    dlg.removeAttribute('open');
+  }
+}
+
+function abrirDialogSeguro(dlg: HTMLDialogElement | null): void {
+  if (!dlg) return;
+  if (typeof dlg.showModal === 'function') {
+    if (!dlg.open) dlg.showModal();
+  } else {
+    dlg.setAttribute('open', '');
+  }
+}
+
+function desativarModoCapturaMapa(): void {
+  portalState.fiscalPickMode = false;
+  definirModoCapturaMapaPortal(false);
+  $('fiscalMapaPickBanner')?.classList.add('hidden');
+}
+
+function abrirModalParadaFiscal(opts?: {
+  parada?: ParadaCatalogoDTO | null;
+  coords?: { lat: number; lng: number } | null;
+  draft?: ParadaFormDraft | null;
+}): void {
+  if (!usuarioEhFiscal()) {
+    abrirModalLogin('FISCAL', { returnTab: 'rotas-mural' });
+    return;
+  }
+  desativarModoCapturaMapa();
+  const dlg = $('portalParadaDialog') as HTMLDialogElement | null;
+  if (!dlg) return;
+
+  const p = opts?.parada || null;
+  const draft = opts?.draft || null;
+  const rotaPadrao = draft?.rotaId ?? p?.rota_id ?? portalState.rotaMapaSelecionadaId ?? '';
+  popularSelectRotaModalParada(rotaPadrao);
+
+  const latVal =
+    opts?.coords !== undefined && opts.coords !== null
+      ? opts.coords.lat.toFixed(6)
+      : draft?.latitude ?? (Number.isFinite(Number(p?.latitude)) ? Number(p?.latitude).toFixed(6) : '-5.634000');
+  const lngVal =
+    opts?.coords !== undefined && opts.coords !== null
+      ? opts.coords.lng.toFixed(6)
+      : draft?.longitude ?? (Number.isFinite(Number(p?.longitude)) ? Number(p?.longitude).toFixed(6) : '-35.428000');
+
+  const editId = draft?.id ?? p?.id ?? '';
+  ($('paradaEditId') as HTMLInputElement).value = editId;
+  ($('portalParadaDialogTitle') as HTMLElement).textContent = editId
+    ? 'Editar Ponto de Embarque'
+    : 'Novo Ponto de Embarque';
+  ($('paradaNomeInput') as HTMLInputElement).value = draft?.nome ?? p?.nome ?? '';
+  ($('paradaRotaSelect') as HTMLSelectElement).value = rotaPadrao;
+  ($('paradaBairroInput') as HTMLInputElement).value = draft?.bairro ?? p?.bairro ?? '';
+  ($('paradaRefInput') as HTMLInputElement).value = draft?.referencia ?? p?.referencia ?? '';
+  ($('paradaOrdemInput') as HTMLInputElement).value = String(draft?.ordemRota ?? p?.ordem_rota ?? 1);
+  ($('paradaLatInput') as HTMLInputElement).value = latVal;
+  ($('paradaLngInput') as HTMLInputElement).value = lngVal;
+
+  const turnosAtivos = new Set((draft?.turnos ?? p?.turnos ?? ['MATUTINO']).map((t) => String(t).toUpperCase()));
+  document.querySelectorAll<HTMLInputElement>('input[name="paradaTurnos"]').forEach((cb) => {
+    cb.checked = turnosAtivos.has(cb.value);
+  });
+
+  informarNoFormulario('paradaFormFeedback', '');
+  abrirDialogSeguro(dlg);
+  $('paradaNomeInput')?.focus();
+}
+
+function abrirConfirmacaoRemoverParadaFiscal(paradaId: string): void {
+  if (!usuarioEhFiscal()) {
+    abrirModalLogin('FISCAL', { returnTab: 'rotas-mural' });
+    return;
+  }
+  const parada = catalogoMuralMemoria?.paradas.find((p) => p.id === paradaId) || null;
+  if (!parada) return;
+  paradaParaRemover = parada;
+  const nomeEl = $('paradaRemoverNome');
+  if (nomeEl) nomeEl.textContent = parada.nome;
+  informarNoFormulario('paradaRemoverFeedback', '');
+  abrirDialogSeguro($('portalConfirmarRemoverParadaDialog') as HTMLDialogElement | null);
+}
+
+async function sincronizarCatalogoAposCrudParada(paradaIdFoco?: string): Promise<void> {
+  if (catalogoMuralMemoria) {
+    try {
+      localStorage.setItem(OFFLINE_ROTAS_MURAL_KEY, JSON.stringify(catalogoMuralMemoria));
+    } catch {
+      // ignore storage quota
+    }
+    if (paradaIdFoco) {
+      portalState.paradaMapaSelecionadaId = paradaIdFoco;
+    }
+    renderizarCatalogoEMural(catalogoMuralMemoria);
+  }
+  await Promise.allSettled([carregarCatalogoRotasEMural(true), carregarListasPublicas()]);
+}
+
+function montarModaisParadaFiscal(): void {
+  if ($('portalParadaDialog')) return;
+
+  const dlgForm = document.createElement('dialog');
+  dlgForm.id = 'portalParadaDialog';
+  dlgForm.className = 'portal-login-dialog portal-parada-dialog';
+  dlgForm.setAttribute('aria-labelledby', 'portalParadaDialogTitle');
+  dlgForm.innerHTML = `
+    <article class="portal-login-dialog-card">
+      <header class="portal-login-dialog-head">
+        <div class="portal-login-head-ident">
+          <span class="portal-login-head-icon" aria-hidden="true">${getPortalIconSvg('mapPin')}</span>
+          <div>
+            <span class="portal-login-eyebrow">FISCALIZAÇÃO EM CAMPO • MAPA CARTO</span>
+            <h2 id="portalParadaDialogTitle">Novo Ponto de Embarque</h2>
           </div>
         </div>
-        <div class="portal-route-diagram-controls">
-          <span class="portal-code-pill">${escapeHtmlPortal(rotaAtiva.codigo)} • ${nos.length} ${nos.length === 1 ? 'parada' : 'paradas'}${escapeHtmlPortal(capMeta)}</span>
-          ${
-            rotasFiltradas.length > 1
-              ? `<select id="rotasDiagramaSelect" class="portal-route-diagram-select" aria-label="Selecionar rota no diagrama">
-                  ${rotasFiltradas
-                    .map(
-                      (r) =>
-                        `<option value="${escapeHtmlPortal(r.id)}"${r.id === rotaAtiva.id ? ' selected' : ''}>${escapeHtmlPortal(r.nome)} (${escapeHtmlPortal(r.codigo)})</option>`,
-                    )
-                    .join('')}
-                </select>`
-              : ''
-          }
+        <button type="button" id="btnFecharPortalParadaDialog" class="portal-drawer-close-btn" aria-label="Fechar formulário de ponto de embarque">
+          ${getPortalIconSvg('close')}
+        </button>
+      </header>
+      <div class="portal-login-dialog-body">
+        <form id="formFiscalParada" class="portal-stack" novalidate>
+          <input type="hidden" id="paradaEditId" />
+          <div class="portal-field">
+            <label for="paradaNomeInput">Nome do Ponto de Embarque *</label>
+            <input id="paradaNomeInput" type="text" maxlength="120" placeholder="Ex.: Praça da Matriz (Embarque Principal)" required />
+          </div>
+          <div class="portal-grid-2">
+            <div class="portal-field">
+              <label for="paradaRotaSelect">Rota Vinculada</label>
+              <select id="paradaRotaSelect">
+                <option value="">Sem vínculo exclusivo (geral)</option>
+              </select>
+            </div>
+            <div class="portal-field">
+              <label for="paradaOrdemInput">Ordem na Rota</label>
+              <input id="paradaOrdemInput" type="number" min="0" max="999" step="1" value="1" />
+            </div>
+          </div>
+          <div class="portal-grid-2">
+            <div class="portal-field">
+              <label for="paradaBairroInput">Bairro / Distrito</label>
+              <input id="paradaBairroInput" type="text" maxlength="100" placeholder="Ex.: Centro" />
+            </div>
+            <div class="portal-field">
+              <label for="paradaRefInput">Referência</label>
+              <input id="paradaRefInput" type="text" maxlength="160" placeholder="Ex.: Em frente à Igreja Matriz" />
+            </div>
+          </div>
+          <fieldset class="portal-fieldset">
+            <legend>Turnos atendidos</legend>
+            <div class="portal-check-row">
+              <label class="portal-check"><input type="checkbox" name="paradaTurnos" value="MATUTINO" /> Matutino</label>
+              <label class="portal-check"><input type="checkbox" name="paradaTurnos" value="VESPERTINO" /> Vespertino</label>
+              <label class="portal-check"><input type="checkbox" name="paradaTurnos" value="NOTURNO" /> Noturno</label>
+            </div>
+          </fieldset>
+          <div class="portal-grid-2">
+            <div class="portal-field">
+              <label for="paradaLatInput">Latitude *</label>
+              <input id="paradaLatInput" type="text" inputmode="decimal" value="-5.634000" required />
+            </div>
+            <div class="portal-field">
+              <label for="paradaLngInput">Longitude *</label>
+              <input id="paradaLngInput" type="text" inputmode="decimal" value="-35.428000" required />
+            </div>
+          </div>
+          <div class="portal-inline-actions">
+            <button type="button" id="btnParadaEscolherNoMapa" class="btn-portal btn-portal-secondary btn-portal-sm">${getPortalIconSvg('crosshair')}Escolher no mapa Carto</button>
+          </div>
+          <div id="paradaFormFeedback" class="portal-inline-msg" role="status"></div>
+          <div class="portal-inline-actions">
+            <button type="button" id="btnCancelarParadaDialog" class="btn-portal btn-portal-ghost btn-portal-sm">Cancelar</button>
+            <button type="submit" id="btnSalvarParadaFiscal" class="btn-portal btn-portal-primary btn-portal-sm">Salvar Ponto de Embarque</button>
+          </div>
+        </form>
+      </div>
+    </article>
+  `;
+  document.body.appendChild(dlgForm);
+
+  const dlgRemover = document.createElement('dialog');
+  dlgRemover.id = 'portalConfirmarRemoverParadaDialog';
+  dlgRemover.className = 'portal-login-dialog';
+  dlgRemover.setAttribute('aria-labelledby', 'portalRemoverParadaTitle');
+  dlgRemover.innerHTML = `
+    <article class="portal-login-dialog-card">
+      <header class="portal-login-dialog-head">
+        <div class="portal-login-head-ident">
+          <span class="portal-login-head-icon" aria-hidden="true">${getPortalIconSvg('trash')}</span>
+          <div>
+            <span class="portal-login-eyebrow">CONFIRMAÇÃO FISCAL</span>
+            <h2 id="portalRemoverParadaTitle">Remover Ponto de Embarque</h2>
+          </div>
+        </div>
+        <button type="button" id="btnFecharRemoverParadaDialog" class="portal-drawer-close-btn" aria-label="Cancelar remoção">
+          ${getPortalIconSvg('close')}
+        </button>
+      </header>
+      <div class="portal-login-dialog-body portal-stack">
+        <p>Deseja remover o ponto de embarque <strong id="paradaRemoverNome"></strong> do mapa público?</p>
+        <p class="portal-muted">A remoção registra auditoria da ação fiscal e retira o ponto do catálogo ativo.</p>
+        <div id="paradaRemoverFeedback" class="portal-inline-msg" role="status"></div>
+        <div class="portal-inline-actions">
+          <button type="button" id="btnCancelarRemoverParada" class="btn-portal btn-portal-ghost btn-portal-sm">Cancelar</button>
+          <button type="button" id="btnConfirmarRemoverParada" class="btn-portal btn-portal-danger btn-portal-sm">${getPortalIconSvg('trash')}Confirmar Remoção</button>
         </div>
       </div>
-
-      ${
-        nos.length > 0 && noAtivo
-          ? `<div class="portal-route-diagram-grid">
-              <div class="portal-route-canvas-card">
-                <div class="portal-route-stage">
-                  <svg viewBox="0 0 800 300" class="portal-route-svg" preserveAspectRatio="none" aria-hidden="true">
-                    <defs>
-                      <pattern id="portalRouteGridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
-                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" stroke-opacity="0.09" stroke-width="1"></path>
-                      </pattern>
-                    </defs>
-                    <rect width="800" height="300" fill="url(#portalRouteGridPattern)"></rect>
-                    ${trajetoD ? `<path d="${trajetoD}" class="portal-route-path" fill="none" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"></path>` : ''}
-                  </svg>
-                  ${nos
-                    .map((n) => {
-                      const active = n.id === noAtivo.id;
-                      const kindCls = `is-${n.tipo}`;
-                      return `
-                        <button
-                          type="button"
-                          class="portal-stop-pin ${kindCls}${active ? ' is-active' : ''}"
-                          style="left: ${n.xPct}%; top: ${n.yPct}%"
-                          data-diagram-stop-id="${escapeHtmlPortal(n.id)}"
-                          aria-pressed="${active ? 'true' : 'false'}"
-                          aria-label="${escapeHtmlPortal(`${n.indice}. ${n.nome} (${etiquetaTipoParada(n)})`)}"
-                        >
-                          <span class="portal-stop-pin-label">
-                            <span class="portal-stop-pin-num">${n.indice}</span>
-                            <span class="portal-stop-pin-name">• ${escapeHtmlPortal(n.nome)}</span>
-                          </span>
-                          <span class="portal-stop-pin-dot" aria-hidden="true"></span>
-                        </button>
-                      `;
-                    })
-                    .join('')}
-                </div>
-
-                <div class="portal-stop-detail-card" aria-live="polite">
-                  <div class="portal-stop-detail-top">
-                    <strong id="rotasDiagramaStopTitle">${escapeHtmlPortal(noAtivo.nome)}</strong>
-                    <span id="rotasDiagramaStopBadge" class="portal-badge badge-info">${escapeHtmlPortal(etiquetaTipoParada(noAtivo))}</span>
-                  </div>
-                  <p id="rotasDiagramaStopRef" class="portal-muted">${escapeHtmlPortal(descreverLocalParada(noAtivo))}</p>
-                  <div class="portal-stop-detail-foot">
-                    <span id="rotasDiagramaStopMeta" class="portal-code-pill">${escapeHtmlPortal(descreverMetaParada(noAtivo, rotaAtiva))}</span>
-                    <span class="portal-muted portal-stop-detail-note">Sequência oficial de pontos de embarque — itinerário SMEB</span>
-                  </div>
-                </div>
-              </div>
-
-              <aside class="portal-stop-list-panel" aria-label="Sequência de pontos de embarque">
-                <div class="portal-stop-list-head">
-                  <strong>Pontos de Embarque</strong>
-                  <span class="portal-code-pill">${escapeHtmlPortal(rotaAtiva.codigo)}</span>
-                </div>
-                <div class="portal-stop-list">
-                  ${nos
-                    .map((n) => {
-                      const active = n.id === noAtivo.id;
-                      const loc = [n.bairro, n.referencia].filter(Boolean).join(' • ');
-                      return `
-                        <button
-                          type="button"
-                          class="portal-stop-list-item${active ? ' is-active' : ''}"
-                          data-diagram-stop-id="${escapeHtmlPortal(n.id)}"
-                          aria-pressed="${active ? 'true' : 'false'}"
-                        >
-                          <span class="portal-stop-list-copy">
-                            <span class="portal-stop-list-name">${n.indice}. ${escapeHtmlPortal(n.nome)}</span>
-                            ${loc ? `<span class="portal-muted portal-stop-list-sub">${escapeHtmlPortal(loc)}</span>` : ''}
-                          </span>
-                          <span class="portal-code-pill">#${n.ordem}</span>
-                        </button>
-                      `;
-                    })
-                    .join('')}
-                </div>
-              </aside>
-            </div>`
-          : `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('mapPin')}</span><p>Esta rota ainda não possui pontos de embarque cadastrados no catálogo.</p></div>`
-      }
-    </section>
+    </article>
   `;
+  document.body.appendChild(dlgRemover);
+
+  dlgForm.addEventListener('click', (e) => {
+    if (e.target === dlgForm) fecharDialogSeguro(dlgForm);
+  });
+  $('btnFecharPortalParadaDialog')?.addEventListener('click', () => fecharDialogSeguro(dlgForm));
+  $('btnCancelarParadaDialog')?.addEventListener('click', () => fecharDialogSeguro(dlgForm));
+
+  $('btnParadaEscolherNoMapa')?.addEventListener('click', () => {
+    paradaDraftAtivo = capturarDraftDoModalParada();
+    fecharDialogSeguro(dlgForm);
+    portalState.fiscalPickMode = true;
+    definirModoCapturaMapaPortal(true);
+    $('fiscalMapaPickBanner')?.classList.remove('hidden');
+    $('rotasMapaSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showToast('Clique no mapa Carto para capturar latitude e longitude.');
+  });
+
+  $('formFiscalParada')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!usuarioEhFiscal()) return;
+    const btn = $('btnSalvarParadaFiscal') as HTMLButtonElement | null;
+    if (btn?.disabled) return;
+
+    const id = ($('paradaEditId') as HTMLInputElement | null)?.value.trim() || '';
+    const nome = ($('paradaNomeInput') as HTMLInputElement | null)?.value.trim() || '';
+    const rotaId = ($('paradaRotaSelect') as HTMLSelectElement | null)?.value || null;
+    const bairro = ($('paradaBairroInput') as HTMLInputElement | null)?.value.trim() || null;
+    const referencia = ($('paradaRefInput') as HTMLInputElement | null)?.value.trim() || null;
+    const ordemRota = Math.max(0, Number(($('paradaOrdemInput') as HTMLInputElement | null)?.value || '1') || 1);
+    const turnos = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="paradaTurnos"]:checked')).map(
+      (cb) => cb.value,
+    );
+    const coordCheck = validarCoordenadasParada(
+      ($('paradaLatInput') as HTMLInputElement | null)?.value,
+      ($('paradaLngInput') as HTMLInputElement | null)?.value,
+    );
+
+    if (nome.length < 2) {
+      informarNoFormulario('paradaFormFeedback', 'Informe o nome do ponto de embarque (mínimo 2 caracteres).', 'erro');
+      $('paradaNomeInput')?.focus();
+      return;
+    }
+    if (!coordCheck.ok || coordCheck.latitude === undefined || coordCheck.longitude === undefined) {
+      informarNoFormulario('paradaFormFeedback', coordCheck.erro || 'Coordenadas geográficas inválidas.', 'erro');
+      $('paradaLatInput')?.focus();
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    informarNoFormulario('paradaFormFeedback', 'Salvando ponto de embarque…');
+    try {
+      const modo = id ? 'ATUALIZAR' : 'CRIAR';
+      const res = await chamarTransportePublico('gerenciarParadaFiscal', {
+        modo,
+        id: id || null,
+        nome,
+        bairro,
+        referencia,
+        rota_id: rotaId,
+        ordem_rota: ordemRota,
+        latitude: coordCheck.latitude,
+        longitude: coordCheck.longitude,
+        turnos,
+      });
+
+      const salva: ParadaCatalogoDTO = res.parada
+        ? {
+            id: String(res.parada.id || id || res.paradaId || crypto.randomUUID()),
+            rota_id: res.parada.rota_id ?? rotaId,
+            nome: String(res.parada.nome || nome),
+            bairro: res.parada.bairro ?? bairro,
+            referencia: res.parada.referencia ?? referencia,
+            latitude: Number(res.parada.latitude ?? coordCheck.latitude),
+            longitude: Number(res.parada.longitude ?? coordCheck.longitude),
+            ordem_rota: Number(res.parada.ordem_rota ?? ordemRota),
+            turnos: Array.isArray(res.parada.turnos) ? res.parada.turnos : turnos,
+          }
+        : {
+            id: String(res.paradaId || id || crypto.randomUUID()),
+            rota_id: rotaId,
+            nome,
+            bairro,
+            referencia,
+            latitude: coordCheck.latitude,
+            longitude: coordCheck.longitude,
+            ordem_rota: ordemRota,
+            turnos,
+          };
+
+      if (catalogoMuralMemoria) {
+        const idx = catalogoMuralMemoria.paradas.findIndex((p) => p.id === salva.id);
+        if (idx >= 0) catalogoMuralMemoria.paradas[idx] = salva;
+        else catalogoMuralMemoria.paradas.push(salva);
+      }
+      paradaDraftAtivo = null;
+      fecharDialogSeguro(dlgForm);
+      showToast(String(res.mensagem || 'Ponto de embarque salvo!'));
+      await sincronizarCatalogoAposCrudParada(salva.id);
+    } catch (err) {
+      informarNoFormulario('paradaFormFeedback', (err as Error).message, 'erro');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  dlgRemover.addEventListener('click', (e) => {
+    if (e.target === dlgRemover) fecharDialogSeguro(dlgRemover);
+  });
+  $('btnFecharRemoverParadaDialog')?.addEventListener('click', () => fecharDialogSeguro(dlgRemover));
+  $('btnCancelarRemoverParada')?.addEventListener('click', () => fecharDialogSeguro(dlgRemover));
+  $('btnConfirmarRemoverParada')?.addEventListener('click', async () => {
+    if (!usuarioEhFiscal() || !paradaParaRemover) return;
+    const btn = $('btnConfirmarRemoverParada') as HTMLButtonElement | null;
+    if (btn?.disabled) return;
+    const targetId = paradaParaRemover.id;
+    if (btn) btn.disabled = true;
+    informarNoFormulario('paradaRemoverFeedback', 'Removendo ponto de embarque…');
+    try {
+      const res = await chamarTransportePublico('gerenciarParadaFiscal', { modo: 'REMOVER', id: targetId });
+      if (catalogoMuralMemoria) {
+        catalogoMuralMemoria.paradas = catalogoMuralMemoria.paradas.filter((p) => p.id !== targetId);
+      }
+      if (portalState.paradaMapaSelecionadaId === targetId) {
+        portalState.paradaMapaSelecionadaId = '';
+      }
+      paradaParaRemover = null;
+      fecharDialogSeguro(dlgRemover);
+      showToast(String(res.mensagem || 'Ponto de embarque removido!'));
+      await sincronizarCatalogoAposCrudParada();
+    } catch (err) {
+      informarNoFormulario('paradaRemoverFeedback', (err as Error).message, 'erro');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 }
 
-function selecionarParadaNoDiagrama(stopId: string): void {
-  if (!catalogoMuralMemoria || !stopId) return;
-  const paradasMapa = agruparParadasPorRota(catalogoMuralMemoria.paradas);
-  const rotaAtiva = catalogoMuralMemoria.rotas.find((r) => r.id === portalState.rotaDiagramaSelecionadaId);
-  if (!rotaAtiva) return;
-  const nos = construirNosDiagramaParadas(paradasMapa.get(rotaAtiva.id) || []);
-  const no = nos.find((n) => n.id === stopId);
-  if (!no) return;
+function sincronizarPainelMapaParadas(
+  snap: SnapshotCatalogoMural,
+  rotasFiltradas: readonly RotaCatalogoDTO[],
+  fitBounds = false,
+): void {
+  const isFiscal = usuarioEhFiscal();
+  const rotaSelect = $('rotasMapaRotaSelect') as HTMLSelectElement | null;
+  if (portalState.rotaMapaSelecionadaId && !rotasFiltradas.some((r) => r.id === portalState.rotaMapaSelecionadaId)) {
+    portalState.rotaMapaSelecionadaId = '';
+  }
 
-  portalState.paradaDiagramaSelecionadaId = no.id;
-  document.querySelectorAll<HTMLButtonElement>('[data-diagram-stop-id]').forEach((btn) => {
-    const active = btn.dataset.diagramStopId === no.id;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  const rotaAtiva = portalState.rotaMapaSelecionadaId
+    ? rotasFiltradas.find((r) => r.id === portalState.rotaMapaSelecionadaId) || null
+    : null;
+
+  if (rotaSelect) {
+    rotaSelect.innerHTML =
+      `<option value="">Todas as rotas (${rotasFiltradas.length})</option>` +
+      rotasFiltradas
+        .map(
+          (r) =>
+            `<option value="${escapeHtmlPortal(r.id)}"${r.id === portalState.rotaMapaSelecionadaId ? ' selected' : ''}>${escapeHtmlPortal(r.nome)} (${escapeHtmlPortal(r.codigo)})</option>`,
+        )
+        .join('');
+  }
+
+  const paradasVisiveis = paradasVisiveisNoMapa(snap, rotasFiltradas);
+  const selecionada =
+    paradasVisiveis.find((p) => p.id === portalState.paradaMapaSelecionadaId) || paradasVisiveis[0] || null;
+  portalState.paradaMapaSelecionadaId = selecionada?.id || '';
+
+  const headingTitle = $('rotasMapaHeadingTitle');
+  const headingSub = $('rotasMapaHeadingSub');
+  const countPill = $('rotasMapaCountPill');
+  const sidebarPill = $('rotasSidebarCountPill');
+  if (headingTitle) {
+    headingTitle.textContent = rotaAtiva ? rotaAtiva.nome : 'Mapa de Rotas & Pontos de Embarque';
+  }
+  if (headingSub) {
+    const od = rotaAtiva ? [rotaAtiva.origem, rotaAtiva.destino].filter(Boolean).join(' → ') : '';
+    headingSub.textContent = od || 'Mapa Carto oficial dos pontos de embarque da SMEB Ceará-Mirim';
+  }
+  const countTxt = `${paradasVisiveis.length} ${paradasVisiveis.length === 1 ? 'parada' : 'paradas'}`;
+  if (countPill) countPill.textContent = rotaAtiva ? `${rotaAtiva.codigo} • ${countTxt}` : countTxt;
+  if (sidebarPill) sidebarPill.textContent = rotaAtiva ? rotaAtiva.codigo : `${rotasFiltradas.length} rotas`;
+
+  $('fiscalMapaToolbar')?.classList.toggle('hidden', !isFiscal);
+  if (!isFiscal) {
+    desativarModoCapturaMapa();
+  }
+
+  const listEl = $('rotasParadasList');
+  if (listEl) {
+    if (paradasVisiveis.length === 0) {
+      listEl.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('mapPin')}</span><p>Nenhum ponto de embarque cadastrado para o filtro atual.</p></div>`;
+    } else {
+      listEl.innerHTML = paradasVisiveis
+        .map((p, idx) => {
+          const active = p.id === portalState.paradaMapaSelecionadaId;
+          const rotaParada = p.rota_id ? snap.rotas.find((r) => r.id === p.rota_id) : undefined;
+          const locParts = [rotaParada?.codigo, p.bairro, p.referencia].filter(Boolean);
+          const loc = locParts.join(' • ');
+          return `
+            <div class="portal-stop-list-row${active ? ' is-active' : ''}" data-map-stop-row="${escapeHtmlPortal(p.id)}">
+              <button
+                type="button"
+                class="portal-stop-list-item${active ? ' is-active' : ''}"
+                data-map-stop-id="${escapeHtmlPortal(p.id)}"
+                aria-pressed="${active ? 'true' : 'false'}"
+              >
+                <span class="portal-stop-list-copy">
+                  <span class="portal-stop-list-name">${idx + 1}. ${escapeHtmlPortal(p.nome)}</span>
+                  ${loc ? `<span class="portal-muted portal-stop-list-sub">${escapeHtmlPortal(loc)}</span>` : ''}
+                </span>
+                <span class="portal-code-pill">#${Number(p.ordem_rota || idx + 1)}</span>
+              </button>
+              ${
+                isFiscal
+                  ? `<div class="portal-stop-row-actions">
+                      <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-fiscal-editar-parada="${escapeHtmlPortal(p.id)}" aria-label="${escapeHtmlPortal(`Editar ponto ${p.nome}`)}">${getPortalIconSvg('edit')}<span>Editar</span></button>
+                      <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm is-danger" data-fiscal-remover-parada="${escapeHtmlPortal(p.id)}" aria-label="${escapeHtmlPortal(`Remover ponto ${p.nome}`)}">${getPortalIconSvg('trash')}<span>Remover</span></button>
+                    </div>`
+                  : ''
+              }
+            </div>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  const idxAtivo = selecionada ? paradasVisiveis.findIndex((p) => p.id === selecionada.id) : -1;
+  atualizarCartaoDetalheParada(selecionada, snap.rotas, idxAtivo + 1, paradasVisiveis.length);
+
+  void inicializarMapaParadasPortal('mapaParadasPortal', {
+    onSelectParada: (paradaId) => selecionarParadaNoMapa(paradaId, false),
+    onMapClick: (coords) => {
+      portalState.ultimoCliqueMapa = coords;
+      const coordLive = $('portalMapaCoordLive');
+      if (coordLive) {
+        coordLive.textContent = `Lat: ${coords.lat.toFixed(6)} | Lng: ${coords.lng.toFixed(6)}`;
+      }
+      $('btnFiscalUsarClique')?.classList.remove('hidden');
+      if (portalState.fiscalPickMode) {
+        const draft = paradaDraftAtivo;
+        desativarModoCapturaMapa();
+        abrirModalParadaFiscal({ coords, draft });
+        showToast('Coordenadas capturadas do mapa Carto!');
+      }
+    },
+    onEditarParada: (paradaId) => {
+      const parada = catalogoMuralMemoria?.paradas.find((p) => p.id === paradaId) || null;
+      if (parada) abrirModalParadaFiscal({ parada });
+    },
+    onRemoverParada: (paradaId) => abrirConfirmacaoRemoverParadaFiscal(paradaId),
+    onCopyCoords: async (coordsText) => {
+      try {
+        await navigator.clipboard?.writeText?.(coordsText);
+        showToast(`Coordenadas copiadas: ${coordsText}`);
+      } catch {
+        showToast(`Coordenadas: ${coordsText}`);
+      }
+    },
+  }).then((res) => {
+    portalState.mapaCartoPronto = res.pronto;
+    portalState.mapaCartoStatusMsg = res.motivo || '';
+    const mapStatusEl = $('mapaParadasPortalStatus');
+    if (mapStatusEl) {
+      mapStatusEl.textContent = res.pronto
+        ? isFiscal
+          ? 'Mapa Carto ativo • Modo Fiscal: clique no mapa para capturar coordenadas ou edite os marcadores.'
+          : 'Mapa Carto ativo • Clique em qualquer marcador ou item da lista para ver os detalhes.'
+        : res.motivo || '';
+    }
+    if (res.pronto && catalogoMuralMemoria) {
+      const rotasAtualizadas = filtrarRotasCatalogo(
+        catalogoMuralMemoria.rotas,
+        ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value || '',
+        ($('rotasMuralBusca') as HTMLInputElement | null)?.value || '',
+      );
+      atualizarMarcadoresMapaParadasPortal({
+        paradas: paradasVisiveisNoMapa(catalogoMuralMemoria, rotasAtualizadas),
+        rotas: catalogoMuralMemoria.rotas,
+        rotaSelecionadaId: portalState.rotaMapaSelecionadaId,
+        paradaSelecionadaId: portalState.paradaMapaSelecionadaId,
+        isFiscal: usuarioEhFiscal(),
+        fitBounds,
+      });
+    }
   });
-  const titleEl = $('rotasDiagramaStopTitle');
-  const badgeEl = $('rotasDiagramaStopBadge');
-  const refEl = $('rotasDiagramaStopRef');
-  const metaEl = $('rotasDiagramaStopMeta');
-  if (titleEl) titleEl.textContent = no.nome;
-  if (badgeEl) badgeEl.textContent = etiquetaTipoParada(no);
-  if (refEl) refEl.textContent = descreverLocalParada(no);
-  if (metaEl) metaEl.textContent = descreverMetaParada(no, rotaAtiva);
 }
 
 function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
@@ -3002,13 +3498,14 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
 
   const rotasFiltradas = filtrarRotasCatalogo(snap.rotas, turnoFiltro, busca);
   const paradasMapa = agruparParadasPorRota(snap.paradas);
+  sincronizarPainelMapaParadas(snap, rotasFiltradas, true);
+
   if (rotasBox) {
     if (rotasFiltradas.length === 0) {
       rotasBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('route')}</span><p>Nenhuma rota encontrada para o filtro selecionado.</p></div>`;
     } else {
       rotasBox.innerHTML = `
         <div class="portal-stack">
-          ${renderizarDiagramaRotasHtml(rotasFiltradas, paradasMapa)}
           <div class="portal-section-subhead">
             <h3>Rotas Disponíveis (${rotasFiltradas.length})</h3>
           </div>
@@ -3016,7 +3513,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
             ${rotasFiltradas
               .map((r) => {
                 const paradasRota = paradasMapa.get(r.id) || [];
-                const isDiag = r.id === portalState.rotaDiagramaSelecionadaId;
+                const isSelecionada = r.id === portalState.rotaMapaSelecionadaId;
                 return `
                   <article class="rota-catalogo-card">
                     <div class="rota-catalogo-head">
@@ -3040,7 +3537,7 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
                         : '<p class="portal-muted">Sem paradas cadastradas para esta linha.</p>'
                     }
                     <div class="rota-catalogo-foot">
-                      <button type="button" class="btn-portal ${isDiag ? 'btn-portal-secondary' : 'btn-portal-ghost'} btn-portal-sm" data-diagram-select-rota="${escapeHtmlPortal(r.id)}">${getPortalIconSvg('route')}${isDiag ? 'No diagrama acima' : 'Ver no diagrama'}</button>
+                      <button type="button" class="btn-portal ${isSelecionada ? 'btn-portal-secondary' : 'btn-portal-ghost'} btn-portal-sm" data-mapa-select-rota="${escapeHtmlPortal(r.id)}">${getPortalIconSvg('route')}${isSelecionada ? 'Exibindo no mapa' : 'Ver no mapa'}</button>
                     </div>
                   </article>
                 `;
@@ -3049,12 +3546,6 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
           </div>
         </div>
       `;
-
-      $('rotasDiagramaSelect')?.addEventListener('change', (e) => {
-        portalState.rotaDiagramaSelecionadaId = (e.target as HTMLSelectElement).value || '';
-        portalState.paradaDiagramaSelecionadaId = '';
-        if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
-      });
     }
   }
 
@@ -3376,7 +3867,7 @@ function bindEventos(): void {
     const loginModalBtn = target.closest<HTMLElement>('[data-portal-open-login-modal]');
     if (loginModalBtn) {
       const papel = loginModalBtn.dataset.portalOpenLoginModal === 'FISCAL' ? 'FISCAL' : 'ESTUDANTE';
-      abrirModalLogin(papel);
+      abrirModalLogin(papel, { returnTab: 'conta' });
       return;
     }
 
@@ -3398,19 +3889,33 @@ function bindEventos(): void {
       return;
     }
 
-    const diagStopBtn = target.closest<HTMLButtonElement>('[data-diagram-stop-id]');
-    if (diagStopBtn?.dataset.diagramStopId) {
-      selecionarParadaNoDiagrama(diagStopBtn.dataset.diagramStopId);
+    const mapStopBtn = target.closest<HTMLButtonElement>('[data-map-stop-id]');
+    if (mapStopBtn?.dataset.mapStopId) {
+      selecionarParadaNoMapa(mapStopBtn.dataset.mapStopId, true);
       return;
     }
 
-    const diagRotaBtn = target.closest<HTMLButtonElement>('[data-diagram-select-rota]');
-    if (diagRotaBtn?.dataset.diagramSelectRota && catalogoMuralMemoria) {
-      portalState.rotaDiagramaSelecionadaId = diagRotaBtn.dataset.diagramSelectRota;
-      portalState.paradaDiagramaSelecionadaId = '';
+    if (target.closest('#rotasParadasList')) {
+      const editStopBtn = target.closest<HTMLButtonElement>('[data-fiscal-editar-parada]');
+      if (editStopBtn?.dataset.fiscalEditarParada && catalogoMuralMemoria) {
+        const parada = catalogoMuralMemoria.paradas.find((p) => p.id === editStopBtn.dataset.fiscalEditarParada) || null;
+        if (parada) abrirModalParadaFiscal({ parada });
+        return;
+      }
+      const removeStopBtn = target.closest<HTMLButtonElement>('[data-fiscal-remover-parada]');
+      if (removeStopBtn?.dataset.fiscalRemoverParada) {
+        abrirConfirmacaoRemoverParadaFiscal(removeStopBtn.dataset.fiscalRemoverParada);
+        return;
+      }
+    }
+
+    const mapRotaBtn = target.closest<HTMLButtonElement>('[data-mapa-select-rota]');
+    if (mapRotaBtn?.dataset.mapaSelectRota && catalogoMuralMemoria) {
+      portalState.rotaMapaSelecionadaId = mapRotaBtn.dataset.mapaSelectRota;
+      portalState.paradaMapaSelecionadaId = '';
       renderizarCatalogoEMural(catalogoMuralMemoria);
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-      $('rotasDiagramaSection')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+      $('rotasMapaSection')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
       return;
     }
 
@@ -3504,14 +4009,14 @@ function bindEventos(): void {
   for (const [papelId, campoId] of [
     ['authLoginPapel', 'authLoginIdent'],
     ['authRecPapel', 'authRecCpf'],
-    ['modalLoginPapel', 'modalLoginIdent'],
-    ['modalRecPapel', 'modalRecCpf'],
   ]) {
     const papel = $(papelId) as HTMLSelectElement | null;
     const campo = $(campoId) as HTMLInputElement | null;
     if (!papel || !campo) continue;
     const atualizarTeclado = () => {
-      campo.inputMode = papel.value === 'ESTUDANTE' ? 'numeric' : 'text';
+      const isEstudante = papel.value === 'ESTUDANTE';
+      campo.inputMode = isEstudante ? 'numeric' : 'text';
+      campo.placeholder = isEstudante ? '000.000.000-00' : 'Identificador funcional ou matrícula';
     };
     campo.addEventListener('input', () => {
       if (papel.value === 'ESTUDANTE') campo.value = formatarCpf(campo.value);
@@ -3528,7 +4033,7 @@ function bindEventos(): void {
 
   $('btnFiscalBaixarSnapshot')?.addEventListener('click', () => void baixarSnapshotFiscal());
   $('btnFiscalSincronizar')?.addEventListener('click', () => void sincronizarFilaFiscal(false));
-  $('btnFiscalIrLogin')?.addEventListener('click', () => alternarAba('conta'));
+  $('btnFiscalIrLogin')?.addEventListener('click', () => abrirModalLogin('FISCAL', { returnTab: 'fiscal' }));
   $('btnFiscalIniciarCamera')?.addEventListener('click', () => void iniciarCameraFiscal());
   $('btnFiscalPararCamera')?.addEventListener('click', () => pararCameraFiscal());
   $('btnFiscalLimpar')?.addEventListener('click', () => {
@@ -3550,6 +4055,25 @@ function bindEventos(): void {
   });
   $('rotasMuralBusca')?.addEventListener('input', () => {
     if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
+  });
+  $('rotasMapaRotaSelect')?.addEventListener('change', (e) => {
+    portalState.rotaMapaSelecionadaId = (e.target as HTMLSelectElement).value || '';
+    portalState.paradaMapaSelecionadaId = '';
+    if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
+  });
+  $('btnMapaParadasRecenter')?.addEventListener('click', () => recentralizarMapaParadasPortal());
+  $('btnFiscalNovaParada')?.addEventListener('click', () =>
+    abrirModalParadaFiscal({ coords: portalState.ultimoCliqueMapa }),
+  );
+  $('btnFiscalUsarClique')?.addEventListener('click', () =>
+    abrirModalParadaFiscal({ coords: portalState.ultimoCliqueMapa }),
+  );
+  $('btnFiscalCancelarPick')?.addEventListener('click', () => {
+    const draft = paradaDraftAtivo;
+    desativarModoCapturaMapa();
+    if (draft) {
+      abrirModalParadaFiscal({ draft });
+    }
   });
 
   $('formConsultaInscricao')?.addEventListener('submit', handleConsultarInscricao);
@@ -3654,127 +4178,6 @@ function bindEventos(): void {
     if (statusModo) statusModo.textContent = 'Cópia offline removida deste aparelho.';
     atualizarAcoesCarteira(false, false);
     $('btnCarteiraAtualizar')?.focus();
-  });
-
-  document.querySelectorAll<HTMLButtonElement>('[data-auth-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.authMode || 'login';
-      document.querySelectorAll<HTMLButtonElement>('[data-auth-mode]').forEach((other) => {
-        const isSel = other.dataset.authMode === mode;
-        other.classList.toggle('btn-portal-secondary', isSel);
-        other.classList.toggle('btn-portal-ghost', !isSel);
-        other.setAttribute('aria-pressed', isSel ? 'true' : 'false');
-      });
-      $('formContaLogin')?.classList.toggle('hidden', mode !== 'login');
-      $('contaPrimeiroAcessoBox')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
-      $('formContaRecuperarBox')?.classList.toggle('hidden', mode !== 'recuperar');
-    });
-  });
-  $('btnPrimeiroAcessoPin')?.addEventListener('click', () => {
-    document.querySelector<HTMLButtonElement>('[data-auth-mode="recuperar"]')?.click();
-    $('authRecCpf')?.focus();
-  });
-
-  $('formContaLogin')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const botao = $('btnAuthEntrar') as HTMLButtonElement | null;
-    const ident = $('authLoginIdent') as HTMLInputElement | null;
-    const senha = $('authLoginSenha') as HTMLInputElement | null;
-    if (botao?.disabled || portalState.sessao) return;
-    if (!ident?.value.trim() || !senha?.value) {
-      informarNoFormulario('authLoginFeedback', 'Informe seu CPF ou identificador e a senha.', 'erro');
-      (ident?.value.trim() ? senha : ident)?.focus();
-      return;
-    }
-    if (botao) botao.disabled = true;
-    informarNoFormulario('authLoginFeedback', 'Verificando seu acesso…');
-    try {
-      const papel = ($('authLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
-      const sess = await executarAutenticacaoCampo(papel, ident.value, senha.value);
-      if (senha) senha.value = '';
-      informarNoFormulario('authLoginFeedback', '');
-      if (portalState.tab === 'conta') {
-        if (sess.conta.papel === 'ESTUDANTE' && ($('inscTipoFluxo') as HTMLSelectElement | null)?.value === 'RENOVACAO') {
-          alternarAba('inscricao');
-          $('inscCpfInput')?.focus();
-        } else {
-          $('contaLogadaBox')?.querySelector<HTMLElement>('h3')?.focus();
-        }
-      }
-      showToast(`Bem-vindo(a), ${sess.conta.nomeExibicao}!`);
-    } catch (err) {
-      informarNoFormulario('authLoginFeedback', (err as Error).message, 'erro');
-    } finally {
-      if (botao) botao.disabled = false;
-    }
-  });
-
-  $('formSolicitarPin')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const botao = $('btnSolicitarPin') as HTMLButtonElement | null;
-    const ident = $('authRecCpf') as HTMLInputElement | null;
-    if (botao?.disabled) return;
-    if (!ident?.value.trim()) {
-      informarNoFormulario('authSolicitarFeedback', 'Informe seu CPF ou identificador para solicitar o PIN.', 'erro');
-      ident?.focus();
-      return;
-    }
-    if (botao) botao.disabled = true;
-    informarNoFormulario('authSolicitarFeedback', 'Solicitando o código…');
-    try {
-      const res = await chamarTransporteAuth('solicitar_recuperacao', {
-        papel: ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
-        identificador: ident.value,
-      });
-      informarNoFormulario('authSolicitarFeedback', String(res.mensagem || 'Solicitação registrada.'), 'sucesso');
-    } catch (err) {
-      informarNoFormulario('authSolicitarFeedback', (err as Error).message, 'erro');
-    } finally {
-      if (botao) botao.disabled = false;
-    }
-  });
-
-  $('formRedefinirPin')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const botao = $('btnRedefinirPin') as HTMLButtonElement | null;
-    const papelRecuperacao = ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
-    const ident = $('authRecCpf') as HTMLInputElement | null;
-    const pin = $('authPinCodigo') as HTMLInputElement | null;
-    const senha = $('authPinNovaSenha') as HTMLInputElement | null;
-    if (botao?.disabled) return;
-    if (!ident?.value.trim() || !/^\d{6}$/.test(pin?.value || '') || !senha?.value) {
-      informarNoFormulario('authRedefinirFeedback', 'Confira o CPF ou identificador, os seis dígitos do PIN e a nova senha.', 'erro');
-      (!ident?.value.trim() ? ident : !/^\d{6}$/.test(pin?.value || '') ? pin : senha)?.focus();
-      return;
-    }
-    const idRecuperacao = ident.value;
-    if (botao) botao.disabled = true;
-    informarNoFormulario('authRedefinirFeedback', 'Validando o código…');
-    try {
-      const res = await chamarTransporteAuth('redefinir_com_pin', {
-        papel: papelRecuperacao,
-        identificador: idRecuperacao,
-        pin: pin?.value || '',
-        novaSenha: senha.value,
-      });
-      ($('formRedefinirPin') as HTMLFormElement | null)?.reset();
-      document.querySelector<HTMLButtonElement>('[data-auth-mode="login"]')?.click();
-      const papel = $('authLoginPapel') as HTMLSelectElement | null;
-      const identificador = $('authLoginIdent') as HTMLInputElement | null;
-      if (papel) {
-        papel.value = papelRecuperacao;
-        papel.dispatchEvent(new Event('change'));
-      }
-      if (identificador) identificador.value = idRecuperacao;
-      informarNoFormulario('authRedefinirFeedback', '');
-      informarNoFormulario('authSolicitarFeedback', '');
-      informarNoFormulario('authLoginFeedback', String(res.mensagem || 'Senha redefinida. Entre com a nova senha.'), 'sucesso');
-      $('authLoginSenha')?.focus();
-    } catch (err) {
-      informarNoFormulario('authRedefinirFeedback', (err as Error).message, 'erro');
-    } finally {
-      if (botao) botao.disabled = false;
-    }
   });
 }
 
@@ -3881,6 +4284,59 @@ function hidratarSecoesEstaticas(): void {
       </div>
       <div id="muralContribuirMount" class="portal-result-area"></div>
       <div id="muralAvisosBox" class="portal-result-area" aria-live="polite"></div>
+      <section id="rotasMapaSection" class="portal-route-diagram-shell" aria-label="Mapa Carto de rotas e pontos de embarque">
+        <div class="portal-route-diagram-head">
+          <div class="portal-route-diagram-title-wrap">
+            <span class="portal-route-diagram-icon" aria-hidden="true">${getPortalIconSvg('route')}</span>
+            <div class="portal-route-diagram-title-copy">
+              <h3 id="rotasMapaHeadingTitle">Mapa de Rotas &amp; Pontos de Embarque</h3>
+              <p id="rotasMapaHeadingSub" class="portal-muted">Mapa Carto oficial dos pontos de embarque da SMEB Ceará-Mirim</p>
+            </div>
+          </div>
+          <div class="portal-route-diagram-controls">
+            <span id="rotasMapaCountPill" class="portal-code-pill">0 paradas</span>
+            <select id="rotasMapaRotaSelect" class="portal-route-diagram-select" aria-label="Selecionar rota no mapa">
+              <option value="">Todas as rotas</option>
+            </select>
+            <button type="button" id="btnMapaParadasRecenter" class="btn-portal btn-portal-ghost btn-portal-sm" aria-label="Centralizar mapa">${getPortalIconSvg('compass')}Centralizar</button>
+          </div>
+        </div>
+        <div id="fiscalMapaToolbar" class="portal-fiscal-map-bar hidden" role="region" aria-label="Ferramentas fiscais de pontos de embarque">
+          <div class="portal-inline-actions">
+            <button type="button" id="btnFiscalNovaParada" class="btn-portal btn-portal-primary btn-portal-sm">${getPortalIconSvg('plus')}Novo ponto de embarque</button>
+            <button type="button" id="btnFiscalUsarClique" class="btn-portal btn-portal-secondary btn-portal-sm hidden">${getPortalIconSvg('mapPin')}Cadastrar neste ponto</button>
+          </div>
+          <span id="portalMapaCoordLive" class="portal-code-pill" aria-live="polite">Clique no mapa para capturar coordenadas</span>
+        </div>
+        <div id="fiscalMapaPickBanner" class="portal-map-pick-banner hidden" role="status">
+          <span>Clique no mapa Carto para definir a latitude e longitude do ponto de embarque.</span>
+          <button type="button" id="btnFiscalCancelarPick" class="btn-portal btn-portal-ghost btn-portal-sm">Cancelar seleção</button>
+        </div>
+        <div class="portal-route-map-grid">
+          <div class="portal-route-canvas-card">
+            <div id="mapaParadasPortal" class="portal-carto-map" role="region" aria-label="Mapa Carto dos pontos de embarque"></div>
+            <p id="mapaParadasPortalStatus" class="portal-muted portal-map-status" role="status" aria-live="polite">Carregando mapa Carto…</p>
+            <div class="portal-stop-detail-card" aria-live="polite">
+              <div class="portal-stop-detail-top">
+                <strong id="rotasMapaStopTitle">Nenhum ponto de embarque selecionado</strong>
+                <span id="rotasMapaStopBadge" class="portal-badge badge-info">Mapa Carto</span>
+              </div>
+              <p id="rotasMapaStopRef" class="portal-muted">Selecione uma rota ou ponto de embarque para visualizar localização e turnos.</p>
+              <div class="portal-stop-detail-foot">
+                <span id="rotasMapaStopMeta" class="portal-code-pill">Itinerário oficial SMEB</span>
+                <span class="portal-muted portal-stop-detail-note">Camada cartográfica CARTO integrada ao tema</span>
+              </div>
+            </div>
+          </div>
+          <aside id="rotasParadasSidebar" class="portal-stop-list-panel" aria-label="Pontos de embarque">
+            <div class="portal-stop-list-head">
+              <strong>Pontos de Embarque</strong>
+              <span id="rotasSidebarCountPill" class="portal-code-pill">SMEB</span>
+            </div>
+            <div id="rotasParadasList" class="portal-stop-list"></div>
+          </aside>
+        </div>
+      </section>
       <div id="catalogoRotasBox" class="portal-result-area" aria-live="polite"></div>`;
   }
 }
@@ -3898,56 +4354,61 @@ async function executarAutenticacaoCampo(papel: string, cpf: string, senha: stri
   portalState.notificacoesCarregadas = false;
   agendarExpiracaoSessao();
   atualizarPainelConta();
+  atualizarPainelFiscal();
   renderizarPopoverNotificacoes();
   return sess;
 }
 
-function alternarAbaModalLogin(mode: 'login' | 'primeiro-acesso' | 'pin'): void {
-  document.querySelectorAll<HTMLButtonElement>('[data-modal-auth-mode]').forEach((tab) => {
-    const sel = tab.dataset.modalAuthMode === mode;
+function alternarAbaModalLogin(mode: 'login' | 'primeiro-acesso' | 'recuperar'): void {
+  document.querySelectorAll<HTMLButtonElement>('#portalLoginDialog [data-auth-mode]').forEach((tab) => {
+    const sel = tab.dataset.authMode === mode;
     tab.classList.toggle('active', sel);
-    tab.setAttribute('aria-selected', sel ? 'true' : 'false');
+    tab.setAttribute('aria-pressed', sel ? 'true' : 'false');
   });
-  $('formModalLogin')?.classList.toggle('hidden', mode !== 'login');
-  $('modalPrimeiroAcessoBox')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
-  $('formModalSolicitarPin')?.classList.toggle('hidden', mode !== 'pin');
+  $('formContaLogin')?.classList.toggle('hidden', mode !== 'login');
+  $('contaPrimeiroAcessoBox')?.classList.toggle('hidden', mode !== 'primeiro-acesso');
+  $('formContaRecuperarBox')?.classList.toggle('hidden', mode !== 'recuperar');
 }
 
-function abrirModalLogin(papel: 'ESTUDANTE' | 'FISCAL' = 'ESTUDANTE'): void {
+function abrirModalLogin(
+  papel: 'ESTUDANTE' | 'FISCAL' = 'ESTUDANTE',
+  opts?: { returnTab?: PortalTab | null; mode?: 'login' | 'primeiro-acesso' | 'recuperar'; feedback?: string },
+): void {
   fecharTodosDropdowns();
   fecharMobileSidebar(false);
-  const dlg = $('portalLoginDialog') as HTMLDialogElement | null;
-  if (!dlg) {
-    abrirAcessoPorPerfil(papel);
+  if (portalState.sessao) {
+    alternarAba(opts?.returnTab || 'conta');
     return;
   }
-  alternarAbaModalLogin('login');
-  const sel = $('modalLoginPapel') as HTMLSelectElement | null;
-  if (sel) {
-    sel.value = papel;
-    sel.dispatchEvent(new Event('change'));
+  const dlg = $('portalLoginDialog') as HTMLDialogElement | null;
+  if (!dlg) return;
+  portalLoginReturnTab = opts?.returnTab ?? null;
+  const mode = opts?.mode || 'login';
+  alternarAbaModalLogin(mode);
+  for (const selId of ['authLoginPapel', 'authRecPapel']) {
+    const sel = $(selId) as HTMLSelectElement | null;
+    if (sel) {
+      sel.value = papel;
+      sel.dispatchEvent(new Event('change'));
+    }
   }
-  const ident = $('modalLoginIdent') as HTMLInputElement | null;
+  const ident = $('authLoginIdent') as HTMLInputElement | null;
   if (ident) {
     ident.placeholder = papel === 'FISCAL' ? 'Identificador funcional ou matrícula' : '000.000.000-00';
   }
-  informarNoFormulario('modalLoginFeedback', '');
-  if (typeof dlg.showModal === 'function') {
-    if (!dlg.open) dlg.showModal();
+  informarNoFormulario('authLoginFeedback', opts?.feedback || '');
+  informarNoFormulario('authSolicitarFeedback', '');
+  informarNoFormulario('authRedefinirFeedback', '');
+  abrirDialogSeguro(dlg);
+  if (mode === 'recuperar') {
+    $('authRecCpf')?.focus();
   } else {
-    dlg.setAttribute('open', '');
+    ident?.focus();
   }
-  ident?.focus();
 }
 
 function fecharModalLogin(): void {
-  const dlg = $('portalLoginDialog') as HTMLDialogElement | null;
-  if (!dlg) return;
-  if (typeof dlg.close === 'function' && dlg.open) {
-    dlg.close();
-  } else {
-    dlg.removeAttribute('open');
-  }
+  fecharDialogSeguro($('portalLoginDialog') as HTMLDialogElement | null);
 }
 
 function montarModalLogin(): void {
@@ -3972,56 +4433,82 @@ function montarModalLogin(): void {
       </header>
       <div class="portal-login-dialog-body">
         <p class="portal-muted">Entre com seu CPF ou identificador para acompanhar sua inscrição, comunicados e carteirinha digital.</p>
-        <div class="portal-login-tabs" role="tablist" aria-label="Modos de acesso rápido">
-          <button type="button" role="tab" aria-selected="true" class="portal-login-tab active" data-modal-auth-mode="login">Entrar</button>
-          <button type="button" role="tab" aria-selected="false" class="portal-login-tab" data-modal-auth-mode="primeiro-acesso">1º Acesso</button>
-          <button type="button" role="tab" aria-selected="false" class="portal-login-tab" data-modal-auth-mode="pin">PIN</button>
+        <div class="portal-login-tabs" role="group" aria-label="Modos de acesso">
+          <button type="button" aria-pressed="true" class="portal-login-tab active" data-auth-mode="login">Entrar</button>
+          <button type="button" aria-pressed="false" class="portal-login-tab" data-auth-mode="primeiro-acesso">Primeiro Acesso</button>
+          <button type="button" aria-pressed="false" class="portal-login-tab" data-auth-mode="recuperar">Esqueci a Senha (PIN)</button>
         </div>
 
-        <form id="formModalLogin" class="portal-stack" novalidate>
+        <form id="formContaLogin" class="portal-stack" novalidate>
           <div class="portal-field">
-            <label for="modalLoginPapel">Perfil de Acesso</label>
-            <select id="modalLoginPapel">
+            <label for="authLoginPapel">Perfil de Acesso</label>
+            <select id="authLoginPapel">
               <option value="ESTUDANTE">Estudante</option>
               <option value="FISCAL">Servidor / Fiscal Autorizado</option>
             </select>
           </div>
           <div class="portal-field">
-            <label for="modalLoginIdent">CPF ou Identificador *</label>
-            <input id="modalLoginIdent" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
+            <label for="authLoginIdent">CPF ou Identificador *</label>
+            <input id="authLoginIdent" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
           </div>
           <div class="portal-field">
-            <label for="modalLoginSenha">Senha *</label>
-            <input id="modalLoginSenha" type="password" autocomplete="current-password" maxlength="128" placeholder="••••••••" required />
+            <label for="authLoginSenha">Senha *</label>
+            <input id="authLoginSenha" type="password" autocomplete="current-password" maxlength="128" placeholder="••••••••" required />
           </div>
-          <div id="modalLoginFeedback" class="portal-inline-msg" role="status"></div>
-          <button type="submit" id="btnModalLoginEntrar" class="btn-portal btn-portal-primary portal-btn-full">Entrar na Área ${getPortalIconSvg('arrowRight')}</button>
+          <div id="authLoginFeedback" class="portal-inline-msg" role="status"></div>
+          <button type="submit" id="btnAuthEntrar" class="btn-portal btn-portal-primary portal-btn-full">Entrar na Área ${getPortalIconSvg('arrowRight')}</button>
         </form>
 
-        <div id="modalPrimeiroAcessoBox" class="portal-subbox hidden">
+        <div id="contaPrimeiroAcessoBox" class="portal-subbox portal-stack hidden">
           <p class="portal-muted">Procure a equipe do Transporte Escolar da SMEB para ativar sua conta.</p>
-          <p class="portal-muted">Após confirmar seu e-mail no atendimento, solicite o PIN na aba ao lado para definir sua senha.</p>
-          <button type="button" id="btnModalIrPin" class="btn-portal btn-portal-secondary btn-portal-sm">Definir senha por PIN</button>
+          <p class="portal-muted">Após a confirmação do e-mail no atendimento, use a opção de senha por PIN para definir sua senha.</p>
+          <div>
+            <button type="button" id="btnPrimeiroAcessoPin" class="btn-portal btn-portal-secondary btn-portal-sm">Definir senha por PIN</button>
+          </div>
         </div>
 
-        <form id="formModalSolicitarPin" class="portal-stack hidden" novalidate>
-          <div class="portal-field">
-            <label for="modalRecPapel">Perfil de acesso</label>
-            <select id="modalRecPapel">
-              <option value="ESTUDANTE">Estudante</option>
-              <option value="FISCAL">Servidor / Fiscal Autorizado</option>
-            </select>
+        <div id="formContaRecuperarBox" class="portal-stack hidden">
+          <div class="portal-subbox portal-stack">
+            <h3 class="portal-etapa-titulo">1. Solicitar o PIN</h3>
+            <form id="formSolicitarPin" class="portal-stack" novalidate>
+              <div class="portal-field">
+                <label for="authRecPapel">Perfil de acesso</label>
+                <select id="authRecPapel">
+                  <option value="ESTUDANTE">Estudante</option>
+                  <option value="FISCAL">Servidor / Fiscal autorizado</option>
+                </select>
+              </div>
+              <div class="portal-field">
+                <label for="authRecCpf">CPF ou identificador fiscal para envio do PIN *</label>
+                <input id="authRecCpf" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
+              </div>
+              <div>
+                <button type="submit" id="btnSolicitarPin" class="btn-portal btn-portal-secondary btn-portal-sm">Solicitar PIN</button>
+              </div>
+              <div id="authSolicitarFeedback" class="portal-inline-msg" role="status"></div>
+            </form>
           </div>
-          <div class="portal-field">
-            <label for="modalRecCpf">CPF ou identificador para envio do PIN *</label>
-            <input id="modalRecCpf" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
+
+          <div class="portal-subbox portal-stack">
+            <h3 class="portal-etapa-titulo">2. Usar o PIN recebido</h3>
+            <form id="formRedefinirPin" class="portal-stack" novalidate>
+              <div class="portal-grid-2">
+                <div class="portal-field">
+                  <label for="authPinCodigo">Código PIN (6 dígitos) *</label>
+                  <input id="authPinCodigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required />
+                </div>
+                <div class="portal-field">
+                  <label for="authPinNovaSenha">Nova Senha *</label>
+                  <input id="authPinNovaSenha" type="password" autocomplete="new-password" maxlength="128" required />
+                </div>
+              </div>
+              <div>
+                <button type="submit" id="btnRedefinirPin" class="btn-portal btn-portal-primary btn-portal-sm">Redefinir Senha</button>
+              </div>
+              <div id="authRedefinirFeedback" class="portal-inline-msg" role="status"></div>
+            </form>
           </div>
-          <div id="modalPinFeedback" class="portal-inline-msg" role="status"></div>
-          <div class="portal-inline-actions">
-            <button type="submit" id="btnModalSolicitarPin" class="btn-portal btn-portal-primary btn-portal-sm">Solicitar PIN</button>
-            <button type="button" id="btnModalAbrirRecuperarCompleto" class="btn-portal btn-portal-ghost btn-portal-sm">Já tenho o código PIN</button>
-          </div>
-        </form>
+        </div>
       </div>
     </article>
   `;
@@ -4031,69 +4518,119 @@ function montarModalLogin(): void {
     if (e.target === dlg) fecharModalLogin();
   });
   $('btnFecharPortalLoginModal')?.addEventListener('click', fecharModalLogin);
-  dlg.querySelectorAll<HTMLButtonElement>('[data-modal-auth-mode]').forEach((btn) => {
+  dlg.querySelectorAll<HTMLButtonElement>('[data-auth-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      alternarAbaModalLogin((btn.dataset.modalAuthMode as 'login' | 'primeiro-acesso' | 'pin') || 'login');
+      alternarAbaModalLogin((btn.dataset.authMode as 'login' | 'primeiro-acesso' | 'recuperar') || 'login');
     });
   });
-  $('btnModalIrPin')?.addEventListener('click', () => {
-    alternarAbaModalLogin('pin');
-    $('modalRecCpf')?.focus();
-  });
-  $('btnModalAbrirRecuperarCompleto')?.addEventListener('click', () => {
-    fecharModalLogin();
-    alternarAba('conta');
-    document.querySelector<HTMLButtonElement>('[data-auth-mode="recuperar"]')?.click();
-    $('authPinCodigo')?.focus();
+  $('btnPrimeiroAcessoPin')?.addEventListener('click', () => {
+    alternarAbaModalLogin('recuperar');
+    $('authRecCpf')?.focus();
   });
 
-  $('formModalLogin')?.addEventListener('submit', async (e) => {
+  $('formContaLogin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const botao = $('btnModalLoginEntrar') as HTMLButtonElement | null;
-    const ident = $('modalLoginIdent') as HTMLInputElement | null;
-    const senha = $('modalLoginSenha') as HTMLInputElement | null;
+    const botao = $('btnAuthEntrar') as HTMLButtonElement | null;
+    const ident = $('authLoginIdent') as HTMLInputElement | null;
+    const senha = $('authLoginSenha') as HTMLInputElement | null;
     if (botao?.disabled || portalState.sessao) return;
     if (!ident?.value.trim() || !senha?.value) {
-      informarNoFormulario('modalLoginFeedback', 'Informe seu CPF ou identificador e a senha.', 'erro');
+      informarNoFormulario('authLoginFeedback', 'Informe seu CPF ou identificador e a senha.', 'erro');
       (ident?.value.trim() ? senha : ident)?.focus();
       return;
     }
     if (botao) botao.disabled = true;
-    informarNoFormulario('modalLoginFeedback', 'Verificando seu acesso…');
+    informarNoFormulario('authLoginFeedback', 'Verificando seu acesso…');
     try {
-      const papel = ($('modalLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+      const papel = ($('authLoginPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
       const sess = await executarAutenticacaoCampo(papel, ident.value, senha.value);
       if (senha) senha.value = '';
-      informarNoFormulario('modalLoginFeedback', '');
+      informarNoFormulario('authLoginFeedback', '');
+      const retorno = portalLoginReturnTab;
+      portalLoginReturnTab = null;
       fecharModalLogin();
+      if (sess.conta.papel === 'ESTUDANTE' && ($('inscTipoFluxo') as HTMLSelectElement | null)?.value === 'RENOVACAO' && portalState.tab === 'inscricao') {
+        $('inscCpfInput')?.focus();
+      } else if (retorno) {
+        alternarAba(retorno);
+        if (retorno === 'conta') {
+          $('contaLogadaBox')?.querySelector<HTMLElement>('h3')?.focus();
+        }
+      }
+      if (catalogoMuralMemoria) {
+        renderizarCatalogoEMural(catalogoMuralMemoria);
+      }
       showToast(`Bem-vindo(a), ${sess.conta.nomeExibicao}!`);
     } catch (err) {
-      informarNoFormulario('modalLoginFeedback', (err as Error).message, 'erro');
+      informarNoFormulario('authLoginFeedback', (err as Error).message, 'erro');
     } finally {
       if (botao) botao.disabled = false;
     }
   });
 
-  $('formModalSolicitarPin')?.addEventListener('submit', async (e) => {
+  $('formSolicitarPin')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const botao = $('btnModalSolicitarPin') as HTMLButtonElement | null;
-    const ident = $('modalRecCpf') as HTMLInputElement | null;
+    const botao = $('btnSolicitarPin') as HTMLButtonElement | null;
+    const ident = $('authRecCpf') as HTMLInputElement | null;
     if (botao?.disabled) return;
     if (!ident?.value.trim()) {
-      informarNoFormulario('modalPinFeedback', 'Informe seu CPF ou identificador para solicitar o PIN.', 'erro');
+      informarNoFormulario('authSolicitarFeedback', 'Informe seu CPF ou identificador para solicitar o PIN.', 'erro');
       ident?.focus();
       return;
     }
     if (botao) botao.disabled = true;
-    informarNoFormulario('modalPinFeedback', 'Solicitando o código…');
+    informarNoFormulario('authSolicitarFeedback', 'Solicitando o código…');
     try {
       const res = await chamarTransporteAuth('solicitar_recuperacao', {
-        papel: ($('modalRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
+        papel: ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE',
         identificador: ident.value,
       });
-      informarNoFormulario('modalPinFeedback', String(res.mensagem || 'Solicitação registrada.'), 'sucesso');
+      informarNoFormulario('authSolicitarFeedback', String(res.mensagem || 'Solicitação registrada.'), 'sucesso');
     } catch (err) {
-      informarNoFormulario('modalPinFeedback', (err as Error).message, 'erro');
+      informarNoFormulario('authSolicitarFeedback', (err as Error).message, 'erro');
+    } finally {
+      if (botao) botao.disabled = false;
+    }
+  });
+
+  $('formRedefinirPin')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const botao = $('btnRedefinirPin') as HTMLButtonElement | null;
+    const papelRecuperacao = ($('authRecPapel') as HTMLSelectElement | null)?.value || 'ESTUDANTE';
+    const ident = $('authRecCpf') as HTMLInputElement | null;
+    const pin = $('authPinCodigo') as HTMLInputElement | null;
+    const senha = $('authPinNovaSenha') as HTMLInputElement | null;
+    if (botao?.disabled) return;
+    if (!ident?.value.trim() || !/^\d{6}$/.test(pin?.value || '') || !senha?.value) {
+      informarNoFormulario('authRedefinirFeedback', 'Confira o CPF ou identificador, os seis dígitos do PIN e a nova senha.', 'erro');
+      (!ident?.value.trim() ? ident : !/^\d{6}$/.test(pin?.value || '') ? pin : senha)?.focus();
+      return;
+    }
+    const idRecuperacao = ident.value;
+    if (botao) botao.disabled = true;
+    informarNoFormulario('authRedefinirFeedback', 'Validando o código…');
+    try {
+      const res = await chamarTransporteAuth('redefinir_com_pin', {
+        papel: papelRecuperacao,
+        identificador: idRecuperacao,
+        pin: pin?.value || '',
+        novaSenha: senha.value,
+      });
+      ($('formRedefinirPin') as HTMLFormElement | null)?.reset();
+      alternarAbaModalLogin('login');
+      const papel = $('authLoginPapel') as HTMLSelectElement | null;
+      const identificador = $('authLoginIdent') as HTMLInputElement | null;
+      if (papel) {
+        papel.value = papelRecuperacao;
+        papel.dispatchEvent(new Event('change'));
+      }
+      if (identificador) identificador.value = idRecuperacao;
+      informarNoFormulario('authRedefinirFeedback', '');
+      informarNoFormulario('authSolicitarFeedback', '');
+      informarNoFormulario('authLoginFeedback', String(res.mensagem || 'Senha redefinida. Entre com a nova senha.'), 'sucesso');
+      $('authLoginSenha')?.focus();
+    } catch (err) {
+      informarNoFormulario('authRedefinirFeedback', (err as Error).message, 'erro');
     } finally {
       if (botao) botao.disabled = false;
     }
@@ -4111,6 +4648,7 @@ async function initPortal(): Promise<void> {
   aprimorarDropdownsNav();
   montarPopoverNotificacoesHeader();
   montarModalLogin();
+  montarModaisParadaFiscal();
   montarAtmosferaEHero();
   renderizarPaginaInicial();
   renderizarPainelAjustes();

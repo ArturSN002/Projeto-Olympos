@@ -41,12 +41,17 @@ test('Onda 41 mantém navegação por barra lateral no celular e orienta CPF e P
   await page.locator('#inscTipoFluxo').selectOption('RENOVACAO');
   await expect(page.locator('#btnStep1Avancar')).toHaveText('Entrar para renovar');
   await page.locator('#btnStep1Avancar').click();
-  await expect(page.locator('#viewConta')).toBeVisible();
+  const loginModalMobile = page.locator('#portalLoginDialog');
+  await expect(loginModalMobile).toBeVisible();
+  await expect(page.locator('#viewConta')).toBeHidden();
+  await expect(page.locator('#contaAnonBox')).toHaveCount(0);
   await expect(page.locator('#authLoginFeedback')).toContainText('continuar a renovação');
-  await page.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
+  await loginModalMobile.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
   await page.locator('#btnSolicitarPin').click();
   await expect(page.locator('#authSolicitarFeedback')).toContainText('Informe seu CPF');
   await expect(page.locator('#authRecCpf')).toBeFocused();
+  await page.locator('#btnFecharPortalLoginModal').click();
+  await expect(loginModalMobile).toBeHidden();
 });
 
 test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (/transporte/)', () => {
@@ -106,10 +111,12 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await page.locator('#viewInicio [data-portal-open-login-modal]').first().click();
     const loginDlg = page.locator('#portalLoginDialog');
     await expect(loginDlg).toBeVisible();
-    await loginDlg.locator('[data-modal-auth-mode="pin"]').click();
-    await expect(page.locator('#formModalSolicitarPin')).toBeVisible();
-    await loginDlg.locator('[data-modal-auth-mode="primeiro-acesso"]').click();
-    await expect(page.locator('#modalPrimeiroAcessoBox')).toBeVisible();
+    await expect(page.locator('#contaAnonBox')).toHaveCount(0);
+    await loginDlg.locator('[data-auth-mode="recuperar"]').click();
+    await expect(page.locator('#formSolicitarPin')).toBeVisible();
+    await expect(page.locator('#formRedefinirPin')).toBeVisible();
+    await loginDlg.locator('[data-auth-mode="primeiro-acesso"]').click();
+    await expect(page.locator('#contaPrimeiroAcessoBox')).toBeVisible();
     await page.locator('#btnFecharPortalLoginModal').click();
     await expect(loginDlg).toBeHidden();
 
@@ -135,8 +142,11 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await expect(accessMenu).toContainText('Estudante');
     await expect(accessMenu).toContainText('Servidor');
     await accessMenu.locator('[data-portal-access="FISCAL"]').click();
-    await expect(page.locator('#viewConta')).toBeVisible();
+    await expect(loginDlg).toBeVisible();
+    await expect(page.locator('#viewConta')).toBeHidden();
     await expect(page.locator('#authLoginPapel')).toHaveValue('FISCAL');
+    await page.locator('#btnFecharPortalLoginModal').click();
+    await expect(loginDlg).toBeHidden();
 
     // 3. Card 24px e Hero dinâmico acompanham troca de abas
     await abrirSecaoPortal(page, 'consulta');
@@ -174,13 +184,14 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     }
 
     await abrirSecaoPortal(page, 'conta');
-    const painelConta = page.locator('#viewConta');
-    await expect(painelConta).toBeVisible();
-    await painelConta.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
+    await expect(loginDlg).toBeVisible();
+    await loginDlg.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
     await page.locator('#btnSolicitarPin').scrollIntoViewIfNeeded();
     await expect(page.locator('#btnSolicitarPin')).toBeInViewport();
-    const excessoConta = await painelConta.evaluate((el) => el.scrollWidth - el.clientWidth);
-    expect(excessoConta).toBeLessThanOrEqual(1);
+    const excessoModal = await loginDlg.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(excessoModal).toBeLessThanOrEqual(1);
+    await page.locator('#btnFecharPortalLoginModal').click();
+    await expect(loginDlg).toBeHidden();
 
     await abrirSecaoPortal(page, 'ajustes');
     await expect(page.locator('#viewAjustes')).toBeVisible();

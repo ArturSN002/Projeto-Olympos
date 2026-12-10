@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com data:; img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://unpkg.com; connect-src 'self' https://*.supabase.co https://unpkg.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#F8F9FA" />
   <meta name="color-scheme" content="light dark" />
@@ -327,85 +327,6 @@
       <div class="portal-section-head">
         <h2>Área do Estudante &amp; Fiscais</h2>
         <p class="portal-muted">Acesso pessoal para acompanhar sua inscrição, comunicados e documentos.</p>
-      </div>
-
-      <div id="contaAnonBox">
-        <div class="portal-subtabs" role="group" aria-label="Modos de acesso">
-          <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-auth-mode="login" aria-pressed="true">Entrar</button>
-          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="primeiro-acesso" aria-pressed="false">Primeiro Acesso</button>
-          <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-auth-mode="recuperar" aria-pressed="false">Esqueci a Senha (PIN)</button>
-        </div>
-
-        <form id="formContaLogin" class="portal-stack" novalidate>
-          <div class="portal-grid-2">
-            <div class="portal-field">
-              <label for="authLoginPapel">Perfil de Acesso</label>
-              <select id="authLoginPapel">
-                <option value="ESTUDANTE">Estudante</option>
-                <option value="FISCAL">Servidor / Fiscal Autorizado</option>
-              </select>
-            </div>
-            <div class="portal-field">
-              <label for="authLoginIdent">CPF ou Identificador *</label>
-              <input id="authLoginIdent" type="text" inputmode="numeric" autocomplete="username" maxlength="60" placeholder="000.000.000-00" required />
-            </div>
-          </div>
-          <div class="portal-field">
-            <label for="authLoginSenha">Senha *</label>
-            <input id="authLoginSenha" type="password" autocomplete="current-password" maxlength="128" required />
-          </div>
-          <div>
-            <button type="submit" id="btnAuthEntrar" class="btn-portal btn-portal-primary">Entrar na Área</button>
-          </div>
-          <div id="authLoginFeedback" class="portal-inline-msg" role="status"></div>
-        </form>
-
-        <div id="contaPrimeiroAcessoBox" class="portal-subbox hidden">
-          <p>Procure a equipe do Transporte Escolar da SMEB para ativar sua conta.</p>
-          <p>Após a confirmação do e-mail no atendimento, use a opção de senha por PIN para definir sua senha.</p>
-          <button type="button" id="btnPrimeiroAcessoPin" class="btn-portal btn-portal-primary btn-portal-sm">Definir senha por PIN</button>
-        </div>
-
-        <div id="formContaRecuperarBox" class="portal-stack hidden">
-          <div class="portal-subbox portal-stack">
-          <h3 class="portal-etapa-titulo">1. Solicitar o PIN</h3>
-          <form id="formSolicitarPin" class="portal-pin-row" novalidate>
-            <div class="portal-field">
-              <label for="authRecPapel">Perfil de acesso</label>
-              <select id="authRecPapel">
-                <option value="ESTUDANTE">Estudante</option>
-                <option value="FISCAL">Servidor / Fiscal autorizado</option>
-              </select>
-            </div>
-            <div class="portal-field portal-field-grow">
-              <label for="authRecCpf">CPF ou identificador fiscal para envio do PIN *</label>
-              <input id="authRecCpf" type="text" inputmode="numeric" autocomplete="username" maxlength="60" required />
-            </div>
-            <div class="portal-field-action">
-              <button type="submit" id="btnSolicitarPin" class="btn-portal btn-portal-secondary">Solicitar PIN</button>
-            </div>
-          </form>
-          <div id="authSolicitarFeedback" class="portal-inline-msg" role="status"></div>
-          </div>
-
-          <div class="portal-subbox portal-stack">
-          <h3 class="portal-etapa-titulo">2. Usar o PIN recebido</h3>
-          <form id="formRedefinirPin" class="portal-grid-3" novalidate>
-            <div class="portal-field">
-              <label for="authPinCodigo">Código PIN (6 dígitos) *</label>
-              <input id="authPinCodigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required />
-            </div>
-            <div class="portal-field">
-              <label for="authPinNovaSenha">Nova Senha *</label>
-              <input id="authPinNovaSenha" type="password" autocomplete="new-password" maxlength="128" required />
-            </div>
-            <div class="portal-field-action">
-              <button type="submit" id="btnRedefinirPin" class="btn-portal btn-portal-primary">Redefinir Senha</button>
-            </div>
-          </form>
-          <div id="authRedefinirFeedback" class="portal-inline-msg" role="status"></div>
-          </div>
-        </div>
       </div>
 
       <div id="contaLogadaBox" class="portal-stack hidden"></div>

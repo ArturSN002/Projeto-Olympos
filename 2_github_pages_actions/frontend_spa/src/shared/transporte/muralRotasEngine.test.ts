@@ -7,6 +7,7 @@ import {
   filtrarRotasCatalogo,
   OFFLINE_ROTAS_MURAL_KEY,
   ordenarAvisosMural,
+  paradaTemCoordenadasValidas,
   sanitizarTextoMural,
   type AvisoMuralDTO,
   type ParadaCatalogoDTO,
@@ -126,5 +127,17 @@ describe('muralRotasEngine (Onda 30)', () => {
     const path = construirPathSvgTrajeto(nos, 800, 300);
     expect(path.startsWith('M ')).toBe(true);
     expect(path).toContain(' C ');
+  });
+
+  it('valida coordenadas geográficas opcionais das paradas para renderização no mapa Carto', () => {
+    expect(
+      paradaTemCoordenadasValidas({ id: 'p-ok', rota_id: 'r1', nome: 'Matriz', latitude: -5.634, longitude: -35.428, ordem_rota: 1 }),
+    ).toBe(true);
+    expect(
+      paradaTemCoordenadasValidas({ id: 'p-null', rota_id: 'r1', nome: 'Sem Coord', latitude: null, longitude: null, ordem_rota: 2 }),
+    ).toBe(false);
+    expect(
+      paradaTemCoordenadasValidas({ id: 'p-oor', rota_id: 'r1', nome: 'Inválida', latitude: -95, longitude: 10, ordem_rota: 3 }),
+    ).toBe(false);
   });
 });

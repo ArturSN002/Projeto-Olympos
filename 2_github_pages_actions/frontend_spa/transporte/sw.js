@@ -3,7 +3,7 @@
  * Escopo restrito a /transporte/ — nunca limpa caches olympos-shell-*.
  */
 
-const CACHE_NAME = 'olympos-transporte-v7.1.1';
+const CACHE_NAME = 'olympos-transporte-v7.1.2';
 
 const SHELL_ASSETS = [
   './',
@@ -58,7 +58,10 @@ self.addEventListener('fetch', function(event) {
     url.hostname.includes('script.google.com') ||
     url.hostname.includes('script.googleusercontent.com') ||
     url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('drive.google.com');
+    url.hostname.includes('drive.google.com') ||
+    url.hostname.includes('basemaps.cartocdn.com') ||
+    url.hostname.includes('carto.com') ||
+    url.hostname.includes('unpkg.com');
 
   if (isExternalApi) {
     return;

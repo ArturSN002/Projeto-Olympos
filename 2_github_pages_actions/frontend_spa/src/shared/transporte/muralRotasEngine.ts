@@ -32,8 +32,29 @@ export interface ParadaCatalogoDTO {
   nome: string;
   bairro?: string | null;
   referencia?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   ordem_rota: number;
   turnos?: string[];
+}
+
+export function paradaTemCoordenadasValidas(
+  p: ParadaCatalogoDTO,
+): p is ParadaCatalogoDTO & { latitude: number; longitude: number } {
+  const lat = Number(p.latitude);
+  const lng = Number(p.longitude);
+  return (
+    p.latitude !== null &&
+    p.latitude !== undefined &&
+    p.longitude !== null &&
+    p.longitude !== undefined &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
 }
 
 export interface AvisoMuralDTO {

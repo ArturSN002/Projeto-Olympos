@@ -1857,6 +1857,24 @@ body.portal-drawer-open {
   border-color: var(--border-strong);
 }
 
+.btn-portal-danger {
+  background: var(--status-err-text);
+  color: #FFFFFF;
+}
+
+.btn-portal-danger:hover {
+  filter: brightness(0.92);
+}
+
+.btn-portal-ghost.is-danger {
+  color: var(--status-err-text);
+  border-color: var(--status-err-border);
+}
+
+.btn-portal-ghost.is-danger:hover {
+  background: var(--status-err-bg);
+}
+
 /* ==========================================================================
    STEPPER CONECTADO (4 ETAPAS)
    ========================================================================== */
@@ -3010,9 +3028,36 @@ body.portal-drawer-open {
   font-size: 0.84rem;
 }
 
-.portal-route-diagram-grid {
+.portal-fiscal-map-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+
+.portal-map-pick-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--status-warn-bg);
+  border: 1px solid var(--status-warn-border);
+  color: var(--status-warn-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.portal-route-map-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(240px, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
   gap: 0.9rem;
   align-items: start;
 }
@@ -3026,98 +3071,160 @@ body.portal-drawer-open {
   flex-direction: column;
 }
 
-.portal-route-stage {
-  position: relative;
-  height: 270px;
+.portal-carto-map {
+  width: 100%;
+  height: 360px;
+  min-height: 300px;
   background: var(--bg-tonal);
-  overflow: hidden;
+  position: relative;
+  z-index: 1;
 }
 
-.portal-route-svg {
-  width: 100%;
-  height: 100%;
+.portal-carto-map.is-picking-coords {
+  cursor: crosshair !important;
+  outline: 2px dashed var(--accent-primary);
+  outline-offset: -3px;
+}
+
+.portal-map-status {
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.78rem;
+  border-top: 1px solid var(--border-hairline);
+  background: var(--bg-tonal);
+}
+
+.portal-map-pin-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.portal-map-pin-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  color: #FFFFFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.32);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.portal-map-pin-marker.is-active {
+  background: var(--brand-gold);
+  color: #0B0D12;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.34), 0 3px 10px rgba(15, 23, 42, 0.36);
+}
+
+.portal-map-click-divicon {
+  background: transparent;
+  border: 0;
+}
+
+.portal-map-click-pulse {
   display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #EF4444;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.32);
+}
+
+.portal-carto-map .leaflet-popup-content-wrapper {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-modal);
+}
+
+.portal-carto-map .leaflet-popup-tip {
+  background: var(--bg-elevated);
+}
+
+.portal-leaflet-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  min-width: 205px;
+  font-family: var(--font-body);
+}
+
+.portal-leaflet-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.portal-leaflet-popup-title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.portal-leaflet-popup-meta {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.portal-leaflet-popup-coords {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
   color: var(--text-muted);
 }
 
-.portal-route-path {
-  stroke: var(--accent-primary);
-}
-
-.portal-stop-pin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+.portal-leaflet-popup-actions {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  z-index: 2;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
 }
 
-.portal-stop-pin.is-active {
-  z-index: 3;
-}
-
-.portal-stop-pin-label {
+.portal-map-popup-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 150px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-elevated);
+  min-height: 30px;
+  padding: 0.22rem 0.55rem;
+  border-radius: 8px;
   border: 1px solid var(--border-strong);
+  background: var(--bg-tonal);
   color: var(--text-primary);
   font-family: var(--font-display);
-  font-size: 0.73rem;
-  font-weight: 700;
-  box-shadow: var(--shadow-subtle);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.portal-stop-pin-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.portal-map-popup-btn:hover {
+  border-color: var(--accent-primary);
 }
 
-.portal-stop-pin.is-active .portal-stop-pin-label {
-  background: var(--cta-primary-bg);
-  color: var(--cta-primary-text);
-  border-color: transparent;
+.portal-map-popup-btn.is-edit {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
 
-.portal-stop-pin-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--bg-elevated);
-  border: 2.5px solid var(--accent-primary);
-  box-shadow: var(--shadow-subtle);
-  transition: transform 0.16s ease;
-}
-
-.portal-stop-pin.is-origem .portal-stop-pin-dot {
-  width: 16px;
-  height: 16px;
-  background: var(--accent-primary);
-  border-color: var(--bg-surface);
-}
-
-.portal-stop-pin.is-destino .portal-stop-pin-dot {
-  width: 16px;
-  height: 16px;
-  background: var(--brand-gold);
-  border-color: var(--bg-surface);
-}
-
-.portal-stop-pin.is-active .portal-stop-pin-dot {
-  transform: scale(1.22);
+.portal-map-popup-btn.is-danger {
+  background: var(--status-err-bg);
+  border-color: var(--status-err-border);
+  color: var(--status-err-text);
 }
 
 .portal-stop-detail-card {
@@ -3181,16 +3288,38 @@ body.portal-drawer-open {
 .portal-stop-list {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
+  max-height: 410px;
+  overflow-y: auto;
+}
+
+.portal-stop-list-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-tonal);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.portal-stop-list-row:hover {
+  border-color: var(--border-strong);
+}
+
+.portal-stop-list-row.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
 }
 
 .portal-stop-list-item {
   width: 100%;
-  min-height: 44px;
-  padding: 0.55rem 0.72rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-tonal);
+  min-height: 40px;
+  padding: 0.25rem 0.35rem;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
@@ -3198,16 +3327,20 @@ body.portal-drawer-open {
   align-items: center;
   justify-content: space-between;
   gap: 0.55rem;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.portal-stop-list-item:hover {
-  border-color: var(--border-strong);
+.portal-stop-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed var(--border-hairline);
 }
 
-.portal-stop-list-item.is-active {
-  background: var(--accent-soft);
-  border-color: var(--accent-primary);
+.portal-stop-row-actions .btn-portal-sm {
+  min-height: 32px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.76rem;
 }
 
 .portal-stop-list-copy {
@@ -3308,6 +3441,10 @@ dialog.portal-login-dialog {
   color: var(--text-primary);
   box-shadow: var(--shadow-modal);
   overflow: visible;
+}
+
+dialog.portal-parada-dialog {
+  width: min(540px, calc(100vw - 24px));
 }
 
 dialog.portal-login-dialog::backdrop {
@@ -3517,12 +3654,13 @@ dialog.portal-login-dialog::backdrop {
   .portal-home-metrics,
   .portal-home-grid,
   .portal-ajustes-grid,
-  .portal-route-diagram-grid {
+  .portal-route-map-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .portal-route-stage {
-    height: 220px;
+  .portal-carto-map {
+    height: 290px;
+    min-height: 260px;
   }
 }
 
@@ -3639,12 +3777,8 @@ dialog.portal-login-dialog::backdrop {
 }
 
 @media (max-width: 520px) {
-  .portal-stop-pin-name {
-    display: none;
-  }
-
-  .portal-stop-pin-label {
-    padding: 2px 7px;
+  dialog.portal-login-dialog .portal-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
