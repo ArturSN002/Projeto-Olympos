@@ -113,35 +113,7 @@ function instalarHooksSubtabPortarias(): void {
   const portariasView = window.OlymposViews?.portarias;
   if (portariasView && typeof portariasView.alternarSubtab === 'function' && !portariaHooksInstalled) {
     portariaHooksInstalled = true;
-    const origAlternar = portariasView.alternarSubtab.bind(portariasView);
     const origInit = typeof portariasView.init === 'function' ? portariasView.init.bind(portariasView) : null;
-
-    portariasView.alternarSubtab = function (tabKey: string) {
-      const btnIntel = document.getElementById('subtabBtnPortariasLoteInteligente');
-      const paneIntel = document.getElementById('subpanePortariasLoteInteligente');
-
-      if (tabKey === 'lote-inteligente') {
-        document.querySelectorAll('#page-portarias .subnav-tab').forEach((btn) => {
-          const isTarget = btn.id === 'subtabBtnPortariasLoteInteligente';
-          btn.classList.toggle('active', isTarget);
-          btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
-        });
-        document.querySelectorAll('#page-portarias .subtab-pane').forEach((pane) => {
-          const isTarget = pane.id === 'subpanePortariasLoteInteligente';
-          pane.classList.toggle('hidden', !isTarget);
-        });
-        return;
-      }
-
-      if (btnIntel) {
-        btnIntel.classList.remove('active');
-        btnIntel.setAttribute('aria-selected', 'false');
-      }
-      if (paneIntel) {
-        paneIntel.classList.add('hidden');
-      }
-      origAlternar(tabKey);
-    };
 
     if (origInit) {
       portariasView.init = function () {
@@ -149,14 +121,6 @@ function instalarHooksSubtabPortarias(): void {
         aplicarPendingDispatchContextPortaria();
       };
     }
-  }
-
-  const btnLoteIntel = document.getElementById('subtabBtnPortariasLoteInteligente') as any;
-  if (btnLoteIntel && !btnLoteIntel._boundIntel) {
-    btnLoteIntel._boundIntel = true;
-    btnLoteIntel.addEventListener('click', () => {
-      window.OlymposViews?.portarias?.alternarSubtab?.('lote-inteligente');
-    });
   }
 
   const btnClearCtx = document.getElementById('btnLimparPortariasDispatchCtx') as any;

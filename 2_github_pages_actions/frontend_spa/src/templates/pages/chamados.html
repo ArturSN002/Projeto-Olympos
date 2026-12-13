@@ -1,59 +1,31 @@
-        <section class="page-view hidden" id="page-chamados" aria-labelledby="chamadosSectionTitle">
+        <section class="page-view hidden" id="page-chamados" aria-labelledby="pageHeaderTitle">
           <div class="chamados-view-container">
-            <!-- Hero & Métricas da Fila -->
-            <div class="stats-grid chamados-kpi-grid">
-              <div class="stat-card spotlight-card">
-                <div class="stat-top">
-                  <span class="stat-label">Fila de Chamados • Pendentes</span>
-                  <span class="pill-badge pill-blue" id="kpiChamadosFilaTotal">0 na fila</span>
-                </div>
-                <div class="stat-value" id="kpiChamadosTotal">0</div>
-                <div class="stat-meta">
-                  <span>Demandas ativas em análise ou atendimento</span>
-                </div>
+            <div class="agenda-metrics agenda-queue-metrics" role="group" aria-label="Resumo da fila completa">
+              <div>
+                <span>Fila aberta</span><strong id="kpiChamadosTotal">—</strong>
+                <small>Em análise ou atendimento</small>
               </div>
-
-              <div class="stat-card spotlight-card">
-                <div class="stat-top">
-                  <span class="stat-label">Prioridade Máxima • Urgências</span>
-                  <span class="pill-badge pill-red" id="kpiChamadosUrgentesBadge"><span class="svg-icon-inline" data-icon="siren"></span> 0 Urgentes</span>
-                </div>
-                <div class="stat-value text-danger" id="kpiChamadosUrgentes">0</div>
-                <div class="stat-meta">
-                  <span>Solicitados ou escalonados após 24h sem leitura</span>
-                </div>
+              <div>
+                <span>Urgentes</span><strong id="kpiChamadosUrgentes">—</strong>
+                <small>Prioridade alta ou 24 h sem leitura</small>
               </div>
-
-              <div class="stat-card spotlight-card">
-                <div class="stat-top">
-                  <span class="stat-label">Tempo Médio de Atendimento</span>
-                  <span class="pill-badge pill-gold">Expediente 08h–15h</span>
-                </div>
-                <div class="stat-value" id="kpiChamadosSlaMedio">--</div>
-                <div class="stat-meta">
-                  <span>Previsão estimada para o horário de expediente</span>
-                </div>
+              <div>
+                <span>Tempo estimado</span><strong id="kpiChamadosSlaMedio">—</strong>
+                <small>Fila completa em horas úteis</small>
               </div>
-
-              <div class="stat-card spotlight-card">
-                <div class="stat-top">
-                  <span class="stat-label">Resolvidos • Concluídos</span>
-                  <span class="pill-badge pill-green">Finalizados</span>
-                </div>
-                <div class="stat-value text-success" id="kpiChamadosResolvidos">0</div>
-                <div class="stat-meta">
-                  <span>Demandas solucionadas com sucesso na SMEB</span>
-                </div>
+              <div>
+                <span>Concluídos</span><strong id="kpiChamadosResolvidos">—</strong>
+                <small>Solicitações resolvidas</small>
               </div>
             </div>
 
             <!-- Barra de Filtros e Busca Reativa (Preact Signals) -->
             <div class="chamados-toolbar">
               <div class="chamados-search-row">
-                <input type="search" id="chamadosBuscaInput" class="chamados-search-input" placeholder="Buscar por nome, e-mail, setor, dia ou descrição..." autocomplete="off" />
+                <input type="search" id="chamadosBuscaInput" class="chamados-search-input" aria-label="Buscar pendências por nome, e-mail, setor, dia ou descrição" placeholder="Buscar pendências" autocomplete="off" />
                 
-                <div class="field-group" style="margin: 0; min-width: 180px;">
-                  <select id="chamadosSetorSelect" class="input-clean" style="height: 42px; border-radius: 9999px;">
+                <div class="field-group agenda-sector">
+                  <select id="chamadosSetorSelect" class="input-clean" aria-label="Setor solicitante">
                     <option value="TODOS">Todos os Setores</option>
                     <option value="Gabinete">Gabinete</option>
                     <option value="ENGENHARIA">Engenharia / Manutenção</option>
@@ -69,33 +41,33 @@
                   </select>
                 </div>
 
-                <button type="button" id="btnNovaPendenciaInterna" class="btn btn-primary btn-sm" style="border-radius: 9999px; height: 42px; padding: 0 16px;" data-requires-auth="true" data-perm="chamados.criar">
-                  + Nova Pendência
+                <button type="button" id="btnNovaPendenciaInterna" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="chamados.criar">
+                  + Nova pendência
                 </button>
-                <button type="button" id="chamadosAtualizarBtn" class="btn btn-secondary btn-sm" style="border-radius: 9999px; height: 42px; padding: 0 16px;">
-                  <span class="svg-icon-inline" data-icon="refresh"></span> Atualizar Fila
+                <button type="button" id="chamadosAtualizarBtn" class="btn btn-secondary btn-sm">
+                  <span class="svg-icon-inline" data-icon="refresh"></span> Atualizar fila
                 </button>
               </div>
 
-              <div style="display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
-                <div class="filter-pills-group" id="filterStatusGroup">
-                  <span style="font-size: 0.76rem; font-family: var(--font-mono); color: var(--text-muted); margin-right: 4px;">STATUS:</span>
-                  <button type="button" class="filter-pill active" data-status="ABERTOS">Fila Aberta</button>
-                  <button type="button" class="filter-pill" data-status="EM_ATENDIMENTO">Em Atendimento</button>
+              <div class="agenda-queue-filters">
+                <div class="filter-pills-group" id="filterStatusGroup" role="group" aria-label="Situação">
+                  <span class="queue-filter-label">Situação</span>
+                  <button type="button" class="filter-pill active" data-status="ABERTOS">Abertos</button>
+                  <button type="button" class="filter-pill" data-status="EM_ATENDIMENTO">Em atendimento</button>
                   <button type="button" class="filter-pill" data-status="CONCLUIDOS">Concluídos</button>
                   <button type="button" class="filter-pill" data-status="TODOS">Todos</button>
                 </div>
 
-                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                  <div class="filter-pills-group" id="filterUrgenciaGroup">
-                    <span style="font-size: 0.76rem; font-family: var(--font-mono); color: var(--text-muted); margin-right: 4px;">PRIORIDADE:</span>
+                <div class="agenda-queue-modes">
+                  <div class="filter-pills-group" id="filterUrgenciaGroup" role="group" aria-label="Prioridade">
+                    <span class="queue-filter-label">Prioridade</span>
                     <button type="button" class="filter-pill active" data-urgencia="TODOS">Todos</button>
                     <button type="button" class="filter-pill" data-urgencia="URGENTE"><span class="svg-icon-inline" data-icon="siren"></span> Urgentes</button>
                     <button type="button" class="filter-pill" data-urgencia="PADRAO">Padrão</button>
                   </div>
 
                   <div class="chamados-view-toggle" role="group" aria-label="Alternar modo de visualização">
-                    <button type="button" id="btnChamadosViewTabela" class="chamados-view-btn is-active" aria-pressed="true">Tabela / Lista</button>
+                    <button type="button" id="btnChamadosViewTabela" class="chamados-view-btn is-active" aria-pressed="true">Lista</button>
                     <button type="button" id="btnChamadosViewKanban" class="chamados-view-btn" aria-pressed="false">Kanban</button>
                   </div>
                 </div>
@@ -127,10 +99,13 @@
         >
           <div class="modal-card modal-card-lg">
             <div class="modal-header">
-              <h3 id="novaPendenciaModalTitle" class="modal-title">Registrar Nova Pendência Interna</h3>
+              <div class="modal-title-wrap">
+                <span class="modal-context">Pendências</span>
+                <h3 id="novaPendenciaModalTitle" class="modal-title">Registrar Nova Pendência Interna</h3>
+              </div>
               <button type="button" id="btnFecharNovaPendenciaModal" class="modal-close-btn" aria-label="Fechar modal">&times;</button>
             </div>
-            <form id="formNovaPendenciaInterna" class="modal-body" style="display: grid; gap: 14px;">
+            <form id="formNovaPendenciaInterna" class="modal-body modal-fields">
               <div id="novaPendenciaChatRefBanner" class="mural-card-event-link hidden"></div>
               <div id="novaPendenciaEscolaBanner" class="mural-card-event-link hidden"></div>
               <div>
@@ -181,7 +156,7 @@
                   placeholder="Detalhe a demanda operacional para a fila de Pendências (registro interno, sem envio de e-mail)."
                 ></textarea>
               </div>
-              <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+              <div class="modal-footer modal-footer-end">
                 <button type="button" id="btnCancelarNovaPendencia" class="btn btn-secondary">Cancelar</button>
                 <button type="submit" id="btnSalvarNovaPendencia" class="btn btn-primary">Registrar Pendência</button>
               </div>

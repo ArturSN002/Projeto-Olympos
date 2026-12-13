@@ -1,52 +1,18 @@
         <section class="page-view active" id="page-visao-geral">
-          <!-- ACOLHIMENTO AO CIDADÃO / VISITANTE (EXCLUSIVO MODO VISITANTE) -->
-          <div id="visitanteWelcomeHero" class="surface-card visitante-welcome-hero" data-visitante-only="true">
-            <div class="visitante-welcome-top">
-              <div class="visitante-welcome-copy">
-                <h2 class="visitante-welcome-title">Serviços da Educação</h2>
-              </div>
-              <div class="visitante-welcome-cta-box">
-                <button type="button" id="btnVisitanteEntrarConta" class="btn btn-primary btn-sm">
-                  <span class="svg-icon-inline" data-icon="lock"></span>
-                  <span>Entrar com Conta Institucional</span>
-                </button>
-              </div>
+          <section id="agendaEscolarPublica" data-visitante-only="true" aria-labelledby="agendaEscolarTitulo">
+            <div class="hub-section-head">
+              <h2 id="agendaEscolarTitulo" tabindex="-1">Próximas datas escolares</h2>
+              <button type="button" class="hub-news-link" id="btnVisitanteIrNoticias" aria-controls="municipalNewsSection">Ir às notícias ↓</button>
             </div>
-
-            <div class="visitante-quick-grid">
-              <a href="#escolas" class="visitante-quick-card" data-nav-target="escolas">
-                <span class="visitante-qc-icon" data-persona-icon="hera"></span>
-                <strong class="visitante-qc-title">Escolas Municipais</strong>
-                <span class="visitante-qc-desc">Localize unidades no mapa, veja endereço, etapas de ensino e o(a) gestor(a) escolar.</span>
-                <span class="visitante-qc-link">Explorar mapa →</span>
-              </a>
-              <a href="#diario-oficial" class="visitante-quick-card" data-nav-target="diario-oficial">
-                <span class="visitante-qc-icon" data-persona-icon="helio"></span>
-                <strong class="visitante-qc-title">Diário Oficial &amp; Atos</strong>
-                <span class="visitante-qc-desc">Consulte portarias, decretos, editais e publicações da educação municipal atualizados.</span>
-                <span class="visitante-qc-link">Consultar atos →</span>
-              </a>
-              <a href="#calendario" class="visitante-quick-card" data-nav-target="calendario">
-                <span class="visitante-qc-icon" data-persona-icon="cronos"></span>
-                <strong class="visitante-qc-title">Calendário &amp; Eventos</strong>
-                <span class="visitante-qc-desc">Acompanhe o calendário letivo, datas comemorativas e eventos públicos da rede.</span>
-                <span class="visitante-qc-link">Ver calendário →</span>
-              </a>
-              <a href="#municipalNewsSection" id="btnVisitanteIrNoticias" class="visitante-quick-card">
-                <span class="visitante-qc-icon" data-persona-icon="hermes"></span>
-                <strong class="visitante-qc-title">Notícias de Ceará-Mirim</strong>
-                <span class="visitante-qc-desc">Fique por dentro dos comunicados oficiais da Prefeitura e da Câmara Municipal.</span>
-                <span class="visitante-qc-link">Ler notícias →</span>
-              </a>
-            </div>
-          </div>
+            <div id="datasEscolaresPublicas" aria-live="polite">Consultando o calendário escolar…</div>
+          </section>
 
           <section id="visaoGeralDraftsStrip" class="olympos-drafts-strip hidden" role="region" aria-label="Rascunhos em andamento" style="display: none;"></section>
 
           <div class="stats-grid hidden" id="visaoGeralAuthStatsGrid" data-requires-auth="true">
-            <div class="stat-card" id="statCardProximoOficio" data-requires-auth="true">
+            <div class="stat-card" id="statCardProximoOficio" data-access-page="oficios" data-requires-auth="true">
               <div class="stat-top">
-                <span class="stat-label" id="statLabelProximoOficio">Olho de Apolo • Próximo Ofício</span>
+                <span class="stat-label" id="statLabelProximoOficio">Próximo ofício</span>
                 <div class="stat-actions">
                   <button id="copyOficioBtn" class="btn-mini" title="Copiar número">Copiar</button>
                   <button id="reserveOficioBtn" class="btn-mini btn-mini-accent" title="Reservar número atual e avançar +1" data-requires-auth="true" data-access-page="oficios" data-perm="oficios.reservar_ajustar">+1 Reservar</button>
@@ -62,7 +28,7 @@
 
             <div class="stat-card" id="statCardProximaPortaria" data-requires-auth="true" data-perm="portarias.ver">
               <div class="stat-top">
-                <span class="stat-label">Olho de Apolo • Próxima Portaria</span>
+                <span class="stat-label">Próxima portaria</span>
                 <div class="stat-actions">
                   <button id="copyPortariaBtn" class="btn-mini" title="Copiar número">Copiar</button>
                   <button id="reservePortariaBtn" class="btn-mini btn-mini-accent" title="Reservar número atual e avançar +1" data-requires-auth="true" data-access-page="portarias" data-perm="portarias.numerar_reservar">+1 Reservar</button>
@@ -76,29 +42,105 @@
               </div>
             </div>
 
-            <div class="stat-card hidden" id="statCardAgendaEventos" data-requires-auth="true">
-              <div class="stat-top">
-                <span class="stat-label">Agenda Escolar • Eventos Externos</span>
-                <span class="pill-badge pill-purple" id="kpiAgendaStatusBadge">Agenda SMEB</span>
+            <span id="kpiCotaEmail" hidden></span>
+          </div>
+
+          <!-- FRENTES OPERACIONAIS EM DESTAQUE -->
+          <div class="surface-card hidden" id="operacoesModularesSection">
+            <div class="card-header-row">
+              <div>
+                <h2 id="operacoesModularesTitle" class="section-title">Acessos do setor</h2>
               </div>
-              <div class="stat-value" id="kpiAgendaPendentes">--</div>
-              <div class="stat-meta" id="kpiAgendaMeta">
-                <span>Compromissos agendados no Calendário</span>
-                <a href="#calendario" class="folder-chip">Ver Agenda ↗</a>
+              <div class="header-actions" id="operacoesModularesDriveActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympo <span class="external-arrow">↗</span></a>
+                <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="edit"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
               </div>
-              <span id="kpiCotaEmail" style="display: none !important;">--</span>
+            </div>
+
+            <div class="quick-modules-grid">
+              <div class="quick-module-card" data-nav-target="chamados">
+                <div class="qm-icon-badge" data-persona-icon="temis"></div>
+                <div>
+                  <div class="qm-title">Central de pendências</div>
+                  <div class="qm-desc">Acompanhe a fila e os prazos de atendimento.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="oficios">
+                <div class="qm-icon-badge" data-persona-icon="homero"></div>
+                <div>
+                  <div class="qm-title">Emissão de ofícios</div>
+                  <div class="qm-desc">Redija documentos e consulte protocolos.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="portarias" data-perm="portarias.ver">
+                <div class="qm-icon-badge" data-persona-icon="apolo"></div>
+                <div>
+                  <div class="qm-title">Portarias em lote</div>
+                  <div class="qm-desc">Confira os dados e gere os atos.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="licencas" data-perm="portarias.licencas_cadastrar">
+                <div class="qm-icon-badge" data-persona-icon="hera"></div>
+                <div>
+                  <div class="qm-title">Cadastro de licenças</div>
+                  <div class="qm-desc">Registre licenças e anulações.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="diario-oficial">
+                <div class="qm-icon-badge" data-persona-icon="helio"></div>
+                <div>
+                  <div class="qm-title">Diário Oficial</div>
+                  <div class="qm-desc">Consulte os atos publicados na FEMURN.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="papiro-cadmo">
+                <div class="qm-icon-badge" data-persona-icon="cadmo"></div>
+                <div>
+                  <div class="qm-title">Permutas</div>
+                  <div class="qm-desc">Acompanhe cessões entre redes de ensino.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="servidores">
+                <div class="qm-icon-badge" data-persona-icon="cadmo"></div>
+                <div>
+                  <div class="qm-title">Consulta de servidores</div>
+                  <div class="qm-desc">Consulte lotação e vínculos funcionais.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="certificados">
+                <div class="qm-icon-badge" data-persona-icon="orfeu"></div>
+                <div>
+                  <div class="qm-title">Certificados e eventos</div>
+                  <div class="qm-desc">Confira participantes e emita certificados.</div>
+                </div>
+              </div>
+
+              <div class="quick-module-card" data-nav-target="escolas">
+                <div class="qm-icon-badge" data-persona-icon="hera"></div>
+                <div>
+                  <div class="qm-title">Mapa de escolas</div>
+                  <div class="qm-desc">Localize as unidades e consulte a ficha da escola.</div>
+                </div>
+              </div>
             </div>
           </div>
 
           <div id="painelExecutivoGabineteRoot" class="hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"></div>
 
           <!-- WIDGET DE EVENTOS EXTERNOS PENDENTES DA AGENDA ESCOLAR (VISÃO GERAL) -->
-          <div class="surface-card" id="widgetAgendaVisaoGeral" style="margin-bottom: 24px;">
+          <div class="surface-card" id="widgetAgendaVisaoGeral" data-requires-auth="true" data-access-page="calendario">
             <div class="card-header-row">
               <div>
-                <span class="section-eyebrow">AGENDA ESCOLAR • COMPROMISSOS EXTERNOS</span>
-                <h3 class="section-title" style="font-size: 1.15rem;">Próximos Eventos &amp; Audiências Externas</h3>
-                <p id="widgetAgendaDesc" class="section-desc">Acompanhe os compromissos públicos e eventos da agenda escolar da SMEB.</p>
+                <span class="section-eyebrow">AGENDA DO SETOR</span>
+                <h3 class="section-title" style="font-size: 1.15rem;">Compromissos pendentes</h3>
+                <p id="widgetAgendaDesc" class="section-desc">Acompanhe as tarefas da agenda intersetorial.</p>
               </div>
               <div class="header-actions">
                 <a href="#calendario" class="btn btn-secondary btn-sm" style="font-size: 12px; display: inline-flex; align-items: center; gap: 4px;">
@@ -116,7 +158,7 @@
             <div class="municipal-news-header">
               <div>
                 <span class="section-eyebrow">PORTAIS OFICIAIS DO MUNICÍPIO</span>
-                <h2 class="section-title">Notícias Oficiais de Ceará-Mirim</h2>
+                <h2 class="section-title" id="municipalNewsTitle" tabindex="-1">Notícias de Ceará-Mirim</h2>
               </div>
               <div class="municipal-news-controls">
                 <div id="municipalNewsFilters" class="filter-pills-inline" role="group" aria-label="Filtrar notícias por fonte">
@@ -134,113 +176,6 @@
             <div class="municipal-news-footer-links">
               <a href="https://cearamirim.rn.gov.br/" target="_blank" rel="noopener noreferrer" class="folder-chip" data-news-footer-source="prefeitura">Portal da Prefeitura ↗</a>
               <a href="https://www.cearamirim.rn.leg.br/" target="_blank" rel="noopener noreferrer" class="folder-chip" data-news-footer-source="camara">Portal da Câmara Municipal ↗</a>
-            </div>
-          </div>
-
-          <!-- FRENTES OPERACIONAIS EM DESTAQUE -->
-          <div class="surface-card" id="operacoesModularesSection">
-            <div class="card-header-row">
-              <div>
-                <span class="section-eyebrow">OPERAÇÕES MODULARES</span>
-                <h2 id="operacoesModularesTitle" class="section-title">Frentes de Automação Documental e Inteligência</h2>
-                <p id="operacoesModularesDesc" class="section-desc">Cada módulo opera em página dedicada para redação oficial, gestão funcional e acompanhamento documental da SMEB.</p>
-              </div>
-              <div class="header-actions" id="operacoesModularesDriveActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympo <span class="external-arrow">↗</span></a>
-                <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="edit"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
-              </div>
-            </div>
-
-            <div class="quick-modules-grid">
-              <div class="quick-module-card" data-nav-target="chamados">
-                <div class="qm-icon-badge" data-persona-icon="temis"></div>
-                <div>
-                  <div class="qm-category">Atendimento &amp; Prazos</div>
-                  <div class="qm-title">Central de Pendências</div>
-                  <div class="qm-desc">Solicitações organizadas por ordem de chegada e prioridade, com previsão de atendimento durante o expediente.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="oficios">
-                <div class="qm-icon-badge" data-persona-icon="homero"></div>
-                <div>
-                  <div class="qm-category">Redação Oficial PR/2018</div>
-                  <div class="qm-title">Emissão de Ofícios</div>
-                  <div class="qm-desc">Gere expedientes oficiais do seu setor ou do Gabinete no Google Docs com atualização imediata da numeração sequencial.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="portarias" data-perm="portarias.ver">
-                <div class="qm-icon-badge" data-persona-icon="apolo"></div>
-                <div>
-                  <div class="qm-category">O Pincel de Homero</div>
-                  <div class="qm-title">Portarias em Lote</div>
-                  <div class="qm-desc">Conferência prévia dos dados, emissão rápida e acesso imediato aos atos gerados.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="licencas" data-perm="portarias.licencas_cadastrar">
-                <div class="qm-icon-badge" data-persona-icon="hera"></div>
-                <div>
-                  <div class="qm-category">Gestão Funcional</div>
-                  <div class="qm-title">Cadastro de Licenças</div>
-                  <div class="qm-desc">Registre Licenças-Prêmio, Sem Remuneração ou Anulações direto no Hub com emissão instantânea.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="diario-oficial">
-                <div class="qm-icon-badge" data-persona-icon="helio"></div>
-                <div>
-                  <div class="qm-category">Publicações Oficiais</div>
-                  <div class="qm-title">Fogo de Prometheus</div>
-                  <div class="qm-desc">Consulta diária aos atos e decretos de interesse da educação municipal.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="papiro-cadmo">
-                <div class="qm-icon-badge" data-persona-icon="cadmo"></div>
-                <div>
-                  <div class="qm-category">Mobilidade Funcional</div>
-                  <div class="qm-title">O Papiro de Cadmo</div>
-                  <div class="qm-desc">Acompanhamento e cruzamento de servidores permutados entre redes de ensino.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="servidores">
-                <div class="qm-icon-badge" data-persona-icon="cadmo"></div>
-                <div>
-                  <div class="qm-category">Quadro Funcional Unificado</div>
-                  <div class="qm-title">Consulta de Servidores</div>
-                  <div class="qm-desc">Dossiê funcional, pesquisa multirrede por nome/matrícula e filtros dinâmicos em 16 entes públicos monitorados no RN.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="certificados">
-                <div class="qm-icon-badge" data-persona-icon="orfeu"></div>
-                <div>
-                  <div class="qm-category">A Lira de Orfeu</div>
-                  <div class="qm-title">Certificados &amp; Eventos</div>
-                  <div class="qm-desc">Conferência de participantes, geração de certificados autênticos e envio institucional.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
-
-              <div class="quick-module-card" data-nav-target="escolas">
-                <div class="qm-icon-badge" data-persona-icon="hera"></div>
-                <div>
-                  <div class="qm-category">Georreferenciamento Municipal</div>
-                  <div class="qm-title">Mapa de Escolas</div>
-                  <div class="qm-desc">Mapeamento cartográfico interativo, catálogo e gestão completa com latitude e longitude da rede SMEB.</div>
-                </div>
-                <span class="qm-action">Abrir página dedicada →</span>
-              </div>
             </div>
           </div>
 

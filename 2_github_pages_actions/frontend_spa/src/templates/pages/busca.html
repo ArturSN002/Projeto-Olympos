@@ -1,20 +1,14 @@
-        <section class="page-view hidden" id="page-busca">
+        <section class="page-view hidden hub-workspace" id="page-busca">
           <div class="surface-card">
-            <div class="card-header-row">
-              <div>
-                <span class="section-eyebrow">MOTOR TOKENIZADO RECURSIVO</span>
-                <h2 class="section-title">Busca Global no Acervo SMEB (2025 e 2026)</h2>
-                <p class="section-desc">Localiza arquivos independentemente de acentos, traços ou ordem das palavras (ex.: pesquisar <code>portaria 163</code> encontra <code>Portaria_Nº163_2026</code> em subpastas setoriais).</p>
-              </div>
-            </div>
-
+            <h2 class="section-title">Pesquisar documentos</h2>
+            <p class="section-desc" id="buscaDica">Use um ou mais termos, em qualquer ordem. Digite * para listar os arquivos recentes.</p>
             <div class="controls-grid search-controls-responsive" style="align-items: end; margin-bottom: 14px;">
               <div class="field-group">
-                <label for="pageBuscaInput">Termo de Pesquisa (Servidor, Matrícula, Nº do Ato ou * para listar recentes)</label>
-                <input type="search" id="pageBuscaInput" class="input-clean" placeholder="Pesquisar ato, servidor, portaria ou palavra-chave..." />
+                <label for="pageBuscaInput">Termo de busca</label>
+                <input type="search" id="pageBuscaInput" aria-describedby="buscaDica" class="input-clean" placeholder="Ato, servidor ou assunto" />
               </div>
               <div class="field-group">
-                <label for="pageBuscaAnoSelect">Recorte Temporal</label>
+                <label for="pageBuscaAnoSelect">Ano</label>
                 <select id="pageBuscaAnoSelect" class="input-clean">
                   <option value="TODOS">2025 e 2026 (Completo)</option>
                   <option value="2026">Exercício 2026 (Ativo)</option>
@@ -33,7 +27,7 @@
                 </select>
               </div>
               <div>
-                <button id="pageBuscaExecBtn" class="btn btn-primary" style="height: 41px;">Pesquisar Acervo</button>
+                <button id="pageBuscaExecBtn" class="btn btn-primary" style="height: 41px;">Pesquisar</button>
               </div>
             </div>
 
@@ -43,21 +37,21 @@
               <button type="button" class="btn-mini" data-quick-query="Oficio">Ofícios</button>
               <button type="button" class="btn-mini" data-quick-query="FEMURN">FEMURN</button>
               <button type="button" class="btn-mini" data-quick-query="Licenca">Licenças</button>
-              <button type="button" class="btn-mini" data-quick-query="*">Documentos Recentes (*)</button>
+              <button type="button" class="btn-mini" data-quick-query="*">Recentes</button>
             </div>
 
             <div id="pageBuscaStatusMsg" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
-              Digite um termo ou selecione um filtro rápido para varrer as pastas oficiais.
+              Digite um termo ou selecione um filtro rápido para pesquisar nas pastas oficiais.
             </div>
 
             <div class="table-wrapper table-responsive">
               <table class="clean-table table-responsive-cards" id="pageBuscaTable" data-custom-sort="true">
                 <thead>
                   <tr>
-                    <th class="th-sortable" data-busca-sort="ano" role="button" tabindex="0" aria-sort="none" style="width: 85px;">Ano <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                    <th class="th-sortable" data-busca-sort="setor" role="button" tabindex="0" aria-sort="none" style="width: 240px;">Setor / Subpasta <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                    <th class="th-sortable" data-busca-sort="data" role="button" tabindex="0" aria-sort="descending" style="width: 115px;">Criação <span class="th-sort-indicator" aria-hidden="true">▼</span></th>
-                    <th class="th-sortable" data-busca-sort="nome" role="button" tabindex="0" aria-sort="none">Título do Arquivo <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
+                    <th class="th-sortable" data-busca-sort="ano" scope="col" aria-sort="none" style="width: 85px;"><button type="button" class="hub-sort">Ano <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable" data-busca-sort="setor" scope="col" aria-sort="none" style="width: 240px;"><button type="button" class="hub-sort">Setor / Subpasta <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable" data-busca-sort="data" scope="col" aria-sort="descending" style="width: 115px;"><button type="button" class="hub-sort">Criação <span class="th-sort-indicator" aria-hidden="true">▼</span></button></th>
+                    <th class="th-sortable" data-busca-sort="nome" scope="col" aria-sort="none"><button type="button" class="hub-sort">Título do Arquivo <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
                     <th class="text-right" style="width: 150px;">Acesso</th>
                   </tr>
                 </thead>

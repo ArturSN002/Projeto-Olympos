@@ -1,0 +1,308 @@
+/* Documentos usa a paleta do Hub. A impressão mantém a diagramação institucional. */
+@media screen {
+  .docs-view {
+    --doc-space: clamp(13px, 2vw, 24px);
+    --doc-gap: clamp(10px, 1.3vw, 16px);
+    --doc-inset: var(--hub-card);
+  }
+  .docs-view > .surface-card, #page-relatorios :is(.relatorios-kpi-card,.relatorios-chart-card) {
+    min-width: 0;
+    padding: var(--doc-space);
+    border-radius: 18px;
+    border: 1px solid var(--hub-line);
+    background: var(--hub-panel);
+    box-shadow: none;
+    scroll-margin-top: 145px;
+  }
+  .docs-view > .surface-card + .surface-card { margin-top: var(--doc-gap); }
+  .docs-view .card-header-row {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: var(--doc-gap);
+  }
+  .docs-view .card-header-row > div:first-child { flex: 1 1 280px; min-width: 0; }
+  .docs-view .section-title, #page-relatorios .relatorios-chart-title {
+    font: 400 1.32rem/1.3 var(--font-display);
+    color: var(--text-main);
+    letter-spacing: -.015em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .docs-view .section-desc {
+    margin: 5px 0 0;
+    font: 400 .91rem/1.45 var(--font-body);
+    color: var(--text-secondary);
+  }
+  .docs-view :is(.field-group,.button-group,.controls-grid,.header-actions,.output-panel) { min-width: 0; }
+  .docs-view .field-group > label {
+    font: 600 .845rem/1.35 var(--font-body);
+    color: var(--text-main);
+  }
+  .docs-view .field-group .input-clean {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border-color: var(--hub-line);
+    background-color: var(--doc-inset);
+    color: var(--text-main);
+    font: 400 .9rem/1.3 var(--font-body);
+  }
+  .docs-view .input-clean::placeholder { color: var(--text-secondary); opacity: 1; }
+  .docs-view .btn, .docs-view .folder-chip {
+    min-height: 40px;
+    max-width: 100%;
+    border-radius: 11px;
+    padding: 9px 14px;
+    font: 600 .85rem/1.3 var(--font-body);
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .docs-view .folder-chip { font-size: .82rem; color: var(--hub-link); padding-inline: 10px; }
+  .docs-view :is(.btn-secondary,.folder-chip) { background: var(--doc-inset); border: 1px solid var(--hub-line); }
+  .docs-view :is(.btn-secondary,.folder-chip):hover { color: var(--hub-link); border-color: var(--hub-link); }
+  .docs-view :is(.btn-primary,.btn-accent), #oficioRichToolbar .is-active, #page-portarias .subnav-tab[aria-selected="true"] {
+    background: var(--hub-cta);
+    color: var(--hub-on-cta);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .docs-view .btn-primary:hover { box-shadow: inset 0 0 0 2px var(--hub-on-cta); }
+  .docs-view :is(a,button,input,select,textarea,.ProseMirror,[tabindex]):focus-visible {
+    outline: 2px solid var(--hub-link);
+    outline-offset: 2px;
+  }
+  .docs-view .ProseMirror:focus-visible { outline-offset: -2px; }
+  .docs-view .output-panel, #relatoriosStatusBanner {
+    font: 400 .88rem/1.5 var(--font-body);
+    background: transparent;
+    color: var(--text-secondary);
+    border-color: var(--hub-line);
+    overflow-wrap: anywhere;
+  }
+  .docs-view :is(.doc-jumps,.doc-issue-row,.doc-event-actions,.doc-participant-tools,.doc-event-links) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .docs-view :is(.doc-source-grid,.oficio-meta-grid,.oficio-body-grid) {
+    display: grid;
+    align-items: start;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: var(--doc-gap);
+    margin: 0 0 var(--doc-gap);
+  }
+  .docs-view .bundle-export-bar {
+    flex-flow: row wrap;
+    background: var(--doc-inset);
+    border: 1px solid var(--hub-line);
+    border-radius: 14px;
+    padding: var(--doc-gap);
+    gap: var(--doc-gap);
+  }
+  .docs-view .bundle-export-info { flex: 1 1 260px; min-width: 0; }
+  .docs-view .bundle-export-actions { flex-wrap: wrap; }
+  .docs-view .bundle-export-info .pill-gold { color: var(--hub-gold); }
+  html[data-theme="light"] .docs-view .pill-green { color: #056343; }
+  html[data-theme="light"] .docs-view .pill-amber { color: var(--hub-gold); }
+  .docs-view :is(.bundle-export-info,.doc-series-meta,.relatorios-kpi-sub, .job-result-card) { overflow-wrap: anywhere; }
+  .docs-view .table-wrapper { max-width: 100%; }
+  .docs-view :is(.clean-table th,.clean-table td) { overflow-wrap: anywhere; }
+
+  /* Ofícios */
+  #oficioSerieBanner {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(270px,34%);
+    gap: 12px;
+    align-items: center;
+    padding: var(--doc-gap);
+    background: var(--doc-inset);
+    border: 1px solid var(--hub-line);
+    border-radius: 14px;
+    margin-bottom: var(--doc-gap);
+  }
+  .doc-series-meta { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; color: var(--text-secondary); font-size: .85rem; }
+  #oficioSerieBadge { flex-basis: 100%; color: var(--hub-link); font: 600 .96rem/1.4 var(--font-body); }
+  #oficioSerieProxNumero, #oficioSeriePastaNome { margin-inline-start: 4px; color: var(--text-main); font-weight: 600; }
+  #oficioSerieBanner .input-clean { background-color: var(--hub-panel); }
+  #page-oficios .oficio-meta-grid { grid-template-columns: minmax(128px,.52fr) minmax(0,1.42fr) minmax(0,1fr); }
+  #page-oficios .oficio-meta-grid .oficio-destinatario-field { grid-column: auto; }
+  #oficiosProtocolosCard .prot-ent-shell { grid-template-columns: minmax(0,1fr); }
+  #oficiosProtocolosCard .prot-ent-school-opt { background: var(--hub-panel); }
+  #oficiosProtocolosCard .prot-ent-school-opt:has(input:checked) { background: var(--doc-inset); border-color: var(--hub-link); }
+  #page-oficios .oficio-body-grid { grid-template-columns: minmax(0,1fr); }
+  #oficioFechoAjuda { font: 400 .78rem/1.4 var(--font-body); color: var(--text-secondary); }
+  #oficioRichEditorHost .oficio-editor-shell { border-color: var(--hub-line); background: var(--bg-base); }
+  #oficioRichToolbar { padding: 10px; background: var(--doc-inset); border-color: var(--hub-line); }
+  #oficioRichToolbar :is(.editor-tool-btn,.editor-tool-select) { min-height: 34px; min-width: 34px; }
+  #oficioRichToolbar .oficio-toolbar-group { flex-wrap: wrap; min-width: 0; }
+  #oficioRichToolbar .btn-sm { min-height: 34px; padding: 6px 10px; font-size: .8rem; }
+  #oficioRichEditorSurface .ProseMirror { min-height: 170px; }
+  #gerarOficioRapidoBtn { margin-inline-end: auto; min-height: 44px; }
+
+  /* Portarias */
+  #page-portarias .subnav-tabs-bar {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 5px;
+    border-radius: 14px;
+    border: 1px solid var(--hub-line);
+    margin: 0 0 var(--doc-space);
+    padding: 4px;
+    background: var(--doc-inset);
+    overflow: visible;
+  }
+  #page-portarias .subnav-tab {
+    display: flex;
+    justify-content: center;
+    padding: 8px;
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 10px;
+    gap: 8px;
+    font: 600 .88rem/1.28 var(--font-body);
+    color: var(--text-secondary);
+    white-space: normal;
+    text-align: center;
+  }
+  #page-portarias .subnav-tab .svg-icon-inline { color: inherit; }
+  #page-portarias .subnav-tab:hover { border-color: var(--hub-link); }
+  #page-portarias .doc-batch-actions { margin: 0 0 var(--doc-space); gap: 10px; }
+  #page-portarias .doc-batch-actions .btn { min-height: 44px; }
+  #pincelOutput { margin: 12px 0 0; }
+  #formCadastroLicenca .controls-grid { gap: var(--doc-gap); }
+  #formCadastroLicenca .field-group:has(#licGerarAgoraCheck) label { color: var(--hub-gold) !important; }
+
+  /* Eventos e participantes */
+  #page-certificados .doc-event-actions {
+    border-radius: 14px;
+    border: 1px solid var(--hub-line);
+    padding: 12px;
+    background: var(--doc-inset);
+  }
+  .doc-event-actions .btn-secondary { background: var(--hub-panel); }
+  #liraCotaBadge, #relatoriosCompetenciaBadge {
+    color: var(--hub-gold);
+    background: color-mix(in srgb,var(--hub-gold) 10%,transparent);
+    font: 600 .82rem/1.3 var(--font-body);
+  }
+  #liraOutput { border: none; margin: 10px 0 0; padding: 0; }
+  .lira-participantes-section { border-top: 1px solid var(--hub-line); margin-top: var(--doc-space); padding-top: var(--doc-space); }
+  #liraParticipantesContagem { color: var(--text-secondary) !important; }
+  #liraSortParticipantesSelect { min-width: 0; width: auto; height: 40px; font-size: .84rem; }
+  #liraFormQuickAdd {
+    display: grid;
+    grid-template-columns: minmax(0,1.55fr) minmax(0,1.65fr) minmax(0,.8fr) minmax(0,.85fr) auto;
+    align-items: end;
+    gap: 10px;
+    margin-bottom: var(--doc-gap);
+  }
+  #liraQuickAddBtn { min-height: 44px; }
+  #liraTabelaParticipantes { min-width: 0; }
+  #liraTabelaParticipantes th button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    text-align: left;
+    white-space: normal;
+    cursor: pointer;
+  }
+  #liraTabelaParticipantes th[aria-sort]:not([aria-sort="none"]) button { color: var(--hub-link); }
+  #liraTabelaParticipantes :is(td,th) { white-space: normal; }
+  #liraTabelaParticipantes td[data-label="E-mail"] { overflow-wrap: anywhere; }
+
+  /* Prestação de contas */
+  #page-relatorios > .surface-card { background: transparent; padding: 0; border: none; }
+  #page-relatorios .relatorios-toolbar {
+    gap: 12px;
+    background: var(--hub-panel);
+    border: 1px solid var(--hub-line);
+    padding: var(--doc-gap);
+    border-radius: 16px;
+    margin-bottom: 8px;
+  }
+  #page-relatorios .relatorios-toolbar .btn { min-height: 44px; }
+  #relatoriosStatusBanner { margin: 0 0 var(--doc-gap); padding: 0; border: 0; font-size: .82rem; }
+  #relatoriosAvisoCompetencia { font-size: .9rem; margin: 0 0 var(--doc-gap); color: var(--hub-gold); }
+  #relatoriosKpiGrid, #page-relatorios :is(.relatorios-charts-grid,.relatorios-breakdown-grid) { gap: var(--doc-gap); margin-bottom: var(--doc-gap); }
+  #page-relatorios :is(.relatorios-chart-card,.relatorios-kpi-card) { padding: var(--doc-gap); }
+  #page-relatorios .relatorios-kpi-label { font: 600 .87rem/1.3 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--text-main); }
+  #page-relatorios .relatorios-kpi-value { color: var(--hub-link); font: 400 1.8rem/1.2 var(--font-display); margin: 6px 0; }
+  #page-relatorios #kpiRelSlaMedio { color: var(--hub-gold); }
+  #page-relatorios .relatorios-kpi-sub { font: 400 .82rem/1.4 var(--font-body); color: var(--text-secondary); }
+  #page-relatorios .relatorios-chart-title { font-size: 1.07rem; }
+  #page-relatorios .relatorios-chart-header { flex-wrap: wrap; }
+  #page-relatorios .clean-table { min-width: 0; }
+  #page-relatorios .clean-table :is(th,td) { padding: 10px 8px; white-space: normal; }
+  #page-relatorios .relatorios-breakdown-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,450px),1fr)); }
+}
+@media screen and (max-width: 960px) {
+  #liraFormQuickAdd { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #liraQuickAddBtn { grid-column: 1/-1; justify-self: end; }
+  .docs-view .doc-source-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .docs-view .doc-source-grid .field-group:first-child { grid-column: 1/-1; }
+  #page-oficios .oficio-meta-grid { grid-template-columns: minmax(0,.55fr) minmax(0,1.45fr); }
+  #page-oficios .oficio-meta-grid .field-group:last-child { grid-column: 1/-1; }
+  #page-portarias .subnav-tabs-bar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .docs-view .doc-event-actions .btn { flex: 1 1 40%; }
+}
+@media screen and (max-width: 768px) {
+  /* As linhas passam a cartões com alturas variáveis. A estimativa global de 56px corta ações durante a rolagem. */
+  .docs-view .table-wrapper .table-responsive-cards tbody tr {
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+  }
+}
+@media screen and (max-width: 760px) {
+  .docs-view > .surface-card { scroll-margin-top: 72px; border-radius: 16px; }
+  .docs-view .card-header-row > div:first-child, .docs-view .bundle-export-info { flex: 0 1 100%; }
+  .docs-view .card-header-row { gap: 10px; }
+  .docs-view .section-title { font-size: 1.17rem; }
+  .docs-view .section-desc { font-size: .85rem; }
+  .docs-view :is(.btn, .folder-chip) { font-size: .82rem; min-height: 44px; padding: 8px 10px; }
+  .docs-view :is(.doc-jumps,.doc-event-links,.doc-participant-tools,.doc-batch-actions,.bundle-export-actions) { width: 100%; gap: 6px; align-items: stretch; }
+  .docs-view :is(.doc-jumps,.doc-event-links,.doc-participant-tools,.doc-batch-actions,.bundle-export-actions) > :is(.btn,.folder-chip) { flex: 1 1 40%; }
+  #page-oficios .oficio-meta-grid, #oficioSerieBanner, .docs-view .doc-source-grid { grid-template-columns: minmax(0,1fr); }
+  #oficioSerieBanner { gap: 10px; }
+  .doc-series-meta { gap: 5px 14px; font-size: .79rem; }
+  #oficioSerieBadge { font-size: .88rem; }
+  #oficioRichToolbar { gap: 6px; padding: 8px; }
+  #oficioRichToolbar .oficio-toolbar-group { gap: 3px; border: 0; padding: 0; }
+  #oficioRichToolbar :is(.editor-tool-btn,.editor-tool-select) { padding-inline: 7px; min-height: 39px; }
+  #oficioRichEditorSurface .ProseMirror { padding: 14px; }
+  #gerarOficioRapidoBtn { width: 100%; }
+  #page-portarias .subnav-tab { min-height: 44px; padding: 7px 4px; font-size: .81rem; gap: 5px; }
+  #page-portarias .subnav-tab .svg-icon-inline { display: none; }
+  #page-certificados .doc-event-actions { padding: 8px; gap: 6px; align-items: stretch; }
+  #liraCotaBadge { margin: 6px auto !important; }
+  #liraSortParticipantesSelect { width: 100%; min-height: 44px; }
+  #liraFormQuickAdd .field-group:nth-child(-n+2), #liraQuickAddBtn { grid-column: 1/-1; }
+  #liraQuickAddBtn { width: 100%; }
+  #page-relatorios .relatorios-filters-group { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.65fr); gap: 8px; width: 100%; }
+  #page-relatorios .relatorios-filters-group .field-group { min-width: 0; }
+  #page-relatorios .relatorios-filters-group .input-clean { width: 100%; min-width: 0; padding-inline: 8px; }
+  #btnGerarRelatorioMensal { grid-column: 1/-1; }
+  #page-relatorios .relatorios-actions-bar { flex: 1; }
+  #page-relatorios .relatorios-actions-bar .btn { flex: 1; }
+  #relatoriosKpiGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #relatoriosKpiGrid .relatorios-kpi-card { display: flex; flex-direction: column; justify-content: space-between; }
+  #relatoriosKpiGrid .relatorios-kpi-label { font-size: .81rem; }
+  #relatoriosKpiGrid .relatorios-kpi-value { font-size: 1.5rem; }
+  #relatoriosKpiGrid .relatorios-kpi-top .pill-badge { display: none; }
+  #relatoriosKpiGrid .relatorios-kpi-sub { font-size: .78rem; }
+  #page-relatorios .relatorios-charts-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media screen and (max-width: 360px) {
+  /* Sobrescreve a coluna única das abas globais em 08-responsive-core.css. */
+  #page-portarias .subnav-tabs-bar { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  #page-portarias .subnav-tab { padding-inline: 4px !important; }
+}

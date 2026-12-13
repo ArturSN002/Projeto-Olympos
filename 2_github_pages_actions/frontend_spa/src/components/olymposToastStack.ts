@@ -67,6 +67,9 @@ export class OlymposToastStackElement extends HTMLElement {
     item.className = `olympos-toast-item olympos-toast-item--${variant}`;
     item.setAttribute('role', variant === 'error' ? 'alert' : 'status');
 
+    const kind = document.createElement('strong');
+    kind.className = 'olympos-toast-kind';
+    kind.textContent = { info: 'Informação', success: 'Sucesso', warning: 'Atenção', error: 'Erro' }[variant];
     const textMsg = String(message || '');
     const msgSpan = document.createElement('span');
     msgSpan.className = 'olympos-toast-msg';
@@ -82,6 +85,7 @@ export class OlymposToastStackElement extends HTMLElement {
     progress.className = 'olympos-toast-progress';
     progress.style.animationDuration = `${durationMs}ms`;
 
+    item.appendChild(kind);
     item.appendChild(msgSpan);
     item.appendChild(closeBtn);
     item.appendChild(progress);

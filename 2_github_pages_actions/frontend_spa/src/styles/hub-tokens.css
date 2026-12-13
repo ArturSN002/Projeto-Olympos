@@ -1,0 +1,34 @@
+/* Paleta compartilhada pelo Hub e pelo Portal do Estudante. */
+body {
+  --hub-display: 'Alata', 'Segoe UI', sans-serif;
+  --hub-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --hub-gap: clamp(12px, 3vw, 32px);
+  --hub-width: min(1120px, 100% - 2 * var(--hub-gap));
+  --hub-panel: var(--bg-surface);
+  --hub-card: var(--bg-tonal);
+  --hub-line: var(--border-strong);
+  --hub-link: #29459e;
+  --hub-gold: #805700;
+  --hub-cta: #203887;
+  --hub-on-cta: #fff;
+}
+
+html[data-theme="dark"] body {
+  --hub-panel: #171923;
+  --hub-card: #1c1f2b;
+  --hub-line: #32374a;
+  --hub-link: #b9c3ff;
+  --hub-gold: #f0c04f;
+  --hub-cta: #b9c3ff;
+  --hub-on-cta: #122878;
+}
+
+html[data-contrast="high"] body {
+  --hub-panel: #000;
+  --hub-card: #000;
+  --hub-line: #fff;
+  --hub-link: #ffdf00;
+  --hub-gold: #ffdf00;
+  --hub-cta: #ffdf00;
+  --hub-on-cta: #000;
+}

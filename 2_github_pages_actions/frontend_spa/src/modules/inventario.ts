@@ -264,11 +264,11 @@ function fmtDataHoraBr(iso: string | null | undefined): string {
 }
 
 function badgeStatusHtml(status: string): string {
-  const label = STATUS_LABELS[status] || status;
+  const label = STATUS_LABELS[status] || (status === 'EM_USO' ? 'Em uso' : status);
   const cls =
     status === 'EM_ESTOQUE'
       ? 'status-badge success'
-      : status === 'ALOCADO'
+      : status === 'ALOCADO' || status === 'EM_USO'
       ? 'status-badge info'
       : status === 'EM_MANUTENCAO'
       ? 'status-badge warning'
@@ -532,7 +532,8 @@ function atualizarKpis(): void {
   setText('invKpiTotalItens', String(totalItens));
   setText('invKpiEmDeposito', String(emDeposito));
   setText('invKpiAlocados', String(alocados));
-  setText('invKpiConsumiveisBaixos', `${consumiveis.length} (${alertasMinimo} alerta)`);
+  setText('invKpiConsumiveisBaixos', String(alertasMinimo));
+  setText('invKpiConsumiveisSub', `${consumiveis.length} ${consumiveis.length === 1 ? 'lote monitorado' : 'lotes monitorados'}`);
 }
 
 function getItensFiltrados(): InventarioItem[] {

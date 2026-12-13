@@ -1,93 +1,96 @@
-        <section class="page-view hidden" id="page-certificados">
+        <section class="page-view hidden docs-view" id="page-certificados" aria-labelledby="pageHeaderTitle">
           <div class="surface-card">
             <div class="card-header-row">
               <div>
-                <span class="section-eyebrow">FORMAÇÃO CONTINUADA • CERTIFICAÇÃO AUTÊNTICA</span>
-                <h2 class="section-title">Certificados e Declarações (A Lira de Orfeu)</h2>
-                <p class="section-desc">Padronização automática de participantes, gravação de código verificável na aba <code>Registro_Autenticidade</code> e links visíveis de todos os PDFs emitidos.</p>
+                <h2 class="section-title">Dados do evento</h2>
               </div>
-              <div class="button-group" style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" id="liraNovaAbaBtn" class="btn btn-secondary btn-sm" data-perm="certificados.operar">+ Nova Aba de Evento</button>
+              <div class="button-group doc-event-links">
+                <button type="button" id="liraNovaAbaBtn" class="btn btn-secondary btn-sm" data-perm="certificados.operar">+ Nova aba</button>
                 <a href="https://drive.google.com/drive/folders/1XriqpPQsWjQxJROsE_FyaQQpCwybJSUJ" target="_blank" rel="noopener" class="folder-chip">
-                  Abrir Pasta A Lira de Orfeu ↗
+                  Pasta de eventos ↗
                 </a>
               </div>
             </div>
 
-            <div class="controls-grid form-grid-3" style="margin-bottom: 18px;">
+            <div class="controls-grid form-grid-3 doc-source-grid" style="margin-bottom: 18px;">
               <div class="field-group">
-                <label for="liraModalidadeSelect">1. Modalidade do Documento</label>
+                <label for="liraModalidadeSelect">1. Documento</label>
                 <select id="liraModalidadeSelect" class="input-clean">
-                  <option value="CERTIFICADO">Certificado de Evento / Formação</option>
-                  <option value="DECLARACAO">Declaração Institucional</option>
+                  <option value="CERTIFICADO">Certificado de evento ou formação</option>
+                  <option value="DECLARACAO">Declaração institucional</option>
                 </select>
               </div>
               <div class="field-group">
-                <label for="liraPlanilhaSelect">2. Planilha do Evento</label>
+                <label for="liraPlanilhaSelect">2. Planilha do evento</label>
                 <select id="liraPlanilhaSelect" class="input-clean"></select>
               </div>
               <div class="field-group">
-                <label for="liraAbaSelect">3. Aba de Participantes</label>
+                <label for="liraAbaSelect">3. Aba de participantes</label>
                 <select id="liraAbaSelect" class="input-clean"></select>
               </div>
             </div>
 
             <!-- OS 3 GATILHOS INDEPENDENTES + ATALHO COMPOSTO -->
-            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; margin-bottom: 20px; padding: 14px; background: var(--bg-surface-hover); border-radius: 10px; border: 1px solid var(--border-hairline);">
-              <button id="liraHigienizarBtn" class="btn btn-secondary" title="Limpa espaços, corrige domínios @gmail e padroniza em Title Case" data-perm="certificados.operar">1. Higienizar Lista</button>
-              <button id="liraGerarPdfsBtn" class="btn btn-secondary" title="Gera PDFs e QR Codes sem envio de e-mails" data-perm="certificados.operar">2. Somente Gerar Certificados (PDF)</button>
-              <button id="liraEnviarEmailsBtn" class="btn btn-secondary" title="Envia e-mails exclusivamente para participantes com PDF gerado" data-perm="certificados.operar">3. Somente Enviar E-mails</button>
-              <button id="liraExecutarBtn" class="btn btn-primary" title="Atalho opcional: Executa geração de PDFs seguida de envio de e-mails" data-perm="certificados.operar">Executar Ambos (Gerar + Enviar)</button>
-              <span id="liraCotaBadge" class="pill-badge pill-blue" style="margin-left: auto;">Envios Disponíveis: --</span>
+            <div class="doc-event-actions" role="group" aria-label="Preparação e emissão">
+              <button id="liraHigienizarBtn" class="btn btn-secondary" title="Remove espaços extras, corrige domínios do Gmail e padroniza os nomes" data-perm="certificados.operar">Padronizar lista</button>
+              <button id="liraGerarPdfsBtn" class="btn btn-secondary" title="Gera PDFs e QR Codes sem envio de e-mails" data-perm="certificados.operar">Gerar PDFs</button>
+              <button id="liraEnviarEmailsBtn" class="btn btn-secondary" title="Envia e-mails exclusivamente para participantes com PDF gerado" data-perm="certificados.operar">Enviar e-mails</button>
+              <button id="liraExecutarBtn" class="btn btn-primary" title="Gera os PDFs e envia os documentos por e-mail" data-perm="certificados.operar">Gerar e enviar PDFs</button>
+              <span id="liraCotaBadge" class="pill-badge pill-blue" style="margin-left: auto;">Envios disponíveis: --</span>
             </div>
 
             <div id="liraCompletedJobBox" class="job-result-card hidden"></div>
 
-            <div id="liraOutput" class="output-panel" style="margin-bottom: 20px;">
-              Selecione a planilha do evento e a aba de participantes para higienizar registros ou iniciar a emissão com QR Code.
+            <div id="liraOutput" class="output-panel" aria-live="polite">
+              Confira os participantes antes do envio. Para revisar os documentos sem enviar e-mails, escolha “Gerar PDFs”.
             </div>
 
             <!-- GESTÃO INTERATIVA DE PARTICIPANTES (F14) -->
-            <div class="lira-participantes-section" style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-hairline);">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+            <div class="lira-participantes-section">
+              <div class="card-header-row">
                 <div>
-                  <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700;">Participantes da Aba</h3>
+                  <h2 class="section-title">Participantes</h2>
                   <span id="liraParticipantesContagem" style="font-size: 12.5px; color: var(--text-muted);">Nenhuma aba carregada</span>
                 </div>
-                <div class="button-group" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                  <select id="liraSortParticipantesSelect" class="input-clean" style="min-width: 185px; font-size: 12.5px; padding: 6px 10px;" aria-label="Ordenar participantes">
-                    <option value="linha_asc" selected>Ordem da Planilha</option>
+                <div class="button-group doc-participant-tools">
+                  <select id="liraSortParticipantesSelect" class="input-clean" aria-label="Ordenar participantes">
+                    <option value="linha_asc" selected>Ordem da planilha</option>
+                    <option value="linha_desc">Última linha primeiro</option>
                     <option value="nome_asc">Nome (A → Z)</option>
                     <option value="nome_desc">Nome (Z → A)</option>
                     <option value="email_asc">E-mail (A → Z)</option>
-                    <option value="nota_desc">Maior Nota</option>
-                    <option value="carga_desc">Maior Carga Horária</option>
-                    <option value="status_asc">Status de Envio</option>
+                    <option value="email_desc">E-mail (Z → A)</option>
+                    <option value="nota_asc">Menor nota</option>
+                    <option value="nota_desc">Maior nota</option>
+                    <option value="carga_asc">Menor carga horária</option>
+                    <option value="carga_desc">Maior carga horária</option>
+                    <option value="status_asc">Status de envio (A → Z)</option>
+                    <option value="status_desc">Status de envio (Z → A)</option>
                   </select>
-                  <button type="button" id="liraColarLoteBtn" class="btn btn-secondary btn-sm"><span class="svg-icon-inline" data-icon="clipboard"></span> Colar em Lote</button>
-                  <button type="button" id="liraRecarregarParticipantesBtn" class="btn btn-secondary btn-sm"><span class="svg-icon-inline" data-icon="refresh"></span> Atualizar Lista</button>
+                  <button type="button" id="liraColarLoteBtn" class="btn btn-secondary btn-sm"><span class="svg-icon-inline" data-icon="clipboard"></span> Colar em lote</button>
+                  <button type="button" id="liraRecarregarParticipantesBtn" class="btn btn-secondary btn-sm"><span class="svg-icon-inline" data-icon="refresh"></span> Atualizar lista</button>
                 </div>
               </div>
 
               <!-- Formulário Rápido de Adição -->
-              <form id="liraFormQuickAdd" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; padding: 12px 14px; background: var(--bg-surface-hover); border-radius: 8px; border: 1px solid var(--border-hairline);">
-                <div class="field-group" style="flex: 2; min-width: 180px;">
-                  <label for="liraQuickNome" style="font-size: 11.5px; font-weight: 600;">Nome Completo *</label>
+              <form id="liraFormQuickAdd">
+                <div class="field-group">
+                  <label for="liraQuickNome">Nome completo *</label>
                   <input type="text" id="liraQuickNome" class="input-clean" placeholder="Ex: Maria da Silva" required />
                 </div>
-                <div class="field-group" style="flex: 2; min-width: 180px;">
-                  <label for="liraQuickEmail" style="font-size: 11.5px; font-weight: 600;">E-mail *</label>
+                <div class="field-group">
+                  <label for="liraQuickEmail">E-mail *</label>
                   <input type="email" id="liraQuickEmail" class="input-clean" placeholder="maria.silva@escola.rn.gov.br" required />
                 </div>
-                <div class="field-group" style="flex: 1; min-width: 90px;">
-                  <label for="liraQuickNota" style="font-size: 11.5px; font-weight: 600;">Nota (opcional)</label>
+                <div class="field-group">
+                  <label for="liraQuickNota">Nota (opcional)</label>
                   <input type="text" id="liraQuickNota" class="input-clean" placeholder="Ex: 9,5" />
                 </div>
-                <div class="field-group" style="flex: 1; min-width: 110px;">
-                  <label for="liraQuickCarga" style="font-size: 11.5px; font-weight: 600;">Carga Horária</label>
+                <div class="field-group">
+                  <label for="liraQuickCarga">Carga horária</label>
                   <input type="text" id="liraQuickCarga" class="input-clean" placeholder="Ex: 40h" />
                 </div>
-                <button type="submit" id="liraQuickAddBtn" class="btn btn-primary btn-sm" style="height: 38px; white-space: nowrap;" data-perm="certificados.operar">+ Adicionar</button>
+                <button type="submit" id="liraQuickAddBtn" class="btn btn-primary btn-sm" data-perm="certificados.operar">+ Adicionar</button>
               </form>
 
               <!-- Grade de Participantes -->
@@ -95,13 +98,13 @@
                 <table class="clean-table table-responsive-cards" id="liraTabelaParticipantes" data-custom-sort="true">
                   <thead>
                     <tr>
-                      <th class="th-sortable" data-lira-sort="linha" role="button" tabindex="0" aria-sort="ascending" style="width: 72px;">Linha <span class="th-sort-indicator" aria-hidden="true">▲</span></th>
-                      <th class="th-sortable" data-lira-sort="nome" role="button" tabindex="0" aria-sort="none">Nome Completo <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                      <th class="th-sortable" data-lira-sort="email" role="button" tabindex="0" aria-sort="none">E-mail <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                      <th class="th-sortable" data-lira-sort="nota" role="button" tabindex="0" aria-sort="none" style="width: 90px;">Nota <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                      <th class="th-sortable" data-lira-sort="carga" role="button" tabindex="0" aria-sort="none" style="width: 120px;">Carga Horária <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                      <th style="width: 150px;">Certificado (PDF)</th>
-                      <th class="th-sortable" data-lira-sort="status" role="button" tabindex="0" aria-sort="none" style="width: 130px;">Status Envio <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
+                      <th class="th-sortable" data-lira-sort="linha" scope="col" aria-sort="ascending"><button type="button">Linha <span class="th-sort-indicator" aria-hidden="true">▲</span></button></th>
+                      <th class="th-sortable" data-lira-sort="nome" scope="col" aria-sort="none"><button type="button">Nome <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                      <th class="th-sortable" data-lira-sort="email" scope="col" aria-sort="none"><button type="button">E-mail <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                      <th class="th-sortable" data-lira-sort="nota" scope="col" aria-sort="none"><button type="button">Nota <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                      <th class="th-sortable" data-lira-sort="carga" scope="col" aria-sort="none"><button type="button">Carga horária <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                      <th scope="col">PDF</th>
+                      <th class="th-sortable" data-lira-sort="status" scope="col" aria-sort="none"><button type="button">Envio <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
                     </tr>
                   </thead>
                   <tbody id="liraTabelaParticipantesBody">
@@ -120,8 +123,8 @@
             <div class="card-header-row">
               <div>
                 <span class="section-eyebrow">IMPORTAÇÃO INTELIGENTE &amp; EMPACOTAMENTO • A LIRA DE ORFEU</span>
-                <h2 class="section-title">Importação Inteligente (CSV/XLSX) &amp; Exportação ZIP</h2>
-                <p class="section-desc">Importe planilhas de participantes com detecção de duplicidades e consolide certificados emitidos em lote.</p>
+                <h2 class="section-title">Importar lista e exportar arquivos</h2>
+                <p class="section-desc">Verifique duplicidades na lista e reúna certificados emitidos em lote.</p>
               </div>
             </div>
             <div id="certificadosBatchImporterRoot"></div>

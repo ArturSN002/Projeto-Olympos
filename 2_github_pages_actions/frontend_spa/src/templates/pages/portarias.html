@@ -1,4 +1,4 @@
-        <section class="page-view hidden" id="page-portarias">
+        <section class="page-view hidden docs-view" id="page-portarias" aria-labelledby="pageHeaderTitle">
           <div class="surface-card">
             <div id="portariasDispatchContextBanner" class="output-panel hidden" style="margin-bottom: 16px; border-left: 4px solid var(--accent-primary); display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
               <div>
@@ -11,54 +11,54 @@
             <!-- SELETOR DE SUB-ABAS TIPO PÍLULA -->
             <div class="subnav-tabs-bar" role="tablist" aria-label="Navegação interna de Portarias">
               <button type="button" class="subnav-tab active" role="tab" aria-selected="true" aria-controls="subpanePortariasLote" id="subtabBtnPortariasLote" data-subtab="lote">
-                <span class="svg-icon-inline" data-icon="boltZeus"></span> <span>Portarias em Lote</span>
+                <span class="svg-icon-inline" data-icon="boltZeus"></span> <span>Emissão em lote</span>
               </button>
-              <button type="button" class="subnav-tab" role="tab" aria-selected="false" aria-controls="subpanePortariasLicencas" id="subtabBtnPortariasLicencas" data-subtab="licencas">
-                <span class="svg-icon-inline" data-icon="clipboard"></span> <span>Cadastro de Licenças</span>
+              <button type="button" class="subnav-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="subpanePortariasLicencas" id="subtabBtnPortariasLicencas" data-subtab="licencas">
+                <span class="svg-icon-inline" data-icon="clipboard"></span> <span>Licenças</span>
               </button>
-              <button type="button" class="subnav-tab" role="tab" aria-selected="false" aria-controls="subpanePortariasAcervo" id="subtabBtnPortariasAcervo" data-subtab="acervo">
-                <span class="svg-icon-inline" data-icon="folderDrive"></span> <span>Acervo Emitido (Pastas 2026)</span>
+              <button type="button" class="subnav-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="subpanePortariasAcervo" id="subtabBtnPortariasAcervo" data-subtab="acervo">
+                <span class="svg-icon-inline" data-icon="folderDrive"></span> <span>Acervo</span>
               </button>
-              <button type="button" class="subnav-tab" role="tab" aria-selected="false" aria-controls="subpanePortariasLoteInteligente" id="subtabBtnPortariasLoteInteligente" data-subtab="lote-inteligente">
-                <span class="svg-icon-inline" data-icon="upload"></span> <span>Lote Inteligente (CSV/XLSX)</span>
+              <button type="button" class="subnav-tab" role="tab" tabindex="-1" aria-selected="false" aria-controls="subpanePortariasLoteInteligente" id="subtabBtnPortariasLoteInteligente" data-subtab="lote-inteligente">
+                <span class="svg-icon-inline" data-icon="upload"></span> <span>Importar lista</span>
               </button>
             </div>
 
             <!-- SUB-ABA 1: PORTARIAS EM LOTE (O PINCEL DE HOMERO) -->
-            <div id="subpanePortariasLote" class="subtab-pane">
+            <div id="subpanePortariasLote" class="subtab-pane" role="tabpanel" aria-labelledby="subtabBtnPortariasLote">
               <div class="card-header-row">
                 <div>
-                  <span class="section-eyebrow">EMISSÃO EM LOTE • VALIDAÇÃO AUTOMÁTICA</span>
-                  <h2 class="section-title">Emissão de Portarias (Licenças, Anulações e Readaptações)</h2>
-                  <p class="section-desc">Valide inconsistências antes da geração e receba a confirmação de término com links diretos para abrir ou copiar todos os documentos gerados.</p>
+
+                  <h2 class="section-title">Preparar lote</h2>
+                  <p class="section-desc">Simule a emissão para conferir os dados antes de gerar os documentos.</p>
                 </div>
                 <a href="https://drive.google.com/drive/folders/1QEewN0R3bCksLxLhmOSFq20EQYI3g64Q" target="_blank" rel="noopener" class="folder-chip">
-                  Abrir Pasta Portarias 2026 ↗
+                  Pasta de portarias ↗
                 </a>
               </div>
 
-              <div class="controls-grid">
+              <div class="controls-grid doc-source-grid">
                 <div class="field-group">
-                  <label for="pincelOperacaoSelect">1. Modalidade da Portaria</label>
+                  <label for="pincelOperacaoSelect">1. Modalidade</label>
                   <select id="pincelOperacaoSelect" class="input-clean">
-                    <option value="LICENCAS">Licenças (Prêmio, Não Remunerada e Anulação)</option>
-                    <option value="READAPTACOES">Readaptações Funcionais</option>
+                    <option value="LICENCAS">Licenças e anulações</option>
+                    <option value="READAPTACOES">Readaptações funcionais</option>
                   </select>
                 </div>
                 <div class="field-group">
-                  <label for="pincelPlanilhaSelect">2. Planilha Oficial de Controle</label>
+                  <label for="pincelPlanilhaSelect">2. Planilha de controle</label>
                   <select id="pincelPlanilhaSelect" class="input-clean"></select>
                 </div>
                 <div class="field-group">
-                  <label for="pincelAbaSelect">3. Aba Selecionada</label>
+                  <label for="pincelAbaSelect">3. Aba da planilha</label>
                   <select id="pincelAbaSelect" class="input-clean"></select>
                 </div>
               </div>
 
-              <div class="button-group" style="margin-top: 20px; margin-bottom: 18px;">
-                <button id="pincelDryRunBtn" class="btn btn-secondary">Simular Emissão (Verificar Dados)</button>
-                <button id="pincelGenerateBtn" class="btn btn-primary" data-perm="portarias.emitir_lote">Gerar Portarias Pendentes</button>
-                <button id="pincelStopBtn" class="btn btn-danger hidden">Interromper Lote</button>
+              <div class="button-group doc-batch-actions">
+                <button id="pincelDryRunBtn" class="btn btn-secondary">Simular emissão</button>
+                <button id="pincelGenerateBtn" class="btn btn-primary" data-perm="portarias.emitir_lote">Gerar portarias pendentes</button>
+                <button id="pincelStopBtn" class="btn btn-danger hidden">Interromper lote</button>
               </div>
 
               <div id="pincelProgressBox" class="output-panel hidden" style="margin-bottom: 16px;">
@@ -89,21 +89,21 @@
 
               <div id="portariasBundleExportRoot"></div>
 
-              <div id="pincelOutput" class="output-panel">
-                Selecione a modalidade, a planilha oficial e a aba para executar a validação pré-voo ou iniciar a geração em lote.
+              <div id="pincelOutput" class="output-panel" aria-live="polite">
+                O resultado da simulação ou da emissão aparecerá aqui.
               </div>
             </div>
 
             <!-- SUB-ABA 2: CADASTRO DIRETO DE LICENÇA -->
-            <div id="subpanePortariasLicencas" class="subtab-pane hidden">
+            <div id="subpanePortariasLicencas" class="subtab-pane hidden" role="tabpanel" aria-labelledby="subtabBtnPortariasLicencas">
               <div class="card-header-row">
                 <div>
-                  <span class="section-eyebrow">REGISTRO FUNCIONAL INTEGRADO</span>
-                  <h2 class="section-title">Cadastrar Licença Direto no Hub</h2>
-                  <p class="section-desc">Registra o servidor na aba correspondente da planilha oficial de Licenças, calcula automaticamente o término (90 dias ou anos afastados) e emite a Portaria no ato se desejado.</p>
+
+                  <h2 class="section-title">Cadastrar licença</h2>
+                  <p class="section-desc">Confira o período e escolha se deseja emitir a portaria ao salvar o cadastro.</p>
                 </div>
                 <a href="https://docs.google.com/spreadsheets/d/1agqeKFfubxvmdq2oND3ndykU2037NIuOXBOHVSLS9oc/edit" target="_blank" rel="noopener" class="folder-chip">
-                  Abrir Planilha Oficial de Licenças ↗
+                  Planilha de licenças ↗
                 </a>
               </div>
 
@@ -211,9 +211,9 @@
             <div id="subpanePortariasAcervo" class="subtab-pane hidden" role="tabpanel" aria-labelledby="subtabBtnPortariasAcervo">
               <div class="card-header-row">
                 <div>
-                  <span class="section-eyebrow">ÍNDICE DRIVE 2026 • TODAS AS PASTAS DE PORTARIAS</span>
-                  <h2 class="section-title">Acervo de Portarias Emitidas</h2>
-                  <p class="section-desc">Consulta direta e paginada por origem: Expedidas em Docs, Publicadas da SMEB (FEMURN) e Demais Secretarias.</p>
+
+                  <h2 class="section-title">Acervo de portarias</h2>
+                  <p class="section-desc">Consulte portarias expedidas e publicações da SMEB e de outras secretarias.</p>
                 </div>
                 <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
                   <a href="https://drive.google.com/drive/folders/1QEewN0R3bCksLxLhmOSFq20EQYI3g64Q" target="_blank" rel="noopener noreferrer" class="folder-chip">

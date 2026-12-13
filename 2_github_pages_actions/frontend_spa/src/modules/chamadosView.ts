@@ -39,12 +39,6 @@ function limparFiltrosChamados(): void {
     setorSel.value = 'TODOS';
     syncSearchableSelect(setorSel);
   }
-  document.getElementById('filterStatusGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
-    p.classList.toggle('active', p.getAttribute('data-status') === 'ABERTOS');
-  });
-  document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
-    p.classList.toggle('active', p.getAttribute('data-urgencia') === 'TODOS');
-  });
   paginaAtual = 1;
   renderFila();
 }
@@ -69,10 +63,19 @@ function sincronizarChipsChamados(resultCount: number): void {
   saveModuleFilters('chamados', nextState);
 
   const chips: ActiveFilterChip[] = [];
+  let statusLabel = status;
+  let urgenciaLabel = urgencia;
+  document.querySelectorAll<HTMLElement>('#page-chamados .filter-pill').forEach((pill) => {
+    const active = pill.dataset.status === status || pill.dataset.urgencia === urgencia;
+    pill.classList.toggle('active', active);
+    pill.setAttribute('aria-pressed', String(active));
+    if (active && pill.dataset.status) statusLabel = pill.textContent?.trim() || status;
+    if (active && pill.dataset.urgencia) urgenciaLabel = pill.textContent?.trim() || urgencia;
+  });
   if (search) chips.push({ key: 'search', label: 'Busca', value: search });
   if (setor && setor !== 'TODOS') chips.push({ key: 'setor', label: 'Setor', value: setor });
-  if (status && status !== 'ABERTOS') chips.push({ key: 'status', label: 'Status', value: status });
-  if (urgencia && urgencia !== 'TODOS') chips.push({ key: 'urgencia', label: 'Prioridade', value: urgencia });
+  if (status && status !== 'ABERTOS') chips.push({ key: 'status', label: 'Situação', value: statusLabel });
+  if (urgencia && urgencia !== 'TODOS') chips.push({ key: 'urgencia', label: 'Prioridade', value: urgenciaLabel });
   if (inep) chips.push({ key: 'inep', label: 'Escola/INEP', value: inep });
   if (protocolo) chips.push({ key: 'protocolo', label: 'Protocolo Entrada', value: protocolo.slice(0, 12) });
 
@@ -93,14 +96,8 @@ function sincronizarChipsChamados(resultCount: number): void {
         }
       } else if (key === 'status') {
         sig.filterStatus.value = 'ABERTOS';
-        document.getElementById('filterStatusGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
-          p.classList.toggle('active', p.getAttribute('data-status') === 'ABERTOS');
-        });
       } else if (key === 'urgencia') {
         sig.filterUrgencia.value = 'TODOS';
-        document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
-          p.classList.toggle('active', p.getAttribute('data-urgencia') === 'TODOS');
-        });
       } else if (key === 'inep' && sig.filterInep) {
         sig.filterInep.value = '';
       } else if (key === 'protocolo' && sig.filterProtocoloEntrada) {
@@ -133,15 +130,9 @@ function restaurarFiltrosChamados(): void {
   }
   if (saved.status) {
     sig.filterStatus.value = saved.status;
-    document.getElementById('filterStatusGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
-      p.classList.toggle('active', p.getAttribute('data-status') === saved.status);
-    });
   }
   if (saved.urgencia) {
     sig.filterUrgencia.value = saved.urgencia;
-    document.getElementById('filterUrgenciaGroup')?.querySelectorAll('.filter-pill').forEach((p) => {
-      p.classList.toggle('active', p.getAttribute('data-urgencia') === saved.urgencia);
-    });
   }
   if (saved.inep && sig.filterInep) {
     sig.filterInep.value = saved.inep;
@@ -230,9 +221,6 @@ function bindDOMEvents(): void {
       if (!btn) return;
       const status = btn.getAttribute('data-status');
       if (status && window.OlymposSignals) {
-        statusGroup.querySelectorAll('.filter-pill').forEach((p) => {
-          p.classList.toggle('active', p === btn);
-        });
         paginaAtual = 1;
         window.OlymposSignals.filterStatus.value = status;
         renderFila();
@@ -249,9 +237,6 @@ function bindDOMEvents(): void {
       if (!btn) return;
       const urg = btn.getAttribute('data-urgencia');
       if (urg && window.OlymposSignals) {
-        urgGroup.querySelectorAll('.filter-pill').forEach((p) => {
-          p.classList.toggle('active', p === btn);
-        });
         paginaAtual = 1;
         window.OlymposSignals.filterUrgencia.value = urg;
         renderFila();
@@ -516,12 +501,12 @@ function renderFila(): void {
     const canCreate = !document.getElementById('btnNovaPendenciaInterna')?.classList.contains('hidden');
     container.innerHTML = `
         <div id="emptyChamadosState" class="empty-state-card olympos-empty-state" style="padding: 40px 20px; text-align: center; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg);">
-          <div class="empty-state-icon" style="font-size: 2.2rem; margin-bottom: 8px;">${window.OlymposIcons ? window.OlymposIcons.ui('party') : ''}</div>
+          <div class="empty-state-icon" style="font-size: 2.2rem; margin-bottom: 8px;">${window.OlymposIcons ? window.OlymposIcons.ui('check') : ''}</div>
           <h4 style="font-size: 1.15rem; color: var(--text-primary); margin: 0 0 6px;">Nenhuma pendência encontrada</h4>
           <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0;">Não há chamados com os filtros selecionados no momento.</p>
           <div class="empty-state-actions">
             <button type="button" id="chamadosEmptyClearBtn" class="btn btn-secondary btn-sm">Limpar filtros</button>
-            ${canCreate ? '<button type="button" id="chamadosEmptyNovaBtn" class="btn btn-primary btn-sm">+ Nova Pendência</button>' : ''}
+            ${canCreate ? '<button type="button" id="chamadosEmptyNovaBtn" class="btn btn-primary btn-sm">+ Nova pendência</button>' : ''}
           </div>
         </div>
       `;
@@ -613,8 +598,8 @@ function renderFila(): void {
             ${protoEntradaHtml}
             ${assuntoHtml}
             ${badgeUrgente}
-            <span class="badge-sla sla-badge">Previsão: ${esc(slaFormatado)}</span>
-            <span class="badge-status" style="background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border-hairline);">${esc(status)}</span>
+            <span class="badge-sla sla-badge">${esc(slaFormatado)}</span>
+            <span class="badge-status" style="background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border-hairline);">${esc(status.replaceAll('_', ' '))}</span>
           </div>
 
           <div class="chamado-body">
@@ -622,7 +607,7 @@ function renderFila(): void {
             <p class="text-secondary">
               <span>Setor: <strong>${esc(setorExibir)}</strong></span>${emailHtml} •
               <span>Data limite: <strong>${esc(dataLimiteExibir)}</strong></span> •
-              <span class="text-muted">Carimbo: ${esc(formatarDataHora(aberturaRaw))} (aguardando há ${esc(t.horas_em_aberto || 0)}h)</span>
+              <span class="text-muted">Abertura em ${esc(formatarDataHora(aberturaRaw))}${status === 'RESOLVIDO' || status === 'CONCLUIDO' ? '' : ' · ' + esc(t.horas_em_aberto || 0) + 'h em aberto'}</span>
             </p>
             <div class="chamado-descricao">
               ${esc(justificativaExibir)}
@@ -691,56 +676,32 @@ function renderFila(): void {
 
 function atualizarKpisView(tickets: any[]): void {
   if (!Array.isArray(tickets)) return;
-  const now = new Date();
-  let totalAbertos = 0;
-  let urgentes = 0;
-  let resolvidos = 0;
-  let earliestPending: Date | null = null;
-
-  for (let i = 0; i < tickets.length; i++) {
-    const t = tickets[i];
-    const st = String(t.status || '').toUpperCase();
-    if (st === 'RESOLVIDO' || st === 'CONCLUIDO') {
-      resolvidos++;
-    } else {
-      totalAbertos++;
-      const dt = parseDataSegura(t.criado_em || t.carimbo_data_hora || t.created_at, now);
-      if (!earliestPending || dt < earliestPending) earliestPending = dt;
-      const isOrigUrgent =
-        t.urgencia === true ||
-        t.urgente === true ||
-        ['sim', 'true', '1'].indexOf(
-          String(t.urgencia != null ? t.urgencia : t.urgente_solicitado || '').trim().toLowerCase()
-        ) !== -1;
-      const ageHours = Math.max(0, (now.getTime() - dt.getTime()) / (3600 * 1000));
-      if (isOrigUrgent || (!t.lido_em && ageHours >= 24)) urgentes++;
-    }
-  }
+  // Classificação da lista antes dos filtros, inclusive o escalonamento de urgências.
+  const abertos = window.OlymposSignals.getActiveQueue();
+  const totalAbertos = abertos.length;
+  const urgentes = abertos.filter((item: { urgencia_ativa?: boolean }) => item.urgencia_ativa).length;
+  const resolvidos = tickets.length - totalAbertos;
 
   const elTotal = document.getElementById('kpiChamadosTotal');
-  const elFila = document.getElementById('kpiChamadosFilaTotal');
   const elUrg = document.getElementById('kpiChamadosUrgentes');
-  const elUrgBadge = document.getElementById('kpiChamadosUrgentesBadge');
   const elRes = document.getElementById('kpiChamadosResolvidos');
   const elSlaMedio = document.getElementById('kpiChamadosSlaMedio');
 
   if (elTotal) elTotal.textContent = String(totalAbertos);
-  if (elFila) elFila.textContent = `${totalAbertos} na fila`;
   if (elUrg) elUrg.textContent = String(urgentes);
-  if (elUrgBadge) elUrgBadge.innerHTML = `${window.OlymposIcons ? window.OlymposIcons.ui('siren') : ''} ${urgentes} Urgentes`;
   if (elRes) elRes.textContent = String(resolvidos);
 
   if (elSlaMedio) {
-    if (earliestPending && window.SlaEngine) {
-      try {
-        const pred = window.SlaEngine.calcularSla(earliestPending, totalAbertos - 1);
-        elSlaMedio.textContent = pred.textoFormatado ? pred.textoFormatado.split(' ')[0] : 'Hoje';
-      } catch {
-        elSlaMedio.textContent = '08h–15h';
-      }
-    } else {
-      elSlaMedio.textContent = '08h–15h';
+    const primeiro = abertos[0];
+    let tempo = totalAbertos ? '—' : '0 min';
+    if (primeiro && window.SlaEngine) {
+      const inicio = primeiro.criado_em || primeiro.carimbo_data_hora || primeiro.created_at;
+      const { slaMinutos } = window.SlaEngine.calcularSla(parseDataSegura(inicio, new Date()), totalAbertos - 1);
+      const horas = Math.floor(slaMinutos / 60);
+      const minutos = slaMinutos % 60;
+      tempo = minutos ? horas + 'h' + String(minutos).padStart(2, '0') : horas + 'h';
     }
+    elSlaMedio.textContent = tempo;
   }
 }
 
@@ -754,7 +715,7 @@ function atualizarTelemetriaHero(): void {
   }
   if (!window.OlymposSignals) return;
   const fila = window.OlymposSignals.getActiveQueue();
-  elHeroChamados.textContent = `${fila.length} demandas`;
+  elHeroChamados.textContent = String(fila.length);
   if (window.OlymposViews?.visaoGeral && typeof window.OlymposViews.visaoGeral.atualizarTelemetriaCientifica === 'function') {
     window.OlymposViews.visaoGeral.atualizarTelemetriaCientifica();
   }

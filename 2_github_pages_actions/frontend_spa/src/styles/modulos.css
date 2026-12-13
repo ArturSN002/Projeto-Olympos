@@ -1,0 +1,419 @@
+@import './dialogos.css';
+
+/* Módulos do Hub. O portal independente de transporte e os documentos impressos
+   mantêm seus próprios estilos. */
+@media screen {
+  .hub-workspace {
+    --module-gap: clamp(12px, 1.6vw, 18px);
+    --module-radius: 16px;
+    min-width: 0;
+    color: var(--text-main);
+  }
+  .hub-workspace .section-shell { width: 100%; margin: 0; padding: 0; }
+  .hub-workspace :is(.surface-card, .glass-card, .stat-card, .mural-calendar-strip,
+    .mural-post-card, .chat-layout-shell, .transp-section-card, .escolas-filter-toolbar, .hub-map-unavailable) {
+    min-width: 0;
+    background: var(--hub-panel);
+    border: 1px solid var(--hub-line) !important;
+    border-radius: var(--module-radius);
+    box-shadow: none;
+    padding: var(--module-gap);
+  }
+  :is(#page-escolas, #page-configuracoes).hub-workspace > .surface-card {
+    border: 0 !important;
+    padding: 0 !important;
+    background: transparent;
+  }
+  .hub-workspace :is(.section-title, h3, .mural-calendar-strip-title) {
+    font: 400 1.2rem/1.3 var(--font-display);
+    color: var(--text-main);
+    letter-spacing: -.015em;
+    overflow-wrap: anywhere;
+  }
+  .hub-workspace .section-desc { color: var(--text-secondary); line-height: 1.5; }
+  .hub-workspace :is(.section-eyebrow, .stat-label, .transp-kpi-label, .inv-kpi-label) {
+    font: 600 .86rem/1.35 var(--font-body);
+    color: var(--hub-link);
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+  }
+  .hub-workspace :is(.hub-actions,.hub-actions > div) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .hub-workspace .hub-actions { justify-content: space-between; margin-bottom: var(--module-gap); }
+  .hub-workspace :is(.transp-shell,.inv-shell) > .hub-actions { margin: 0; }
+  .hub-workspace .hub-actions:not(:has(button:not(.hidden), a:not(.hidden))) { display: none; }
+  :is(.hub-workspace, dialog.olympos-native-dialog, #userProfileModal, #notificacoesDrawer) :is(.btn,.folder-chip,.filter-pill-btn,.filter-pill,.notif-filter-btn) {
+    min-height: 42px;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font: 600 .89rem/1.3 var(--font-body);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-shadow: none;
+  }
+  :is(.hub-workspace, dialog.olympos-native-dialog, #userProfileModal, #notificacoesDrawer)
+    :is(.btn-secondary, .btn-ghost, .folder-chip, .filter-pill-btn, .filter-pill, .notif-filter-btn, .inv-tab-btn, .transp-tab-btn) {
+    color: var(--hub-link);
+    border: 1px solid var(--hub-line);
+    background: var(--hub-card);
+  }
+  :is(.hub-workspace, dialog.olympos-native-dialog, #userProfileModal, #notificacoesDrawer)
+    :is(.btn-primary,.filter-pill-btn.is-active,.filter-pill.active,.notif-filter-btn.active,
+        .inv-tab-btn[aria-selected=true],.transp-tab-btn[aria-selected=true]) {
+    background: var(--hub-cta);
+    color: var(--hub-on-cta);
+    border-color: var(--hub-cta);
+  }
+  :is(.hub-workspace, dialog.olympos-native-dialog, #userProfileModal, #notificacoesDrawer)
+    :is(.input-clean,.form-input,.ts-control,.oraculo-query-input) {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    background-color: var(--hub-card);
+    color: var(--text-main);
+    border: 1px solid var(--hub-line);
+    font: 500 .92rem/1.35 var(--font-body);
+  }
+  :is(.hub-workspace, dialog.olympos-native-dialog, #userProfileModal) :is(input,textarea)::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+  }
+  :is(.hub-workspace, dialog.olympos-native-dialog, #userProfileModal, #notificacoesDrawer) :is(button, input, select, summary, a, textarea):focus-visible {
+    outline: 3px solid var(--hub-link);
+    outline-offset: 2px;
+  }
+  .hub-workspace :is(.btn,.transp-kpi-card,.inv-tab-btn,.transp-tab-btn,.filter-pill,.filter-pill-btn):hover:not(:disabled) {
+    border-color: var(--hub-link);
+    transform: none;
+  }
+  .hub-workspace .table-wrapper { border-radius: 14px; border-color: var(--hub-line); }
+  .hub-workspace .clean-table th { background: var(--hub-card); font: 600 .86rem/1.4 var(--font-body); color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
+  .hub-workspace .clean-table td { font-size: .91rem; }
+
+  /* Indicadores e comandos de gestão */
+  .hub-workspace :is(.stats-grid,.inv-kpi-grid,.transp-kpi-grid,.config-gateway-metrics) {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+    gap: 12px !important;
+  }
+  .hub-workspace :is(.stat-card,.inv-kpi-card,.transp-kpi-card) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 5px;
+    text-align: left;
+    margin: 0;
+    min-height: 0;
+    height: auto;
+    transform: none;
+  }
+  .hub-workspace :is(.stat-card,.inv-kpi-card,.transp-kpi-card)::before { content: none; }
+  .hub-workspace :is(.stat-top,.transp-kpi-top) { margin: 0; align-items: center; gap: 5px; }
+  .hub-workspace :is(.stat-value,.inv-kpi-value,.transp-kpi-value) {
+    margin: 0;
+    font: 400 clamp(1.5rem,2.5vw,2rem)/1.15 var(--font-display);
+    color: var(--text-main);
+  }
+  .hub-workspace :is(.stat-meta,.inv-kpi-sub,.transp-kpi-sub) {
+    font: 500 .82rem/1.4 var(--font-body);
+    color: var(--text-secondary);
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .hub-workspace :is(.inv-tabs-group,.transp-tabs-group,.filter-pills-inline,.oraculo-filter-row) {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    max-width: 100%;
+    border: 0;
+    padding: 0;
+    background: none;
+    overflow: visible;
+  }
+  .hub-workspace :is(.inv-tab-btn,.transp-tab-btn) {
+    border-radius: 10px;
+    min-height: 44px;
+    font: 600 .9rem/1.25 var(--font-body);
+    padding: 8px 12px;
+    gap: 6px;
+    white-space: normal;
+    justify-content: center;
+    box-shadow: none;
+  }
+  #page-transporte .transp-tabs-group {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  #page-transporte .transp-tabs-bar { padding: 0; border: none; overflow: visible; }
+  #page-transporte .transp-tab-btn { min-width: 0; }
+  #page-transporte .transp-tab-btn::after { content: none; }
+  #transpViewModeBadge, #invViewModeBadge { color: var(--hub-gold); font-size: .86rem; }
+  #invFiltersWrap:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(200px,1.65fr) repeat(4,minmax(0,1fr));
+    gap: 10px;
+  }
+  #invFiltersWrap > * { min-width: 0; }
+  #page-escolas .escolas-filter-toolbar { margin: 0 0 var(--module-gap); }
+  #page-escolas .escolas-filter-top-row { gap: 10px; align-items: end; }
+  #page-escolas .escolas-search-and-rede { display: grid; gap: 6px; }
+  #page-escolas .escolas-selects-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+  #page-escolas .escolas-selects-grid > * { min-width: 0; grid-column: auto; }
+  #page-escolas .escolas-count-label { padding-block: 10px; color: var(--hub-gold); }
+  #page-escolas summary { color: var(--hub-link); font-weight: 600; padding: 10px 0; cursor: pointer; }
+  #page-escolas .hub-map-key { width: 100%; }
+  #page-escolas .hub-map-unavailable { margin-block: 12px; color: var(--text-secondary); }
+  #mapaEscolasCearaMirim { height: clamp(290px,44vh,440px) !important; }
+  #page-escolas .section-title { margin-block: 18px 12px; }
+
+  /* Ajustes e seções administrativas */
+  #page-configuracoes .olympos-ui5-tabs-wrap {
+    background: var(--hub-panel);
+    border: 1px solid var(--hub-line);
+    border-radius: 14px;
+    padding-inline: 6px;
+    margin-bottom: var(--module-gap);
+  }
+  #page-configuracoes :is(.subtab-pane,.controls-grid, .controls-grid > *, .card-header-row > *, .olympos-ts-host, .ts-wrapper) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  #page-configuracoes .output-panel { background: var(--hub-card); border-color: var(--hub-line); overflow-wrap: anywhere; }
+  #page-configuracoes .quick-alert-bar > * { min-width: 0 !important; max-width: 100%; }
+  #page-configuracoes .quick-alert-bar .ts-control .item { white-space: normal; overflow-wrap: anywhere; }
+  #page-configuracoes .quick-alert-bar select.tomselected { width: 1px !important; }
+  #page-configuracoes :is(.section-title,h3) { font-size: 1.18rem !important; }
+
+  /* Consulta e comunicação */
+  #page-busca .search-controls-responsive { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; margin-top: 14px; }
+  #page-busca .search-controls-responsive > * { min-width: 0; }
+  #page-busca #pageBuscaExecBtn { min-height: 44px; }
+  :is(#page-oraculo, #configOraculoHost) .oraculo-search-input-wrap { display: flex; gap: 10px; margin-block: 12px; }
+  :is(#page-oraculo, #configOraculoHost) .oraculo-filter-row { gap: 8px; }
+  :is(#page-oraculo, #configOraculoHost) .oraculo-results-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); }
+  #page-mural .mural-calendar-strip { margin-bottom: 16px; }
+  #page-mural .mural-toolbar { flex-wrap: wrap; gap: 12px; }
+  #page-mural .mural-event-pill-meta { white-space: normal; color: var(--text-secondary); }
+  #page-chat .chat-layout-shell { padding: 0; border-radius: 16px; background: var(--hub-panel); }
+  #page-chat :is(.chat-sidebar,.chat-main,.chat-thread-header,.chat-composer-wrap) { background: var(--hub-panel); border-color: var(--hub-line); min-width: 0; }
+  #page-chat .chat-messages-pane { background: var(--bg-tonal); }
+  #page-chat .chat-empty-state { color: var(--text-secondary); line-height: 1.5; }
+
+  /* As linhas fora da tela também precisam acompanhar a troca de tema. */
+  .hub-workspace .table-wrapper .table-responsive-cards tbody tr,
+  .hub-workspace .rbac-matrix-table tbody tr:nth-child(n + 25) {
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+  }
+  /* Sessão e notificações */
+  :is(#loginScreen,#userProfileModal,#notificacoesDrawer) .modal-card {
+    background: var(--hub-panel);
+    border: 1px solid var(--hub-line);
+    font-family: var(--font-body);
+  }
+  :is(#loginScreen,#userProfileModal) .modal-card { border-radius: 20px; }
+  :is(#loginScreen,#userProfileModal,#notificacoesDrawer) :is(.login-modal-title,.modal-title,#notifDrawerTitle) {
+    font: 400 1.45rem/1.2 var(--font-display) !important; color: var(--text-main);
+  }
+  :is(#loginScreen,#userProfileModal,#notificacoesDrawer) :is(.eyebrow-pill,.section-eyebrow) {
+    color: var(--hub-link); background: none; border: none; padding: 0; font: 600 .78rem/1.35 var(--font-body);
+  }
+  #userProfileModal .user-profile-summary { background: var(--hub-card); border: 1px solid var(--hub-line); border-radius: 14px; }
+  #userProfileModal :is(.user-profile-display-name,.user-profile-email) { overflow-wrap: anywhere; white-space: normal; }
+  #notificacoesDrawer .notif-filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  #notificacoesDrawer .notif-filter-btn { padding-inline: 10px; }
+  #notificacoesDrawer .notif-item { background: var(--hub-panel); border-color: var(--hub-line); }
+  #notificacoesDrawer .notif-item.is-unread { background: var(--hub-card); border-inline-start: 3px solid var(--hub-gold); }
+  #page-kiosk .kiosk-shell { font-family: 'Instrument Sans', 'Segoe UI', sans-serif; }
+  #page-kiosk :is(.kiosk-quadrant,.kiosk-topbar,.kiosk-kpi-box) { border-radius: 16px; background: #171923; border: 1px solid #32374a; }
+  #page-kiosk :is(.kiosk-brand-title,.kiosk-quadrant-title) { font-family: 'Alata','Segoe UI',sans-serif; color: #f8fafc; }
+}
+@media screen and (max-width: 960px) {
+  .hub-workspace :is(.stats-grid,.inv-kpi-grid,.transp-kpi-grid,.config-gateway-metrics) {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 10px !important;
+  }
+  #page-transporte .transp-tabs-group, #page-busca .search-controls-responsive,
+  #page-escolas .escolas-selects-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #page-busca #pageBuscaExecBtn { width: 100%; }
+}
+@media screen and (max-width: 760px) {
+  .hub-workspace :is(.hub-actions > div,.inv-tabs-group,.filter-pills-inline,.oraculo-filter-row) {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+  }
+  .hub-workspace .hub-actions :is(.btn,.folder-chip), .hub-workspace :is(.inv-tab-btn,.transp-tab-btn,.filter-pill-btn,.filter-pill) {
+    width: 100%;
+    min-width: 0;
+    font-size: .85rem;
+    min-height: 44px;
+    padding: 8px;
+    white-space: normal;
+  }
+  .hub-workspace .hub-actions > div > :last-child:nth-child(odd), .hub-workspace .inv-tab-btn:last-child,
+  #page-mural .filter-pill-btn:last-child { grid-column: 1/-1; }
+  .hub-workspace :is(.transp-kpi-sub,.inv-kpi-sub,.transp-kpi-icon,.stat-top .pill-badge) { display: none; }
+  .hub-workspace :is(.transp-kpi-card,.inv-kpi-card,.stat-card) { padding: 12px !important; }
+  #page-escolas .escolas-selects-grid, #page-busca .search-controls-responsive { grid-template-columns: 1fr; }
+  #page-escolas .escolas-filter-top-row { display: grid; grid-template-columns: minmax(0,1fr); }
+  #page-escolas .escolas-count-label { padding: 0; }
+  #page-transporte .transp-tab-btn > svg { display: none; }
+  #page-configuracoes .quick-alert-bar { display: grid !important; grid-template-columns: minmax(0,1fr); }
+  #page-configuracoes .quick-alert-bar > * { width: 100% !important; }
+  #page-configuracoes .config-gateway-metrics .output-panel { padding: 10px !important; }
+  :is(#page-oraculo, #configOraculoHost) .oraculo-search-input-wrap { flex-direction: column; }
+  :is(#page-oraculo, #configOraculoHost) .oraculo-badges-col { flex-direction: row; flex-wrap: wrap; }
+  #page-mural .mural-search-box { flex-basis: 100%; max-width: none; }
+  #page-chat .chat-sidebar-actions { display: flex; gap: 8px; }
+  #page-chat .chat-sidebar-actions > * { flex: 1; }
+}
+
+
+@media screen {
+  .hub-workspace .hub-sort {
+    background: none;
+    border: 0;
+    font: inherit;
+    color: var(--hub-link);
+    text-align: left;
+    cursor: pointer;
+    padding: 5px 0;
+  }
+  .hub-workspace .th-sortable .th-sort-indicator { color: inherit; }
+  #page-escolas .escolas-search-and-rede .filter-select-label { text-transform: none; letter-spacing: 0; color: var(--text-main); font-size: .9rem; }
+  #page-escolas .escolas-filter-top-row { flex-wrap: wrap; }
+  #page-escolas .escolas-search-and-rede { flex: 1 1 230px; }
+  #page-escolas .stat-top .pill-badge { display: none; }
+  :is(#page-oraculo, #configOraculoHost) #oraculoQueryInput { flex: 1 1 auto; min-width: 0; height: 46px; }
+  :is(#page-oraculo, #configOraculoHost) #oraculoSubmitBtn { flex: 0 0 auto; }
+  #page-busca [data-quick-query] { color: var(--hub-link); background: var(--hub-card); font-size: .84rem; border: 1px solid var(--hub-line); border-radius: 10px; }
+  #page-configuracoes .hub-memoria-tools {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  #page-configuracoes .hub-memoria-tools .ts-control { height: auto !important; min-height: 44px; }
+  #page-configuracoes .ia-quota-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+  #page-configuracoes :is(.ia-gov-panel,.ia-quota-card) { padding: var(--module-gap); min-width: 0; overflow-wrap: anywhere; }
+  #page-configuracoes .ia-quota-card > div { flex-wrap: wrap; gap: 5px; }
+  #page-configuracoes .ia-quota-card .pill-badge { white-space: normal; }
+  #page-configuracoes .hub-memoria-tools .ts-wrapper { min-width: 0; flex: 1 1 215px; }
+  #page-configuracoes .hub-memoria-tools .item { line-height: 1.3; max-width: 100%; }
+  #page-configuracoes :is(.memoria-domain,.memoria-name,.memoria-title-wrap) { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  #page-configuracoes .config-gateway-metrics { display: grid !important; }
+  #page-configuracoes .config-gateway-metrics .output-panel { margin: 0; min-width: 0; color: var(--text-main); }
+  #page-configuracoes .config-gateway-metrics .stat-label { font-size: .8rem !important; }
+  #page-configuracoes :is(#configGwStatusMetric,#configTestResult > div:first-child) { color: var(--hub-link) !important; }
+  #page-configuracoes .onboarding-setor-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,215px),1fr)); }
+  #page-configuracoes :is(.onboarding-card,.onboarding-setor-grid > *) { min-width: 0; overflow-wrap: anywhere; }
+  #page-configuracoes .memoria-filter-pill.active, #profileModalAvatarInitials {
+    background: var(--hub-cta) !important; color: var(--hub-on-cta) !important;
+  }
+  :is(#page-escolas,#page-inventario,#page-configuracoes,:is(#page-oraculo, #configOraculoHost),#userProfileModal)
+    :is(.pill-badge,.pill-segmento,.inv-code-pill,.rbac-lock-badge,#profileModalRoleBadge) {
+    color: var(--hub-link) !important;
+    background: var(--hub-card) !important;
+    border-color: var(--hub-line) !important;
+  }
+  #page-configuracoes .rbac-lock-badge, #page-configuracoes .pill-gold { color: var(--hub-gold) !important; }
+  html:not([data-contrast="high"]) #page-configuracoes .subnav-tabs-bar button[aria-selected=true] span { color: var(--hub-link); }
+  html[data-contrast="high"] #configSubtabsUi5 {
+    --_ui5_tc_headerItem_color: #fff;
+    --_ui5_tc_mixedMode_itemText_color: #fff;
+    --sapTextColor: #fff;
+    --sapContent_LabelColor: #fff;
+    --sapSelectedColor: #ffdf00;
+    --sapButton_TextColor: #fff;
+  }
+  :is(#page-configuracoes,dialog.olympos-native-dialog) .btn-danger {
+    background: #9f243a;
+    color: white;
+    border-color: #bd5164;
+  }
+  #invItensTable :is(td, th) { padding-inline: 8px; white-space: normal; overflow-wrap: normal; }
+  #invItensTable .inv-header-actions { flex-direction: column; align-items: stretch; gap: 5px; min-width: 102px; }
+  #invItensTable .status-badge { white-space: normal; }
+  #invItensTable .inv-code-pill { display: inline-block; margin-bottom: 5px; }
+  #invItensTable .inv-submeta { margin-top: 4px; }
+  #invItensTable td:nth-child(3) { overflow-wrap: anywhere; }
+  #invItensTable th { font-size: .8rem; }
+  #invItensTable .btn { min-height: 36px; padding: 7px 9px; font-size: .82rem; }
+  #invItensTable :is(.inv-submeta,.inv-code-pill) { white-space: normal; overflow-wrap: anywhere; }
+  #page-inventario .inv-kpi-card:last-child .inv-kpi-sub { display: block; }
+  #page-inventario .inv-tab-panel .table-wrapper { max-width: 100%; }
+}
+@media screen and (max-width: 1050px) {
+  #page-configuracoes .hub-memoria-tools { grid-template-columns: minmax(0,1fr); }
+  #page-configuracoes #memoriaSearchInput { max-width: none !important; }
+  #invFiltersWrap:not(.hidden) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #invFiltersWrap > :first-child { grid-column: 1/-1; }
+}
+@media screen and (min-width: 769px) and (max-width: 1080px) {
+  :is(#invItensTable, #tabelaEscolas, #tabelaUsuariosContainer table) { width: 100%; min-width: 0; }
+  :is(#invItensTable, #tabelaEscolas, #tabelaUsuariosContainer table) :is(td,th) {
+    padding-inline: 6px;
+    font-size: .81rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(#invItensTable, #tabelaEscolas, #tabelaUsuariosContainer) td > div { min-width: 0; flex-wrap: wrap; }
+}
+@media screen and (max-width: 768px) {
+  #page-escolas .hub-actions .hub-school-actions, #page-configuracoes .hub-actions .header-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 8px;
+    width: 100%;
+  }
+  #page-escolas .hub-school-actions .btn { grid-column: auto; min-height: 44px !important; }
+  #page-configuracoes .hub-actions .header-actions > :first-child { grid-column: 1/-1; }
+  #page-configuracoes .hub-actions .header-actions > :last-child { grid-column: auto; }
+  #page-configuracoes .quick-alert-bar .ts-wrapper { max-width: 100% !important; }
+  #page-configuracoes .config-gateway-metrics strong { font-family: var(--font-body) !important; }
+  :is(#page-oraculo, #configOraculoHost) .oraculo-filter-row .filter-pill { text-align: center; justify-content: center; }
+  :is(#page-oraculo, #configOraculoHost) #oraculoQueryInput { flex: none; }
+  :is(#page-oraculo, #configOraculoHost) .oraculo-search-input-wrap { margin-block: 10px; }
+  #page-mural .mural-calendar-strip-head { flex-wrap: wrap; gap: 8px; }
+  #page-mural .mural-calendar-strip-head .btn { width: 100%; }
+  :is(#page-escolas, #page-inventario, #page-configuracoes, #page-busca, #page-auditoria) .table-responsive-cards tbody tr {
+    background: var(--hub-panel) !important;
+    border-color: var(--hub-line) !important;
+  }
+  :is(#page-escolas, #page-inventario, #page-configuracoes, #page-busca, #page-auditoria) .table-responsive-cards tbody td {
+    background: transparent !important;
+    color: var(--text-main) !important;
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  #page-configuracoes #tabelaUsuariosContainer td > * { max-width: 100%; flex-wrap: wrap; white-space: normal; }
+  #page-inventario .inv-submeta { color: var(--text-secondary); }
+  #page-inventario .inv-header-actions .btn { min-height: 44px; }
+  #page-inventario .status-badge { background: var(--hub-card); color: var(--hub-link); }
+  #page-inventario .status-badge.warning { color: var(--hub-gold); }
+  #page-kiosk .kiosk-shell { padding: 12px; gap: 12px; }
+  #page-kiosk .kiosk-brand-group { flex-wrap: wrap; gap: 8px; }
+  #page-kiosk .kiosk-brand-title { font-size: 1.3rem; line-height: 1.3; }
+  #page-kiosk :is(.kiosk-quadrant, .kiosk-topbar) { min-width: 0; padding: 12px; }
+  #page-kiosk :is(.kiosk-card-row,.kiosk-card-row > *, .kiosk-kpi-box,.kiosk-kpi-label) {
+    white-space: normal; min-width: 0; overflow-wrap: anywhere; flex-wrap: wrap;
+  }
+  #page-kiosk .kiosk-kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media screen and (max-width: 480px) {
+  #invFiltersWrap:not(.hidden) { grid-template-columns: minmax(0,1fr); }
+}

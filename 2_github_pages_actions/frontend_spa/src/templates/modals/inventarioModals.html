@@ -7,10 +7,13 @@
 >
   <div class="modal-card modal-card-lg">
     <div class="modal-header">
-      <h3 id="modalInvEntradaTitle" class="modal-title">Registrar Entrada no Depósito</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Inventário patrimonial</span>
+        <h3 id="modalInvEntradaTitle" class="modal-title">Registrar Entrada no Depósito</h3>
+      </div>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioEntrada" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formInvEntrada" class="modal-body" style="display: grid; gap: 14px;">
+    <form id="formInvEntrada" class="modal-body modal-fields">
       <div class="inv-field-grid-2">
         <div>
           <label for="invEntradaModo" class="form-label">Modo de Rastreio *</label>
@@ -147,7 +150,7 @@
         </div>
       </div>
 
-      <div class="modal-footer" style="padding: 0; margin-top: 4px;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" class="btn btn-ghost btn-sm" data-inv-close-modal="modalInventarioEntrada">Cancelar</button>
         <button type="submit" id="btnInvEntradaSubmit" class="btn btn-primary btn-sm">Salvar Entrada &amp; Gerar Códigos</button>
       </div>
@@ -164,10 +167,13 @@
 >
   <div class="modal-card modal-card-lg">
     <div class="modal-header">
-      <h3 id="modalInvMovTitle" class="modal-title">Nova Saída / Empréstimo (Múltiplos Itens)</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Inventário patrimonial</span>
+        <h3 id="modalInvMovTitle" class="modal-title">Nova Saída / Empréstimo (Múltiplos Itens)</h3>
+      </div>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioMovimentar" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formInvMov" class="modal-body" style="display: grid; gap: 14px;">
+    <form id="formInvMov" class="modal-body modal-fields">
       <div class="inv-cart-box">
         <div class="inv-cart-header">
           <div>
@@ -299,7 +305,7 @@
         </div>
       </div>
 
-      <div class="modal-footer" style="padding: 0; margin-top: 4px;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" class="btn btn-ghost btn-sm" data-inv-close-modal="modalInventarioMovimentar">Cancelar</button>
         <button type="submit" id="btnInvMovSubmit" class="btn btn-primary btn-sm">Confirmar Movimentação</button>
       </div>
@@ -316,10 +322,13 @@
 >
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="modalInvConsTitle" class="modal-title">Movimentar Estoque de Consumível</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Inventário patrimonial</span>
+        <h3 id="modalInvConsTitle" class="modal-title">Movimentar Estoque de Consumível</h3>
+      </div>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioConsumivelMov" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formInvConsMov" class="modal-body" style="display: grid; gap: 12px;">
+    <form id="formInvConsMov" class="modal-body modal-fields">
       <input type="hidden" id="invConsLoteId" />
       <div class="inv-meta-item">
         <small>Lote Selecionado</small>
@@ -363,7 +372,7 @@
         <label for="invConsObs" class="form-label">Observações</label>
         <textarea id="invConsObs" class="form-input" rows="2"></textarea>
       </div>
-      <div class="modal-footer" style="padding: 0; margin-top: 4px;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" class="btn btn-ghost btn-sm" data-inv-close-modal="modalInventarioConsumivelMov">Cancelar</button>
         <button type="submit" id="btnInvConsSubmit" class="btn btn-primary btn-sm">Registrar Operação</button>
       </div>
@@ -380,10 +389,13 @@
 >
   <div class="modal-card modal-card-lg">
     <div class="modal-header">
-      <h3 id="modalInvDossieTitle" class="modal-title">Dossiê Patrimonial do Item</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Inventário patrimonial</span>
+        <h3 id="modalInvDossieTitle" class="modal-title">Dossiê Patrimonial do Item</h3>
+      </div>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioDossie" aria-label="Fechar modal">&times;</button>
     </div>
-    <div class="modal-body" style="display: grid; gap: 16px;">
+    <div class="modal-body modal-fields">
       <div class="inv-dossie-grid">
         <div class="inv-qr-box">
           <div id="invDossieQrSvg"></div>
@@ -427,7 +439,7 @@
         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem;">
           <h4 style="margin: 0; font-size: 0.96rem;">Anexos Fotográficos &amp; Documentos (Google Drive)</h4>
           <form id="formInvDossieAnexo" style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;" data-requires-auth="true" data-perm="inventario.movimentar">
-            <select id="invDossieAnexoTipo" class="form-input" style="width: auto; min-width: 170px;">
+            <select id="invDossieAnexoTipo" aria-label="Tipo de anexo" class="form-input">
               <option value="FOTO_ENTREGA">Foto no Local / Entrega</option>
               <option value="FOTO_ENTRADA">Foto no Depósito</option>
               <option value="FOTO_AVARIA">Registro de Avaria</option>
@@ -436,7 +448,7 @@
               <option value="OUTRO">Outro Anexo</option>
             </select>
             <olympos-dropzone compact="true" hint="Arraste anexo (PDF/img)">
-              <input type="file" id="invDossieAnexoFile" class="form-input" style="width: auto;" accept="image/*,application/pdf" required />
+              <input type="file" id="invDossieAnexoFile" aria-label="Arquivo do dossiê" class="form-input" accept="image/*,application/pdf" required />
             </olympos-dropzone>
             <button type="submit" id="btnInvDossieEnviarAnexo" class="btn btn-secondary btn-sm">Enviar para Drive</button>
           </form>
@@ -476,10 +488,13 @@
 >
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="modalInvEditarTitle" class="modal-title">Editar Cadastro / Ajuste Técnico</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Inventário patrimonial</span>
+        <h3 id="modalInvEditarTitle" class="modal-title">Editar Cadastro / Ajuste Técnico</h3>
+      </div>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioEditarItem" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formInvEditarItem" class="modal-body" style="display: grid; gap: 12px;">
+    <form id="formInvEditarItem" class="modal-body modal-fields">
       <input type="hidden" id="invEditItemId" />
       <div class="inv-field-grid-2">
         <div>
@@ -515,7 +530,7 @@
         <label for="invEditObs" class="form-label">Observações</label>
         <textarea id="invEditObs" class="form-input" rows="2"></textarea>
       </div>
-      <div class="modal-footer" style="padding: 0; margin-top: 4px;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" class="btn btn-ghost btn-sm" data-inv-close-modal="modalInventarioEditarItem">Cancelar</button>
         <button type="submit" id="btnInvEditarSubmit" class="btn btn-primary btn-sm">Salvar Alterações</button>
       </div>
@@ -532,10 +547,13 @@
 >
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="modalInvScannerTitle" class="modal-title">Leitor de QR Code Patrimonial</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Inventário patrimonial</span>
+        <h3 id="modalInvScannerTitle" class="modal-title">Leitor de QR Code Patrimonial</h3>
+      </div>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioQrScanner" aria-label="Fechar modal">&times;</button>
     </div>
-    <div class="modal-body" style="display: grid; gap: 12px;">
+    <div class="modal-body modal-fields">
       <form id="formInvScannerManual" style="display: flex; gap: 0.5rem;">
         <label for="invScannerInput" class="sr-only">Código ou URL do QR</label>
         <input
@@ -551,7 +569,7 @@
       <div id="invScannerStatus" class="inv-submeta">
         Aponte a câmera para a etiqueta ou utilize um leitor óptico USB no campo acima.
       </div>
-      <div class="modal-footer" style="padding: 0;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" id="btnInvScannerCameraToggle" class="btn btn-secondary btn-sm">Ativar Câmera</button>
         <button type="button" class="btn btn-ghost btn-sm" data-inv-close-modal="modalInventarioQrScanner">Fechar</button>
       </div>
@@ -568,12 +586,15 @@
 >
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="modalInvExcluirTitle" class="modal-title">Excluir Registro (Moderador)</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Inventário patrimonial</span>
+        <h3 id="modalInvExcluirTitle" class="modal-title">Excluir Registro (Moderador)</h3>
+      </div>
       <button type="button" class="modal-close-btn" data-inv-close-modal="modalInventarioExcluirModerador" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formInvExcluirModerador" class="modal-body" data-no-ctrl-enter="true" style="display: grid; gap: 12px;">
+    <form id="formInvExcluirModerador" class="modal-body modal-fields" data-no-ctrl-enter="true">
       <div class="inv-meta-item" style="border-color: rgba(220, 38, 38, 0.45); background: rgba(220, 38, 38, 0.08);">
-        <small style="color: #ef4444;">Ação Irreversível • Exclusiva Moderador</small>
+        <small>Ação irreversível e exclusiva de moderadores</small>
         <strong id="invExcluirAlvoResumo">—</strong>
         <div id="invExcluirAvisoExtra" class="inv-submeta" style="margin-top: 4px;">
           O registro será removido definitivamente (utilize apenas para corrigir cadastros feitos por engano).
@@ -591,7 +612,7 @@
           placeholder="Ex.: Lote cadastrado em duplicidade / erro de digitação na entrada..."
         ></textarea>
       </div>
-      <div class="modal-footer" style="padding: 0; margin-top: 4px;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" class="btn btn-ghost btn-sm" data-inv-close-modal="modalInventarioExcluirModerador">Cancelar</button>
         <button type="submit" id="btnInvExcluirConfirm" class="btn btn-danger btn-sm">Confirmar Exclusão Definitiva</button>
       </div>

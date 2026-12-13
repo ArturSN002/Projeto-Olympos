@@ -1,0 +1,268 @@
+/* Componentes compartilhados do Hub. Os painéis são anexados ao modal-root. */
+@media screen {
+  .olympos-native-dialog .modal-context, .olympos-cmdk-card .olympos-cmdk-group,
+  .olympos-toast-kind, #chamadoTimelineDrawer .timeline-meta-item strong {
+    display: block;
+    color: var(--hub-link);
+    font: 700 .77rem/1.35 var(--hub-body);
+    text-transform: uppercase;
+    letter-spacing: .025em;
+  }
+  .olympos-cmdk-close, .olympos-drawer-dialog .onda2-drawer-header .icon-capsule-btn,
+  .olympos-toast-item .olympos-toast-close, olympos-dropzone .olympos-dropzone-clear {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font: 400 1.4rem/1 var(--hub-body);
+    cursor: pointer;
+    padding: 0;
+    color: var(--hub-link);
+    background: var(--hub-card);
+    border: 1px solid var(--hub-line);
+  }
+  :is(.olympos-toast-close, .olympos-dropzone-box, .olympos-dropzone-clear, .olympos-dp-trigger,
+      .olympos-copy-chip-btn, .olympos-dp-popover button, .kanban-card):focus-visible {
+    outline: 3px solid var(--hub-link);
+    outline-offset: 2px;
+  }
+
+  /* Busca por comandos e mapa de atalhos */
+  dialog.olympos-cmdk-dialog { margin-top: min(10dvh, 80px); max-height: 85dvh; }
+  dialog.olympos-cmdk-dialog .olympos-cmdk-card {
+    max-height: 85dvh;
+    min-width: 0;
+    background: var(--hub-panel);
+    color: var(--text-main);
+    border-radius: 18px;
+    border-color: var(--hub-line);
+  }
+  .olympos-cmdk-card .olympos-cmdk-head { gap: 10px; border-color: var(--hub-line); padding: 12px; }
+  .olympos-cmdk-head > .svg-icon-inline { color: var(--hub-link); flex: none; }
+  .olympos-cmdk-head .olympos-cmdk-input {
+    min-width: 0;
+    height: 44px;
+    padding: 0 4px;
+    color: var(--text-main);
+    border-radius: 6px;
+    font: 500 1rem/1.4 var(--hub-body);
+  }
+  .olympos-cmdk-head:focus-within { box-shadow: inset 0 -2px var(--hub-link); }
+  .olympos-cmdk-card .olympos-cmdk-list { min-height: 0; max-height: min(55dvh,480px); overscroll-behavior: contain; }
+  .olympos-cmdk-card .olympos-cmdk-group { padding: 10px 12px 3px; }
+  .olympos-cmdk-card .olympos-cmdk-item { color: var(--text-main); font-family: var(--hub-body); }
+  .olympos-cmdk-card .olympos-cmdk-item:hover { background: var(--hub-card); border-color: var(--hub-line); }
+  .olympos-cmdk-card .olympos-cmdk-item.is-active { background: var(--hub-card); border-color: var(--hub-link); }
+  .olympos-cmdk-card :is(.olympos-cmdk-item-sub,.olympos-cmdk-empty) {
+    color: var(--text-secondary); font-size: .875rem; line-height: 1.4; margin: 3px 0 0;
+  }
+  .olympos-cmdk-card .olympos-cmdk-kbd { border: none; font-size: 1.2rem; color: var(--hub-link); padding: 0; }
+  .olympos-cmdk-tips {
+    display: flex; gap: 16px; flex-wrap: wrap; padding: 14px 18px;
+    border-top: 1px solid var(--hub-line); color: var(--text-secondary); font-size: .86rem;
+  }
+  .olympos-cmdk-tips kbd, .shortcut-table code {
+    display: inline-block; color: var(--hub-link); background: var(--hub-card);
+    border: 1px solid var(--hub-line); border-radius: 6px; padding: 2px 6px;
+    font: 600 .83rem/1.35 var(--hub-body); white-space: nowrap;
+  }
+  .shortcut-table { width: 100%; border-collapse: collapse; color: var(--text-main); font: 500 .9rem/1.4 var(--hub-body); }
+  .shortcut-table :is(th,td) { text-align: left; padding: 9px 4px; border-bottom: 1px solid var(--hub-line); }
+  .shortcut-table th { color: var(--text-secondary); }
+  .shortcut-table td:first-child { width: 42%; line-height: 2; }
+  .olympos-batch-preview-dialog .batch-preview-nav { flex-wrap: wrap; gap: 8px; }
+
+  /* Ficha escolar, histórico de chamados e modelos */
+  dialog.olympos-drawer-dialog > .onda2-drawer-panel {
+    --drawer-pad: clamp(14px, 2.6vw, 22px);
+    margin: 0 !important;
+    width: min(100vw, 580px) !important;
+    max-width: 100vw !important;
+    height: 100dvh;
+    max-height: 100dvh !important;
+    border: 0;
+    border-left: 1px solid var(--hub-line);
+    border-radius: 0 !important;
+    overflow: hidden;
+  }
+  dialog.olympos-drawer-dialog > :is(.onda2-drawer-panel--wide,.ficha360-drawer-panel) { width: min(100vw, 660px) !important; }
+  .olympos-drawer-dialog :is(.onda2-drawer-header,.onda2-drawer-footer,.onda2-drawer-body) {
+    background: var(--hub-panel);
+    border-color: var(--hub-line);
+    padding: 16px var(--drawer-pad);
+    min-width: 0;
+  }
+  .olympos-drawer-dialog .onda2-drawer-header { flex: none; max-height: 35dvh; overflow: auto; }
+  .olympos-drawer-dialog .onda2-drawer-body { min-height: 0; }
+  .olympos-drawer-dialog .onda2-drawer-body > * { flex-shrink: 0; min-width: 0; }
+  .olympos-drawer-dialog .onda2-drawer-header h3 {
+    font: 400 clamp(1.2rem,2.2vw,1.46rem)/1.3 var(--hub-display);
+    color: var(--text-main); margin: 4px 0 0; letter-spacing: -.02em;
+  }
+  .olympos-drawer-dialog :is(.field-group label,.ficha360-info-label) { color: var(--text-secondary); font: 600 .875rem/1.4 var(--hub-body); }
+  .olympos-drawer-dialog :is(.input-clean, .form-input) { padding: 10px 12px; }
+  .olympos-drawer-dialog :is(.ficha360-info-card,.ficha360-status-tile,.ficha360-ticket-item,.ficha360-sub-item,
+    .timeline-meta-grid,.output-panel,.triagem-assistiva-banner,.snippets-context-bar,.snippet-card,.snippets-preview-box) {
+    color: var(--text-main); background: var(--hub-card);
+    border: 1px solid var(--hub-line); border-radius: 12px;
+    box-shadow: none;
+  }
+  .olympos-drawer-dialog :is(.snippets-tabs,.ficha360-tabs) {
+    display: flex; gap: 6px; flex-wrap: wrap; padding: 0; border: none; background: none;
+  }
+  .olympos-drawer-dialog :is(.snippets-tab-btn,.ficha360-tab-btn) {
+    flex: 1 1 auto; min-height: 44px; padding: 8px 10px;
+    font: 600 .89rem/1.3 var(--hub-body); white-space: normal;
+    border: 1px solid var(--hub-line); border-radius: 10px;
+    background: var(--hub-card); color: var(--hub-link);
+  }
+  .olympos-drawer-dialog :is(.snippets-tab-btn,.ficha360-tab-btn)[aria-selected=true] {
+    background: var(--hub-cta); color: var(--hub-on-cta); border-color: var(--hub-cta);
+  }
+  #ficha360HeaderMeta { flex-wrap: wrap; row-gap: 6px; white-space: normal; }
+  #btnFicha360EditarCadastro { align-self: flex-start; }
+  #snippetsLibraryDrawer .snippet-card[data-selected=true] { border-color: var(--hub-link); }
+  #snippetsLibraryDrawer .snippet-card-head > div { min-width: 0; }
+  #snippetsLibraryDrawer .snippet-card-head .btn { padding-inline: 9px; }
+  .snippet-properties { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+  .snippet-fields { font-size: .89rem; color: var(--text-secondary); }
+  .snippet-fields summary { color: var(--hub-link); cursor: pointer; padding: 6px 0; }
+  #snippetsLibActions { padding-block: 12px; }
+  #snippetsLibActions > div { max-width: 100%; flex-wrap: wrap; }
+  #snippetsSearchInput { flex: 1 1 180px; }
+  #snippetsCategoriaFilter { flex: 1 1 200px; }
+  #snippetsPreviewBox { font: 400 .93rem/1.55 var(--hub-body); }
+
+  /* Quadro de chamados */
+  #chamadosKanbanRoot .kanban-column { background: var(--hub-panel); border: 1px solid var(--hub-line); border-radius: 16px; }
+  #chamadosKanbanRoot .kanban-column.is-drag-over { border-color: var(--hub-link); }
+  #chamadosKanbanRoot .kanban-column-header { border-color: var(--hub-line); }
+  #chamadosKanbanRoot .kanban-column-title { font: 400 1.1rem/1.3 var(--hub-display); }
+  #chamadosKanbanRoot .kanban-card { background: var(--hub-card); border-color: var(--hub-line); border-radius: 12px; box-shadow: none; }
+  #chamadosKanbanRoot .kanban-card.is-urgent { border-left-color: var(--danger); }
+  #chamadosKanbanRoot .kanban-card-protocol { color: var(--hub-link); }
+  #chamadosKanbanRoot :is(.kanban-card-meta,.kanban-empty-col,.kanban-card-subject) { color: var(--text-secondary); font-size: .86rem; }
+  #chamadosKanbanRoot .kanban-move-btn { border: 1px solid var(--hub-line); border-radius: 8px; background: var(--hub-panel); color: var(--hub-link); min-height: 38px; }
+
+  /* Avisos e controles reutilizáveis */
+  olympos-toast-stack .olympos-toast-item {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 12px;
+    background: var(--hub-panel); color: var(--text-main);
+    border: 1px solid var(--hub-line); border-inline-start: 4px solid var(--toast-color,var(--hub-link));
+    font: 500 .92rem/1.4 var(--hub-body); border-radius: 12px; padding: 12px 14px;
+  }
+  .olympos-toast-item--success { --toast-color: #269665; }
+  .olympos-toast-item--warning { --toast-color: var(--hub-gold); }
+  .olympos-toast-item--error { --toast-color: var(--danger); }
+  .olympos-toast-item .olympos-toast-kind { color: var(--text-main); }
+  .olympos-toast-item .olympos-toast-msg { overflow-wrap: anywhere; }
+  .olympos-toast-item .olympos-toast-close { grid-column: 2; grid-row: 1/3; }
+  .olympos-toast-item .olympos-toast-progress { background: var(--toast-color,var(--hub-link)); }
+  .olympos-toast-stack-list { max-height: 80dvh; overflow-y: auto; pointer-events: auto; }
+  olympos-dropzone { min-width: 0; position: relative; }
+  olympos-dropzone .olympos-dropzone-native-input { inset: 0 auto auto 0; }
+  olympos-dropzone .olympos-dropzone-box {
+    background: var(--hub-card); color: var(--text-main); border-radius: 12px; border-color: var(--text-secondary);
+  }
+  olympos-dropzone .olympos-dropzone-box:is(:hover,.is-drag-over) { border-color: var(--hub-link); }
+  olympos-dropzone :is(.olympos-dropzone-title,.olympos-dropzone-filemeta) { font: 600 .9rem/1.4 var(--hub-body); color: var(--text-main); overflow-wrap: anywhere; min-width: 0; }
+  olympos-dropzone .olympos-dropzone-accept { font-size: .83rem; color: var(--text-secondary); }
+  olympos-dropzone .olympos-dropzone-status { background: var(--hub-card); border: 1px solid var(--hub-line); border-radius: 10px; padding: 9px; }
+  olympos-copy-chip .olympos-copy-chip-btn, olympos-datepicker .olympos-dp-trigger {
+    background: var(--hub-card); color: var(--hub-link);
+    border: 1px solid var(--hub-line); border-radius: 9px;
+    font: 600 .86rem/1.35 var(--hub-body); min-height: 36px;
+  }
+  olympos-datepicker .olympos-dp-trigger { display: grid; place-items: center; width: 44px; height: 44px; }
+  .olympos-dp-trigger svg { width: 19px; height: 19px; }
+  body .olympos-dp-popover { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; border-color: var(--hub-line); }
+  .olympos-dp-popover .vc {
+    --vc-bg: var(--hub-panel);
+    --vc-title-color: var(--text-main);
+    --vc-title-color-hover: var(--hub-link);
+    --vc-date-bg: var(--hub-panel);
+    --vc-date-weekend-outside-bg: var(--hub-panel);
+    --vc-date-weekend-bg-hover: var(--hub-card);
+    --vc-date-hover-bg: var(--hub-card);
+    --vc-date-hover-edge-bg: var(--hub-card);
+    --vc-date-weekend-hover-bg: var(--hub-card);
+    --vc-date-weekend-hover-edge-bg: var(--hub-card);
+    --vc-date-range-middle-bg: var(--hub-card);
+    --vc-date-range-middle-color: var(--hub-link);
+    --vc-date-range-middle-weekend-bg: var(--hub-card);
+    --vc-date-range-middle-weekend-color: var(--hub-link);
+    --vc-months-years-bg: var(--hub-panel);
+    --vc-months-years-color: var(--text-main);
+    --vc-months-years-bg-hover: var(--hub-card);
+    --vc-months-years-bg-selected: var(--hub-cta);
+    --vc-months-years-color-selected: var(--hub-on-cta);
+    --vc-color: var(--text-main);
+    --vc-header-color: var(--text-main);
+    --vc-date-color: var(--text-main);
+    --vc-week-day-color: var(--text-main);
+    --vc-week-day-off-color: var(--hub-gold);
+    --vc-date-weekend-color: var(--hub-gold);
+    --vc-date-today-color: var(--hub-link);
+    --vc-date-weekend-today-color: var(--hub-link);
+    --vc-date-today-bg: var(--hub-card);
+    --vc-date-bg-hover: var(--hub-card);
+    --vc-date-outside-color: var(--text-secondary);
+    --vc-date-weekend-outside-color: var(--text-secondary);
+    --vc-date-selected-bg: var(--hub-cta);
+    --vc-date-selected-color: var(--hub-on-cta);
+    --vc-date-weekend-selected-bg: var(--hub-cta);
+    --vc-date-weekend-selected-color: var(--hub-on-cta);
+    --vc-focus-outline-color: var(--hub-link);
+    font-family: var(--hub-body);
+  }
+  .olympos-dp-popover [data-vc-date-today] .vc-date__btn { box-shadow: inset 0 0 0 2px var(--hub-link); }
+  html[data-theme=light] .olympos-dp-popover [data-vc-theme=dark] .vc-arrow::before,
+  html[data-theme=dark] .olympos-dp-popover [data-vc-theme=light] .vc-arrow::before { filter: invert(1); }
+  .olympos-drawer-dialog .pill-badge.pill-gold { color: var(--hub-gold); background: var(--hub-panel); }
+  html[data-theme=light] :is(#chamadosKanbanRoot,.batch-importer-shell,.batch-preview-modal-card) .pill-red { color: #a21c33; }
+  html[data-theme=light] :is(#fichaEscola360Drawer,.batch-importer-shell,.batch-preview-modal-card) .pill-green { color: #046045; }
+  olympos-copy-chip .olympos-copy-chip-btn.is-copied { background: #047857; color: white; }
+  .batch-importer-shell .batch-importer-header h3 { font: 400 1.3rem/1.35 var(--hub-display); margin: 4px 0; }
+  .batch-importer-shell .modal-context { color: var(--hub-link); text-transform: uppercase; font: 700 .8rem/1.35 var(--hub-body); }
+  .batch-importer-shell .section-desc { margin: 0; color: var(--text-secondary); font-size: .92rem; }
+  .batch-importer-shell :is(.batch-dropzone, .batch-summary-bar, .batch-table-wrap) {
+    background: var(--hub-card); border-color: var(--hub-line); border-radius: 12px; overflow-wrap: anywhere;
+  }
+  .batch-importer-shell .batch-dropzone { border: 1px dashed var(--text-secondary); }
+  .batch-importer-shell .batch-dropzone:is(:hover,:focus-visible,.is-dragover) { outline: 2px solid var(--hub-link); }
+  .batch-importer-shell .batch-dropzone-sub { font-size: .89rem; color: var(--text-secondary); }
+  .batch-importer-shell .batch-dropzone-title { font: 600 .97rem/1.45 var(--hub-body); color: var(--text-main); }
+  .batch-importer-shell .batch-dropzone-title code { font: inherit; background: none; padding: 0; }
+  olympos-dropzone .olympos-dropzone-filemeta { word-break: normal; }
+  .batch-importer-shell .batch-cell-input {
+    font: 500 .9rem/1.4 var(--hub-body); min-height: 42px; color: var(--text-main);
+    background: var(--hub-panel); border: 1px solid var(--hub-line); border-radius: 8px;
+  }
+  .batch-importer-shell .batch-cell-input[aria-invalid=true] { border-color: var(--danger); }
+  .batch-importer-shell .batch-cell-error-hint { font-size: .84rem; color: var(--text-main); }
+  .batch-importer-shell :is(.batch-importer-header,.batch-summary-bar,.button-group,.batch-counters-group) { flex-wrap: wrap; min-width: 0; }
+  .batch-importer-shell .button-group .btn { white-space: normal; min-height: 44px; }
+  #olymposCommandPaletteModal #olymposCmdkInput:focus-visible { outline: none; }
+}
+@media screen and (max-width: 600px) {
+  .olympos-cmdk-card .olympos-cmdk-tips { display: none; }
+  .batch-preview-modal-card .batch-preview-sheet { padding: 14px; }
+  .docs-view .batch-importer-shell { padding: 0; border: 0; }
+  .batch-importer-shell .button-group { width: 100%; }
+  .batch-importer-shell .button-group .btn { flex: 1 1 auto; }
+  .batch-importer-shell .batch-cell-input { font-size: 1rem; min-width: 0; }
+  .olympos-cmdk-card .olympos-cmdk-head { padding-inline: 10px; gap: 6px; }
+  .olympos-cmdk-head > .svg-icon-inline { display: none; }
+  .olympos-drawer-dialog .ficha360-tab-btn { flex-basis: 100%; }
+  .olympos-drawer-dialog .onda2-drawer-body { gap: 12px; padding-block: 12px; }
+  #snippetsLibActions > div { width: 100%; }
+  #snippetsLibActions .btn { flex: 1 1 auto; }
+  #snippetsLibraryDrawer :is(.snippets-context-bar,.snippet-properties) { grid-template-columns: minmax(0,1fr); }
+  #snippetsLibraryDrawer :is(.input-clean, .form-input) { font-size: 1rem; }
+}
+@media screen and (max-height: 480px) {
+  .olympos-cmdk-card .olympos-cmdk-tips, #snippetsLibActions > span { display: none; }
+  .olympos-drawer-dialog .onda2-drawer-header { padding-block: 8px; }
+}

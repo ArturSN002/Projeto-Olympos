@@ -510,12 +510,6 @@ function bindEvents(): void {
         renderTabela();
       };
       th.addEventListener('click', toggleAudit);
-      th.addEventListener('keydown', (ev: KeyboardEvent) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          toggleAudit();
-        }
-      });
     });
   }
 }

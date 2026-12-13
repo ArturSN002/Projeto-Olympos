@@ -114,15 +114,18 @@ function renderizarAbaAtivaComFiltro(): void {
 function alternarAbaResultados(aba: CadmoAba): void {
   state.abaAtiva = aba;
   resetarPaginacaoCadmo(state, aba);
-  const tabP = document.getElementById('tabAbaPermutas');
-  const tabV = document.getElementById('tabAbaVinculos');
-  const tabD = document.getElementById('tabAbaDocentesGeral');
-  const tabVig = document.getElementById('tabAbaPermutasVigentes');
-
-  tabP?.classList.toggle('active', aba === 'permutas');
-  tabV?.classList.toggle('active', aba === 'vinculos');
-  tabD?.classList.toggle('active', aba === 'docentes');
-  tabVig?.classList.toggle('active', aba === 'vigentes');
+  const listas = {
+    tabAbaPermutas: 'permutas',
+    tabAbaVinculos: 'vinculos',
+    tabAbaDocentesGeral: 'docentes',
+    tabAbaPermutasVigentes: 'vigentes',
+  };
+  for (const [id, tipo] of Object.entries(listas)) {
+    const botao = document.getElementById(id);
+    botao?.classList.toggle('active', tipo === aba);
+    botao?.setAttribute('aria-pressed', String(tipo === aba));
+  }
+  document.getElementById('btnExportarPermutasVigentesTopo')?.classList.toggle('hidden', aba !== 'vigentes');
 
   renderizarAbaAtivaComFiltro();
 }
@@ -188,6 +191,26 @@ function observarVisibilidadePagina(): void {
 }
 
 function bindEvents(): void {
+  const resultados = document.getElementById('resultadoMatchingHera') as BoundEl | null;
+  if (resultados && !resultados._bound) {
+    resultados._bound = true;
+    resultados.addEventListener('change', (event) => {
+      const campo = event.target;
+      if (!(campo instanceof HTMLSelectElement)) return;
+      const id = campo.id;
+      if (id === 'cadmoEnte') definirFiltroEnteVigente(campo.value);
+      else if (id === 'cadmoFluxo') definirFiltroFluxoVigente(campo.value);
+      else if (id === 'cadmoVigencia') definirFiltroStatusVigente(campo.value);
+      else return;
+      document.getElementById(id)?.focus({ preventScroll: true });
+    });
+    resultados.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element) || !event.target.closest('#cadmoLimparFiltros')) return;
+      limparFiltrosVigentes();
+      document.getElementById('cadmoBuscaServidorInput')?.focus();
+    });
+  }
+
   const inFilter = document.getElementById('cadmoPortalFilterInput') as (HTMLInputElement & BoundEl) | null;
   if (inFilter && !inFilter._bound) {
     inFilter._bound = true;
@@ -305,9 +328,6 @@ function bindEvents(): void {
     inBuscaServidor.addEventListener('input', (e: Event) => {
       state.termoBuscaServidor = ((e.target as HTMLInputElement).value || '').trim();
       resetarPaginacaoCadmo(state);
-      if (state.termoBuscaServidor) {
-        console.log('[Olympos Permutas] Pesquisa de servidor disparada para: "' + state.termoBuscaServidor + '"');
-      }
       if (btnLimparBusca) {
         btnLimparBusca.classList.toggle('hidden', !state.termoBuscaServidor);
         btnLimparBusca.style.display = state.termoBuscaServidor ? 'block' : 'none';
@@ -334,12 +354,6 @@ function bindEvents(): void {
       if (target && (target.closest('#btnGerenciarSecretarias') || target.closest('#btnToggleMapaCadmo'))) return;
       alternarColapsoMapa();
     });
-    mapHeader.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        alternarColapsoMapa();
-      }
-    });
   }
 
   const btnToggleMapa = document.getElementById('btnToggleMapaCadmo') as BoundEl | null;
@@ -355,22 +369,17 @@ function bindEvents(): void {
   if (heraHeader && !heraHeader._bound) {
     heraHeader._bound = true;
     heraHeader.addEventListener('click', () => alternarColapsoHera());
-    heraHeader.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        alternarColapsoHera();
-      }
-    });
   }
 
-  const btnToggleHera = document.getElementById('btnToggleHeraMatching') as BoundEl | null;
-  if (btnToggleHera && !btnToggleHera._bound) {
-    btnToggleHera._bound = true;
-    btnToggleHera.addEventListener('click', (e: Event) => {
-      e.stopPropagation();
-      alternarColapsoHera();
+  document.querySelectorAll<BoundEl>('#page-papiro-cadmo [data-cadmo-jump]').forEach((btn) => {
+    if (btn._bound) return;
+    btn._bound = true;
+    btn.addEventListener('click', () => {
+      const section = document.getElementById(btn.dataset.cadmoJump || '');
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: 'start' });
     });
-  }
+  });
 
   const btnGerenciarSec = document.getElementById('btnGerenciarSecretarias') as BoundEl | null;
   if (btnGerenciarSec && !btnGerenciarSec._bound) {

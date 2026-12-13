@@ -1124,7 +1124,7 @@ export function renderizarKpis(dados: CalendarioAnoData, selectedYear: number): 
   if (kpiDias) kpiDias.textContent = String(dados.totalDiasLetivos);
   if (kpiDiasMeta) {
     kpiDiasMeta.textContent =
-      selectedYear === 2026 ? 'Oficial: 203d (Meta LDB: 200d)' : 'Estimado: 202d (Meta LDB: 200d)';
+      selectedYear === 2026 ? 'Calendário oficial' : 'Previsão de planejamento';
   }
 
   if (kpiBimestres) kpiBimestres.textContent = String(dados.bimestres.length);
@@ -1134,7 +1134,7 @@ export function renderizarKpis(dados: CalendarioAnoData, selectedYear: number): 
     kpiBimestresMeta.textContent = formatarDataCurta(b1.dataInicio) + ' a ' + formatarDataCurta(b4.dataFim);
   }
 
-  if (kpiRecesso) kpiRecesso.textContent = String(dados.recesso.dias) + 'd';
+  if (kpiRecesso) kpiRecesso.textContent = String(dados.recesso.dias) + ' dias';
   if (kpiRecessoMeta) {
     kpiRecessoMeta.textContent =
       formatarDataCurta(dados.recesso.dataInicio) + ' a ' + formatarDataCurta(dados.recesso.dataFim);
@@ -1146,7 +1146,7 @@ export function renderizarKpis(dados: CalendarioAnoData, selectedYear: number): 
   });
   if (kpiSabados) kpiSabados.textContent = String(totalSabados);
   if (kpiSabadosMeta) {
-    kpiSabadosMeta.textContent = selectedYear === 2026 ? '8 Sábados Temáticos' : '6 Sábados Estimados';
+    kpiSabadosMeta.textContent = selectedYear === 2026 ? 'Sábados temáticos' : 'Estimativa para o ano';
   }
 
   const matriculasCount = dados.eventos.filter((e) => e.categoria === 'matricula').length;
@@ -1481,6 +1481,8 @@ export function renderizarMesView(
 
   const nomeMes = MESES_NOMES[state.selectedMonth];
   const diasLetivosDoMes = dados.diasPorMes[state.selectedMonth] || 0;
+  const eventosTitulo = document.getElementById('calEventosTitulo');
+  if (eventosTitulo) eventosTitulo.textContent = 'Eventos de ' + nomeMes.toLowerCase();
 
   if (tituloMes) {
     tituloMes.textContent = nomeMes + ' de ' + state.selectedYear;

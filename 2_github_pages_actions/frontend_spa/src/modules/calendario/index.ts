@@ -97,14 +97,14 @@ function sincronizarVanillaCalendar(): void {
         onSelectDay: abrirModalDetalhesDia,
         onNavigate: (y, m, vt) => {
           atualizarToolbarVanillaCalendar(vt);
-          if (y !== state.selectedYear) {
-            state.selectedYear = y === 2027 ? 2027 : 2026;
-          }
-          if (m !== state.selectedMonth) {
+          const mudouAno = y !== state.selectedYear && (y === 2026 || y === 2027);
+          if (mudouAno || m !== state.selectedMonth) {
+            if (mudouAno) state.selectedYear = y;
             state.selectedMonth = m;
             const selMes = document.getElementById('selectMesCalendario') as HTMLSelectElement | null;
             if (selMes) selMes.value = String(m);
-            renderizarMesView(state, abrirModalDetalhesDia);
+            if (mudouAno) renderizar();
+            else renderizarMesView(state, abrirModalDetalhesDia);
           }
         },
       }),
@@ -124,18 +124,19 @@ function sincronizarVanillaCalendar(): void {
 function renderizar(): void {
   const dados = getDadosAtivos(state.selectedYear);
 
-  const btn2026 = document.getElementById('btnAno2026');
-  const btn2027 = document.getElementById('btnAno2027');
-  if (btn2026 && btn2027) {
-    if (state.selectedYear === 2026) {
-      btn2026.classList.add('active');
-      btn2027.classList.remove('active');
-    } else {
-      btn2026.classList.remove('active');
-      btn2027.classList.add('active');
-    }
+  document.querySelectorAll<HTMLElement>('.btn-cal-year').forEach((btn) => {
+    const active = Number(btn.dataset.year) === state.selectedYear;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  const hoje = document.getElementById('btnMesHoje');
+  if (hoje) {
+    const atual = new Date().getFullYear() === state.selectedYear;
+    hoje.textContent = atual ? 'Hoje' : 'Início';
+    hoje.title = atual ? 'Ir para o mês atual' : 'Ir para o início do ano letivo';
   }
-
+  atualizarToolbarVanillaCalendar(activeVanillaCalendarView);
+  atualizarCategorias();
   renderizarKpis(dados, state.selectedYear);
   renderizarContadoresFiltros(dados, state.selectedYear);
   renderizarTabs();
@@ -183,6 +184,10 @@ function renderizarTabs(): void {
   const btnTabMes = document.getElementById('btnCalTabMes');
   const btnTabBimestre = document.getElementById('btnCalTabBimestre');
 
+  const filters = document.querySelector<HTMLElement>('#page-calendario .agenda-filters');
+  if (filters) filters.hidden = state.activeTab !== 'mes';
+  if (btnTabMes) btnTabMes.tabIndex = state.activeTab === 'mes' ? 0 : -1;
+  if (btnTabBimestre) btnTabBimestre.tabIndex = state.activeTab === 'mes' ? -1 : 0;
   if (state.activeTab === 'mes') {
     if (viewMes) {
       viewMes.classList.remove('hidden');
@@ -247,16 +252,19 @@ function setMes(mesIndex: number): void {
   sincronizarVanillaCalendar();
 }
 
+function atualizarCategorias(): void {
+  const label = document.getElementById('agendaCategoriaAtiva');
+  document.querySelectorAll<HTMLElement>('#calFilterPillsContainer .cal-pill').forEach((pill) => {
+    const active = pill.dataset.category === state.activeCategory;
+    pill.classList.toggle('active', active);
+    pill.setAttribute('aria-pressed', String(active));
+    if (active && label) label.textContent = pill.textContent?.split('(')[0].trim() || 'Todos';
+  });
+}
+
 function setFiltro(cat?: string): void {
   state.activeCategory = cat || 'todos';
-  const pills = document.querySelectorAll('#calFilterPillsContainer .cal-pill');
-  pills.forEach((p) => {
-    if (p.getAttribute('data-category') === state.activeCategory) {
-      p.classList.add('active');
-    } else {
-      p.classList.remove('active');
-    }
-  });
+  atualizarCategorias();
   renderizarMesView(state, abrirModalDetalhesDia);
   sincronizarVanillaCalendar();
 }
@@ -279,6 +287,13 @@ function bindEvents(): void {
   if (state.eventsBound) return;
   state.eventsBound = true;
 
+  const expandir = document.getElementById('agendaExpandirAno');
+  expandir?.addEventListener('click', () => {
+    const expanded = expandir.getAttribute('aria-expanded') !== 'true';
+    expandir.setAttribute('aria-expanded', String(expanded));
+    expandir.textContent = expanded ? 'Recolher resumo anual' : 'Ver resumo anual';
+  });
+
   const btn2026 = document.getElementById('btnAno2026');
   const btn2027 = document.getElementById('btnAno2027');
   if (btn2026) btn2026.addEventListener('click', () => setAno(2026));
@@ -286,6 +301,14 @@ function bindEvents(): void {
 
   const btnTabMes = document.getElementById('btnCalTabMes');
   const btnTabBimestre = document.getElementById('btnCalTabBimestre');
+  document.querySelector('.cal-view-tabs-group')?.addEventListener('keydown', (event) => {
+    const key = (event as KeyboardEvent).key;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+    event.preventDefault();
+    const mes = key === 'Home' || (key !== 'End' && state.activeTab !== 'mes');
+    setTab(mes ? 'mes' : 'bimestre');
+    (mes ? btnTabMes : btnTabBimestre)?.focus();
+  });
   if (btnTabMes) btnTabMes.addEventListener('click', () => setTab('mes'));
   if (btnTabBimestre) btnTabBimestre.addEventListener('click', () => setTab('bimestre'));
 
@@ -328,14 +351,19 @@ function bindEvents(): void {
       const pill = target && typeof target.closest === 'function' ? target.closest('.cal-pill') : null;
       if (!pill) return;
       const cat = pill.getAttribute('data-category');
-      if (cat) setFiltro(cat);
+      if (cat) {
+        setFiltro(cat);
+        const details = pill.closest('details');
+        if (details) {
+          details.open = false;
+          details.querySelector('summary')?.focus({ preventScroll: true });
+        }
+      }
     });
   }
 
   const btnExport = document.getElementById('btnExportarIcal');
   if (btnExport) btnExport.addEventListener('click', () => exportarIcal());
-  const btnExportTop = document.getElementById('btnExportarIcalTop');
-  if (btnExportTop) btnExportTop.addEventListener('click', () => exportarIcal());
 
   const btnNovoEvt = document.getElementById('btnNovoEventoAgenda');
   if (btnNovoEvt) btnNovoEvt.addEventListener('click', () => abrirModalFormAgenda());

@@ -1,0 +1,166 @@
+/* Formulários carregados sob demanda e confirmações nativas do Hub. */
+@media screen {
+  dialog.olympos-native-dialog {
+    --font-display: var(--hub-display);
+    --font-body: var(--hub-body);
+    font-family: var(--font-body);
+    color: var(--text-main);
+  }
+  dialog.olympos-native-dialog::backdrop { background: rgb(5 10 23 / 63%); }
+  dialog.olympos-native-dialog > :is(.modal-card, .olympos-dialog-card) {
+    --modal-inline-padding: clamp(14px, 3vw, 24px);
+    background: var(--hub-panel);
+    color: var(--text-main);
+    border: 1px solid var(--hub-line);
+    border-radius: 20px;
+    margin-inline: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+    scroll-padding-block: 100px;
+  }
+  dialog.olympos-modal-dialog .modal-header {
+    background: var(--hub-panel);
+    border-color: var(--hub-line);
+    padding-block: 17px;
+    gap: 12px;
+  }
+  .olympos-modal-dialog .modal-title-wrap {
+    min-width: 0;
+    display: grid;
+    gap: 5px;
+    justify-items: start;
+  }
+  dialog.olympos-modal-dialog .modal-header h3, dialog .olympos-dialog-title {
+    font: 400 clamp(1.22rem, 2vw, 1.5rem)/1.25 var(--hub-display);
+    color: var(--text-main);
+    letter-spacing: -.025em;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  dialog.olympos-modal-dialog :is(.modal-context, .cal-modal-badge) {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font: 700 .79rem/1.3 var(--hub-body);
+    letter-spacing: .023em;
+    text-transform: uppercase;
+    color: var(--hub-link);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    white-space: normal;
+  }
+  dialog.olympos-modal-dialog .modal-header > :is(.icon-capsule-btn, .modal-close-btn) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    background: var(--hub-card);
+    color: var(--hub-link);
+    border: 1px solid var(--hub-line);
+    border-radius: 50%;
+    padding: 0;
+    cursor: pointer;
+    font: 400 1.45rem/1 var(--hub-body);
+  }
+  dialog.olympos-modal-dialog .modal-header > button:hover { border-color: var(--hub-link); }
+  .olympos-modal-dialog .modal-fields { display: grid; gap: 14px; }
+  .olympos-modal-dialog :is(.modal-body, .modal-fields, .transp-modal-form, .inv-dossie-grid) > *,
+  .olympos-modal-dialog :is(.form-grid-2,.form-grid-3,.inv-field-grid-2,.inv-field-grid-3,.transp-field-grid-2,.transp-field-grid-3) > * {
+    min-width: 0;
+  }
+  .olympos-modal-dialog .modal-body-scroll { max-height: none; overflow: visible; }
+  dialog.olympos-modal-dialog :is(.form-label, .field-group > label, #escolaSegmentosLabel) {
+    font: 600 .9rem/1.4 var(--hub-body);
+    color: var(--text-main);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .olympos-modal-dialog :is(.section-desc,.modal-memoria-subtitle), dialog .olympos-dialog-msg {
+    font: 400 .94rem/1.5 var(--hub-body);
+    color: var(--text-secondary);
+  }
+  #memoriaModal .modal-memoria-subtitle { word-break: normal; }
+  #modalInventarioExcluirModerador .inv-meta-item small {
+    font: 700 .88rem/1.4 var(--hub-body);
+    color: #ad2038;
+  }
+  html[data-theme=dark] #modalInventarioExcluirModerador .inv-meta-item small { color: #ff949c; }
+  html[data-contrast=high] #modalInventarioExcluirModerador .inv-meta-item small { color: var(--hub-gold); }
+  dialog.olympos-modal-dialog :is(.input-clean, .form-input), dialog .olympos-dialog-input {
+    max-width: 100%;
+    padding: 10px 12px;
+  }
+  .olympos-modal-dialog :is(input[type=checkbox], input[type=radio]) { accent-color: var(--hub-cta); }
+  .olympos-modal-dialog :is(olympos-dropzone, input[type=file], select, .pill-badge) { max-width: 100%; min-width: 0; }
+  .olympos-modal-dialog .pill-badge { white-space: normal; }
+  dialog.olympos-modal-dialog .modal-footer {
+    background: var(--hub-panel);
+    border-color: var(--hub-line);
+    gap: 10px;
+    padding-block: 14px;
+  }
+  dialog.olympos-modal-dialog .modal-body > .modal-footer {
+    margin-inline: calc(-1 * var(--modal-inline-padding));
+    margin-bottom: -1.25rem;
+  }
+  .olympos-modal-dialog .modal-footer .button-group, dialog .olympos-dialog-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .olympos-modal-dialog .modal-footer .btn, dialog .olympos-dialog-actions .btn { min-height: 44px; }
+  dialog .olympos-dialog-card { max-height: calc(100dvh - 32px); overflow: auto; }
+  dialog .olympos-dialog-input { background: var(--hub-card); border-color: var(--hub-line); color: var(--text-main); }
+  #memoriaModal .memoria-document-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  #memoriaModal .modal-footer { position: static; }
+  #modalInventarioDossie .inv-qr-box {
+    background: var(--hub-card);
+    color: var(--text-main);
+    border-color: var(--hub-line);
+  }
+  #invDossieQrSvg:not(:empty) {
+    background: white;
+    color: black;
+    padding: 8px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+  }
+  #invDossieQrSvg svg { margin: auto; height: auto; aspect-ratio: 1; }
+  #formInvDossieAnexo > :is(select, olympos-dropzone) { flex: 1 1 220px; }
+  @container modal-card (max-width: 520px) {
+    .olympos-modal-dialog :is(.form-grid-2,.form-grid-3,.inv-field-grid-2,.inv-field-grid-3,.transp-field-grid-2,.transp-field-grid-3,.inv-dossie-grid) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .olympos-modal-dialog .modal-footer > .btn { flex: 1 1 auto; }
+    .olympos-modal-dialog .modal-footer .button-group { width: 100%; }
+    .olympos-modal-dialog .modal-footer .button-group .btn { flex: 1 1 180px; }
+  }
+}
+/* Abaixo de 769px a folha responsiva usa 16px por 14px no corpo do formulário. */
+@media screen and (max-width: 768px) {
+  dialog.olympos-native-dialog > .modal-card { --modal-inline-padding: 14px; }
+  dialog.olympos-modal-dialog .modal-body > .modal-footer { margin-bottom: -16px; }
+}
+@media screen and (max-width: 600px) {
+  dialog.olympos-modal-dialog .modal-header { padding-block: 13px; }
+  dialog.olympos-modal-dialog .modal-footer { padding-block: 12px; gap: 8px; }
+  body dialog.olympos-modal-dialog .modal-body :is(input, textarea, select):is(.form-input,.input-clean) { font-size: 1rem; }
+}
+@media screen and (max-height: 600px), screen and (max-width: 480px) {
+  dialog.olympos-modal-dialog .modal-footer { position: static; }
+  dialog.olympos-modal-dialog > .modal-card { scroll-padding-bottom: 16px; }
+}
+@media screen and (max-height: 500px) {
+  dialog.olympos-modal-dialog .modal-header { position: static; }
+  dialog.olympos-modal-dialog > .modal-card { scroll-padding-top: 16px; }
+}

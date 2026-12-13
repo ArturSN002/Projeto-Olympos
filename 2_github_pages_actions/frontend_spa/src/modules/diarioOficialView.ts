@@ -148,9 +148,6 @@ function salvarEAtualizarBotaoLimparFiltros(): void {
       salvarEAtualizarBotaoLimparFiltros();
       renderizarTabela();
     },
-    () => {
-      document.getElementById('prometheusClearFiltersBtn')?.click();
-    },
   );
 
   try {
@@ -261,7 +258,7 @@ function atualizarOpcoesSecretaria(): void {
       ? window.OlymposApp.escapeHtml
       : (v: unknown) => String(v == null ? '' : v);
   sel.innerHTML =
-    `<option value="TODAS">Todas as Secretarias (${sorted.length})</option>` +
+    `<option value="TODAS">Todas (${sorted.length})</option>` +
     sorted.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
   if (prev !== 'TODAS' && secs.has(prev)) {
     sel.value = prev;
@@ -414,12 +411,15 @@ function parseDataPublicacao(dataStr: unknown): Date | null {
 function verificarFiltroPeriodo(dataStr: string, filtroPeriodo: string): boolean {
   if (!filtroPeriodo || filtroPeriodo === 'TODOS') return true;
   const dataAto = parseDataPublicacao(dataStr);
-  if (!dataAto) return true;
+  if (!dataAto) return filtroPeriodo !== 'HOJE' && filtroPeriodo !== 'ANO';
 
   const agora = new Date();
   const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
   const timestampAto = dataAto.getTime();
   const msPorDia = 24 * 60 * 60 * 1000;
+
+  if (filtroPeriodo === 'HOJE') return dataAto.toDateString() === hoje.toDateString();
+  if (filtroPeriodo === 'ANO') return dataAto.getFullYear() === hoje.getFullYear();
 
   if (filtroPeriodo === 'SEMANA') {
     const diaSemana = hoje.getDay();
@@ -469,6 +469,8 @@ function carregarPainel(): void {
   const restaurarSnapshotOfflineDiario = async () => {
     if (publicacoesUnificadas.length > 0) return;
     const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('diario');
+    // A consulta online ou outra leitura do cache pode ter terminado durante o await.
+    if (publicacoesUnificadas.length > 0) return;
     if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
       isLoaded = true;
       snap.items.forEach((cached: Record<string, any>) => {
@@ -594,6 +596,10 @@ function carregarPainel(): void {
   );
 }
 
+function normalizarBuscaDiario(texto: string): string {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+}
+
 function renderizarTabela(): void {
   const tbody = document.getElementById('prometheusTableBody');
   if (!tbody) return;
@@ -606,7 +612,7 @@ function renderizarTabela(): void {
   const escopoFilter = escopoEl ? escopoEl.value : 'SMEB';
   const secOrigEl = document.getElementById('prometheusSecretariaFilter') as HTMLSelectElement | null;
   const secOrigFilter = secOrigEl ? secOrigEl.value : 'TODAS';
-  const termFilter = ((document.getElementById('prometheusSearchInput') as HTMLInputElement | null)?.value || '').toLowerCase().trim();
+  const termFilter = normalizarBuscaDiario(getVal('prometheusSearchInput', ''));
 
   const filtered = publicacoesUnificadas.filter((p) => {
     const matchPeriod = verificarFiltroPeriodo(p.data, periodFilter);
@@ -625,6 +631,8 @@ function renderizarTabela(): void {
     }
 
     const matchSecOrig = secOrigFilter === 'TODAS' || (p.secretariaOrigem || p.setor) === secOrigFilter;
+    if (!matchPeriod || !matchSector || !matchEscopo || !matchSecOrig) return false;
+    if (!termFilter) return true;
     const blob = [
       p.titulo,
       p.codigo,
@@ -635,11 +643,8 @@ function renderizarTabela(): void {
       (p.servidores || []).join(' '),
       (p.matriculas || []).join(' '),
       p.origem || ''
-    ]
-      .join(' ')
-      .toLowerCase();
-    const matchTerm = !termFilter || blob.includes(termFilter);
-    return matchPeriod && matchSector && matchEscopo && matchSecOrig && matchTerm;
+    ].join(' ');
+    return normalizarBuscaDiario(blob).includes(termFilter);
   });
 
   const sortSelect = document.getElementById('prometheusSortFilter') as HTMLSelectElement | null;
@@ -666,7 +671,11 @@ function renderizarTabela(): void {
   }
 
   filtered.sort((a, b) => {
-    if (sortFilter === 'DATA_DESC') {
+    if (sortFilter === 'SMEB_DESC') {
+      const relevancia = Number(b.relevanciaSmeb !== false) - Number(a.relevanciaSmeb !== false);
+      if (relevancia) return relevancia;
+    }
+    if (sortFilter === 'DATA_DESC' || sortFilter === 'SMEB_DESC') {
       const da = parseDataPublicacao(a.data);
       const db = parseDataPublicacao(b.data);
       return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
@@ -686,36 +695,36 @@ function renderizarTabela(): void {
   });
 
   const activeBadge = document.getElementById('prometheusActivePeriodBadge');
+  const scopeSummary = document.getElementById('diarioEscopoResumo');
+  if (scopeSummary) scopeSummary.textContent = escopoEl?.selectedOptions[0]?.textContent || '';
   const countSummary = document.getElementById('prometheusCountSummary');
   const pagBar = document.getElementById('diarioPaginacaoBar');
   if (activeBadge && periodSelect) {
     const opt = periodSelect.options[periodSelect.selectedIndex];
-    activeBadge.textContent = opt ? opt.text.replace(/^[^\wÀ-ÿ]+/g, '').trim() : 'Esta Semana';
+    activeBadge.textContent = opt?.text || 'Última semana';
   }
 
   tbody.replaceChildren();
   if (filtered.length === 0) {
     if (countSummary) {
-      countSummary.textContent = `Exibindo 0 ato(s) • Total no acervo: ${publicacoesUnificadas.length} ato(s)`;
+      countSummary.textContent = 'Nenhum resultado';
     }
     if (pagBar) pagBar.classList.add('hidden');
 
-    const isPeriodoRestrito = periodFilter === 'SEMANA' || periodFilter === '15DIAS' || periodFilter === 'MES';
-    const mensagemVazia =
-      isPeriodoRestrito && !termFilter && sectorFilter === 'TODOS'
-        ? `Nenhuma publicação localizada no período selecionado (${activeBadge ? activeBadge.textContent : 'Esta Semana'}). O acervo monitorado conta com ${publicacoesUnificadas.length} ato(s) de edições anteriores.`
-        : 'Não foram encontrados atos oficiais ou arquivos para os filtros e termos selecionados. Tente ajustar os parâmetros de pesquisa ou ampliar o período.';
-
+    const isPeriodoRestrito = periodFilter !== 'TODOS';
+    const mensagemVazia = isPeriodoRestrito
+      ? 'Amplie o período para consultar outras edições ou limpe os filtros.'
+      : 'Tente outro termo, escopo ou secretaria.';
     renderTableEmptyState(tbody, {
       colspan: 4,
       icon: 'newspaper',
-      title: 'Nenhuma publicação localizada no período',
+      title: 'Nenhuma publicação encontrada',
       description: mensagemVazia,
       extraActions: [
         ...(isPeriodoRestrito
           ? [
               {
-                label: `Ver Todo o Acervo (${publicacoesUnificadas.length})`,
+                label: 'Ampliar período',
                 id: 'diarioVerTodoAcervoBtn',
                 variant: 'accent' as const,
                 onClick: () => {
@@ -728,29 +737,16 @@ function renderizarTabela(): void {
             ]
           : []),
         {
-          label: 'Limpar Filtros',
+          label: 'Limpar filtros',
           id: 'diarioLimparFiltrosBtn',
           variant: 'secondary',
           onClick: () => {
-            if (periodSelect) periodSelect.value = 'SEMANA';
-            const sec = document.getElementById('prometheusSectorFilter') as HTMLSelectElement | null;
-            const escSel = document.getElementById('prometheusEscopoFilter') as HTMLSelectElement | null;
-            const secOrig = document.getElementById('prometheusSecretariaFilter') as HTMLSelectElement | null;
-            const srch = document.getElementById('prometheusSearchInput') as HTMLInputElement | null;
-            if (sec) sec.value = 'TODOS';
-            if (escSel) escSel.value = 'TODOS';
-            if (secOrig) {
-              secOrig.value = 'TODAS';
-              syncSearchableSelect(secOrig);
-            }
-            if (srch) srch.value = '';
-            paginaAtual = 1;
-            salvarEAtualizarBotaoLimparFiltros();
-            renderizarTabela();
+            document.getElementById('prometheusClearFiltersBtn')?.click();
+            document.getElementById('prometheusSearchInput')?.focus();
           },
         },
         {
-          label: 'Atualizar Lista',
+          label: 'Atualizar lista',
           id: 'diarioAtualizarListaBtn',
           variant: 'primary',
           onClick: () => {
@@ -769,54 +765,51 @@ function renderizarTabela(): void {
   paginaAtual = pag.paginaAtual;
 
   if (countSummary) {
-    countSummary.textContent = `Exibindo ${pag.inicio}–${pag.fim} de ${filtered.length} ato(s) • Total no acervo: ${publicacoesUnificadas.length} ato(s)`;
+    countSummary.textContent = filtered.length === 1
+      ? '1 publicação'
+      : `${pag.inicio}–${pag.fim} de ${filtered.length} publicações`;
   }
 
   pag.items.forEach((item: PublicacaoUnificadaItem) => {
     const tr = document.createElement('tr');
     const escFn = window.OlymposApp.escapeHtml;
-    const nerBadges: string[] = [];
-    if (item.codigo) nerBadges.push(`Cód. ${escFn(item.codigo)}`);
-    if (item.servidores && item.servidores.length) nerBadges.push(`Servidor(es): ${escFn(item.servidores.join(', '))}`);
-    if (item.matriculas && item.matriculas.length) nerBadges.push(`Mat.: ${escFn(item.matriculas.join(', '))}`);
-    if (item.planilhaNome) {
-      const iconHtml = window.OlymposIcons
-        ? typeof window.OlymposIcons.inline === 'function'
-          ? window.OlymposIcons.inline('fileText', 12)
-          : window.OlymposIcons.ui('fileText', 12)
-        : '';
-      nerBadges.push(`${iconHtml} ${escFn(item.planilhaNome)}`);
-    }
-
-    const secBadge = escFn(item.secretariaOrigem || item.setor || 'SMEB');
-    const seloEscopo =
-      item.relevanciaSmeb !== false
-        ? '<span class="pill-badge pill-gold" style="font-size:10px; margin-left:4px;">SMEB</span>'
-        : '<span class="pill-badge" style="font-size:10px; margin-left:4px;">Geral Municipal</span>';
-    const modeloBadge = item.modeloIa
-      ? `<span class="pill-badge pill-purple" style="font-size:10px; margin-left:4px;">${escFn(String(item.modeloIa).includes('flash') ? 'Flash Lite' : 'Gemma 4')}</span>`
+    const origem = item.secretariaOrigem || item.setor;
+    const categoria = (item.categoria || 'Ato oficial').replace(/_/g, ' ');
+    const detalhes = [
+      item.servidores?.length ? `Servidores: ${item.servidores.join(', ')}` : '',
+      item.matriculas?.length ? `Matrículas: ${item.matriculas.join(', ')}` : '',
+      item.planilhaNome || '',
+    ].filter(Boolean);
+    const tags = (item.tagsIa || []).filter((tag) =>
+      String(tag).toUpperCase() !== categoria && String(tag).toUpperCase() !== 'SMEB'
+    ).slice(0, 5);
+    const data = parseDataPublicacao(item.data)?.toLocaleDateString('pt-BR') || item.data;
+    const href = sanitizeHref(item.url, '');
+    const pasta = href.includes('drive.google.com/drive/folders/');
+    const pdf = /\.pdf(?:$|[?#])/i.test(href) || href.includes('drive.google.com/file/');
+    const acao = pasta ? 'Abrir pasta' : pdf ? 'Abrir PDF' : 'Ver matéria';
+    const resumo = item.resumoIa
+      ? `<details class="diario-resumo-details"><summary>Resumo por IA</summary><p>${escFn(item.resumoIa)}</p>${item.modeloIa ? `<small>Modelo · ${escFn(item.modeloIa)}</small>` : ''}</details>`
       : '';
-    const resumoHtml = item.resumoIa
-      ? `<details class="diario-resumo-details"><summary>Ver Resumo Executivo (IA)</summary><p style="margin:4px 0 0;">${escFn(item.resumoIa)}</p></details>`
-      : '';
-    const tagsHtml =
-      Array.isArray(item.tagsIa) && item.tagsIa.length > 0
-        ? `<div class="diario-tags-row">${item.tagsIa.slice(0, 5).map((t) => `<span class="diario-tag-chip">#${escFn(t)}</span>`).join('')}</div>`
-        : '';
-    const safeDocUrl = sanitizeHref(item.url, '');
-    const docBtnLabel =
-      item.isDriveLink === false && item.urlMateria
-        ? 'Ver Matéria ↗'
-        : String(item.url || '').includes('diariomunicipal.com.br')
-          ? 'Ver Matéria ↗'
-          : 'Abrir PDF ↗';
-
-    tr.innerHTML =
-      `<td data-label="Data" style="font-family:var(--font-mono); font-size:12px;">${escFn(item.data)}</td>` +
-      `<td data-label="Setor"><span class="pill-badge pill-blue">${secBadge}</span><div style="margin-top:4px;">${seloEscopo}${modeloBadge}</div></td>` +
-      `<td data-label="Ato Oficial"><div style="font-weight:600; color:var(--text-main);">${escFn(item.titulo)}</div>${nerBadges.length ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${nerBadges.join(' • ')}</div>` : ''}${resumoHtml}${tagsHtml}</td>` +
-      `<td data-label="Documento" class="text-right">${safeDocUrl ? `<a href="${escFn(safeDocUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">${docBtnLabel}</a>` : '<span class="text-muted">--</span>'}</td>`;
-
+    tr.className = 'diario-ato';
+    tr.innerHTML = `
+      <td data-label="Data">
+        <span class="diario-data">${escFn(data)}</span>
+        ${item.codigo ? `<small>${escFn(item.codigo)}</small>` : ''}
+      </td>
+      <td data-label="Setor">
+        <span class="diario-tipo">${escFn(categoria)}</span>
+        ${origem ? `<small>${escFn(origem)}</small>` : ''}
+      </td>
+      <td data-label="Ato Oficial">
+        <div class="diario-card-title">${escFn(item.titulo)}</div>
+        ${detalhes.length ? `<small>${escFn(detalhes.join(' · '))}</small>` : ''}
+        ${resumo}
+        ${tags.length ? `<div class="diario-tags-row">${tags.map(tag => `<span>#${escFn(tag)}</span>`).join('')}</div>` : ''}
+      </td>
+      <td data-label="Documento" class="text-right">
+        ${href ? `<a href="${escFn(href)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="${acao} — ${escFn(item.titulo)}">${acao} ↗</a>` : '<span class="text-muted">Sem link</span>'}
+      </td>`;
     tbody.appendChild(tr);
   });
 

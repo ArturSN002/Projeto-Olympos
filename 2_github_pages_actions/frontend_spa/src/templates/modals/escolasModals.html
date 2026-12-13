@@ -2,8 +2,8 @@
       <div class="modal-card">
         <div class="modal-header">
           <div class="modal-title-wrap">
-            <span class="badge badge-purple" style="font-size: 0.72rem; margin-bottom: 4px;">Georreferenciamento Municipal SMEB</span>
-            <h3 id="modalCadastroEscolaTitulo" style="margin: 0; font-size: 1.22rem; font-weight: 700;">Cadastrar Nova Unidade Escolar</h3>
+            <span class="modal-context">Escolas · Rede de ensino</span>
+            <h3 id="modalCadastroEscolaTitulo" class="modal-title">Cadastrar Nova Unidade Escolar</h3>
           </div>
           <button id="closeModalCadastroEscolaBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
@@ -48,10 +48,10 @@
 
             <!-- Grupo de Múltiplos Segmentos Simultâneos -->
             <div class="field-group" style="margin-bottom: 14px;">
-              <label style="display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px;">
-                Segmentos de Atendimento * <span style="font-size: 11.5px; font-weight: normal; color: var(--text-muted);">(selecione todos os atendidos simultaneamente)</span>
-              </label>
-              <div class="escola-segmentos-grid" id="escolaSegmentosCheckboxes">
+              <span id="escolaSegmentosLabel">
+                Segmentos de atendimento * (selecione todos os que se aplicam)
+              </span>
+              <div role="group" aria-labelledby="escolaSegmentosLabel" class="escola-segmentos-grid" id="escolaSegmentosCheckboxes">
                 <label class="checkbox-pill">
                   <input type="checkbox" name="escolaSegmentos" value="Ed. Infantil" />
                   <span>Ed. Infantil</span>
@@ -139,7 +139,7 @@
             </div>
           </div>
 
-          <div class="modal-footer" style="padding: 14px 24px; border-top: 1px solid var(--border-hairline); display: flex; justify-content: flex-end; gap: 10px;">
+          <div class="modal-footer modal-footer-end">
             <button type="button" id="btnCancelarModalEscola" class="btn btn-secondary btn-sm">Cancelar</button>
             <button type="submit" id="btnSalvarEscola" class="btn btn-primary btn-sm">Salvar Unidade Escolar</button>
           </div>

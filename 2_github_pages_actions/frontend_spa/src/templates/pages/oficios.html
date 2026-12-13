@@ -1,19 +1,12 @@
-        <section class="page-view hidden" id="page-oficios">
+        <section class="page-view hidden docs-view" id="page-oficios" aria-labelledby="pageHeaderTitle">
           <div class="surface-card" data-ctrl-enter-target="gerarOficioRapidoBtn">
             <div class="card-header-row">
               <div>
-                <span class="section-eyebrow">EXPEDIENTE DE GABINETE</span>
-                <h2 class="section-title">Novo Ofício Oficial (Manual da Presidência PR/2018)</h2>
-                <p class="section-desc">Preenche o modelo institucional no Google Docs, arquiva na pasta oficial de Ofícios 2026 e incrementa a numeração setorial ou a memória de Apolo.</p>
+                <h2 class="section-title">Novo ofício</h2>
               </div>
-              <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button type="button" id="btnIrProtocolosEntrada" class="btn btn-secondary btn-sm">Protocolos Recebidos ↔ Chamados</button>
-                <a href="https://drive.google.com/drive/folders/1UMHKKCWgJTq4YtcWni1ixL6tHKwyLpcK" target="_blank" rel="noopener" class="folder-chip">
-                  <span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Ofícios 2026 <span class="external-arrow">↗</span>
-                </a>
-                <a href="https://docs.google.com/document/d/1ZXTlg2Wk5IKZ2Sg84HOnlePCOihccPFcYTd67wHUgkM/edit" target="_blank" rel="noopener noreferrer" class="folder-chip">
-                  <span class="svg-icon-inline" data-icon="olymposLogo"></span> Memória de Apolo <span class="external-arrow">↗</span>
-                </a>
+              <div class="header-actions doc-jumps">
+                <button type="button" id="btnIrProtocolosEntrada" class="btn btn-secondary btn-sm" aria-controls="oficiosProtocolosCard">Protocolos recebidos</button>
+                <button type="button" id="btnIrAcervoOficios" class="btn btn-secondary btn-sm" aria-controls="oficiosAcervoCard">Acervo emitido</button>
               </div>
             </div>
 
@@ -26,13 +19,14 @@
             </div>
 
             <div id="oficioSerieBanner" class="oficio-serie-banner" data-requires-auth="true">
-              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <span id="oficioSerieBadge" class="setor-pill is-encarregado">Série Setorial: --</span>
-                <span id="oficioSerieMeta" style="font-size: 0.82rem; color: var(--text-secondary);">Próximo Nº 2026: <strong id="oficioSerieProxNumero">--</strong> • Pasta: <code id="oficioSeriePastaNome">Ofícios 2026</code></span>
+              <div class="doc-series-meta" aria-live="polite">
+                <span id="oficioSerieBadge" class="setor-pill is-encarregado">Série do setor</span>
+                <span id="oficioSerieMeta">Próximo número <strong id="oficioSerieProxNumero">—</strong></span>
+                <span>Pasta <span id="oficioSeriePastaNome">Ofícios 2026</span></span>
               </div>
-              <div data-perm="oficios.ver_todos_setores" style="display: flex; align-items: center; gap: 8px;">
-                <label for="oficioSetorSelect" style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin: 0;">Emitir pelo setor:</label>
-                <select id="oficioSetorSelect" class="input-clean" style="width: min(100%, 260px); padding: 5px 10px; font-size: 0.82rem;">
+              <div data-perm="oficios.ver_todos_setores" class="field-group">
+                <label for="oficioSetorSelect">Setor emissor</label>
+                <select id="oficioSetorSelect" class="input-clean">
                   <option value="GABINETE">Gabinete da Secretaria (GS)</option>
                   <option value="PEDAGOGICO">Setor Pedagógico (PED)</option>
                   <option value="ADMINISTRATIVO">Setor Administrativo (ADM)</option>
@@ -49,39 +43,46 @@
             <div id="oficioFormDraftHost"></div>
             <div class="controls-grid oficio-meta-grid">
               <div class="field-group">
-                <label for="oficioNumeroInput">Nº do Ofício (Sugerido por Apolo)</label>
+                <label for="oficioNumeroInput">Nº do ofício</label>
                 <input type="text" id="oficioNumeroInput" class="input-clean" placeholder="--" />
               </div>
               <div class="field-group oficio-destinatario-field">
-                <label for="oficioDestinatarioInput">Destinatário / Cargo e Órgão</label>
-                <input type="text" id="oficioDestinatarioInput" class="input-clean" placeholder="Ex: Ao Senhor Secretário Municipal de Infraestrutura" />
+                <label for="oficioDestinatarioInput">Destinatário, cargo e órgão</label>
+                <input type="text" id="oficioDestinatarioInput" class="input-clean" placeholder="Ex. Secretário de Infraestrutura" />
               </div>
               <div class="field-group">
-                <label for="oficioFechoSelect">Fecho Oficial (PR/2018)</label>
-                <select id="oficioFechoSelect" class="input-clean">
-                  <option value="Atenciosamente,">Atenciosamente, (Mesma hierarquia ou inferior)</option>
-                  <option value="Respeitosamente,">Respeitosamente, (Autoridade superior)</option>
+                <label for="oficioFechoSelect">Fecho oficial</label>
+                <select id="oficioFechoSelect" aria-describedby="oficioFechoAjuda" class="input-clean">
+                  <option value="Atenciosamente,">Atenciosamente,</option>
+                  <option value="Respeitosamente,">Respeitosamente,</option>
                 </select>
+                <small id="oficioFechoAjuda">Use “Respeitosamente” para autoridade superior.</small>
               </div>
             </div>
 
             <div class="controls-grid oficio-body-grid">
               <div class="field-group">
-                <label for="oficioAssuntoInput">Assunto do Expediente</label>
-                <input type="text" id="oficioAssuntoInput" class="input-clean" placeholder="Ex: Solicitação de manutenção predial na Escola Municipal..." />
+                <label for="oficioAssuntoInput">Assunto</label>
+                <input type="text" id="oficioAssuntoInput" class="input-clean" placeholder="Ex. Manutenção predial da escola" />
               </div>
               <div class="field-group">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-                  <label for="oficioCorpoInput" style="margin: 0;">Texto Oficial do Ofício (Editor Híbrido PR/2018)</label>
-                  <button type="button" id="btnOficioInserirSnippet" class="btn btn-secondary btn-sm">Inserir da Biblioteca</button>
+                  <label for="oficioCorpoInput" style="margin: 0;">Texto do ofício</label>
+                  <button type="button" id="btnOficioInserirSnippet" class="btn btn-secondary btn-sm">Inserir da biblioteca</button>
                 </div>
                 <div id="oficioRichEditorHost"></div>
                 <textarea id="oficioCorpoInput" rows="6" class="input-clean" style="resize: vertical;" placeholder="Redija os parágrafos objetivos do expediente..."></textarea>
               </div>
             </div>
 
-            <div class="button-group" style="margin-top: 20px;">
-              <button id="gerarOficioRapidoBtn" class="btn btn-primary" data-perm="oficios.emitir">Emitir Ofício no Google Docs</button>
+            <div class="doc-issue-row">
+              <button id="gerarOficioRapidoBtn" class="btn btn-primary" data-perm="oficios.emitir">Emitir ofício no Google Docs</button>
+                <a href="https://drive.google.com/drive/folders/1UMHKKCWgJTq4YtcWni1ixL6tHKwyLpcK" target="_blank" rel="noopener" class="folder-chip">
+                  <span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Ofícios 2026 <span class="external-arrow">↗</span>
+                </a>
+                <a href="https://docs.google.com/document/d/1ZXTlg2Wk5IKZ2Sg84HOnlePCOihccPFcYTd67wHUgkM/edit" target="_blank" rel="noopener noreferrer" class="folder-chip">
+                  <span class="svg-icon-inline" data-icon="olymposLogo"></span> Memória de Apolo <span class="external-arrow">↗</span>
+                </a>
             </div>
 
             <div id="oficioRapidoOutput" class="job-result-card hidden"></div>
@@ -97,16 +98,14 @@
             </div>
           </div>
 
-          <section id="oficiosProtocolosCard" class="surface-card" data-requires-auth="true">
+          <section id="oficiosProtocolosCard" tabindex="-1" aria-label="Protocolos recebidos" class="surface-card" data-requires-auth="true">
             <div id="oficiosProtocolosEntradaRoot"></div>
           </section>
 
-          <section id="oficiosAcervoCard" class="surface-card oficios-acervo-card">
+          <section id="oficiosAcervoCard" tabindex="-1" aria-labelledby="oficiosAcervoTitulo" class="surface-card oficios-acervo-card">
             <div class="card-header-row">
               <div>
-                <span class="section-eyebrow">ÍNDICE DRIVE 2026 • OFÍCIOS GERADOS</span>
-                <h2 class="section-title">Acervo Emitido (Pasta 2026)</h2>
-                <p class="section-desc">Listagem paginada e pesquisável dos ofícios armazenados na pasta oficial de 2026 no Google Drive.</p>
+                <h2 class="section-title" id="oficiosAcervoTitulo">Acervo de ofícios</h2>
               </div>
               <a href="https://drive.google.com/drive/folders/1UMHKKCWgJTq4YtcWni1ixL6tHKwyLpcK" target="_blank" rel="noopener noreferrer" class="folder-chip">
                 <span class="svg-icon-inline" data-icon="folderDrive"></span> Abrir Pasta Ofícios <span class="external-arrow">↗</span>

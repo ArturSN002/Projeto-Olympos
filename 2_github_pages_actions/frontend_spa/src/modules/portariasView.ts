@@ -426,22 +426,14 @@ function copiarTodosOsLinks(): void {
 }
 
 export function alternarSubtab(tabKey: string): void {
-  const key = tabKey === 'licencas' || tabKey === 'acervo' ? tabKey : 'lote';
-  const mapTabs = [
-    { id: 'lote', btn: document.getElementById('subtabBtnPortariasLote'), pane: document.getElementById('subpanePortariasLote') },
-    { id: 'licencas', btn: document.getElementById('subtabBtnPortariasLicencas'), pane: document.getElementById('subpanePortariasLicencas') },
-    { id: 'acervo', btn: document.getElementById('subtabBtnPortariasAcervo'), pane: document.getElementById('subpanePortariasAcervo') }
-  ];
-
-  mapTabs.forEach((item) => {
-    const ativo = item.id === key;
-    if (item.btn) {
-      item.btn.classList.toggle('active', ativo);
-      item.btn.setAttribute('aria-selected', ativo ? 'true' : 'false');
-    }
-    if (item.pane) {
-      item.pane.classList.toggle('hidden', !ativo);
-    }
+  const tabs = document.querySelectorAll<HTMLButtonElement>('#page-portarias [role="tab"][data-subtab]');
+  const key = Array.from(tabs).some((btn) => btn.dataset.subtab === tabKey) ? tabKey : 'lote';
+  tabs.forEach((btn) => {
+    const ativo = btn.dataset.subtab === key;
+    btn.classList.toggle('active', ativo);
+    btn.setAttribute('aria-selected', String(ativo));
+    btn.tabIndex = ativo ? 0 : -1;
+    document.getElementById(btn.getAttribute('aria-controls') || '')?.classList.toggle('hidden', !ativo);
   });
 
   if (key === 'licencas' && window.OlymposViews?.licencas && typeof window.OlymposViews.licencas.init === 'function') {
@@ -464,9 +456,24 @@ function bindEvents(): void {
     }
   };
 
-  bind('subtabBtnPortariasLote', 'click', () => alternarSubtab('lote'));
-  bind('subtabBtnPortariasLicencas', 'click', () => alternarSubtab('licencas'));
-  bind('subtabBtnPortariasAcervo', 'click', () => alternarSubtab('acervo'));
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('#page-portarias [role="tab"][data-subtab]'));
+  tabs.forEach((btn, index) => {
+    bind(btn.id, 'click', () => alternarSubtab(btn.dataset.subtab || 'lote'));
+    if (btn.dataset.boundKeys) return;
+    btn.dataset.boundKeys = '1';
+    btn.addEventListener('keydown', (event) => {
+      const steps: Record<string, number> = {
+        Home: 0, End: tabs.length - 1,
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+      };
+      const next = tabs[steps[event.key]];
+      if (!next) return;
+      event.preventDefault();
+      next.click();
+      next.focus();
+    });
+  });
   bind('pincelOperacaoSelect', 'change', carregarCatalogo);
   bind('pincelPlanilhaSelect', 'change', handlePlanilhaChange);
   bind('pincelDryRunBtn', 'click', executarDryRun);

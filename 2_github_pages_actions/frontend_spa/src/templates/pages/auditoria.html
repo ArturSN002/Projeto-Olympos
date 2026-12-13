@@ -1,12 +1,12 @@
         <!-- =========================================================================
              PÁGINA 15: TRILHA DE AUDITORIA IMUTÁVEL (EXCLUSIVO MODERADOR)
              ========================================================================= -->
-        <section class="page-view hidden" id="page-auditoria" aria-labelledby="auditoriaSectionTitle">
+        <section class="page-view hidden hub-workspace" id="page-auditoria" aria-labelledby="auditoriaSectionTitle">
           <div class="surface-card">
             <div class="card-header-row" style="margin-bottom: 16px;">
               <div>
                 <span class="section-eyebrow">GOVERNANÇA &amp; LGPD • SOMENTE MODERADOR</span>
-                <h2 id="auditoriaSectionTitle" class="section-title">Trilha de Auditoria Imutável (audit_logs)</h2>
+                <h2 id="auditoriaSectionTitle" class="section-title">Registro de atividades</h2>
                 <p class="section-desc">
                   Registro append-only (sem UPDATE/DELETE) de acessos a dados sensíveis, edições nas 22 memórias Google Docs, numeração Apolo e alterações de papéis RBAC.
                 </p>
@@ -93,10 +93,10 @@
                   <table class="clean-table table-responsive-cards" id="tabelaAuditoriaLogs" data-custom-sort="true">
                     <thead>
                       <tr>
-                        <th class="th-sortable" data-audit-sort="timestamp" role="button" tabindex="0" aria-sort="descending">Data/Hora (UTC) <span class="th-sort-indicator" aria-hidden="true">▼</span></th>
-                        <th class="th-sortable" data-audit-sort="action" role="button" tabindex="0" aria-sort="none">Ação <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                        <th class="th-sortable" data-audit-sort="table_name" role="button" tabindex="0" aria-sort="none">Tabela / Recurso <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                        <th class="th-sortable" data-audit-sort="role_at_action" role="button" tabindex="0" aria-sort="none">Ator / Papel <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
+                        <th class="th-sortable" data-audit-sort="timestamp" scope="col" aria-sort="descending"><button type="button" class="hub-sort">Data/Hora (UTC) <span class="th-sort-indicator" aria-hidden="true">▼</span></button></th>
+                        <th class="th-sortable" data-audit-sort="action" scope="col" aria-sort="none"><button type="button" class="hub-sort">Ação <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                        <th class="th-sortable" data-audit-sort="table_name" scope="col" aria-sort="none"><button type="button" class="hub-sort">Tabela / Recurso <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                        <th class="th-sortable" data-audit-sort="role_at_action" scope="col" aria-sort="none"><button type="button" class="hub-sort">Ator / Papel <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
                         <th>Detalhes (Diff JSON)</th>
                       </tr>
                     </thead>
@@ -117,7 +117,7 @@
                   <div class="card-header-row" style="margin-bottom: 4px;">
                     <div>
                       <span class="section-eyebrow" style="font-size: 10px;">DISASTER RECOVERY &amp; INTEGRIDADE SHA-256</span>
-                      <h3 style="margin: 2px 0 0; font-size: 1.08rem;">Saúde de Backups &amp; DR (public.backup_runs)</h3>
+                      <h3 style="margin: 2px 0 0; font-size: 1.08rem;">Cópias de segurança e recuperação</h3>
                     </div>
                     <div class="button-group">
                       <button type="button" id="btnAtualizarBackupRuns" class="btn btn-secondary btn-sm">Atualizar Histórico DR</button>

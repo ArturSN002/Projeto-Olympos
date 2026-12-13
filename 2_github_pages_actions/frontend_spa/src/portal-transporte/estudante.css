@@ -1,0 +1,276 @@
+@import '../styles/hub-tokens.css';
+
+/* A impressão e a identificação por turno seguem o modelo da carteira. */
+@media screen {
+  body {
+    --font-display: var(--hub-display);
+    --font-body: var(--hub-body);
+    --cta-primary-bg: var(--hub-cta);
+    --cta-primary-text: var(--hub-on-cta);
+    --cta-primary-hover: color-mix(in srgb, var(--hub-cta) 90%, var(--text-primary));
+    --accent-text: var(--hub-link);
+    --accent-primary: var(--hub-link);
+    --brand-gold: var(--hub-gold);
+    --focus-ring: var(--hub-link);
+    --shadow-card: none;
+    --hero-mesh: none;
+    --student-pad: clamp(14px, 2vw, 22px);
+    background: var(--bg-base);
+    font-family: var(--font-body);
+  }
+  .portal-header-inner, .portal-nav-inner, .portal-main {
+    width: var(--hub-width);
+    max-width: none;
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+  .ambient-glow, .subtle-grid { display: none; }
+  .portal-header, .portal-nav { background: var(--bg-base); box-shadow: none; }
+  .portal-brand-badge { color: var(--hub-gold); background: transparent; border-color: var(--hub-gold); }
+  .portal-title { font: 400 1.22rem/1.3 var(--font-display); letter-spacing: -.025em; }
+  .portal-eyebrow { display: none; }
+  .portal-nav-inner { justify-content: space-between; gap: 4px; }
+  .portal-nav-link { font: 600 .92rem/1.3 var(--font-body); }
+  .portal-nav-link.active, :root[data-theme] .portal-nav-dropdown.active > .portal-nav-link {
+    color: var(--hub-on-cta);
+    background: var(--hub-cta);
+  }
+  .portal-edition-pill { font-family: var(--font-body); letter-spacing: .02em; }
+  .portal-dropdown-menu, .portal-mobile-sidebar, .portal-login-dialog-card {
+    border-color: var(--hub-line);
+    background: var(--hub-panel);
+  }
+  .portal-main { padding-block: clamp(18px,2.5vw,32px) 42px; gap: 18px; }
+  .portal-main:focus { outline: 0; }
+  .portal-home-title:focus, .portal-hero-title:focus { outline-offset: 4px; }
+  .portal-hero { padding: 0; gap: 6px; }
+  .portal-hero .eyebrow-dot { display: none; }
+  .student-kicker, .portal-hero .eyebrow-pill, .portal-login-eyebrow {
+    background: none;
+    border: none;
+    padding: 0;
+    font: 700 .78rem/1.4 var(--font-body);
+    text-transform: uppercase;
+    color: var(--hub-link);
+    letter-spacing: .055em;
+  }
+  .portal-hero-title, .portal-home-title {
+    font: 400 clamp(1.65rem,3vw,2.3rem)/1.15 var(--font-display);
+    color: var(--text-primary);
+    letter-spacing: -.025em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  #portalHeroAccent { background: none; color: inherit; -webkit-text-fill-color: currentColor; }
+  .portal-home-subtitle, .portal-hero-sub {
+    color: var(--text-secondary);
+    font: 400 1rem/1.5 var(--font-body);
+    max-width: 70ch;
+    margin: 0;
+  }
+  .portal-card {
+    --card-pad: var(--student-pad);
+    background: var(--hub-panel);
+    border-color: var(--hub-line);
+    box-shadow: none;
+    min-width: 0;
+  }
+  .portal-card::before { content: none; }
+  .portal-card:hover, .btn-portal:hover { transform: none; }
+  .portal-card .portal-section-head { margin-block: 0 16px; padding: 0; border: 0; }
+  .portal-section-head h2, .portal-home-card h3, .portal-etapa-titulo, .portal-login-dialog-head h2 {
+    color: var(--text-primary);
+    font: 400 1.2rem/1.3 var(--font-display);
+    letter-spacing: -.015em;
+  }
+  .portal-muted { color: var(--text-secondary); line-height: 1.5; }
+  .portal-field :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+    background-color: var(--hub-card);
+    border-color: var(--hub-line);
+    border-radius: 10px;
+    color: var(--text-primary);
+    min-width: 0;
+    min-height: 44px;
+    font: 500 .95rem/1.4 var(--font-body);
+  }
+  .portal-field :is(input,textarea)::placeholder { color: var(--text-secondary); opacity: 1; }
+  .portal-field label, .portal-field > span { color: var(--text-primary); font: 600 .9rem/1.35 var(--font-body); }
+  .portal-fieldset, .portal-subbox, .portal-empty-state, .portal-login-dialog-head {
+    background: var(--hub-card);
+    border-color: var(--hub-line);
+  }
+  .btn-portal, .portal-pill-tab, .portal-login-tab {
+    min-height: 44px;
+    padding: 10px 15px;
+    font: 600 .92rem/1.3 var(--font-body);
+    border-radius: 10px;
+    text-align: center;
+    white-space: normal;
+    box-shadow: none;
+  }
+  .btn-portal-sm { font-size: .87rem; padding: 8px 12px; }
+  .btn-portal-secondary, .btn-portal-ghost:not(.is-danger), .portal-login-tab, .portal-pill-tab {
+    background: var(--hub-card);
+    color: var(--hub-link);
+    border: 1px solid var(--hub-line);
+  }
+  .btn-portal-primary, .portal-pill-tab.active, .portal-login-tab.active {
+    color: var(--hub-on-cta);
+    border-color: var(--hub-cta);
+    background: var(--hub-cta);
+  }
+  :is(.btn-portal,.portal-home-link-btn,.portal-login-tab,.portal-pill-tab):hover:not(:disabled) {
+    border-color: var(--hub-link);
+    box-shadow: none;
+  }
+  :is(button,a,select,textarea,input):focus-visible {
+    outline: 3px solid var(--hub-link);
+    outline-offset: 3px;
+  }
+  :is(.portal-step-pane, .portal-etapa-titulo, input, select, button) { scroll-margin-block: 140px 86px; }
+  .portal-stepper .stepper-item { font: 600 .9rem/1.3 var(--font-body); border-radius: 10px; }
+  .portal-stepper .stepper-item[data-step-state=done]::before { margin-inline-end: .3em; }
+  .portal-step-pane > .portal-fieldset { margin-block-start: 14px; }
+  .portal-stepper .stepper-item:not(.active):not([data-step-state=done]) {
+    background: var(--hub-card); color: var(--text-secondary); border-color: var(--hub-line);
+  }
+
+  /* Acesso rápido e resumo da credencial */
+  .portal-home-view { gap: clamp(20px,3vw,34px); }
+  .portal-home-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(335px,1fr);
+    gap: clamp(18px,3vw,40px);
+    align-items: center;
+    background: transparent;
+  }
+  .portal-home-hero-main { display: grid; gap: 12px; min-width: 0; }
+  .portal-home-title { font-size: clamp(2rem,3.65vw,2.85rem); max-width: 23ch; }
+  .portal-home-subtitle { max-width: 54ch; }
+  .portal-home-cta-row { margin-top: 5px; }
+  .student-context { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--text-secondary); }
+  .student-context span, .portal-home-card h3 { display: flex; align-items: center; gap: 8px; }
+  .student-context span { font: 500 .89rem/1.4 var(--font-body); }
+  .student-context svg, .portal-home-card h3 svg { width: 19px; height: 19px; color: var(--hub-gold); flex: none; }
+  .portal-home-credential-card, .portal-home-card {
+    min-width: 0;
+    border: 1px solid var(--hub-line);
+    border-radius: 16px;
+    box-shadow: none;
+    background: var(--hub-panel);
+  }
+  .portal-home-credential-card { overflow: hidden; }
+  .portal-credential-banner, .portal-credential-body { padding: 16px 18px; }
+  .portal-credential-banner-neutral { background: var(--hub-card); color: var(--text-primary); }
+  .portal-credential-banner-neutral .portal-credential-sigla { color: var(--hub-gold); }
+  .portal-credential-eyebrow { font: 600 .82rem/1.4 var(--font-body); text-transform: none; letter-spacing: 0; }
+  .portal-credential-banner-neutral .portal-credential-eyebrow { color: var(--hub-link); }
+  .portal-credential-title { font: 400 1.35rem/1.3 var(--font-display); }
+  .portal-credential-body { display: grid; gap: 14px; }
+  .portal-credential-body p { margin: 0; font-size: .95rem; }
+  .portal-credential-person-meta { min-width: 0; overflow-wrap: anywhere; }
+  .portal-credential-actions { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%,168px),1fr)); }
+  .portal-home-card { padding: 17px; gap: 14px; }
+  .portal-home-card h3 { margin: 0; font-size: 1.12rem; }
+  .portal-home-card-actions { gap: 7px; }
+  .portal-home-link-btn {
+    border: 1px solid var(--hub-line);
+    background: var(--hub-card);
+    min-height: 46px;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font: 600 .91rem/1.3 var(--font-body);
+  }
+  .portal-home-link-btn svg { color: var(--hub-link); }
+
+  /* O código fica junto da identificação. A gestão da cópia vem depois. */
+  #viewCarteira .portal-section-head { text-align: center; }
+  #viewCarteira .portal-section-head, #viewInscricao .portal-section-head { margin-bottom: 0; }
+  #viewCarteira .carteira-boarding-actions { justify-content: center; }
+  #viewCarteira .carteira-boarding-actions > button { min-height: 44px; }
+  .portal-profile-ident { min-width: 0; overflow-wrap: anywhere; }
+  #contaLogadaBox .portal-subbox { background: var(--hub-card); }
+  #viewCarteira .portal-header-actions { justify-content: center; margin-top: 18px; }
+  #viewCarteira .portal-result-area { margin-top: 0; }
+  .carteira-card { border-color: var(--hub-line); max-inline-size: 52rem; }
+  .carteira-card:not(.carteira-qr-spotlight) .carteira-body {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(185px,.58fr);
+    gap: 16px;
+    align-items: center;
+  }
+  .carteira-card:not(.carteira-qr-spotlight) .carteira-footer-qr {
+    grid-column: 2;
+    grid-row: 1/3;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    text-align: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+  }
+  .carteira-qr-img { margin: auto; width: min(100%,180px); }
+  .carteira-card.carteira-qr-spotlight .carteira-footer-qr { order: -1; }
+  .carteira-grid-details { background: var(--hub-card); border-color: var(--hub-line); }
+  .carteira-lbl { color: var(--text-secondary); font: 600 .78rem/1.3 var(--font-body); }
+  .carteira-hash { overflow-wrap: anywhere; }
+  #viewCarteira [data-carteira-qr-spotlight] { background: var(--hub-cta); color: var(--hub-on-cta); }
+}
+@media screen and (max-width: 920px) {
+  .portal-home-hero { grid-template-columns: minmax(0,1fr); }
+  .portal-home-title { max-width: 100%; }
+  .portal-home-grid { grid-template-columns: minmax(0,1fr); }
+  .portal-home-hero-main { gap: 10px; }
+  .portal-home-card-actions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .portal-home-link-btn { text-align: left; }
+}
+@media screen and (max-width: 760px) {
+  .portal-header-inner { padding-block: 6px; }
+  .portal-title { font-size: 1.04rem; }
+  .portal-main { padding-top: 18px; gap: 14px; }
+  .portal-hero-sub, .portal-hero-meta { display: none; }
+  .portal-home-title { font-size: 1.85rem; }
+  .portal-home-card { padding: 14px; gap: 10px; }
+  .portal-home-card-actions { grid-template-columns: minmax(0,1fr); }
+  .portal-card { --card-pad: 14px; }
+  .portal-field :is(input:not([type=checkbox],[type=radio]),select,textarea) { font-size: 1rem; }
+  .portal-stepper .stepper-item { padding: 9px 4px; font-size: .83rem; }
+  .portal-credential-banner, .portal-credential-body { padding: 13px; }
+  .portal-step-actions { background: var(--hub-panel); }
+  #viewCarteira :is(.portal-header-actions,.carteira-boarding-actions) > button { width: 100%; }
+  #contaLogadaBox .portal-actions-row:not(.portal-push-row) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #contaLogadaBox .portal-actions-row .btn-portal { padding-inline: 7px; }
+  #viewCarteira.portal-card { padding: 12px; }
+  .portal-section-head .portal-muted { font-size: .9rem; }
+  .portal-subbox { padding: 14px; }
+  .carteira-card:not(.carteira-qr-spotlight) .carteira-body { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 12px; }
+  .carteira-card:not(.carteira-qr-spotlight) .carteira-footer-qr {
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: minmax(100px, .9fr) minmax(0,1fr);
+    align-items: center;
+    text-align: left;
+  }
+  .carteira-nome { font-size: 1rem; }
+  .carteira-photo { width: 60px; height: 78px; }
+  .carteira-qr-img { width: min(100%,156px); }
+  .carteira-grid-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .carteira-grid-details > div { overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 465px) {
+  .portal-brand-badge { width: 29px; height: 29px; }
+  .portal-brand { gap: 7px; }
+  .portal-header-inner { gap: 3px; }
+  .portal-home-cta-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .portal-credential-actions { grid-template-columns: 1fr; }
+  .student-context { gap: 8px 12px; }
+  .student-context span { font-size: .82rem; }
+  .student-context svg { width: 16px; height: 16px; }
+  .portal-login-tab { padding-inline: 7px; font-size: .8rem; }
+}
+
+@media screen and (max-width: 359px) {
+  .portal-brand-badge { display: none; }
+  .portal-title { font-size: .98rem; }
+  #contaLogadaBox .portal-actions-row:not(.portal-push-row) { grid-template-columns: 1fr; }
+}

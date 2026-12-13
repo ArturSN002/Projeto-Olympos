@@ -429,8 +429,8 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
   };
 
   const modeTitle = mode === 'HOMERO'
-    ? 'Importação Inteligente de Portarias (CSV / XLSX)'
-    : 'Importação Inteligente de Participantes (CSV / XLSX)';
+    ? 'Importar portarias'
+    : 'Importar participantes';
   const modeDesc = mode === 'HOMERO'
     ? 'Valida servidor, matrícula, cargo, tipo/ato e data de início antes de despachar para o Pincel de Homero.'
     : 'Valida nome, e-mail, carga horária (> 0), atividade/evento e detecta duplicidades antes da Lira de Orfeu.';
@@ -439,20 +439,20 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
     `<div class="batch-importer-shell" id="${uid}-shell">` +
       `<div class="batch-importer-header">` +
         `<div>` +
-          `<span class="section-eyebrow" style="font-size: 10px;">LOTE INTELIGENTE • ${esc(mode)}</span>` +
-          `<h3 style="margin: 2px 0 4px; font-size: 1.05rem;">${esc(modeTitle)}</h3>` +
-          `<p class="section-desc" style="margin: 0; font-size: 12.5px;">${esc(modeDesc)}</p>` +
+          `<span class="modal-context">Lote · ${esc(mode)}</span>` +
+          `<h3>${esc(modeTitle)}</h3>` +
+          `<p class="section-desc">${esc(modeDesc)}</p>` +
         `</div>` +
         `<div class="button-group">` +
           `<button type="button" id="${uid}-tpl-btn" class="btn btn-ghost btn-sm">Baixar Modelo CSV</button>` +
-          `<button type="button" id="${uid}-add-row-btn" class="btn btn-secondary btn-sm">+ Linha Manual</button>` +
+          `<button type="button" id="${uid}-add-row-btn" class="btn btn-secondary btn-sm">+ Adicionar linha</button>` +
         `</div>` +
       `</div>` +
       `<div id="${uid}-dropzone" class="batch-dropzone" tabindex="0" role="button" aria-label="Solte planilha CSV ou XLSX aqui ou clique para selecionar">` +
-        `<p class="batch-dropzone-title">Arraste e solte um arquivo <code>.csv</code>, <code>.xlsx</code> ou <code>.xls</code></p>` +
-        `<p class="batch-dropzone-sub" id="${uid}-file-label">Ou clique para escolher no computador — processamento local sem upload prévio.</p>` +
+        `<p class="batch-dropzone-title">Arraste uma planilha <code>.csv</code>, <code>.xlsx</code> ou <code>.xls</code></p>` +
+        `<p class="batch-dropzone-sub" id="${uid}-file-label">A conferência inicial é feita neste aparelho.</p>` +
         `<input type="file" id="${uid}-file-input" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" />` +
-        `<span class="btn btn-secondary btn-sm">Selecionar Planilha</span>` +
+        `<span class="btn btn-secondary btn-sm">Escolher planilha</span>` +
       `</div>` +
       `<div id="${uid}-summary" class="batch-summary-bar hidden">` +
         `<div class="batch-counters-group">` +
@@ -461,13 +461,13 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
           `<span id="${uid}-total-count" class="pill-badge pill-blue">0 linhas</span>` +
         `</div>` +
         `<div class="button-group">` +
-          `<button type="button" id="${uid}-preview-btn" class="btn btn-secondary btn-sm">Pré-visualizar Minutas</button>` +
+          `<button type="button" id="${uid}-preview-btn" class="btn btn-secondary btn-sm">Conferir minutas</button>` +
           `<button type="button" id="${uid}-clear-btn" class="btn btn-ghost btn-sm">Limpar Lote</button>` +
           `<button type="button" id="${uid}-send-btn" class="btn btn-primary btn-sm">Enviar Lote Válido</button>` +
         `</div>` +
       `</div>` +
       `<div id="${uid}-table-wrap" class="batch-table-wrap hidden">` +
-        `<table class="batch-table">` +
+        `<table class="batch-table" aria-label="Linhas do lote">` +
           `<thead><tr>` +
             `<th style="width: 52px;">#</th>` +
             cols.map((c) => `<th>${esc(c.label)}</th>`).join('') +
@@ -499,13 +499,13 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
     const modalRoot = document.getElementById('modal-root') || document.body;
     const modal = document.createElement('dialog') as HTMLDialogElement;
     modal.id = modalId;
-    modal.className = 'olympos-native-dialog olympos-batch-preview-dialog';
+    modal.className = 'olympos-native-dialog olympos-modal-dialog olympos-modal-lg olympos-batch-preview-dialog';
     modal.setAttribute('aria-labelledby', `${uid}-preview-title`);
     modal.setAttribute('closedby', 'any');
     modal.innerHTML =
       `<div class="modal-card batch-preview-modal-card">` +
         `<div class="modal-header">` +
-          `<h3 id="${uid}-preview-title" style="margin: 0; font-size: 1.08rem;">Pré-visualização de Minuta Mesclada</h3>` +
+          `<div class="modal-title-wrap"><span class="modal-context">Emissão em lote</span><h3 id="${uid}-preview-title" class="modal-title">Prévia da minuta</h3></div>` +
           `<button type="button" id="${uid}-preview-close-x" class="icon-capsule-btn" aria-label="Fechar pré-visualização">✕</button>` +
         `</div>` +
         `<div class="modal-body">` +
@@ -654,7 +654,7 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
             const val = vRow.data[col.key] || '';
             const errMsg = vRow.errors[col.key] || '';
             return (
-              `<td>` +
+              `<td data-label="${esc(col.label)}">` +
                 `<input type="text" class="batch-cell-input${errMsg ? ' batch-cell-invalid' : ''}" ` +
                   `data-batch-row-idx="${idx}" data-batch-col="${esc(col.key)}" ` +
                   `value="${esc(val)}" placeholder="${esc(col.placeholder)}" ` +
@@ -694,7 +694,7 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
       state.fileName = file.name;
       if (fileLabel) {
         fileLabel.textContent = parsed.length > 0
-          ? `Arquivo carregado: ${file.name} (${parsed.length} linha(s))`
+          ? `${file.name} · ${parsed.length} linha${parsed.length === 1 ? '' : 's'}`
           : `Arquivo "${file.name}" não contém registros utilizáveis.`;
       }
       renderFullTable();
@@ -763,7 +763,7 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
   document.getElementById(`${uid}-clear-btn`)?.addEventListener('click', () => {
     state.rows = [];
     state.validated = [];
-    if (fileLabel) fileLabel.textContent = 'Ou clique para escolher no computador — processamento local sem upload prévio.';
+    if (fileLabel) fileLabel.textContent = 'A conferência inicial é feita neste aparelho.';
     renderFullTable();
   });
   previewBtn?.addEventListener('click', () => {

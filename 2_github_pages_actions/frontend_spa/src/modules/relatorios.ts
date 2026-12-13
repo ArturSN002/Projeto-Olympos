@@ -330,7 +330,7 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
   setTxt(
     'kpiRelPortariasSub',
     rel.portariasPorSubcategoria.length
-      ? `${rel.portariasPorSubcategoria.length} subcategoria(s) com movimento`
+      ? `${rel.portariasPorSubcategoria.length} subcategoria${rel.portariasPorSubcategoria.length === 1 ? '' : 's'} com movimento`
       : 'Sem portarias registradas no mês'
   );
 
@@ -362,7 +362,7 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
       : `Atos FEMURN em ${rel.competencia}`
   );
 
-  setTxt('relatoriosChartPortariasTotal', `${rel.portariasTotal} ato(s)`);
+  setTxt('relatoriosChartPortariasTotal', `${rel.portariasTotal} ${rel.portariasTotal === 1 ? 'ato' : 'atos'}`);
   const portChartWrap = document.getElementById('relatoriosChartPortariasSvgWrap');
   const chartItems = rel.portariasPorSubcategoria.map((s) => ({
     label: SUBCATEGORIA_LABELS[s.subcategoria] || s.subcategoria,
@@ -376,7 +376,7 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
     });
   }
 
-  setTxt('relatoriosChartPendenciasTotal', `${rel.pendenciasRecebidas} demanda(s)`);
+  setTxt('relatoriosChartPendenciasTotal', `${rel.pendenciasRecebidas} ${rel.pendenciasRecebidas === 1 ? 'demanda' : 'demandas'}`);
   const pendChartWrap = document.getElementById('relatoriosChartPendenciasSetorSvgWrap');
   const chartSetores = rel.pendenciasPorSetor.map((s) => ({
     label: s.setor,
@@ -594,17 +594,18 @@ export async function carregarRelatorioMensal(anoInput?: number, mesInput?: numb
       console.warn('[Relatórios] RPC rpc_relatorio_executivo_mensal indisponível ou retornou erro, tentando consolidação direta:', error.message);
       relatorio = await fallbackConsultarTabelasDireto(client, ano, mes);
       if (statusBanner) {
-        statusBanner.textContent = `Relatório consolidado (${relatorio.competencia}) via consulta direta às tabelas operacionais.`;
+        statusBanner.textContent = `Relatório de ${relatorio.competencia} atualizado por consulta direta às tabelas.`;
       }
     } else {
       relatorio = normalizarPayloadRelatorio(data, ano, mes);
       if (statusBanner) {
-        statusBanner.textContent = `Prestação de contas oficial (${relatorio.competencia}) gerada com sucesso via Supabase RPC.`;
+        statusBanner.textContent = `Relatório de ${relatorio.competencia} atualizado.`;
       }
     }
 
     ultimoRelatorio = relatorio;
     renderizarRelatorioNaTela(relatorio);
+    informarCompetenciaExibida();
     return relatorio;
   } catch (err: any) {
     if (statusBanner) {
@@ -616,7 +617,7 @@ export async function carregarRelatorioMensal(anoInput?: number, mesInput?: numb
     carregando = false;
     if (btn) {
       btn.disabled = false;
-      btn.textContent = 'Gerar Prestação de Contas';
+      btn.textContent = 'Gerar relatório';
     }
   }
 }
@@ -745,10 +746,26 @@ export async function exportarRelatorioXlsxMultiAbas(relInput?: RelatorioMensalN
   }
 }
 
+// Os seletores indicam a próxima consulta. As exportações usam o último relatório gerado.
+function informarCompetenciaExibida(): void {
+  const aviso = document.getElementById('relatoriosAvisoCompetencia');
+  const ano = document.querySelector<HTMLSelectElement>('#relatoriosAnoSelect');
+  const mes = document.querySelector<HTMLSelectElement>('#relatoriosMesSelect');
+  if (!aviso || !ano || !mes) return;
+  const rel = ultimoRelatorio;
+  const alterada = rel && (Number(ano.value) !== rel.ano || Number(mes.value) !== rel.mes);
+  aviso.hidden = !alterada;
+  aviso.textContent = alterada
+    ? 'Os dados e as exportações ainda são de ' + rel.competencia + '. Selecione “Gerar relatório” para atualizar o período.'
+    : '';
+}
+
 function bindEvents(): void {
   const anoSel = document.getElementById('relatoriosAnoSelect') as HTMLSelectElement | null;
   const mesSel = document.getElementById('relatoriosMesSelect') as HTMLSelectElement | null;
   const now = new Date();
+  anoSel?.addEventListener('change', informarCompetenciaExibida);
+  mesSel?.addEventListener('change', informarCompetenciaExibida);
   if (anoSel && !anoSel.dataset.initDefault) {
     anoSel.dataset.initDefault = '1';
     const curYear = String(now.getFullYear());

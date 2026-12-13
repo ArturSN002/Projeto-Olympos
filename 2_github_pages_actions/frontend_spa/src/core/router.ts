@@ -22,16 +22,15 @@ export const PAGES: Record<string, PageMeta> = {
     category: 'gabinete'
   },
   oficios: {
-    eyebrow: 'REDAÇÃO OFICIAL • PADRÃO PR/2018',
-    title: 'Emissão de Ofícios Institucionais.',
-    subtitle:
-      'Geração imediata de expedientes oficiais formatados no Google Docs com numeração sequencial por setor ou Gabinete.',
+    eyebrow: 'Redação oficial · PR/2018',
+    title: 'Ofícios institucionais',
+    subtitle: 'Redija o ofício, confira a numeração do setor e emita o documento no Google Docs.',
     category: 'atos'
   },
   portarias: {
-    eyebrow: 'PORTARIAS & ATOS NORMATIVOS • PINCEL DE HOMERO',
-    title: 'Portarias de Licenças e Readaptações.',
-    subtitle: 'Verificação prévia de dados funcionais, numeração sequencial e emissão em lote de portarias no Google Docs.',
+    eyebrow: 'Atos normativos · Pincel de Homero',
+    title: 'Portarias',
+    subtitle: 'Valide e emita portarias de licença, anulação e readaptação funcional.',
     category: 'atos'
   },
   licencas: {
@@ -42,126 +41,118 @@ export const PAGES: Record<string, PageMeta> = {
     category: 'atos'
   },
   certificados: {
-    eyebrow: 'CERTIFICADOS & EVENTOS • LIRA DE ORFEU',
-    title: 'Certificados e Declarações Autenticáveis.',
-    subtitle:
-      'Padronização de listas de participantes, QR Code de verificação de autenticidade, geração de PDFs e envio institucional.',
+    eyebrow: 'Formação continuada · Lira de Orfeu',
+    title: 'Certificados e declarações',
+    subtitle: 'Organize a lista de participantes, gere PDFs com código de verificação e envie por e-mail.',
     category: 'atos'
   },
   relatorios: {
-    eyebrow: 'PRESTAÇÃO DE CONTAS • SMEB 2026',
-    title: 'Relatórios Executivos Mensais.',
-    subtitle:
-      'Consolidação mensal de ofícios, portarias, licenças, SLA de pendências e atos FEMURN com exportação em PDF e XLSX em 1 clique.',
+    eyebrow: 'Prestação de contas · SMEB',
+    title: 'Relatórios mensais',
+    subtitle: 'Consulte a produção documental, os atendimentos e as publicações da competência selecionada.',
     category: 'atos'
   },
   'diario-oficial': {
-    eyebrow: 'PUBLICAÇÕES OFICIAIS • MONITORAMENTO DIÁRIO',
-    title: 'Vigilância do Diário Oficial FEMURN.',
-    subtitle:
-      'Acompanhamento diário dos atos da FEMURN, Diário Oficial de Ceará-Mirim e triagem inteligente com Gemma / Gemini.',
+    eyebrow: 'Publicações municipais · Fogo de Prometheus',
+    title: 'Diário Oficial FEMURN',
+    subtitle: 'Consulte os atos de Ceará-Mirim, filtre por secretaria e abra a publicação original.',
     category: 'inteligencia'
   },
   'papiro-cadmo': {
-    eyebrow: 'QUADRO DE PERMUTAS • MOBILIDADE INTERMUNICIPAL',
-    title: 'Monitoramento Mensal de Servidores Permutados.',
-    subtitle: 'Acompanhamento mensal de permutas e cessões de servidores entre Ceará-Mirim e redes parceiras.',
+    eyebrow: 'Mobilidade intermunicipal · Papiro de Cadmo',
+    title: 'Permutas e cessões',
+    subtitle: 'Consulte os termos de permuta, a rede parceira e a vigência de cada movimentação.',
     category: 'inteligencia'
   },
   servidores: {
-    eyebrow: 'QUADRO FUNCIONAL UNIFICADO • RN & MUNICÍPIOS',
-    title: 'Consulta Integrada de Servidores Públicos.',
-    subtitle:
-      'Pesquisa cadastral, dossiê funcional detalhado, lotação e auditoria de vínculos em 16 entes públicos monitorados no RN (Ceará-Mirim, Natal, SEEC/RN e parceiros).',
+    eyebrow: 'Quadro funcional · RN e municípios',
+    title: 'Servidores públicos',
+    subtitle: 'Consulte vínculos, lotações e jornadas. Abra o dossiê para conferir o histórico funcional.',
     category: 'gestao'
   },
   escolas: {
-    eyebrow: 'GEORREFERENCIAMENTO MUNICIPAL • REDE ESCOLAR SMEB',
-    title: 'Mapa e Gestão das Escolas Municipais.',
-    subtitle: 'Localização cartográfica, cadastro atualizado das unidades de ensino e distribuição territorial da rede.',
+    eyebrow: 'Rede de ensino · Ceará-Mirim',
+    title: 'Escolas',
+    subtitle: 'Localize uma unidade no mapa ou consulte o catálogo por rede, segmento e localização.',
     category: 'gestao'
   },
   inventario: {
-    eyebrow: 'PATRIMÔNIO & ALMOXARIFADO • FORJA DE HEFESTO',
-    title: 'Inventário Patrimonial e Controle de Estoque.',
-    subtitle:
-      'Controle de bens tombados com código único e QR Code, insumos consumíveis, lotações por escola e termos de entrega no Google Drive.',
+    eyebrow: 'Patrimônio e almoxarifado · Forja de Hefesto',
+    title: 'Inventário patrimonial',
+    subtitle: 'Consulte bens, acompanhe os níveis de estoque e confira as movimentações entre unidades.',
     category: 'gestao'
   },
   transporte: {
-    eyebrow: 'TRANSPORTE ESCOLAR & UNIVERSITÁRIO • SMEB CEARÁ-MIRIM',
-    title: 'Gestão do Transporte Estudantil.',
-    subtitle:
-      'Gestão de semestres letivos, cadastro de rotas, frota, paradas georreferenciadas no mapa e integração segura com o Google Drive.',
+    eyebrow: 'Mobilidade estudantil · SMEB',
+    title: 'Transporte escolar e universitário',
+    subtitle: 'Gerencie semestres, rotas, veículos, paradas e solicitações de transporte.',
     category: 'gestao'
   },
   calendario: {
-    eyebrow: 'CALENDÁRIO ESCOLAR & AGENDA INTERSETORIAL • SMEB 2026–2027',
-    title: 'Calendário Escolar e Planejamento.',
-    subtitle: 'Controle de 203 dias letivos, 4 bimestres, recessos, cronograma de matrículas, eventos intersetoriais e exportação iCal.',
+    eyebrow: 'Agenda intersetorial · SMEB',
+    title: 'Calendário escolar',
+    subtitle: 'Consulte os dias letivos, as avaliações e os compromissos dos setores.',
     category: 'gestao'
   },
   personas: {
-    eyebrow: 'ARQUITETURA COGNITIVA • 26 PERSONAS & 22 MEMÓRIAS GOOGLE DOCS',
-    title: 'Ecossistema Olympos e Memórias Google Docs.',
-    subtitle: 'Painel de diretrizes operacionais, 22 memórias canônicas em Google Docs e assistentes especializados da SMEB.',
+    eyebrow: 'Administração · Olympos',
+    title: 'Personas e memórias',
+    subtitle: 'Consulte os assistentes e as diretrizes operacionais da secretaria.',
     category: 'inteligencia'
   },
   busca: {
-    eyebrow: 'ÍNDICE RECURSIVO • EXERCÍCIOS 2025–2026',
-    title: 'Busca Global no Acervo SMEB.',
-    subtitle: 'Localização rápida de documentos, ofícios e portarias nas pastas setoriais de 2026 e no acervo de 2025.',
+    eyebrow: 'Documentos · SMEB',
+    title: 'Busca no acervo',
+    subtitle: 'Pesquise documentos de 2025 e 2026 por nome, matrícula, número do ato ou assunto.',
     category: 'inteligencia'
   },
   oraculo: {
-    eyebrow: 'ORÁCULO VETORIAL • GEMINI EMBEDDING 2 (ZERO CUSTO)',
-    title: 'Oráculo Semântico & Citação Oficial.',
-    subtitle: 'Pesquisa em linguagem natural nas normas, atos FEMURN, portarias, ofícios e memórias autorizadas com zero alucinação.',
+    eyebrow: 'Pesquisa institucional · SMEB',
+    title: 'Oráculo semântico',
+    subtitle: 'Faça uma pergunta e confira os trechos encontrados nos documentos disponíveis para o seu perfil.',
     category: 'inteligencia'
   },
   'processos-seletivos': {
-    eyebrow: 'PROCESSOS SELETIVOS SIMPLIFICADOS • MOTOR NIKÉ',
-    title: 'Processos Seletivos Simplificados (PSS).',
-    subtitle:
-      'Mapeamento condicional de formulários, desduplicação pela última inscrição, avaliação multi-fase, recursos e fila viva de convocações.',
+    eyebrow: 'Processos seletivos simplificados · Motor Niké',
+    title: 'Processos seletivos (PSS)',
+    subtitle: 'Selecione o edital para consultar vagas, configurar etapas e acompanhar as convocações.',
     category: 'gestao'
   },
   chamados: {
-    eyebrow: 'CENTRAL DE ATENDIMENTO • SMEB 2026',
-    title: 'Chamados e Pendências Operacionais.',
+    eyebrow: 'Central de atendimento · SMEB',
+    title: 'Chamados e pendências',
     subtitle:
-      'Acompanhamento das solicitações prioritárias da SMEB organizadas por ordem de chegada e previsão de atendimento no expediente.',
+      'Acompanhe as solicitações por ordem de chegada, setor e prioridade.',
     category: 'atendimento'
   },
   auditoria: {
-    eyebrow: 'GOVERNANÇA & LGPD • EXCLUSIVO MODERADOR',
-    title: 'Trilha de Auditoria e Segurança.',
-    subtitle:
-      'Consulta auditada e imutável de acessos a dados pessoais, registros operacionais, numeração de documentos e alterações de permissões por setor.',
+    eyebrow: 'Governança e proteção de dados · SMEB',
+    title: 'Auditoria',
+    subtitle: 'Consulte acessos, alterações de permissões e registros operacionais.',
     category: 'sistema'
   },
   kiosk: {
-    eyebrow: 'PAINEL DE GABINETE • MODO TV 16:9',
-    title: 'Monitoramento em Tempo Real SMEB.',
-    subtitle: 'Visão limpa em tela cheia com prazos SLA sem dados pessoais, atos da FEMURN e Agenda Intersetorial.',
+    eyebrow: 'Modo TV · SMEB',
+    title: 'Painel do Gabinete',
+    subtitle: 'Acompanhe prazos, publicações, eventos e indicadores do expediente.',
     category: 'gabinete'
   },
   mural: {
-    eyebrow: 'COMUNICAÇÃO INTERNA • MURAL COMPARTILHADO',
-    title: 'Mural Institucional & Agenda SMEB.',
-    subtitle: 'Comunicados setoriais, alinhamentos intersetoriais, confirmações de leitura e agenda integrada.',
+    eyebrow: 'Comunicação interna · SMEB',
+    title: 'Mural institucional',
+    subtitle: 'Confira os próximos eventos e acompanhe os comunicados dos setores.',
     category: 'comunicacao'
   },
   chat: {
-    eyebrow: 'COMUNICAÇÃO INTERNA • TEMPO REAL',
-    title: 'Chat Interno Olympos.',
-    subtitle: 'Mensagens diretas (1-a-1) e grupos setoriais com sincronização instantânea e arquivamento auditável.',
+    eyebrow: 'Comunicação interna · SMEB',
+    title: 'Conversas',
+    subtitle: 'Envie mensagens diretas ou converse com os grupos do seu setor.',
     category: 'comunicacao'
   },
   configuracoes: {
-    eyebrow: 'INFRAESTRUTURA • CONECTIVIDADE & SEGURANÇA',
-    title: 'Conexão, Sessão e Preferências.',
-    subtitle: 'Configurações de conectividade, aparência visual do sistema, gestão de usuários e diretrizes operacionais.',
+    eyebrow: 'Sistema · Olympos',
+    title: 'Ajustes',
+    subtitle: 'Confira a conexão, personalize a aparência e gerencie os recursos disponíveis para o seu perfil.',
     category: 'sistema'
   }
 };
@@ -303,6 +294,7 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
   activePage = pageId;
   if (document.body) {
     document.body.setAttribute('data-active-page', pageId);
+    document.body.classList.toggle('hub-module', pageId !== 'visao-geral' && pageId !== 'kiosk');
   }
   let nextHash = '#' + pageId;
   if (pageId === 'certificados' || pageId === 'inventario') {
@@ -359,7 +351,7 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     if (heroDualActions) {
       const showHeroActions = pageId === 'visao-geral';
       heroDualActions.classList.toggle('hidden', !showHeroActions);
-      heroDualActions.style.display = showHeroActions ? 'flex' : 'none';
+      heroDualActions.style.display = showHeroActions ? '' : 'none';
       heroDualActions.setAttribute('aria-hidden', showHeroActions ? 'false' : 'true');
     }
 
@@ -429,7 +421,7 @@ function atualizarCabecalho(pageId: string): void {
     if (titleElem) titleElem.textContent = 'Portal da Educação de Ceará-Mirim';
     if (subtitleElem)
       subtitleElem.textContent =
-        'Acesse os serviços da rede municipal de ensino, acompanhe os atos oficiais e consulte as escolas.';
+        'Encontre escolas, serviços ao estudante, atos oficiais e datas do calendário escolar.';
   } else if (pageId === 'visao-geral' && isAuth) {
     const appMod = window.OlymposApp;
     const roleId = appMod && typeof appMod.obterRoleIdSessao === 'function' ? appMod.obterRoleIdSessao(sessaoAtual) : '';
@@ -440,10 +432,10 @@ function atualizarCabecalho(pageId: string): void {
         : (sessaoAtual?.perfil && sessaoAtual.perfil.nome) || 'Operador Setorial';
     if (roleId === 'MODERADOR') {
       if (eyebrowElem) eyebrowElem.textContent = 'Moderação · SMEB';
-      if (titleElem) titleElem.textContent = 'Administração do Olympos';
+      if (titleElem) titleElem.textContent = 'Painel de trabalho';
       if (subtitleElem)
         subtitleElem.textContent =
-          'Gerencie usuários, permissões e configurações do Hub.';
+          'Acompanhe as demandas, os documentos e a agenda da secretaria.';
     } else if (setorCod === 'GABINETE' || roleId === 'ADMIN_GABINETE') {
       if (eyebrowElem) eyebrowElem.textContent = 'Gabinete · SMEB Ceará-Mirim';
       if (titleElem) titleElem.textContent = 'Painel do Gabinete';

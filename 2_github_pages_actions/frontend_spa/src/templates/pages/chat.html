@@ -1,16 +1,10 @@
-<section id="page-chat" class="page-view hidden" aria-labelledby="chatPageTitle">
+<section id="page-chat" class="page-view hidden hub-workspace" aria-labelledby="chatPageTitle">
   <div class="section-shell">
-    <div class="onda6-page-head onda6-compact-head">
-      <div>
-        <span class="eyebrow">Comunicação Interna • Tempo Real</span>
-        <h2 id="chatPageTitle" class="page-title">Chat Interno Olympos</h2>
-        <p class="page-subtitle">
-          Conversas diretas (1-a-1) e grupos setoriais com sincronização instantânea e arquivamento auditável.
-        </p>
-      </div>
-      <div class="onda6-page-head-actions">
-        <button type="button" id="btnChatIrMural" class="btn btn-secondary btn-sm">Ir para o Mural</button>
-        <button type="button" id="btnChatAtualizarSalas" class="btn btn-secondary btn-sm">Atualizar Salas</button>
+    <div class="hub-actions">
+        <h2 id="chatPageTitle" class="sr-only">Conversas</h2>
+        <div class="onda6-page-head-actions">
+        <button type="button" id="btnChatIrMural" class="btn btn-secondary btn-sm">Ver mural</button>
+        <button type="button" id="btnChatAtualizarSalas" class="btn btn-secondary btn-sm">Atualizar conversas</button>
       </div>
     </div>
 
@@ -18,7 +12,7 @@
       <aside class="chat-sidebar" aria-label="Conversas e Grupos">
         <div class="chat-sidebar-head">
           <div class="chat-sidebar-actions">
-            <button type="button" id="btnNovoChatDireto" class="btn btn-primary btn-sm">+ Direta</button>
+            <button type="button" id="btnNovoChatDireto" class="btn btn-primary btn-sm">+ Conversa</button>
             <button type="button" id="btnNovoChatGrupo" class="btn btn-secondary btn-sm" data-perm="chat.criar_grupo">+ Grupo</button>
           </div>
           <div>
@@ -31,7 +25,7 @@
             />
           </div>
         </div>
-        <div id="chatRoomList" class="chat-room-list" role="list">
+        <div id="chatRoomList" class="chat-room-list" role="group" aria-label="Conversas disponíveis">
           <div class="chat-empty-state">Carregando conversas...</div>
         </div>
       </aside>
@@ -77,7 +71,7 @@
           aria-relevant="additions"
         >
           <div class="chat-empty-state">
-            Selecione uma conversa ou inicie um novo contato interno em <strong>+ Direta</strong>.
+            Selecione uma conversa ou inicie um novo contato interno em <strong>+ Conversa</strong>.
           </div>
         </div>
 
@@ -86,7 +80,7 @@
           <olympos-dropzone compact="true" max-mb="5" hint="Solte um anexo aqui (máx. 5 MB) ou clique">
             <input
               type="file"
-              id="chatInputAnexo"
+              id="chatInputAnexo" aria-label="Anexar arquivo à conversa"
               accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt"
             />
           </olympos-dropzone>
@@ -125,10 +119,13 @@
 >
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="modalNovoChatDiretoTitle" class="modal-title">Iniciar Conversa Direta (1-a-1)</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Conversas</span>
+        <h3 id="modalNovoChatDiretoTitle" class="modal-title">Iniciar Conversa Direta (1-a-1)</h3>
+      </div>
       <button type="button" id="btnFecharChatDireto" class="modal-close-btn" aria-label="Fechar modal">&times;</button>
     </div>
-    <div class="modal-body" style="display: grid; gap: 12px;">
+    <div class="modal-body modal-fields">
       <div>
         <label for="chatDirSearch" class="form-label">Buscar Servidor / Setor</label>
         <input
@@ -154,10 +151,13 @@
 >
   <div class="modal-card modal-card-lg">
     <div class="modal-header">
-      <h3 id="modalNovoChatGrupoTitle" class="modal-title">Criar Grupo Setorial / Temático</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Conversas</span>
+        <h3 id="modalNovoChatGrupoTitle" class="modal-title">Criar Grupo Setorial / Temático</h3>
+      </div>
       <button type="button" id="btnFecharChatGrupo" class="modal-close-btn" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formNovoChatGrupo" class="modal-body" style="display: grid; gap: 14px;">
+    <form id="formNovoChatGrupo" class="modal-body modal-fields">
       <div>
         <label for="chatGrupoNome" class="form-label">Nome do Grupo *</label>
         <input
@@ -203,7 +203,7 @@
         </div>
       </div>
 
-      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" id="btnCancelarChatGrupo" class="btn btn-secondary">Cancelar</button>
         <button type="submit" id="btnCriarChatGrupoSubmit" class="btn btn-primary" data-perm="chat.criar_grupo">Criar Grupo</button>
       </div>
