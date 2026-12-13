@@ -228,7 +228,7 @@ function renderRoomList(): void {
 
   if (visible.length === 0) {
     listEl.innerHTML =
-      '<div class="chat-empty-state">Nenhuma conversa ativa. Use <strong>+ Direta</strong> ou <strong>+ Grupo</strong>.</div>';
+      '<div class="chat-empty-state">Nenhuma conversa ativa. Use <strong>+ Conversa</strong> ou <strong>+ Grupo</strong>.</div>';
     return;
   }
 
@@ -243,7 +243,6 @@ function renderRoomList(): void {
         type="button"
         class="chat-room-item ${isActive ? 'is-active' : ''}"
         data-sala-id="${esc(r.id)}"
-        role="listitem"
       >
         <div class="chat-room-item-top">
           <span class="chat-room-name">${esc(r.displayName)}</span>
@@ -317,7 +316,7 @@ function renderMessages(): void {
 
   if (!activeRoomId) {
     pane.innerHTML =
-      '<div class="chat-empty-state">Selecione uma conversa ou inicie um novo contato interno em <strong>+ Direta</strong>.</div>';
+      '<div class="chat-empty-state">Selecione uma conversa ou inicie um novo contato interno em <strong>+ Conversa</strong>.</div>';
     return;
   }
 

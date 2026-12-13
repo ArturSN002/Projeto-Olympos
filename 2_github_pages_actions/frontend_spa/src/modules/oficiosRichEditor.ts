@@ -156,7 +156,7 @@ export function mountOficioRichEditor(): void {
           '<button type="button" class="editor-tool-btn" data-editor-cmd="deleteTable" aria-label="Remover tabela" disabled title="Remover tabela">×Tab</button>' +
         '</div>' +
         '<div class="oficio-toolbar-group" style="margin-left: auto;">' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-editor-cmd="presetPr2018" title="Aplicar padrão Manual da Presidência PR/2018">Aplicar Preset PR/2018</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-editor-cmd="presetPr2018" title="Aplicar padrão Manual da Presidência PR/2018">Padrão PR/2018</button>' +
         '</div>' +
       '</div>' +
       '<div id="oficioRichEditorSurface" class="oficio-editor-surface oficio-pr2018-indent" aria-label="Corpo formatado do ofício"></div>' +

@@ -76,16 +76,14 @@ function ensureDrawerDom(): HTMLDialogElement {
     '<div class="modal-card onda2-drawer-panel ficha360-drawer-panel">' +
       '<div class="onda2-drawer-header">' +
         '<div style="min-width: 0; flex: 1;">' +
-          '<span class="section-eyebrow" style="font-size: 10px;">ESCOLA 360 • VISÃO FEDERADA POR INEP</span>' +
-          '<h3 id="ficha360Title" style="margin: 2px 0 0; font-size: 1.08rem;">Ficha da Unidade Escolar</h3>' +
+          '<span class="modal-context">Escola 360</span>' +
+          '<h3 id="ficha360Title">Ficha da Unidade Escolar</h3>' +
           '<div id="ficha360HeaderMeta" class="ficha360-header-meta"></div>' +
         '</div>' +
-        '<div style="display:flex; align-items:center; gap:8px;">' +
-          '<button type="button" id="btnFicha360EditarCadastro" class="btn btn-secondary btn-sm hidden">Editar Cadastro</button>' +
-          '<button type="button" id="btnFecharFicha360Drawer" class="icon-capsule-btn" aria-label="Fechar Ficha Escola 360">✕</button>' +
-        '</div>' +
+        '<button type="button" id="btnFecharFicha360Drawer" class="icon-capsule-btn" aria-label="Fechar Ficha Escola 360">×</button>' +
       '</div>' +
       '<div class="onda2-drawer-body">' +
+        '<button type="button" id="btnFicha360EditarCadastro" class="btn btn-secondary btn-sm hidden">Editar Cadastro</button>' +
         '<div id="ficha360InfoCard" class="ficha360-info-card"></div>' +
         '<div id="ficha360ConciliationBox" class="hidden" role="status"></div>' +
         '<div id="ficha360Tabs" class="ficha360-tabs" role="tablist" aria-label="Dimensões da Escola 360">' +

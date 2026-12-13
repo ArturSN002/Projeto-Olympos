@@ -12,13 +12,13 @@
   <meta name="apple-mobile-web-app-title" content="Transporte SMEB" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="description" content="Portal do Transporte Escolar e Universitário — SMEB Ceará-Mirim/RN" />
-  <title>Portal do Transporte — SMEB Ceará-Mirim</title>
+  <title>Portal do Estudante · Transporte SMEB Ceará-Mirim</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="../assets/hermes-favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="../assets/hermes-favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" />
 </head>
 <body>
   <a href="#portalMain" class="skip-link">Pular para o conteúdo principal</a>
@@ -27,10 +27,10 @@
     <div class="portal-header-inner">
       <div class="portal-brand-group">
         <button type="button" id="portalMobileMenuBtn" class="portal-icon-capsule-btn portal-mobile-menu-btn" aria-label="Abrir navegação" aria-expanded="false" aria-controls="portalMobileSidebar"><span data-portal-icon="menu"></span></button>
-        <button type="button" id="portalBrandHomeBtn" class="portal-brand" data-portal-goto="inicio" aria-label="Portal do Transporte — Página Inicial">
+        <button type="button" id="portalBrandHomeBtn" class="portal-brand" data-portal-goto="inicio" aria-label="Portal do Transporte — Página inicial">
           <span class="portal-brand-badge" data-portal-icon="hermes" aria-hidden="true"></span>
           <span class="portal-brand-meta">
-            <span class="portal-eyebrow">SMEB Ceará-Mirim/RN • Transporte Escolar</span>
+            <span class="portal-eyebrow">SMEB · Ceará-Mirim</span>
             <span class="portal-title-row">
               <h1 class="portal-title">Portal do Transporte</h1>
               <span id="portalHeaderSemestrePill" class="portal-edition-pill">SMEB • TRANSPORTE</span>
@@ -95,8 +95,8 @@
   <div id="portalSidebarBackdrop" class="portal-sidebar-backdrop" aria-hidden="true"></div>
   <aside id="portalMobileSidebar" class="portal-mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="portalMobileDrawerTitle" aria-hidden="true" inert></aside>
 
-  <main id="portalMain" class="portal-main">
-    <section id="portalHero" class="portal-hero hidden" aria-label="Contexto do serviço ativo"></section>
+  <main id="portalMain" class="portal-main" tabindex="-1">
+    <section id="portalHero" class="portal-hero hidden" aria-labelledby="portalHeroTitle"></section>
 
     <div id="portalSwBanner" class="portal-alert hidden" role="status">
       <span>Nova versão do Portal disponível.</span>
@@ -105,16 +105,16 @@
 
     <div id="portalToast" class="portal-toast hidden" role="status" aria-live="polite"></div>
 
-    <section id="viewInicio" class="portal-home-view" aria-label="Página inicial do Portal do Transporte"></section>
+    <section id="viewInicio" class="portal-home-view" aria-label="Página inicial do Portal do Estudante"></section>
 
     <section id="viewConsulta" class="portal-card hidden" aria-labelledby="tabConsulta">
       <div class="portal-section-head">
-        <h2>Consultar Minha Inscrição</h2>
-        <p class="portal-muted">Entre na Área do Estudante para ver o status da sua inscrição, os pareceres e os anexos.</p>
+        <h2>Situação da inscrição</h2>
+        <p class="portal-muted">Consulte os pareceres e os documentos enviados com sua conta de estudante.</p>
       </div>
 
       <form id="formConsultaInscricao" class="portal-action-bar">
-        <button type="submit" id="btnConsultarCpf" class="btn-portal btn-portal-primary">Consultar Status</button>
+        <button type="submit" id="btnConsultarCpf" class="btn-portal btn-portal-primary">Consultar situação</button>
       </form>
 
       <div id="consultaResultadoBox" class="portal-result-area" aria-live="polite"></div>
@@ -123,7 +123,6 @@
 
     <section id="viewInscricao" class="portal-card hidden" aria-labelledby="tabInscricao">
       <div class="portal-section-head">
-        <h2>Inscrição &amp; Renovação Semestral</h2>
         <p id="inscSemestreBadge" class="portal-muted">Carregando semestre letivo vigente e rotas...</p>
       </div>
 
@@ -138,13 +137,13 @@
         <h3 class="portal-etapa-titulo" tabindex="-1">Identificação</h3>
         <div class="portal-grid-2">
           <div class="portal-field">
-            <label for="inscCpfInput">CPF do Estudante *</label>
+            <label for="inscCpfInput">CPF do estudante *</label>
             <input id="inscCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="inscStep1Feedback" required />
           </div>
           <div class="portal-field">
             <label for="inscTipoFluxo">Modalidade</label>
             <select id="inscTipoFluxo">
-              <option value="NOVA">Nova Inscrição</option>
+              <option value="NOVA">Nova inscrição</option>
               <option value="RENOVACAO">Renovação de Semestre</option>
             </select>
           </div>
@@ -302,13 +301,12 @@
 
     <section id="viewResgate" class="portal-card hidden" aria-labelledby="tabResgate">
       <div class="portal-section-head">
-        <h2>Substituição Pontual de Anexos</h2>
-        <p class="portal-muted">Corrija um documento rejeitado ou desatualizado sem precisar refazer toda a inscrição.</p>
+        <p class="portal-muted">Escolha o arquivo solicitado pela equipe e envie a nova versão.</p>
       </div>
 
       <form id="formResgateIdentificar" class="portal-action-bar">
         <div class="portal-field-action">
-          <button type="submit" id="btnResgateCarregar" class="btn-portal btn-portal-secondary">Carregar Anexos Atuais</button>
+          <button type="submit" id="btnResgateCarregar" class="btn-portal btn-portal-secondary">Ver meus anexos</button>
         </div>
       </form>
 
@@ -319,38 +317,32 @@
           <label for="resgateObsInput">Observação para a equipe de auditoria (opcional)</label>
           <input id="resgateObsInput" type="text" maxlength="200" placeholder="Ex.: Enviei novo comprovante de residência atualizado." />
         </div>
-        <button type="button" id="btnConfirmarResgate" class="btn-portal btn-portal-primary">Enviar Substituições para Auditoria</button>
+        <button type="button" id="btnConfirmarResgate" class="btn-portal btn-portal-primary">Enviar para análise</button>
       </div>
     </section>
 
     <section id="viewConta" class="portal-card hidden" aria-labelledby="tabConta">
-      <div class="portal-section-head">
-        <h2>Área do Estudante &amp; Fiscais</h2>
-        <p class="portal-muted">Acesso pessoal para acompanhar sua inscrição, comunicados e documentos.</p>
-      </div>
-
       <div id="contaLogadaBox" class="portal-stack hidden"></div>
     </section>
 
     <section id="viewCarteira" class="portal-card hidden" aria-labelledby="tabCarteira">
       <div class="portal-section-head">
-        <h2>Minha carteirinha digital</h2>
         <p id="carteiraStatusModo" class="portal-muted carteira-status" role="status"></p>
       </div>
 
-      <div class="portal-header-actions portal-actions-row">
+      <div id="carteiraDigitalBox" class="portal-result-area"></div>
+      <div class="portal-header-actions portal-actions-row" role="group" aria-label="Gerenciar carteirinha">
         <button type="button" id="btnCarteiraAtualizar" class="btn-portal btn-portal-primary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar carteirinha</button>
         <button type="button" id="btnCarteiraImprimir" class="btn-portal btn-portal-secondary btn-portal-sm" disabled><span data-portal-icon="printer"></span>Imprimir ou salvar PDF</button>
         <button type="button" id="btnCarteiraLimparOffline" class="btn-portal btn-portal-ghost btn-portal-sm" disabled><span data-portal-icon="trash"></span>Remover cópia offline</button>
       </div>
 
-      <div id="carteiraDigitalBox" class="portal-result-area"></div>
     </section>
 
     <section id="viewCartorio" class="portal-card hidden" aria-labelledby="tabCartorio">
       <div class="portal-section-head">
-        <h2>Cartório Digital Público — Validação de Autenticidade</h2>
-        <p class="portal-muted">Verifique a autenticidade da carteirinha ou declaração de transporte da SMEB com privacidade preservada.</p>
+        <h2>Verificar documento</h2>
+        <p class="portal-muted">Use o código da carteirinha ou da declaração de transporte para conferir a autenticidade.</p>
       </div>
 
       <form id="formCartorioValidar" class="portal-form-row" novalidate>

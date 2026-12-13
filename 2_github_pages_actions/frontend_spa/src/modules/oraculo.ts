@@ -431,6 +431,7 @@ function bindOraculoEvents(): void {
       activeFonteFiltro = btn.getAttribute('data-oraculo-fonte') || '';
       filterRow.querySelectorAll('[data-oraculo-fonte]').forEach((el: Element) => {
         el.classList.toggle('active', el === btn);
+        el.setAttribute('aria-pressed', String(el === btn));
       });
       if (input && input.value.trim()) {
         void executarBuscaOraculo(input.value.trim());
@@ -448,7 +449,7 @@ export async function mount(): Promise<void> {
       .catch(() => {});
     initialBox.innerHTML =
       '<div class="surface-card olympos-ui5-empty-wrap">' +
-        '<ui5-illustrated-message id="oraculoUi5InitialState" name="BeforeSearch" title-text="Consulte com Citação Literal Verificada" subtitle-text="Digite sua dúvida acima para recuperar trechos oficiais filtrados automaticamente pelo seu perfil RBAC, com pontuação de similaridade e link direto para o documento fonte."></ui5-illustrated-message>' +
+        '<ui5-illustrated-message id="oraculoUi5InitialState" name="BeforeSearch" title-text="Confira os trechos na fonte" subtitle-text="Os resultados incluem trechos dos documentos disponíveis para seu perfil e links para consultar os originais."></ui5-illustrated-message>' +
       '</div>';
   }
 }

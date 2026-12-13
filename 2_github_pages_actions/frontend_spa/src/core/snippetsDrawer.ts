@@ -412,7 +412,7 @@ function getSnippetSelecionado(): SnippetModel | null {
 function renderEscolasSelect(): void {
   const sel = document.getElementById('snippetsEscolaSelect') as HTMLSelectElement | null;
   if (!sel) return;
-  const opts = ['<option value="">— Nenhuma escola selecionada —</option>'];
+  const opts = ['<option value="">Nenhuma escola</option>'];
   escolasCache.forEach((e, idx) => {
     const selected = String(idx) === selectedEscolaIdx ? ' selected' : '';
     const extra = e.inep ? ` (INEP ${e.inep})` : '';
@@ -424,7 +424,7 @@ function renderEscolasSelect(): void {
 function renderServidoresSelect(): void {
   const sel = document.getElementById('snippetsServidorSelect') as HTMLSelectElement | null;
   if (!sel) return;
-  const opts = ['<option value="">— Nenhum servidor selecionado —</option>'];
+  const opts = ['<option value="">Nenhum servidor</option>'];
   filteredServidores.forEach((s, idx) => {
     const selected = String(idx) === selectedServidorIdx ? ' selected' : '';
     const label = `${s.nome}${s.matricula ? ` • Mat. ${s.matricula}` : ''}${s.cargo ? ` (${s.cargo})` : ''}`;
@@ -452,9 +452,9 @@ function renderListaSnippets(): void {
   if (!filtrados.length) {
     listEl.innerHTML =
       '<div class="output-panel" style="padding:18px; text-align:center;">' +
-        'Nenhum modelo ou snippet encontrado para os filtros aplicados.' +
+        'Nenhum modelo corresponde aos filtros.' +
       '</div>';
-    if (previewEl) previewEl.textContent = 'Selecione um modelo para visualizar a interpolação.';
+    if (previewEl) previewEl.textContent = 'Selecione um modelo para ver a prévia.';
     if (insertBtn) insertBtn.disabled = true;
     return;
   }
@@ -469,7 +469,7 @@ function renderListaSnippets(): void {
       const isSelected = String(s.id) === String(selectedSnippetId);
       const catLabel = CATEGORIAS_SNIPPETS.find((c) => c.value === s.categoria)?.label || s.categoria;
       return (
-        `<div class="snippet-card" style="${isSelected ? 'border-color: var(--accent-primary); box-shadow: 0 0 0 1px var(--accent-primary);' : ''}">` +
+        `<div class="snippet-card" data-selected="${isSelected}">` +
           '<div class="snippet-card-head">' +
             '<div>' +
               `<strong style="font-size:0.88rem;">${esc(s.titulo)}</strong>` +
@@ -479,7 +479,7 @@ function renderListaSnippets(): void {
               '</div>' +
             '</div>' +
             '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-              `<button type="button" class="btn btn-secondary btn-sm" data-snippet-select="${esc(s.id)}">${isSelected ? 'Selecionado' : 'Pré-visualizar'}</button>` +
+              `<button type="button" class="btn btn-secondary btn-sm" aria-pressed="${isSelected}" data-snippet-select="${esc(s.id)}">${isSelected ? 'Selecionado' : 'Pré-visualizar'}</button>` +
               (canCrud
                 ? `<button type="button" class="btn btn-ghost btn-sm" data-snippet-edit="${esc(s.id)}">Editar</button>` +
                   `<button type="button" class="btn btn-ghost btn-sm" data-snippet-delete="${esc(s.id)}">Excluir</button>`
@@ -525,10 +525,19 @@ function alternarAbaDrawer(tab: 'biblioteca' | 'crud'): void {
   const libPane = document.getElementById('snippetsLibPane');
   const crudPane = document.getElementById('snippetsCrudPane');
 
-  if (libBtn) libBtn.classList.toggle('is-active', tab === 'biblioteca');
-  if (crudBtn) crudBtn.classList.toggle('is-active', tab === 'crud');
+  const active = tab === 'biblioteca' ? libBtn : crudBtn;
+  for (const btn of [libBtn, crudBtn]) {
+    if (!btn) continue;
+    btn.classList.toggle('is-active', btn === active);
+    btn.setAttribute('aria-selected', String(btn === active));
+    btn.tabIndex = btn === active ? 0 : -1;
+  }
+  document.getElementById('snippetsLibActions')?.classList.toggle('hidden', tab !== 'biblioteca');
   if (libPane) libPane.classList.toggle('hidden', tab !== 'biblioteca');
   if (crudPane) crudPane.classList.toggle('hidden', tab !== 'crud');
+  const body = libPane?.parentElement;
+  if (body) body.scrollTop = 0;
+  if (body?.contains(document.activeElement)) active?.focus();
 }
 
 async function handleSalvarCrud(ev: Event): Promise<void> {
@@ -644,31 +653,31 @@ function ensureSnippetsDrawerDom(): HTMLDialogElement {
     '<div class="modal-card onda2-drawer-panel onda2-drawer-panel--wide">' +
       '<div class="onda2-drawer-header">' +
         '<div>' +
-          '<span class="section-eyebrow" style="font-size:10px;">MINUTAS &amp; INTERPOLAÇÃO LGPD</span>' +
-          '<h3 id="snippetsDrawerTitle" style="margin:2px 0 0; font-size:1.12rem;">Biblioteca de Modelos e Snippets</h3>' +
+          '<span class="modal-context">Documentos</span>' +
+          '<h3 id="snippetsDrawerTitle">Modelos institucionais</h3>' +
         '</div>' +
-        '<button type="button" id="btnFecharSnippetsDrawer" class="icon-capsule-btn" aria-label="Fechar biblioteca de snippets">✕</button>' +
+        '<button type="button" id="btnFecharSnippetsDrawer" class="icon-capsule-btn" aria-label="Fechar biblioteca de modelos">×</button>' +
       '</div>' +
       '<div class="onda2-drawer-body">' +
-        '<div class="snippets-tabs" role="tablist">' +
-          '<button type="button" id="snippetsTabLibBtn" class="snippets-tab-btn is-active" role="tab">Biblioteca de Modelos</button>' +
-          `<button type="button" id="snippetsTabCrudBtn" class="snippets-tab-btn${canCrud ? '' : ' hidden'}" role="tab">Gerenciar Modelos (CRUD)</button>` +
+        '<div class="snippets-tabs" role="tablist" aria-label="Modelos institucionais">' +
+          '<button type="button" id="snippetsTabLibBtn" class="snippets-tab-btn is-active" role="tab" aria-selected="true" aria-controls="snippetsLibPane">Biblioteca</button>' +
+          `<button type="button" id="snippetsTabCrudBtn" class="snippets-tab-btn${canCrud ? '' : ' hidden'}" role="tab" aria-selected="false" tabindex="-1" aria-controls="snippetsCrudPane">Gerenciar</button>` +
         '</div>' +
-        '<div id="snippetsLibPane">' +
+        '<div id="snippetsLibPane" role="tabpanel" aria-labelledby="snippetsTabLibBtn">' +
           '<div class="snippets-context-bar" style="margin-bottom:12px;">' +
             '<div class="field-group" style="margin:0;">' +
-              '<label for="snippetsEscolaSelect">Escola (Opcional — preenche {{escola.*}})</label>' +
+              '<label for="snippetsEscolaSelect">Escola (opcional)</label>' +
               '<select id="snippetsEscolaSelect" class="input-clean"><option value="">Carregando escolas...</option></select>' +
             '</div>' +
             '<div class="field-group" style="margin:0;">' +
-              '<label for="snippetsServidorBusca">Servidor (LGPD 6 campos — {{servidor.*}})</label>' +
+              '<label for="snippetsServidorBusca">Buscar servidor (opcional)</label>' +
               '<input type="search" id="snippetsServidorBusca" class="input-clean" placeholder="Filtrar nome ou matrícula..." autocomplete="off" style="margin-bottom:6px;" />' +
-              '<select id="snippetsServidorSelect" class="input-clean"><option value="">— Nenhum servidor selecionado —</option></select>' +
+              '<select id="snippetsServidorSelect" aria-label="Servidor para o modelo" class="input-clean"><option value="">Nenhum servidor</option></select>' +
             '</div>' +
           '</div>' +
           '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
-            '<input type="search" id="snippetsSearchInput" class="input-clean" style="flex:1; min-width:180px;" placeholder="Buscar modelo por título, persona ou texto..." autocomplete="off" />' +
-            '<select id="snippetsCategoriaFilter" class="input-clean" style="max-width:210px;" aria-label="Filtrar categoria de modelo">' +
+            '<input type="search" id="snippetsSearchInput" class="input-clean" aria-label="Buscar por título, persona ou texto" placeholder="Buscar modelo" autocomplete="off" />' +
+            '<select id="snippetsCategoriaFilter" class="input-clean" aria-label="Filtrar categoria de modelo">' +
               '<option value="TODAS">Todas as categorias</option>' +
               catOptions +
             '</select>' +
@@ -677,18 +686,18 @@ function ensureSnippetsDrawerDom(): HTMLDialogElement {
             '<div class="output-panel">Carregando modelos institucionais...</div>' +
           '</div>' +
           '<div>' +
-            '<div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Pré-visualização Interpolada</div>' +
+            '<div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Prévia do texto</div>' +
             '<div id="snippetsPreviewBox" class="snippets-preview-box">Selecione um modelo para visualizar.</div>' +
           '</div>' +
         '</div>' +
-        '<div id="snippetsCrudPane" class="hidden">' +
+        '<div id="snippetsCrudPane" role="tabpanel" aria-labelledby="snippetsTabCrudBtn" class="hidden">' +
           '<form id="snippetsCrudForm" class="snippets-crud-form" style="display:flex; flex-direction:column; gap:10px;">' +
             '<h4 id="snippetCrudFormTitle" style="margin:0; font-size:0.95rem;">Novo Modelo Institucional</h4>' +
             '<div class="field-group" style="margin:0;">' +
               '<label for="snippetCrudTitulo">Título do Modelo</label>' +
               '<input type="text" id="snippetCrudTitulo" class="input-clean" required placeholder="Ex: Despacho Jurídico Padrão" />' +
             '</div>' +
-            '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
+            '<div class="snippet-properties">' +
               '<div class="field-group" style="margin:0;">' +
                 '<label for="snippetCrudCategoria">Categoria</label>' +
                 `<select id="snippetCrudCategoria" class="input-clean">${catOptions}</select>` +
@@ -699,21 +708,22 @@ function ensureSnippetsDrawerDom(): HTMLDialogElement {
               '</div>' +
             '</div>' +
             '<div class="field-group" style="margin:0;">' +
-              '<label for="snippetCrudTexto">Texto do Modelo (suporta {{escola.nome}}, {{escola.inep}}, {{escola.diretor}}, {{servidor.nome}}, {{servidor.cargo}}, {{servidor.matricula}}, {{servidor.lotacao}}, {{servidor.municipio}}, {{data_extenso}})</label>' +
-              '<textarea id="snippetCrudTexto" rows="8" class="input-clean" required style="font-family:var(--font-mono); font-size:12px;"></textarea>' +
+              '<label for="snippetCrudTexto">Texto do modelo</label>' +
+              '<textarea id="snippetCrudTexto" rows="8" class="input-clean" required></textarea>' +
+              '<details class="snippet-fields"><summary>Campos de preenchimento automático</summary><p>{{escola.nome}}, {{escola.inep}}, {{escola.diretor}}, {{servidor.nome}}, {{servidor.cargo}}, {{servidor.matricula}}, {{servidor.lotacao}}, {{servidor.municipio}}, {{data_extenso}}</p></details>' +
             '</div>' +
             '<div style="display:flex; gap:8px; justify-content:flex-end;">' +
-              '<button type="button" id="snippetCrudCancelBtn" class="btn btn-ghost btn-sm">Cancelar Edição</button>' +
+              '<button type="button" id="snippetCrudCancelBtn" class="btn btn-ghost btn-sm">Cancelar</button>' +
               '<button type="submit" id="snippetCrudSaveBtn" class="btn btn-primary btn-sm">Salvar Modelo</button>' +
             '</div>' +
           '</form>' +
         '</div>' +
       '</div>' +
-      '<div class="onda2-drawer-footer">' +
-        '<span style="font-size:0.75rem; color:var(--text-muted);">Variáveis interpoladas sem exposição de PII sensível.</span>' +
+      '<div id="snippetsLibActions" class="onda2-drawer-footer">' +
+        '<span style="font-size:0.75rem; color:var(--text-muted);">Confira a prévia antes de inserir.</span>' +
         '<div style="display:flex; gap:8px;">' +
           '<button type="button" id="snippetsCancelFooterBtn" class="btn btn-ghost btn-sm">Fechar</button>' +
-          '<button type="button" id="snippetsConfirmInsertBtn" class="btn btn-primary btn-sm" disabled>Inserir Modelo Selecionado</button>' +
+          '<button type="button" id="snippetsConfirmInsertBtn" class="btn btn-primary btn-sm" disabled>Inserir modelo</button>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -725,9 +735,18 @@ function ensureSnippetsDrawerDom(): HTMLDialogElement {
   document.getElementById('btnFecharSnippetsDrawer')?.addEventListener('click', closeSnippetsDrawer);
   document.getElementById('snippetsCancelFooterBtn')?.addEventListener('click', closeSnippetsDrawer);
 
+  backdrop.querySelector<HTMLElement>('.snippets-tabs')?.addEventListener('keydown', (event) => {
+    const tabs = Array.from(backdrop.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(.hidden)'));
+    if (tabs.length < 2 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find((btn) => btn !== event.target);
+    if (!next) return;
+    next.focus();
+    alternarAbaDrawer(next.id === 'snippetsTabLibBtn' ? 'biblioteca' : 'crud');
+  });
+
   document.getElementById('snippetsTabLibBtn')?.addEventListener('click', () => alternarAbaDrawer('biblioteca'));
   document.getElementById('snippetsTabCrudBtn')?.addEventListener('click', () => {
-    preencherFormCrud(null);
     alternarAbaDrawer('crud');
   });
   document.getElementById('snippetCrudCancelBtn')?.addEventListener('click', () => {
@@ -777,6 +796,8 @@ function ensureSnippetsDrawerDom(): HTMLDialogElement {
     if (selectBtn) {
       selectedSnippetId = selectBtn.getAttribute('data-snippet-select') || '';
       renderListaSnippets();
+      backdrop.querySelector<HTMLButtonElement>('[data-snippet-select][aria-pressed="true"]')?.focus({ preventScroll: true });
+      document.getElementById('snippetsPreviewBox')?.scrollIntoView({ block: 'nearest' });
       return;
     }
     const editBtn = target?.closest?.('[data-snippet-edit]') as HTMLElement | null;
@@ -837,6 +858,7 @@ export async function openSnippetsDrawer(options: OpenSnippetsDrawerOptions = {}
   const catSel = document.getElementById('snippetsCategoriaFilter') as HTMLSelectElement | null;
   if (catSel) catSel.value = selectedCategoriaFiltro;
 
+  preencherFormCrud(null);
   alternarAbaDrawer('biblioteca');
   openModal(backdrop);
 

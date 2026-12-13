@@ -235,11 +235,13 @@ function bindOficioOnda2Controls(): void {
     });
   }
 
-  const btnIrProtocolos = document.getElementById('btnIrProtocolosEntrada') as any;
-  if (btnIrProtocolos && !btnIrProtocolos._boundProtocolosScroll) {
-    btnIrProtocolos._boundProtocolosScroll = true;
-    btnIrProtocolos.addEventListener('click', () => {
-      document.getElementById('oficiosProtocolosCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('#page-oficios .doc-jumps [aria-controls]')) {
+    if (btn.dataset.boundJump) continue;
+    btn.dataset.boundJump = '1';
+    btn.addEventListener('click', () => {
+      const destino = document.getElementById(btn.getAttribute('aria-controls') || '');
+      destino?.focus({ preventScroll: true });
+      destino?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     });
   }
 }

@@ -128,7 +128,7 @@ export function openHelpModal(): void {
     const root = document.getElementById('modal-root') || document.body;
     modal = document.createElement('dialog') as HTMLDialogElement;
     modal.id = 'modalAtalhosTeclado';
-    modal.className = 'olympos-native-dialog olympos-help-dialog';
+    modal.className = 'olympos-native-dialog olympos-modal-dialog olympos-help-dialog';
     modal.setAttribute('closedby', 'any');
     modal.setAttribute('aria-labelledby', 'modalAtalhosTitulo');
 
@@ -136,16 +136,16 @@ export function openHelpModal(): void {
       '<div class="modal-card">' +
         '<div class="modal-header">' +
           '<div class="modal-title-wrap">' +
-            '<span class="section-eyebrow" style="font-size: 10px;">ACESSIBILIDADE WCAG 2.2 AA</span>' +
-            '<h3 id="modalAtalhosTitulo" style="margin: 2px 0 0; font-size: 1.2rem;">Mapa de Atalhos de Teclado</h3>' +
+            '<span class="modal-context">Navegação</span>' +
+            '<h3 id="modalAtalhosTitulo" class="modal-title">Atalhos de teclado</h3>' +
           '</div>' +
           '<button type="button" id="btnFecharModalAtalhos" class="icon-capsule-btn" aria-label="Fechar mapa de atalhos" autofocus>✕</button>' +
         '</div>' +
-        '<div class="modal-body" style="padding: 18px 22px;">' +
-          '<table class="clean-table" style="font-size: 13px;">' +
-            '<thead><tr><th>Atalho</th><th>Ação no Sistema</th></tr></thead>' +
+        '<div class="modal-body">' +
+          '<table class="shortcut-table">' +
+            '<thead><tr><th>Atalho</th><th>Ação</th></tr></thead>' +
             '<tbody>' +
-              '<tr><td><code>Ctrl + K</code> / <code>Cmd + K</code></td><td>Paleta rápida de navegação e comandos</td></tr>' +
+              '<tr><td><code>Ctrl + K</code> / <code>Cmd + K</code></td><td>Buscar página ou ação</td></tr>' +
               '<tr><td><code>Ctrl + Enter</code> / <code>Cmd + Enter</code></td><td>Enviar formulário ou ação principal ativa</td></tr>' +
               '<tr><td><code>/</code></td><td>Focar pesquisa ativa ou abrir o Oráculo Semântico</td></tr>' +
               '<tr><td><code>Alt + 0</code> / <code>Alt + 1</code></td><td>Oráculo Vetorial / Visão Geral</td></tr>' +

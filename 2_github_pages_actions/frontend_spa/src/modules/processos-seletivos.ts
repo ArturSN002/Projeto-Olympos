@@ -65,6 +65,14 @@ function getSelectedEdital(): PssEdital | null {
   return state.editais.find((e) => e.id === state.selectedEditalId) || state.editais[0] || null;
 }
 
+function rotuloPss(valor?: string | null): string {
+  const texto = String(valor || '').replace(/_/g, ' ').toLocaleLowerCase('pt-BR')
+    .replace(/inscricoes/g, 'inscrições').replace(/classificatorio/g, 'classificatório')
+    .replace(/eliminatorio/g, 'eliminatório').replace(/titulos/g, 'títulos')
+    .replace(/pratica/g, 'prática').replace(/habilitacao/g, 'habilitação');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 function renderEditaisEEtapasTab(container: HTMLElement): void {
   const edital = getSelectedEdital();
   const formHtml = (!state.showNewEditalForm && state.editais.length > 0)
@@ -88,51 +96,50 @@ function renderEditaisEEtapasTab(container: HTMLElement): void {
 
   const segRows = state.segmentos.map((s) => (
     '<tr>' +
-      `<td><strong>${escPss(s.cargo_nome)}</strong></td>` +
-      `<td>${escPss(s.regiao_nome || 'Município Único')}</td>` +
-      `<td>${s.vagas_imediatas} + ${s.vagas_cr} CR</td>` +
-      `<td>${s.exige_certificacao ? escPss((s.certificacoes_exigidas_json || []).join(', ') || 'Sim') : 'Não'}</td>` +
+      `<td data-label="Cargo"><strong>${escPss(s.cargo_nome)}</strong></td>` +
+      `<td data-label="Região">${escPss(s.regiao_nome || 'Município Único')}</td>` +
+      `<td data-label="Vagas">${s.vagas_imediatas} + ${s.vagas_cr} CR</td>` +
+      `<td data-label="Certificações">${s.exige_certificacao ? escPss((s.certificacoes_exigidas_json || []).join(', ') || 'Sim') : 'Não'}</td>` +
     '</tr>'
   )).join('');
 
   const etapasRows = state.etapas.map((et) => (
     '<tr>' +
-      `<td>${et.ordem}ª</td>` +
-      `<td><strong>${escPss(et.titulo_etapa)}</strong></td>` +
-      `<td>${escPss(et.tipo_etapa)}</td>` +
-      `<td>${escPss(et.cargo_nome || 'Todos os cargos')}</td>` +
-      `<td>${escPss(et.carater)}</td>` +
-      `<td><span class="pill-badge">${escPss(et.status_etapa)}</span></td>` +
+      `<td data-label="Etapa"><strong>${et.ordem}ª · ${escPss(et.titulo_etapa)}</strong><small>${escPss(rotuloPss(et.tipo_etapa))}</small></td>` +
+      `<td data-label="Cargo">${escPss(et.cargo_nome || 'Todos os cargos')}</td>` +
+      `<td data-label="Situação"><span class="pill-badge">${escPss(rotuloPss(et.status_etapa))}</span><small>${escPss(rotuloPss(et.carater))}</small></td>` +
     '</tr>'
   )).join('');
 
   container.innerHTML =
     formHtml +
-    '<div class="pss-grid-2">' +
+    '<div class="pss-grid-2 pss-overview">' +
       '<div class="surface-card" style="padding:20px;">' +
-        '<h3 style="margin-top:0;">Segmentos (Cargo x Região &amp; Certificações)</h3>' +
+        '<h3 style="margin-top:0;">Vagas por cargo e região</h3>' +
+        `<details class="pss-add"${state.segmentos.length ? '' : ' open'}><summary>Adicionar segmento</summary>` +
         '<form id="pssNovoSegmentoForm" class="pss-grid-2" style="gap:8px;">' +
           '<div><label for="pssSegCargo">Cargo</label><input type="text" id="pssSegCargo" class="input-clean" placeholder="Ex: Motorista Escolar" required /></div>' +
           '<div><label for="pssSegRegiao">Região / Polo (vazio = único)</label><input type="text" id="pssSegRegiao" class="input-clean" placeholder="Ex: Zona Rural Norte" /></div>' +
           '<div><label for="pssSegVagas">Vagas Imediatas</label><input type="number" id="pssSegVagas" min="0" class="input-clean" value="5" /></div>' +
           '<div><label for="pssSegCr">Cadastro Reserva</label><input type="number" id="pssSegCr" min="0" class="input-clean" value="10" /></div>' +
           '<div style="grid-column:1 / -1;"><label for="pssSegCerts">Certificações Obrigatórias Eliminatórias (separadas por vírgula)</label><input type="text" id="pssSegCerts" class="input-clean" placeholder="Ex: CNH_D_VALIDA, CURSO_TRANSPORTE_ESCOLAR" /></div>' +
-          '<div style="grid-column:1 / -1;"><button type="submit" class="btn btn-secondary btn-sm">+ Adicionar Segmento Cargo x Região</button></div>' +
-        '</form>' +
-        `<div class="pss-table-scroll">${state.segmentos.length ? `<table class="clean-table" style="font-size:0.82rem;"><thead><tr><th>Cargo</th><th>Região</th><th>Vagas</th><th>Certificações</th></tr></thead><tbody>${segRows}</tbody></table>` : '<p class="section-desc">Sem segmentos cadastrados.</p>'}</div>` +
+          '<div style="grid-column:1 / -1;"><button type="submit" class="btn btn-secondary btn-sm">+ Salvar segmento</button></div>' +
+        '</form></details>' +
+        `<div class="pss-table-scroll">${state.segmentos.length ? `<table class="clean-table table-responsive-cards"><thead><tr><th>Cargo</th><th>Região</th><th>Vagas</th><th>Certificações</th></tr></thead><tbody>${segRows}</tbody></table>` : '<p class="section-desc">Sem segmentos cadastrados.</p>'}</div>` +
       '</div>' +
       '<div class="surface-card" style="padding:20px;">' +
-        '<h3 style="margin-top:0;">Trilha Polimórfica de Etapas por Cargo</h3>' +
+        '<h3 style="margin-top:0;">Etapas por cargo</h3>' +
+        `<details class="pss-add"${state.etapas.length ? '' : ' open'}><summary>Adicionar etapa</summary>` +
         '<form id="pssNovaEtapaForm" class="pss-grid-2" style="gap:8px;">' +
           '<div><label for="pssEtapaTitulo">Título da Etapa</label><input type="text" id="pssEtapaTitulo" class="input-clean" placeholder="1ª Fase: Análise de Títulos" required /></div>' +
           '<div><label for="pssEtapaTipo">Modalidade</label><select id="pssEtapaTipo" class="input-clean"><option value="TITULOS">1ª Fase: Títulos / Qualificações</option><option value="TRIAGEM_DOCUMENTAL">Triagem Documental</option><option value="CHECKLIST_HABILITACAO">Checklist Habilitação</option><option value="ENTREVISTA">2ª Fase: Entrevista Presencial</option><option value="PROVA_PRATICA">2ª Fase: Prova Prática</option></select></div>' +
           '<div><label for="pssEtapaCargo">Restringir a Cargo (opcional)</label><input type="text" id="pssEtapaCargo" class="input-clean" placeholder="Motorista Escolar" /></div>' +
           '<div><label for="pssEtapaCarater">Caráter</label><select id="pssEtapaCarater" class="input-clean"><option value="CLASSIFICATORIO">Classificatório</option><option value="ELIMINATORIO">Eliminatório</option><option value="MISTO">Classificatório e Eliminatório</option></select></div>' +
-          '<div style="grid-column:1 / -1;"><button type="submit" class="btn btn-secondary btn-sm">+ Adicionar Etapa ao Fluxo</button></div>' +
-        '</form>' +
-        `<div class="pss-table-scroll">${state.etapas.length ? `<table class="clean-table" style="font-size:0.82rem;"><thead><tr><th>Ord.</th><th>Etapa</th><th>Modalidade</th><th>Cargo</th><th>Caráter</th><th>Status</th></tr></thead><tbody>${etapasRows}</tbody></table>` : '<p class="section-desc">Nenhuma etapa configurada.</p>'}</div>` +
+          '<div style="grid-column:1 / -1;"><button type="submit" class="btn btn-secondary btn-sm">+ Salvar etapa</button></div>' +
+        '</form></details>' +
+        `<div class="pss-table-scroll">${state.etapas.length ? `<table class="clean-table table-responsive-cards"><thead><tr><th>Etapa</th><th>Cargo</th><th>Situação</th></tr></thead><tbody>${etapasRows}</tbody></table>` : '<p class="section-desc">Nenhuma etapa configurada.</p>'}</div>` +
         '<hr style="border-color:var(--border-hairline); margin:16px 0;" />' +
-        '<button type="button" id="btnPssRetencaoLgpd" class="btn btn-ghost btn-sm">Executar Anonimização / Retenção LGPD Pós-Vigência (MFA aal2)</button>' +
+        '<button type="button" id="btnPssRetencaoLgpd" class="btn btn-ghost btn-sm">Anonimizar dados após a vigência (MFA)</button>' +
       '</div>' +
     '</div>';
 
@@ -240,8 +247,24 @@ function bindEditaisTabHandlers(container: HTMLElement): void {
   });
 }
 
+function etapaDoAssistente(aba: string): string {
+  if (aba === 'triagem' || aba === 'checkin') return 'mapeamento';
+  if (aba === 'segunda-fase' || aba === 'recursos') return 'notas';
+  return aba;
+}
+
 function renderActiveTab(): void {
+  const etapa = etapaDoAssistente(state.activeTab);
+  document.querySelectorAll<HTMLElement>('#pssUi5Wizard [data-pss-step]').forEach((el) => {
+    el.toggleAttribute('selected', el.dataset.pssStep === etapa);
+  });
   const edital = getSelectedEdital();
+  const novo = document.getElementById('btnPssToggleNovoEdital');
+  if (novo) {
+    const visivel = state.activeTab === 'editais' && (state.showNewEditalForm || !edital);
+    novo.setAttribute('aria-expanded', String(visivel));
+    novo.textContent = visivel && edital ? 'Fechar cadastro' : '+ Novo edital';
+  }
   const selEl = document.getElementById('pssEditalSelect') as HTMLSelectElement | null;
   const badgeEl = document.getElementById('pssEditalStatusBadge');
 
@@ -253,7 +276,8 @@ function renderActiveTab(): void {
           .join('');
   }
   if (badgeEl) {
-    badgeEl.textContent = edital ? `${edital.status} • ${edital.ano}` : 'Sem edital ativo';
+    const rotulo = rotuloPss(edital?.status);
+    badgeEl.textContent = edital ? [rotulo || 'Edital selecionado', edital.ano].filter(Boolean).join(' · ') : 'Sem edital ativo';
   }
 
   const tabMap: Record<string, string> = {
@@ -276,6 +300,7 @@ function renderActiveTab(): void {
   document.querySelectorAll<HTMLElement>('.pss-subtab-btn').forEach((btn) => {
     const active = btn.dataset.pssTab === state.activeTab;
     btn.classList.toggle('is-active', active);
+    btn.tabIndex = active ? 0 : -1;
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
@@ -391,6 +416,27 @@ export async function mount(): Promise<void> {
 
   if (!eventsBound) {
     eventsBound = true;
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      document.getElementById('pssWizardHost')?.classList.add('hidden');
+      document.getElementById('btnPssToggleWizard')?.setAttribute('aria-expanded', 'false');
+    }
+
+    const nav = document.getElementById('pssSubtabsNav');
+    nav?.addEventListener('keydown', (ev) => {
+      const tabs = Array.from(nav.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+      const index = tabs.indexOf(ev.target as HTMLButtonElement);
+      if (index < 0) return;
+      const destino: Record<string, number> = {
+        Home: 0, End: tabs.length - 1,
+        ArrowRight: (index + 1) % tabs.length,
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      };
+      const tab = tabs[destino[ev.key]];
+      if (!tab) return;
+      ev.preventDefault();
+      tab.focus();
+      tab.click();
+    });
     document.getElementById('pssEditalSelect')?.addEventListener('change', (ev) => {
       state.selectedEditalId = (ev.target as HTMLSelectElement).value;
       void loadEditalDetails();
@@ -407,7 +453,7 @@ export async function mount(): Promise<void> {
     document.getElementById('pssUi5Wizard')?.addEventListener('step-change', (ev: Event) => {
       const detail = (ev as CustomEvent<{ step?: HTMLElement }>).detail;
       const stepTab = detail?.step?.getAttribute('data-pss-step');
-      if (stepTab && stepTab !== state.activeTab) {
+      if (stepTab && stepTab !== etapaDoAssistente(state.activeTab)) {
         state.activeTab = stepTab;
         renderActiveTab();
       }
@@ -418,26 +464,18 @@ export async function mount(): Promise<void> {
     });
 
     document.getElementById('btnPssToggleNovoEdital')?.addEventListener('click', () => {
-      state.showNewEditalForm = !state.showNewEditalForm;
+      state.showNewEditalForm = state.activeTab !== 'editais' || !state.showNewEditalForm;
       state.activeTab = 'editais';
       renderActiveTab();
+      document.getElementById('pssNewNumEdital')?.focus();
     });
 
     document.getElementById('pssSubtabsNav')?.addEventListener('click', (ev) => {
       const raw = ev.target as HTMLElement | null;
       if (!raw || typeof raw.closest !== 'function') return;
       const btn = raw.closest<HTMLElement>('.pss-subtab-btn');
-      if (!btn || !btn.dataset.pssTab) return;
+      if (!btn?.dataset.pssTab || btn.dataset.pssTab === state.activeTab) return;
       state.activeTab = btn.dataset.pssTab;
-      const wizard = document.getElementById('pssUi5Wizard');
-      if (wizard) {
-        wizard.querySelectorAll<HTMLElement>('ui5-wizard-step').forEach((stepEl) => {
-          const match = stepEl.getAttribute('data-pss-step') === state.activeTab;
-          if (match) stepEl.setAttribute('selected', '');
-          else stepEl.removeAttribute('selected');
-          (stepEl as any).selected = match;
-        });
-      }
       renderActiveTab();
     });
   }

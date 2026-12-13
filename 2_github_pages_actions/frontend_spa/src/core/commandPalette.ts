@@ -2,6 +2,7 @@
 // Command Palette Global (Ctrl+K / Cmd+K) — Lazy-loaded (Onda 16 — V5.6 / Onda F3)
 // ==============================================================================
 
+import { OlymposIcons } from './icons';
 import { attachDialogLightDismissFallback } from './dialogService';
 
 export type CommandCategory = 'recentes' | 'acoes' | 'modulos' | 'preferencias';
@@ -378,9 +379,7 @@ export function getAvailableCommands(): CommandItem[] {
       keywords: 'atalhos teclado ajuda teclas ctrl alt',
       category: 'preferencias',
       run: () => {
-        if (window.OlymposShortcuts && typeof window.OlymposShortcuts.openModal === 'function') {
-          window.OlymposShortcuts.openModal();
-        }
+        window.OlymposShortcuts?.openHelpModal?.();
       },
     },
   ];
@@ -469,17 +468,24 @@ function ensurePaletteDom(): HTMLDialogElement {
   modal.innerHTML = `
     <div class="olympos-cmdk-card">
       <div class="olympos-cmdk-head">
-        <input id="olymposCmdkInput" type="search" class="olympos-cmdk-input"
-          placeholder="Buscar página ou ação rápida..." autocomplete="off"
+        <span aria-hidden="true" class="svg-icon-inline">${OlymposIcons.ui('search')}</span>
+        <input id="olymposCmdkInput" type="search" class="olympos-cmdk-input" role="combobox"
+          aria-expanded="true" aria-autocomplete="list" aria-controls="olymposCmdkList"
+          placeholder="Buscar página ou ação" autocomplete="off"
           aria-label="Pesquisar comando" autofocus />
-        <span class="olympos-cmdk-kbd">Esc</span>
+        <button type="button" class="olympos-cmdk-close" aria-label="Fechar comandos" aria-keyshortcuts="Escape">×</button>
       </div>
-      <ul id="olymposCmdkList" class="olympos-cmdk-list" role="listbox"></ul>
+      <ul id="olymposCmdkList" class="olympos-cmdk-list" role="listbox" aria-label="Comandos disponíveis"></ul>
+      <p class="olympos-cmdk-empty hidden" role="status">Nenhum comando disponível. Tente outro termo.</p>
+      <div class="olympos-cmdk-tips" aria-hidden="true">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> Navegar</span><span><kbd>Enter</kbd> Abrir</span><span><kbd>Esc</kbd> Fechar</span>
+      </div>
     </div>
   `;
 
   const host = document.getElementById('modal-root') || document.body;
   host.appendChild(modal);
+  modal.querySelector('.olympos-cmdk-close')?.addEventListener('click', closeCommandPalette);
 
   const input = modal.querySelector('#olymposCmdkInput') as HTMLInputElement | null;
   if (input) {
@@ -503,6 +509,8 @@ function ensurePaletteDom(): HTMLDialogElement {
       if (ev.key === 'Escape') {
         ev.preventDefault();
         closeCommandPalette();
+      } else if (ev.target === el?.querySelector('.olympos-cmdk-close')) {
+        return;
       } else if (ev.key === 'ArrowDown') {
         ev.preventDefault();
         if (currentFiltered.length > 0) {
@@ -562,12 +570,10 @@ function renderResults(query: string): void {
     }
   }
 
+  const empty = listEl.parentElement?.querySelector('.olympos-cmdk-empty');
+  empty?.classList.toggle('hidden', currentFiltered.length !== 0);
   if (currentFiltered.length === 0) {
     input?.removeAttribute('aria-activedescendant');
-    const emptyLi = document.createElement('li');
-    emptyLi.className = 'olympos-cmdk-empty';
-    emptyLi.textContent = 'Nenhum comando disponível para este termo no seu nível de acesso.';
-    listEl.appendChild(emptyLi);
     return;
   }
 
@@ -588,7 +594,9 @@ function renderResults(query: string): void {
     for (const item of section.items) {
       const idx = flatIdx++;
       const li = document.createElement('li');
+      li.setAttribute('role', 'presentation');
       const btn = document.createElement('button');
+      btn.tabIndex = -1;
       btn.type = 'button';
       btn.id = `olymposCmdkOpt_${idx}`;
       btn.className = `olympos-cmdk-item${idx === activeIndex ? ' is-active' : ''}`;
@@ -607,7 +615,8 @@ function renderResults(query: string): void {
 
       const kbd = document.createElement('span');
       kbd.className = 'olympos-cmdk-kbd';
-      kbd.textContent = idx === activeIndex ? 'Enter ↵' : 'Ir';
+      kbd.setAttribute('aria-hidden', 'true');
+      kbd.textContent = idx === activeIndex ? '↵' : '›';
 
       btn.appendChild(textWrap);
       btn.appendChild(kbd);
@@ -633,6 +642,8 @@ export function openCommandPalette(): void {
   activeIndex = 0;
   const input = document.getElementById('olymposCmdkInput') as HTMLInputElement | null;
   if (input) input.value = '';
+  const list = document.getElementById('olymposCmdkList');
+  if (list) list.scrollTop = 0;
   renderResults('');
 
   if (window.OlymposModalManager && typeof window.OlymposModalManager.openModal === 'function') {

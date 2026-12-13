@@ -1,18 +1,12 @@
-<section id="page-mural" class="page-view hidden" aria-labelledby="muralPageTitle">
+<section id="page-mural" class="page-view hidden hub-workspace" aria-labelledby="muralPageTitle">
   <div class="section-shell">
-    <div class="onda6-page-head onda6-compact-head">
-      <div>
-        <span class="eyebrow">Comunicação Interna • SMEB</span>
-        <h2 id="muralPageTitle" class="page-title">Mural Compartilhado</h2>
-        <p class="page-subtitle">
-          Avisos setoriais, fluxos intersetoriais, comunicados do Gabinete e leitura obrigatória de confirmações.
-        </p>
-      </div>
-      <div class="onda6-page-head-actions">
-        <button type="button" id="btnMuralIrChat" class="btn btn-secondary btn-sm">Ir para o Chat</button>
+    <div class="hub-actions">
+        <h2 id="muralPageTitle" class="sr-only">Mural institucional</h2>
+        <div class="onda6-page-head-actions">
+        <button type="button" id="btnMuralIrChat" class="btn btn-secondary btn-sm">Ver conversas</button>
         <button type="button" id="btnMuralAtualizar" class="btn btn-secondary btn-sm">Atualizar</button>
         <button type="button" id="btnNovaPublicacaoMural" class="btn btn-primary btn-sm" data-requires-auth="true" data-perm="mural.publicar">
-          + Nova Publicação
+          + Nova publicação
         </button>
       </div>
     </div>
@@ -20,11 +14,11 @@
     <div class="mural-calendar-strip" aria-label="Próximos Eventos da Agenda Intersetorial">
       <div class="mural-calendar-strip-head">
         <h3 class="mural-calendar-strip-title">
-          <span aria-hidden="true">📅</span>
-          <span>Próximos Eventos da Agenda Intersetorial (15 dias)</span>
+          <span class="svg-icon-inline" data-icon="calendar" aria-hidden="true"></span>
+          <span>Agenda dos próximos 15 dias</span>
         </h3>
         <button type="button" id="btnMuralAbrirCalendario" class="btn btn-ghost btn-sm">
-          Ver Calendário Completo
+          Ver calendário
         </button>
       </div>
       <div id="muralCalendarStripTrack" class="mural-calendar-track" aria-live="polite">
@@ -75,10 +69,13 @@
 >
   <div class="modal-card modal-card-lg">
     <div class="modal-header">
-      <h3 id="modalNovaPubMuralTitle" class="modal-title">Nova Publicação no Mural</h3>
+      <div class="modal-title-wrap">
+        <span class="modal-context">Mural institucional</span>
+        <h3 id="modalNovaPubMuralTitle" class="modal-title">Nova Publicação no Mural</h3>
+      </div>
       <button type="button" id="btnFecharNovaPubMural" class="modal-close-btn" aria-label="Fechar modal">&times;</button>
     </div>
-    <form id="formNovaPublicacaoMural" class="modal-body" style="display: grid; gap: 14px;">
+    <form id="formNovaPublicacaoMural" class="modal-body modal-fields">
       <div>
         <label for="muralInputTitulo" class="form-label">Título da Publicação *</label>
         <input
@@ -187,7 +184,7 @@
         </label>
       </div>
 
-      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+      <div class="modal-footer modal-footer-end">
         <button type="button" id="btnCancelarNovaPubMural" class="btn btn-secondary">Cancelar</button>
         <button type="submit" id="btnSalvarNovaPubMural" class="btn btn-primary" data-perm="mural.publicar">Publicar no Mural</button>
       </div>

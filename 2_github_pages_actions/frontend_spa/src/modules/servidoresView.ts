@@ -459,7 +459,7 @@ function renderizarTabela(listaPaginada: any[]): void {
       `<td data-label="Ref. Transparência"><span class="pill-badge pill-gold" style="font-size: 11px;">${escapeHtml(refTransp)}</span></td>` +
       `<td data-label="Lotação Principal"><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(lotacaoPrin)}</span></td>` +
       `<td data-label="Auditoria CF/88"><span class="pill-badge ${auditoria.badgeClass}" style="font-size: 11px;">${escapeHtml(auditoria.badgeTexto)}</span></td>` +
-      `<td data-label="Ações" class="text-right"><button type="button" class="btn btn-secondary btn-sm btn-abrir-dossie-tab" data-nome="${escapeHtml(d.nome)}">Dossiê</button></td>` +
+      `<td data-label="Ações" class="text-right"><button type="button" class="btn btn-secondary btn-sm btn-abrir-dossie-tab" aria-label="Dossiê de ${escapeHtml(d.nome)}" data-nome="${escapeHtml(d.nome)}">Dossiê</button></td>` +
       '</tr>';
   });
 
@@ -557,7 +557,7 @@ function sincronizarChipsEPersistenciaServidores(): void {
   if (filtroCargo !== 'todos') chips.push({ key: 'filtroCargo', label: 'Cargo', value: filtroCargo });
   if (filtroRegime !== 'todos') chips.push({ key: 'filtroRegime', label: 'Regime', value: filtroRegime });
   if (filtroVinculos !== 'todos') chips.push({ key: 'filtroVinculos', label: 'Vínculos', value: filtroVinculos });
-  if (ordenacaoAtiva !== 'nome_asc') chips.push({ key: 'ordenacaoAtiva', label: 'Ordem', value: ordenacaoAtiva });
+  if (ordenacaoAtiva !== 'nome_asc') chips.push({ key: 'ordenacaoAtiva', label: 'Ordem', value: document.querySelector<HTMLSelectElement>('#filtroOrdemServidoresSelect')?.selectedOptions[0]?.text || ordenacaoAtiva });
 
   renderActiveFilterChips(
     document.getElementById('servidoresActiveFilterChips'),
@@ -642,11 +642,19 @@ function atualizarViewComCache(): void {
 }
 
 function limparTodosFiltros(): void {
+  if (debounceTimer) clearTimeout(debounceTimer);
   termoBusca = '';
   filtroEnte = 'todos';
   filtroCargo = 'todos';
   filtroRegime = 'todos';
   filtroVinculos = 'todos';
+  ordenacaoAtiva = 'nome_asc';
+
+  const ordem = document.querySelector<HTMLSelectElement>('#filtroOrdemServidoresSelect');
+  if (ordem) {
+    ordem.value = ordenacaoAtiva;
+    syncSearchableSelect(ordem);
+  }
 
   const input = document.getElementById('servidorBuscaInput') as HTMLInputElement | null;
   if (input) input.value = '';
@@ -997,6 +1005,7 @@ function init(): void {
   if (btnLimpar && !btnLimpar._bound) {
     btnLimpar._bound = true;
     btnLimpar.addEventListener('click', () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       termoBusca = '';
       if (buscaInput) buscaInput.value = '';
       atualizarConsultaCompleta();
@@ -1077,13 +1086,7 @@ function init(): void {
         }
         atualizarConsultaCompleta();
       };
-      th.addEventListener('click', toggleCol);
-      th.addEventListener('keydown', (ev: KeyboardEvent) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          toggleCol();
-        }
-      });
+      th.querySelector('button')?.addEventListener('click', toggleCol);
     });
   }
 

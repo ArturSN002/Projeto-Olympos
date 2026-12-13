@@ -1,10 +1,64 @@
-        <section class="page-view hidden" id="page-papiro-cadmo">
-          <div class="surface-card">
+        <section class="page-view hidden people-view" aria-labelledby="pageHeaderTitle" id="page-papiro-cadmo">
+          <div id="secaoPermutasAtivasCadmo" class="surface-card permutas-vigentes-card">
             <div class="card-header-row">
               <div>
-                <span class="section-eyebrow">GOVERNANÇA INTERMUNICIPAL • 16 ENTES MONITORADOS</span>
-                <h2 class="section-title">O Papiro de Cadmo — Coletor Mensal de Servidores (RN)</h2>
-                <p class="section-desc">Levantamento atualizado dos quadros de pessoal para acompanhamento de servidores cedidos e em permuta entre Ceará-Mirim, 14 municípios potiguares e SEEC/RN.</p>
+                <h2 class="section-title">Quadro de pessoal</h2>
+                <span id="badgeTotalMatches" role="status">Consultando registros…</span>
+                <span id="heraMatchPreviewPill" class="pill-badge pill-green hidden"></span>
+              </div>
+              <div class="people-actions">
+                <button type="button" class="btn btn-secondary" data-cadmo-jump="painelPermutasCadmo">Consulta e intenção</button>
+                <button type="button" class="btn btn-secondary" data-cadmo-jump="cadmoBases">Bases mensais</button>
+                <button type="button" id="btnExportarPermutasVigentesTopo" class="btn btn-primary" title="Exportar todas as permutas, sem aplicar filtros">
+                  <span class="svg-icon-inline" data-icon="download"></span> CSV completo
+                </button>
+              </div>
+            </div>
+
+            <div class="cadmo-toolbar-filtros" style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px; margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <!-- Campo de Busca em Tempo Real -->
+                <div class="cadmo-search-wrap" style="position: relative; flex: 1; min-width: 240px; max-width: 520px;">
+                  <span class="svg-icon-inline" data-icon="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text-muted); pointer-events: none;" aria-hidden="true"></span>
+                  <input type="search" id="cadmoBuscaServidorInput" class="input-clean" style="padding-left: 34px; padding-right: 32px; font-size: 13px; width: 100%; border-radius: var(--radius-md, 8px);" placeholder="Nome, matrícula ou município" autocomplete="off" aria-label="Buscar servidor por nome, matrícula, cargo, escola ou município" />
+                  <button type="button" id="btnLimparBuscaServidor" class="icon-btn-sm hidden" title="Limpar busca" aria-label="Limpar busca"><span class="svg-icon-inline" data-icon="close"></span></button>
+                </div>
+
+                <!-- Abas de Visualização (Permutas Recíprocas, Acúmulos CF/88 e Base Geral) -->
+                <div class="cadmo-tabs-group" role="group" aria-label="Listas de pessoal">
+                  <button type="button" id="tabAbaPermutasVigentes" class="btn btn-secondary btn-sm active" style="font-size: 12px; font-weight: 600;">
+                    <span class="svg-icon-inline" data-icon="refresh"></span> <span>Permutas</span>
+                  </button>
+                  <button type="button" id="tabAbaPermutas" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
+                    <span class="svg-icon-inline" data-icon="users"></span> <span>Compatibilidade</span>
+                  </button>
+                  <button type="button" id="tabAbaVinculos" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
+                    <span class="svg-icon-inline" data-icon="olymposLogo"></span> <span>Vínculos</span>
+                  </button>
+                  <button type="button" id="tabAbaDocentesGeral" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
+                    <span class="svg-icon-inline" data-icon="clipboard"></span> <span>Docentes</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Resumo da Pesquisa Ativa -->
+              <div id="cadmoResumoBuscaRow" class="hidden" style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 12px; background: var(--bg-tonal); border-radius: var(--radius-sm, 6px); border: 1px solid var(--border-hairline);">
+                <span id="cadmoResumoBuscaTexto" style="color: var(--text-secondary);">Exibindo resultados filtrados</span>
+                <button type="button" id="btnRemoverFiltroPesquisa" class="btn btn-ghost btn-sm" style="font-size: 11px; padding: 2px 8px; color: var(--accent-gold);">Limpar busca</button>
+              </div>
+            </div>
+
+            <!-- CONTÊINER PRINCIPAL DE RESULTADOS: SEMPRE VISÍVEL -->
+            <div id="resultadoMatchingHera" class="resultado-matching-container" style="min-height: 200px; padding-right: 4px;">
+              <!-- Tabela ou Cards de Matching Injetados via JS -->
+            </div>
+          </div>
+
+          <div class="surface-card" id="cadmoBases" tabindex="-1">
+            <div class="card-header-row">
+              <div>
+                <h2 class="section-title">Bases mensais de servidores</h2>
+                <p class="section-desc">Consulte os arquivos consolidados e os portais de origem.</p>
               </div>
               <div class="button-group">
                 <a href="https://drive.google.com/drive/folders/1dcc_5GcNG0ciVE-i1J6iwtojATk-1utD" target="_blank" rel="noopener" class="folder-chip">
@@ -16,7 +70,7 @@
                 <a href="https://drive.google.com/drive/folders/1SDBCXU3LjI0Qnf6E6O6SLqRjctHz70k0" target="_blank" rel="noopener" class="folder-chip folder-chip-indigo">
                   <span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta de Permutas (Drive) <span class="external-arrow">↗</span>
                 </a>
-                <button id="cadmoTriggerEtlBtn" class="btn btn-primary btn-sm">Atualizar Dados de Servidores</button>
+                <button id="cadmoTriggerEtlBtn" class="btn btn-primary btn-sm">Atualizar base</button>
               </div>
             </div>
 
@@ -43,12 +97,12 @@
 
             <!-- BASES CSV CONSOLIDADAS NO GOOGLE DRIVE -->
             <div id="cadmoCsvFilesSection" style="margin-bottom: 24px;">
-              <strong style="font-family: var(--font-display); font-size: 15px; display: block; margin-bottom: 10px;">Arquivos Consolidados Disponíveis no Google Drive</strong>
+              <strong style="font-family: var(--font-display); font-size: 15px; display: block; margin-bottom: 10px;">Arquivos no Drive</strong>
               <div id="cadmoCsvFilesList" class="output-panel">Consultando pasta do Setor Pessoal...</div>
             </div>
 
             <div class="cadmo-portais-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-              <strong style="font-family: var(--font-display); font-size: 15px; color: var(--text-main);">Portais da Transparência Monitorados</strong>
+              <strong style="font-family: var(--font-display); font-size: 15px; color: var(--text-main);">Portais de transparência</strong>
               <input type="search" id="cadmoPortalFilterInput" class="input-clean" style="flex: 1 1 200px; max-width: 100%; padding: 7px 12px; font-size: 13px;" placeholder="Filtrar município ou tecnologia..." aria-label="Filtrar município ou tecnologia" />
             </div>
 
@@ -58,26 +112,26 @@
           <!-- =========================================================================
                PAINEL GEORREFERENCIADO DE PERMUTAS (CADMO & HERA)
                ========================================================================= -->
-          <div id="painelPermutasCadmo" class="surface-card cadmo-permutas-panel" style="margin-top: 24px; border: 1px solid var(--border-hairline);">
+          <div id="painelPermutasCadmo" tabindex="-1" class="surface-card cadmo-permutas-panel" style="margin-top: 24px; border: 1px solid var(--border-hairline);">
             <div class="card-header-row">
               <div>
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                   <span class="section-eyebrow">INTELIGÊNCIA GEORREFERENCIADA • PERSONA HERA</span>
                   <span class="selo-hera-badge" title="Algoritmo de Matching e Parecer Funcional Hera"><span class="svg-icon-inline" data-icon="boltZeus"></span> Selo Hera</span>
                 </div>
-                <h3 class="section-title" style="font-size: 1.28rem; margin: 0 0 6px 0;">Painel de Permutas Docentes Intermunicipais</h3>
-                <p class="section-desc" style="margin: 0;">Mapeamento georreferenciado interativo das unidades escolares da SMEB de Ceará-Mirim e polos metropolitanos parceiros (Natal ZN/ZS, Extremoz, São Gonçalo do Amarante e Macaíba) com motor de compatibilidade automática da persona Hera.</p>
+                <h3 class="section-title" style="font-size: 1.28rem; margin: 0 0 6px 0;">Consulta e intenção de permuta</h3>
+                <p class="section-desc" style="margin: 0;">Localize escolas, consulte o cadastro e registre o interesse em uma troca.</p>
               </div>
               <div class="button-group">
                 <button type="button" id="btnAlternarFormPermuta" class="btn btn-secondary btn-sm" aria-expanded="false">
                   <span class="svg-icon-inline" data-icon="edit"></span> <span>Intenção de Permuta</span>
                 </button>
                 <button type="button" id="btnCarregarCsvTransparencia" class="btn btn-secondary btn-sm" title="Carregar planilha CSV de servidores da transparência">
-                  <span class="svg-icon-inline" data-icon="folderDrive"></span> <span>Carregar Planilha CSV</span>
+                  <span class="svg-icon-inline" data-icon="folderDrive"></span> <span>Importar CSV</span>
                 </button>
                 <input type="file" id="cadmoUploadCsvInput" accept=".csv" style="display: none;" />
                 <button type="button" id="btnRecalcularMatchesHera" class="btn btn-primary btn-sm">
-                  <span class="svg-icon-inline" data-icon="boltZeus"></span> <span>Recalcular Matching (Hera)</span>
+                  <span class="svg-icon-inline" data-icon="boltZeus"></span> <span>Recalcular compatibilidade</span>
                 </button>
               </div>
             </div>
@@ -87,7 +141,7 @@
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981;"></span>
                 <strong style="color: var(--text-main);">Base de Referência Transparência:</strong>
-                <span id="cadmoBadgeBaseRef" style="color: var(--text-secondary);">Ceará-Mirim (4.182 servidores • 890 docentes ativos com matrícula de 7 dígitos)</span>
+                <span id="cadmoBadgeBaseRef" style="color: var(--text-secondary);">Ceará-Mirim</span>
               </div>
               <div style="display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--text-muted); flex-wrap: wrap;">
                 <span><span class="svg-icon-inline" data-icon="olymposLogo"></span> Cruzamento CF/88 Art. 37, XVI Ativo</span>
@@ -112,7 +166,7 @@
                   <button type="button" id="btnGerenciarSecretarias" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; margin-left: 6px;" title="Gerenciar secretarias municipais parceiras" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
                     <span class="svg-icon-inline" data-icon="olymposLogo"></span> <span>Secretarias Parceiras</span>
                   </button>
-                  <button type="button" id="btnToggleMapaCadmo" class="btn btn-ghost btn-sm" style="font-size: 11px; padding: 2px 8px; display: inline-flex; align-items: center; gap: 4px;">
+                  <button type="button" id="btnToggleMapaCadmo" aria-expanded="false" aria-controls="cadmoMapCollapsibleBody" class="btn btn-ghost btn-sm" style="font-size: 11px; padding: 2px 8px; display: inline-flex; align-items: center; gap: 4px;">
                     <span id="mapaCadmoToggleLabel">Expandir Mapa</span>
                     <span id="mapaCadmoChevronIcon" class="svg-icon-inline" data-icon="chevronDown"></span>
                   </button>
@@ -138,7 +192,7 @@
               <div class="servidor-lookup-header">
                 <div>
                   <span class="section-eyebrow">DOSSIÊ FUNCIONAL MULTIRREDE • CADMO &amp; HERA</span>
-                  <h4 class="servidor-lookup-title">Buscar Informações de Servidor por Nome ou Matrícula</h4>
+                  <h4 class="servidor-lookup-title">Consultar por nome ou matrícula</h4>
                   <p class="servidor-lookup-desc">Consulte vínculos ativos na SMEB Ceará-Mirim, Governo do Estado (SEEC/RN), acúmulos constitucionais (CF/88 Art. 37, XVI) e intenções de permuta registradas.</p>
                 </div>
                 <span id="badgeStatusConsultaServidor" class="pill-badge pill-gold">Pronto para consulta</span>
@@ -261,87 +315,14 @@
               </form>
             </div>
 
-            <!-- =========================================================================
-                 SEÇÃO DEDICADA E SEMPRE VISÍVEL: FUNCIONÁRIOS EM PERMUTAS ATIVAS (SMEB)
-                 ========================================================================= -->
-            <div id="secaoPermutasAtivasCadmo" class="surface-card permutas-vigentes-card" style="margin-top: 24px; border: 1px solid var(--border-hairline);">
-              <div class="card-header-row">
-                <div>
-                  <span class="section-eyebrow">CONTROLE MUNICIPAL • 160 SERVIDORES EM PERMUTA</span>
-                  <h3 class="section-title" style="font-size: 1.28rem; margin: 0 0 6px 0;">Funcionários em Permutas Ativas — Controle Municipal (SMEB)</h3>
-                  <p class="section-desc" style="margin: 0;">Levantamento oficial consolidado dos servidores cedidos por Ceará-Mirim e recebidos na rede municipal em cooperação técnica com 14 entes parceiros (SEEC/RN e 13 municípios).</p>
-                </div>
-                <div class="button-group">
-                  <span id="badgeTotalMatches" class="pill-badge pill-gold" style="font-size: 11px;">160 servidores em permuta ativa</span>
-                  <span id="heraMatchPreviewPill" class="pill-badge pill-green hidden" style="font-size: 10.5px;"></span>
-                  <a href="https://drive.google.com/drive/folders/1SDBCXU3LjI0Qnf6E6O6SLqRjctHz70k0" target="_blank" rel="noopener" class="folder-chip folder-chip-indigo">
-                    <span class="svg-icon-inline" data-icon="folderDrive"></span> <span>Pasta de Permutas (Drive)</span> <span class="external-arrow">↗</span>
-                  </a>
-                  <button type="button" id="btnExportarPermutasVigentesTopo" class="btn btn-secondary btn-sm">
-                    <span class="svg-icon-inline" data-icon="download"></span> <span>Exportar CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Toolbar de Busca e Abas (Preservando 100% dos IDs exigidos por testes) -->
-              <div class="cadmo-toolbar-filtros" style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px; margin-bottom: 16px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                  <!-- Campo de Busca em Tempo Real -->
-                  <div class="cadmo-search-wrap" style="position: relative; flex: 1; min-width: 240px; max-width: 520px;">
-                    <span class="svg-icon-inline" data-icon="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text-muted); pointer-events: none;" aria-hidden="true"></span>
-                    <input type="search" id="cadmoBuscaServidorInput" class="input-clean" style="padding-left: 34px; padding-right: 32px; font-size: 13px; width: 100%; border-radius: var(--radius-md, 8px);" placeholder="Buscar servidor por nome, matrícula funcional (ex: 2405221-1 ou 184920-1), cargo ou município..." autocomplete="off" aria-label="Buscar servidor por nome, matrícula, cargo, escola ou município" />
-                    <button type="button" id="btnLimparBuscaServidor" class="icon-btn-sm hidden" title="Limpar busca" aria-label="Limpar busca"><span class="svg-icon-inline" data-icon="close"></span></button>
-                  </div>
-
-                  <!-- Abas de Visualização (Permutas Recíprocas, Acúmulos CF/88 e Base Geral) -->
-                  <div class="cadmo-tabs-group">
-                    <button type="button" id="tabAbaPermutasVigentes" class="btn btn-secondary btn-sm active" style="font-size: 12px; font-weight: 600;">
-                      <span class="svg-icon-inline" data-icon="refresh"></span> <span>Em Permuta Ativa (160)</span>
-                    </button>
-                    <button type="button" id="tabAbaPermutas" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
-                      <span class="svg-icon-inline" data-icon="users"></span> <span>Permutas Recíprocas (Hera)</span>
-                    </button>
-                    <button type="button" id="tabAbaVinculos" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
-                      <span class="svg-icon-inline" data-icon="olymposLogo"></span> <span>Cruzamento de Vínculos (CF Art. 37)</span>
-                    </button>
-                    <button type="button" id="tabAbaDocentesGeral" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
-                      <span class="svg-icon-inline" data-icon="clipboard"></span> <span>Base 890 Docentes</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Resumo da Pesquisa Ativa -->
-                <div id="cadmoResumoBuscaRow" class="hidden" style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 12px; background: var(--bg-tonal); border-radius: var(--radius-sm, 6px); border: 1px solid var(--border-hairline);">
-                  <span id="cadmoResumoBuscaTexto" style="color: var(--text-secondary);">Exibindo resultados filtrados</span>
-                  <button type="button" id="btnRemoverFiltroPesquisa" class="btn btn-ghost btn-sm" style="font-size: 11px; padding: 2px 8px; color: var(--accent-gold);">Restaurar todos</button>
-                </div>
-              </div>
-
-              <!-- CONTÊINER PRINCIPAL DE RESULTADOS: SEMPRE VISÍVEL -->
-              <div id="resultadoMatchingHera" class="resultado-matching-container" style="min-height: 200px; padding-right: 4px;">
-                <!-- Tabela ou Cards de Matching Injetados via JS -->
-              </div>
-            </div>
-
             <!-- PAINEL AUXILIAR COLAPSÁVEL: AUDITORIA FUNCIONAL & ALGORITMO HERA -->
             <div id="heraMatchingCollapsibleCard" class="surface-card hera-collapsible-card" style="margin-top: 20px; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg, 16px); overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-subtle);">
               <!-- CABEÇALHO / TRIGGER DO DROPDOWN COLAPSÁVEL -->
-              <div id="heraCollapsibleHeader" class="hera-collapsible-header" role="button" tabindex="0" aria-expanded="false" aria-controls="heraCollapsibleBody" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--bg-tonal); cursor: pointer; user-select: none; border-bottom: 1px solid var(--border-hairline); transition: background 0.2s ease;">
-                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <span class="svg-icon-inline" data-icon="boltZeus" aria-hidden="true"></span>
-                    <strong style="font-size: 14px; font-weight: 700; color: var(--text-main);">Auditoria da Persona Hera &bull; Algoritmo de Compatibilidade (40/30/30)</strong>
-                    <span class="selo-hera-badge" title="Algoritmo de Matching e Parecer Funcional Hera"><span class="svg-icon-inline" data-icon="boltZeus"></span> Selo Hera</span>
-                  </div>
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 10px;">
-                  <span id="heraToggleLabel" style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">Expandir Diretrizes</span>
-                  <button type="button" id="btnToggleHeraMatching" class="icon-btn-sm" aria-label="Expandir ou recolher diretrizes de matching">
-                    <span id="heraChevronIcon" class="svg-icon-inline" data-icon="chevronDown"></span>
-                  </button>
-                </div>
-              </div>
+              <button type="button" id="heraCollapsibleHeader" class="hera-collapsible-header" aria-expanded="false" aria-controls="heraCollapsibleBody">
+                <strong>Critérios de compatibilidade da Hera</strong>
+                <span id="heraToggleLabel">Expandir</span>
+                <span id="heraChevronIcon" class="svg-icon-inline" data-icon="chevronDown"></span>
+              </button>
 
               <!-- CORPO RECOLHIDO POR PADRÃO -->
               <div id="heraCollapsibleBody" class="hera-collapsible-body is-collapsed" style="display: none; padding: 18px 20px; transition: all 0.3s ease;">
@@ -374,7 +355,7 @@
                 <div class="modal-header">
                   <div class="modal-title-wrap">
                     <span class="sec-edit-header-badge"><span class="svg-icon-inline" data-icon="olymposLogo"></span> Inteligência Cartográfica &bull; Polos Parceiros</span>
-                    <h3 id="modalEdicaoSecretariaTitulo" style="margin: 0; font-size: 1.18rem; font-weight: 700; color: var(--text-main);">Editar Secretaria Municipal Parceira</h3>
+                    <h3 id="modalEdicaoSecretariaTitulo" class="modal-title">Editar Secretaria Municipal Parceira</h3>
                   </div>
                   <button id="closeModalEdicaoSecretariaBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
                 </div>
@@ -436,7 +417,7 @@
                     </div>
                   </div>
 
-                  <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 24px;">
+                  <div class="modal-footer">
                     <div style="display: flex; gap: 8px;">
                       <button type="button" id="btnRestaurarPadraoSecretarias" class="btn btn-ghost btn-sm" style="color: var(--text-muted);">
                         <span class="svg-icon-inline" data-icon="refresh"></span> Restaurar Padrões

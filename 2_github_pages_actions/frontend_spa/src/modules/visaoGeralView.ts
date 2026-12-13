@@ -1,9 +1,10 @@
 /**
  * Hub Olympos V5.9 — Página Modular 1: Visão Geral do Gabinete + Constelação das 17 Personas
  */
+import type { CalendarioEvento } from './calendario/icsExport';
+
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
-  _boundSpotlight?: boolean;
 }
 
 let isLoaded = false;
@@ -19,33 +20,48 @@ const PREFEITURA_SITE_URL = 'https://cearamirim.rn.gov.br/';
 const CAMARA_SITE_URL = 'https://www.cearamirim.rn.leg.br/';
 
 function atualizarSaudacaoVisitante(): void {
-  const sessao = window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
-  const isAuth = Boolean(sessao && sessao.perfil);
+  if (!window.OlymposApp?.getSession?.()?.perfil) void renderizarDatasPublicas();
+}
 
-  const agendaDescEl = document.getElementById('widgetAgendaDesc');
-  if (agendaDescEl) {
-    agendaDescEl.textContent = isAuth
-      ? 'Monitore e conclua compromissos da agenda intersetorial diretamente pela Visão Geral.'
-      : 'Acompanhe os próximos eventos, audiências e datas públicas da rede municipal de ensino.';
-  }
-
-  const modTitleEl = document.getElementById('operacoesModularesTitle');
-  const modDescEl = document.getElementById('operacoesModularesDesc');
-  if (modTitleEl) {
-    modTitleEl.textContent = isAuth
-      ? 'Frentes de Automação Documental e Inteligência'
-      : 'Serviços Públicos e Consultas Abertas ao Cidadão';
-  }
-  if (modDescEl) {
-    modDescEl.textContent = isAuth
-      ? 'Cada módulo opera em página dedicada para redação oficial, gestão funcional e acompanhamento documental da SMEB.'
-      : 'Explore o Diário Oficial e o Mapa de Escolas da rede municipal com acesso direto e transparente.';
+// O calendário interno inclui compromissos locais. O portal usa somente a base escolar homologada.
+async function renderizarDatasPublicas(): Promise<void> {
+  const lista = document.getElementById('datasEscolaresPublicas');
+  if (!lista) return;
+  try {
+    const { getDadosAtivos } = await import('./calendario/grid');
+    const hoje = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Fortaleza' }).format(new Date());
+    const ano = Number(hoje.slice(0, 4));
+    const dados = getDadosAtivos(ano);
+    if (dados.ano !== ano || dados.status !== 'OFICIAL_HOMOLOGADO') {
+      lista.textContent = 'O calendário escolar deste ano aguarda publicação.';
+      return;
+    }
+    const proximos = dados.eventos
+      .filter((ev) => !ev.custom && (ev.dataFim || ev.dataInicio) >= hoje)
+      .sort((a, b) => a.dataInicio.localeCompare(b.dataInicio))
+      .slice(0, 3);
+    if (!proximos.length) {
+      lista.textContent = 'Não há mais datas previstas no calendário escolar deste ano.';
+      return;
+    }
+    const dataCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+    lista.replaceChildren(...proximos.map((ev) => {
+      const item = document.createElement('article');
+      const periodo = document.createElement('span');
+      periodo.textContent = dataCurta.format(new Date(ev.dataInicio));
+      if (ev.dataFim && ev.dataFim !== ev.dataInicio) periodo.textContent += ' a ' + dataCurta.format(new Date(ev.dataFim));
+      const titulo = document.createElement('strong');
+      titulo.textContent = ev.titulo;
+      item.append(periodo, titulo);
+      return item;
+    }));
+  } catch {
+    lista.textContent = 'Não foi possível carregar as datas escolares. Tente novamente ao reconectar.';
   }
 }
 
 function init(): void {
   bindEvents();
-  bindSpotlightInteractions();
   atualizarSaudacaoVisitante();
   renderizarConstelacao17Personas(lastOverviewData ? lastOverviewData.memorias : null);
   atualizarTelemetriaCientifica();
@@ -53,13 +69,6 @@ function init(): void {
   renderizarStripRascunhosAtivos();
   window.OlymposIcons?.hydrateAll?.();
 
-  if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function' && window.OlymposIcons?.get) {
-    document.querySelectorAll<HTMLElement>('.visitante-qc-icon[data-persona-icon]').forEach((badge) => {
-      if (!badge.innerHTML) {
-        badge.innerHTML = window.OlymposIcons.get(badge.getAttribute('data-persona-icon')) || '';
-      }
-    });
-  }
   if (!newsLoaded && !newsLoading) {
     carregarNoticiasMunicipais(false);
   } else {
@@ -71,66 +80,42 @@ function init(): void {
   }
 }
 
-function bindSpotlightInteractions(): void {
-  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
-  document.querySelectorAll<BoundElement>('.spotlight-card').forEach((card) => {
-    if (card._boundSpotlight) return;
-    card._boundSpotlight = true;
-    card.addEventListener('mousemove', (e: MouseEvent) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-    });
-  });
+function atualizarTelemetriaCientifica(): void {
+  const app = window.OlymposApp;
+  const logado = Boolean(app?.getSession?.()?.perfil);
+  const chamados = document.getElementById('heroTelemetryChamados');
+  if (chamados) {
+    const fila = logado && app?.podeAcessarPagina?.('chamados') ? window.OlymposSignals?.getActiveQueue?.() : null;
+    chamados.textContent = fila ? String(fila.length) : '--';
+  }
+  const agenda = document.getElementById('heroTelemetryAgenda');
+  if (agenda) {
+    const eventos = logado && app?.podeAcessarPagina?.('calendario')
+      ? window.OlymposViews?.calendario?.obterEventosAgendaCustom?.()
+      : null;
+    agenda.textContent = eventos ? String(eventos.filter(eventoPendente).length) : '--';
+  }
 }
 
-function atualizarTelemetriaCientifica(): void {
-  const sessao = window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
-
-  const elChamados = document.getElementById('heroTelemetryChamados');
-  if (elChamados) {
-    if (!sessao || !sessao.perfil) {
-      elChamados.textContent = '--';
-    } else if (window.OlymposSignals && typeof window.OlymposSignals.getActiveQueue === 'function') {
-      const fila = window.OlymposSignals.getActiveQueue();
-      elChamados.textContent = `${fila.length} demandas`;
-    } else {
-      elChamados.textContent = 'Fila Ativa';
-    }
-  }
-
-  const elAgenda = document.getElementById('heroTelemetryAgenda');
-  if (elAgenda) {
-    let pendentesCount = 0;
-    if (window.OlymposViews?.calendario && typeof window.OlymposViews.calendario.obterEventosAgendaCustom === 'function') {
-      const evts = window.OlymposViews.calendario.obterEventosAgendaCustom();
-      pendentesCount = evts.filter((e: any) => String(e.status || 'PENDENTE').toUpperCase() !== 'CONCLUIDO').length;
-    }
-    elAgenda.textContent = `${pendentesCount} pendente(s)`;
-  }
+function eventoPendente(ev: { status?: string }): boolean {
+  return String(ev.status || 'PENDENTE').toUpperCase() !== 'CONCLUIDO';
 }
 
 function renderizarWidgetEventosAgenda(): void {
   const container = document.getElementById('listaEventosExternosVisaoGeral');
-  const kpiPendentes = document.getElementById('kpiAgendaPendentes');
   if (!container) return;
-
-  const sessao = window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
-  const isAuth = Boolean(sessao && sessao.perfil);
-
-  let eventos: any[] = [];
-  if (window.OlymposViews?.calendario && typeof window.OlymposViews.calendario.obterEventosAgendaCustom === 'function') {
-    eventos = window.OlymposViews.calendario.obterEventosAgendaCustom();
+  if (!window.OlymposApp?.getSession?.()?.perfil || !window.OlymposApp.podeAcessarPagina?.('calendario')) {
+    container.replaceChildren();
+    return;
   }
-
-  const pendentes = eventos.filter((ev) => String(ev.status || 'PENDENTE').toUpperCase() !== 'CONCLUIDO');
-  if (kpiPendentes) kpiPendentes.textContent = `${pendentes.length} pendência(s)`;
+  const eventos: CalendarioEvento[] = window.OlymposViews?.calendario?.obterEventosAgendaCustom?.() ?? [];
+  const pendentes = eventos.filter(eventoPendente);
 
   if (pendentes.length === 0) {
     container.innerHTML = `
         <div class="empty-state-card" style="padding: 24px; text-align: center; background: var(--bg-surface); border-radius: var(--radius-md); border: 1px solid var(--border-hairline);">
           <span class="svg-icon-inline" style="width: 2rem; height: 2rem; margin-bottom: 6px;">${window.OlymposIcons ? window.OlymposIcons.ui('party') : ''}</span>
-          <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;">Nenhum evento externo pendente no momento. Confira o calendário letivo completo para datas da rede.</p>
+          <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem;">Nenhum compromisso pendente na agenda.</p>
         </div>
       `;
     return;
@@ -142,11 +127,11 @@ function renderizarWidgetEventosAgenda(): void {
     .map((ev) => {
       const dataFmt = ev.dataInicio ? String(ev.dataInicio).split('-').reverse().join('/') : '--';
       const esc = (v: unknown) => (window.OlymposApp ? window.OlymposApp.escapeHtml(v) : String(v || ''));
-      const acaoEl = isAuth
+      const acaoEl = window.OlymposRbac?.temPermissao?.('calendario.criar_editar')
         ? `<button type="button" class="btn btn-primary btn-sm" style="font-size: 0.78rem; padding: 6px 12px; white-space: nowrap;" data-action="concluirEventoAgenda" data-id="${esc(ev.id)}">
             ${window.OlymposIcons ? window.OlymposIcons.ui('check') : ''} Concluir
           </button>`
-        : `<span class="pill-badge pill-blue" style="font-size: 0.72rem; white-space: nowrap;">Evento Público</span>`;
+        : '';
       return `
         <div class="evento-agenda-card" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); gap: 12px; margin-bottom: 8px; flex-wrap: wrap;">
           <div style="flex: 1 1 240px; min-width: 0;">
@@ -300,23 +285,19 @@ function bindEvents(): void {
       window.OlymposRouter?.navegarPara('personas');
     }
   });
-  bindClick('btnVisitanteEntrarConta', () => {
-    if (window.OlymposApp && typeof window.OlymposApp.solicitarLogin === 'function') {
-      window.OlymposApp.solicitarLogin();
-    } else {
-      const userBtn = document.getElementById('userSessionBtn');
-      if (userBtn && typeof (userBtn as HTMLButtonElement).click === 'function') (userBtn as HTMLButtonElement).click();
-    }
-  });
-  bindClick('btnVisitanteIrNoticias', (e: Event) => {
-    e.preventDefault?.();
-    document.getElementById('municipalNewsSection')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  });
+  const irParaSecao = (id: string) => {
+    const alvo = document.getElementById(id);
+    alvo?.focus({ preventScroll: true });
+    alvo?.scrollIntoView({ block: 'start' });
+  };
+  bindClick('btnVisitanteIrAgenda', () => irParaSecao('agendaEscolarTitulo'));
+  bindClick('btnVisitanteIrNoticias', () => irParaSecao('municipalNewsTitle'));
 
   if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !window._olymposVisaoAuthBound) {
     window._olymposVisaoAuthBound = true;
     window.addEventListener('olympos:auth-changed', () => {
       atualizarSaudacaoVisitante();
+      atualizarTelemetriaCientifica();
       renderizarWidgetEventosAgenda();
       renderizarStripRascunhosAtivos();
     });
@@ -587,8 +568,8 @@ async function carregarNumeracaoSetorVisaoGeral(): Promise<void> {
   if (labelOf) {
     const info = rbac && rbac.SETORES_MAP ? rbac.SETORES_MAP[setorAtual] : null;
     labelOf.textContent = isModOuGab
-      ? 'Olho de Apolo • Próximo Ofício (GS)'
-      : `Série Setorial • Próximo Ofício (${info ? info.siglaOficio : setorAtual})`;
+      ? 'Próximo ofício (GS)'
+      : `Próximo ofício (${info ? info.siglaOficio : setorAtual})`;
   }
 
   if (isModOuGab) return;

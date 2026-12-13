@@ -4,6 +4,8 @@
  * suporte a seleção de intervalo via atributo range-end e posicionamento Floating UI.
  */
 
+import { OlymposIcons } from '../core/icons';
+
 export class OlymposDatePickerElement extends HTMLElement {
   private startInput: HTMLInputElement | null = null;
   private triggerBtn: HTMLButtonElement | null = null;
@@ -37,11 +39,11 @@ export class OlymposDatePickerElement extends HTMLElement {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'olympos-dp-trigger';
-    btn.setAttribute('aria-label', `Abrir seletor de data para ${input.getAttribute('aria-label') || input.id || 'data'}`);
+    btn.setAttribute('aria-label', `Abrir seletor de data para ${input.getAttribute('aria-label') || input.labels?.[0]?.textContent?.trim() || 'data'}`);
     btn.setAttribute('aria-haspopup', 'dialog');
     btn.setAttribute('aria-expanded', 'false');
     btn.setAttribute('data-tooltip', this.hasAttribute('range-end') ? 'Selecionar intervalo no calendário' : 'Abrir calendário visual');
-    btn.textContent = '📅';
+    btn.innerHTML = OlymposIcons.ui('calendar');
     this.triggerBtn = btn;
 
     this.appendChild(btn);
@@ -153,7 +155,7 @@ export class OlymposDatePickerElement extends HTMLElement {
         void computePosition(this.startInput, pop, {
           strategy: 'fixed',
           placement: 'bottom-start',
-          middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
+          middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8, crossAxis: true })],
         }).then((pos) => {
           pop.style.left = `${Math.round(pos.x)}px`;
           pop.style.top = `${Math.round(pos.y)}px`;

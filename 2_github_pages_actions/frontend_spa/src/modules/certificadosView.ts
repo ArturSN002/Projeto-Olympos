@@ -161,13 +161,7 @@ function bindEvents(): void {
         paginaParticipantes = 1;
         renderizarPaginaParticipantes();
       };
-      th.addEventListener('click', toggleLira);
-      th.addEventListener('keydown', (ev: KeyboardEvent) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          toggleLira();
-        }
-      });
+      th.querySelector('button')?.addEventListener('click', toggleLira);
     });
   }
 }
@@ -188,7 +182,7 @@ function carregarCatalogo(): void {
       if (res && res.cotaRestante !== undefined) atualizarBadgeCota(res.cotaRestante);
 
       if (catalog.length === 0) {
-        planSelect.innerHTML = '<option value="">Nenhuma planilha encontrada na pasta da Lira</option>';
+        planSelect.innerHTML = '<option value="">Nenhuma planilha encontrada</option>';
         handlePlanilhaChange();
         return;
       }
@@ -213,7 +207,7 @@ function carregarCatalogo(): void {
 function atualizarBadgeCota(cota: number | undefined): void {
   const badge = document.getElementById('liraCotaBadge');
   if (!badge) return;
-  badge.textContent = `Envios Disponíveis: ${cota !== undefined ? cota : '--'}`;
+  badge.textContent = `Envios disponíveis: ${cota !== undefined ? cota : '--'}`;
   badge.className = cota !== undefined && cota <= 10 ? 'pill-badge pill-amber' : 'pill-badge pill-blue';
 }
 
@@ -225,7 +219,7 @@ function handlePlanilhaChange(): void {
 
   const found = catalog.find((c) => c.id === planId);
   if (!found || !found.abas || !found.abas.length) {
-    abaSelect.innerHTML = '<option value="">Nenhuma aba de participantes</option>';
+    abaSelect.innerHTML = '<option value="">Nenhuma aba disponível</option>';
     renderizarTabelaParticipantes([]);
     return;
   }
@@ -330,7 +324,7 @@ function renderizarPaginaParticipantes(): void {
   const lista = ordenarParticipantesLista(currentParticipants || []);
   atualizarIndicadoresSortParticipantes();
   if (lista.length === 0) {
-    if (contagem) contagem.textContent = `0 participante(s) cadastrado(s)${currentMetadata.eventName ? ` • Evento: ${currentMetadata.eventName}` : ''}`;
+    if (contagem) contagem.textContent = `Nenhum participante${currentMetadata.eventName ? ` • Evento: ${currentMetadata.eventName}` : ''}`;
     if (pagBar) pagBar.classList.add('hidden');
     tbody.innerHTML = '<tr><td colspan="7" class="text-muted text-center" style="padding: 24px;">Nenhum participante cadastrado nesta aba. Use o formulário acima ou "Colar em Lote".</td></tr>';
     return;
@@ -343,7 +337,7 @@ function renderizarPaginaParticipantes(): void {
   paginaParticipantes = pag.paginaAtual;
 
   if (contagem) {
-    contagem.textContent = `Exibindo ${pag.inicio}–${pag.fim} de ${lista.length} participante(s)${currentMetadata.eventName ? ` • Evento: ${currentMetadata.eventName}` : ''}`;
+    contagem.textContent = `Exibindo ${pag.inicio}–${pag.fim} de ${lista.length} participante${lista.length === 1 ? '' : 's'}${currentMetadata.eventName ? ` • Evento: ${currentMetadata.eventName}` : ''}`;
   }
 
   const esc = window.OlymposApp?.escapeHtml || ((s: unknown) => String(s || ''));
@@ -760,7 +754,7 @@ async function executarGerarPdfs(): Promise<void> {
     (res: any) => {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '2. Somente Gerar Certificados (PDF)';
+        btn.textContent = 'Gerar PDFs';
       }
 
       if (res && res.ok) {
@@ -804,7 +798,7 @@ async function executarGerarPdfs(): Promise<void> {
     (err: any) => {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '2. Somente Gerar Certificados (PDF)';
+        btn.textContent = 'Gerar PDFs';
       }
       if (out) {
         const msg = window.OlymposApp ? window.OlymposApp.escapeHtml(err.message) : err.message;
@@ -850,7 +844,7 @@ async function executarEnviarEmails(): Promise<void> {
     (res: any) => {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '3. Somente Enviar E-mails';
+        btn.textContent = 'Enviar e-mails';
       }
 
       if (res && res.ok) {
@@ -877,7 +871,7 @@ async function executarEnviarEmails(): Promise<void> {
     (err: any) => {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = '3. Somente Enviar E-mails';
+        btn.textContent = 'Enviar e-mails';
       }
       if (out) {
         const msg = window.OlymposApp ? window.OlymposApp.escapeHtml(err.message) : err.message;
@@ -923,7 +917,7 @@ async function executarLoteLira(): Promise<void> {
     (res: any) => {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = 'Executar Ambos (Gerar + Enviar)';
+        btn.textContent = 'Gerar e enviar PDFs';
       }
 
       if (res && res.ok) {
@@ -971,7 +965,7 @@ async function executarLoteLira(): Promise<void> {
     (err: any) => {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = 'Executar Ambos (Gerar + Enviar)';
+        btn.textContent = 'Gerar e enviar PDFs';
       }
       if (out) {
         const msg = window.OlymposApp ? window.OlymposApp.escapeHtml(err.message) : err.message;

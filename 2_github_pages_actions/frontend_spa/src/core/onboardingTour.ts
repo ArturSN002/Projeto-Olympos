@@ -28,8 +28,8 @@ export const ONBOARDING_ROTEIROS: Record<OnboardingRoleId, OnboardingTourStepDef
   VISITANTE: [
     {
       selector: '.brand-lockup, #page-visao-geral',
-      title: 'Bem-vindo ao Hub Olympos SMEB',
-      description: 'Portal de transparência documental e acompanhamento público da Secretaria Municipal de Educação Básica de Ceará-Mirim/RN.',
+      title: 'Bem-vindo ao Olympos',
+      description: 'Encontre escolas, transporte do estudante, atos oficiais e datas escolares em Ceará-Mirim.',
       side: 'bottom'
     },
     {
@@ -39,13 +39,13 @@ export const ONBOARDING_ROTEIROS: Record<OnboardingRoleId, OnboardingTourStepDef
       side: 'top'
     },
     {
-      selector: '.masthead-nav-rail a[data-page="diario-oficial"], #page-diario-oficial',
+      selector: '#heroDualActions .hub-service[href="#diario-oficial"], .masthead-nav-rail a[data-page="diario-oficial"], #page-diario-oficial',
       title: 'Diário Oficial FEMURN',
       description: 'Consulte atos publicados no Diário Oficial da FEMURN de interesse da educação municipal com pesquisa por período, setor e servidor.',
       side: 'bottom'
     },
     {
-      selector: '.masthead-nav-rail a[data-page="escolas"], #page-escolas',
+      selector: '#heroDualActions .hub-service[href="#escolas"], .masthead-nav-rail a[data-page="escolas"], #page-escolas',
       title: 'Mapa Interativo da Rede Escolar',
       description: 'Explore a localização georreferenciada e os dados públicos das unidades escolares da rede municipal SMEB.',
       side: 'bottom'

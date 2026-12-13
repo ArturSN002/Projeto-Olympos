@@ -264,13 +264,6 @@ function bindEvents(): void {
         renderizarResultados();
       };
       th.addEventListener('click', toggleBusca);
-      th.addEventListener('keydown', (ev: Event) => {
-        const ke = ev as KeyboardEvent;
-        if (ke.key === 'Enter' || ke.key === ' ') {
-          ke.preventDefault();
-          toggleBusca();
-        }
-      });
     });
   }
 }

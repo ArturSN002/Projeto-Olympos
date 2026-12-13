@@ -1,0 +1,161 @@
+/* Diário Oficial — consulta pública e área autenticada. */
+@media screen {
+  #page-diario-oficial .diario-consulta {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+    box-shadow: none;
+  }
+  #page-diario-oficial .diario-busca {
+    padding: clamp(12px,1.55vw,18px);
+    border: 1px solid var(--hub-line);
+    border-radius: 16px;
+    background: var(--hub-panel);
+  }
+  #page-diario-oficial .diario-controls-toolbar {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 12px;
+    align-items: end;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    border: none;
+    background: none;
+  }
+  #page-diario-oficial .filter-select-field { min-width: 0; width: 100%; margin: 0; }
+  #page-diario-oficial .diario-pesquisa { grid-column: 1/-1; }
+  #page-diario-oficial .diario-pesquisa:has(~ #prometheusClearFiltersBtn:not(.hidden)) { grid-column: 1/-2; }
+  #prometheusClearFiltersBtn { grid-row: 1; grid-column: -2/-1; }
+  #page-diario-oficial .filter-select-label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--text-main);
+    font: 600 .85rem/1.35 var(--font-body);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  #page-diario-oficial .diario-controls-toolbar :is(.input-clean,.ts-control) {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--hub-line);
+    border-radius: 10px;
+    background-color: var(--hub-card);
+    color: var(--text-main);
+    font: 400 .89rem/1.4 var(--font-body);
+    padding: 10px 12px;
+  }
+  #page-diario-oficial .diario-controls-toolbar :is(.ts-wrapper,.ts-control) { max-width: 100%; }
+  #page-diario-oficial #prometheusSearchInput::placeholder { color: var(--text-secondary); opacity: 1; }
+  #page-diario-oficial .btn {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font: 600 .86rem/1.3 var(--font-body);
+    white-space: normal;
+  }
+  #page-diario-oficial :is(.btn-secondary,.btn-ghost) { background: var(--hub-card); color: var(--hub-link); border: 1px solid var(--hub-line); }
+  #page-diario-oficial :is(.btn-primary,.btn-accent) { background: var(--hub-cta); color: var(--hub-on-cta); border: 1px solid transparent; }
+  #page-diario-oficial .btn:hover { border-color: var(--hub-link); }
+  #page-diario-oficial :is(.btn,button,summary,.input-clean,a):focus-visible { outline: 2px solid var(--hub-link); outline-offset: 2px; }
+  #prometheusFilterSummary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 22px 0 4px; }
+  #prometheusFilterSummary .section-title { margin: 0; font: 400 1.32rem/1.3 var(--font-display); }
+  #prometheusActivePeriodBadge, .diario-ato .diario-tipo {
+    display: inline-block;
+    color: var(--hub-gold);
+    font: 600 .8rem/1.35 var(--font-body);
+    padding: 4px 9px;
+    background: color-mix(in srgb,var(--hub-gold) 10%,transparent);
+    border-radius: 7px;
+    overflow-wrap: anywhere;
+  }
+  .diario-resultados { color: var(--text-secondary); font-size: .86rem; margin-inline-start: auto; }
+  #diarioEscopoResumo { display: none; }
+  #page-diario-oficial .diario-lista { border: none; background: none; box-shadow: none; overflow: visible; }
+  #page-diario-oficial .diario-lista table {
+    border-collapse: separate;
+    border-spacing: 0 10px;
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+  }
+  #page-diario-oficial .diario-lista th {
+    position: static;
+    background: transparent;
+    padding: 0 14px;
+    text-transform: none;
+    font: 600 .84rem/1.3 var(--font-body);
+    letter-spacing: 0;
+    color: var(--text-secondary);
+    border: 0;
+    text-align: left;
+  }
+  #page-diario-oficial .diario-lista .col-diario-data { width: 136px; }
+  #page-diario-oficial .diario-lista .col-diario-setor { width: 21%; }
+  #page-diario-oficial .diario-lista .col-diario-doc { width: 158px; }
+  .diario-lista th[aria-sort] .table-sort-btn { color: var(--hub-link); }
+  #prometheusTableBody tr { background: transparent; content-visibility: visible; contain-intrinsic-size: none; }
+  #prometheusTableBody tr td {
+    padding: 18px 14px;
+    background: var(--hub-panel);
+    border-block: 1px solid var(--hub-line);
+    vertical-align: top;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  #prometheusTableBody td:first-child { border-left: 1px solid var(--hub-line); border-radius: 16px 0 0 16px; }
+  #prometheusTableBody td:last-child { border-right: 1px solid var(--hub-line); border-radius: 0 16px 16px 0; }
+  #prometheusTableBody td:only-child { border-radius: 16px; }
+  .diario-ato .diario-data { color: var(--text-main); font: 600 .91rem/1.5 var(--font-body); font-variant-numeric: tabular-nums; }
+  .diario-ato .diario-tipo { font-size: .74rem; background: var(--hub-card); color: var(--hub-link); }
+  .diario-ato small { display: block; margin-top: 6px; color: var(--text-secondary); font: 400 .82rem/1.45 var(--font-body); }
+  .diario-ato .diario-card-title { font: 600 1rem/1.4 var(--font-body); color: var(--text-main); text-wrap: pretty; }
+  .diario-ato .diario-resumo-details { margin: 4px 0 0; font: 400 .9rem/1.45 var(--font-body); color: var(--text-secondary); }
+  .diario-ato .diario-resumo-details summary { color: var(--hub-link); font-size: .86rem; cursor: pointer; padding-block: 6px; width: fit-content; }
+  .diario-ato .diario-resumo-details p { margin: 5px 0 10px; }
+  .diario-ato .diario-tags-row { display: flex; flex-flow: row wrap; gap: 5px 10px; color: var(--text-secondary); font: 400 .81rem/1.4 var(--font-body); margin-top: 4px; }
+}
+@media screen and (min-width: 641px) and (max-width: 1000px) {
+  #page-diario-oficial .diario-controls-toolbar { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media screen and (max-width: 768px) {
+  #prometheusFilterSummary { margin-top: 16px; }
+  #prometheusFilterSummary .section-title { font-size: 1.16rem; }
+  #prometheusTableBody tr.diario-ato {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 10px;
+    align-items: start;
+    background: var(--hub-panel);
+    border: 1px solid var(--hub-line);
+    padding: 14px;
+    margin: 10px 0 0;
+    border-radius: 16px;
+  }
+  #prometheusTableBody tr.diario-ato td { min-width: 0; padding: 0 !important; margin: 0; border: none !important; }
+  #prometheusTableBody tr.diario-ato td[data-label]::before { content: none !important; }
+  .diario-ato [data-label="Data"] { grid-column: 2; grid-row: 1; text-align: right !important; }
+  .diario-ato [data-label="Setor"] { grid-column: 1; grid-row: 1; }
+  .diario-ato :is([data-label="Ato Oficial"],[data-label="Documento"]) { grid-column: 1/-1; }
+  .diario-ato .diario-data { font-size: .84rem; }
+  .diario-ato .diario-card-title { font-size: .97rem; }
+  #prometheusTableBody .diario-ato td[data-label="Documento"] .btn { width: 100% !important; }
+  #prometheusTableBody .diario-ato .diario-resumo-details summary { padding-block: 10px; }
+  .diario-resultados { flex-basis: 100%; margin-inline-start: 0; }
+  #diarioEscopoResumo { display: inline; }
+  #diarioEscopoResumo::after { content: ' · '; }
+}
+@media screen and (max-width: 640px) {
+  #page-diario-oficial .diario-controls-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  #page-diario-oficial .diario-controls-toolbar .diario-pesquisa { grid-column: 1/-1; }
+  #diarioToggleFiltrosMobileBtn { grid-column: 1/-1; }
+  #diarioToggleFiltrosMobileBtn:has(~ #prometheusClearFiltersBtn:not(.hidden)) { grid-column: 1; }
+  #prometheusClearFiltersBtn { grid-column: 2; grid-row: 2; }
+  #diarioFiltrosAvancadosWrap { grid-column: 1/-1; }
+  #page-diario-oficial .diario-controls-toolbar .diario-pesquisa:has(~ #prometheusClearFiltersBtn:not(.hidden)) { grid-column: 1/-1; }
+  #page-diario-oficial .diario-controls-toolbar .btn { font-size: .81rem; padding-inline: 7px; }
+}

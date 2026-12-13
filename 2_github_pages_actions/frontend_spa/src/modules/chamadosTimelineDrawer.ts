@@ -309,7 +309,7 @@ function renderDetalhesTicket(): void {
   const assunto = String(activeTicket.assunto_tipo || 'Solicitação Geral');
   const justificativa = String(activeTicket.justificativa || activeTicket.descricao || 'Sem descrição.');
 
-  if (protoEl) protoEl.textContent = `PROTOCOLO #${proto} • ${status}`;
+  if (protoEl) protoEl.textContent = `Protocolo #${proto} · ${status === 'EM_ANALISE' ? 'Em análise' : status.replaceAll('_', ' ')}`;
   if (titleEl) titleEl.textContent = `${nome} — ${assunto}`;
 
   if (metaEl) {
@@ -384,10 +384,10 @@ function renderTriagemAssistivaBanner(): void {
     bannerEl.innerHTML =
       '<div class="triagem-assistiva-head">' +
         '<div>' +
-          '<strong style="font-size:0.8rem;">Triagem Assistiva ($0 — Vetorial + Determinística)</strong>' +
+          '<strong style="font-size:0.8rem;">Triagem assistiva</strong>' +
           '<p style="margin:2px 0 0; font-size:0.75rem; color:var(--text-muted);">Classifique setor, valide coerência de urgência e localize minuta pronta sem enviar dados pessoais.</p>' +
         '</div>' +
-        '<button type="button" id="timelineExecutarTriagemBtn" class="btn btn-secondary btn-sm">Executar Triagem Assistiva ($0)</button>' +
+        '<button type="button" id="timelineExecutarTriagemBtn" class="btn btn-secondary btn-sm">Executar triagem assistiva</button>' +
       '</div>';
     document.getElementById('timelineExecutarTriagemBtn')?.addEventListener('click', () => {
       void executarTriagemAssistiva();
@@ -473,12 +473,12 @@ async function executarTriagemAssistiva(): Promise<void> {
     Object.assign(activeTicket, patch);
     (window as any).OlymposSignals?.updateTicket?.(activeTicket.id, patch);
     renderTriagemAssistivaBanner();
-    (window as any).OlymposApp?.showToast?.('Triagem assistiva ($0) concluída!');
+    (window as any).OlymposApp?.showToast?.('Triagem assistiva concluída.');
   } catch (err: any) {
     (window as any).OlymposApp?.showToast?.(`Não foi possível executar triagem: ${err?.message || 'erro'}`, true);
     if (btn) {
       btn.disabled = false;
-      btn.textContent = 'Executar Triagem Assistiva ($0)';
+      btn.textContent = 'Executar triagem assistiva';
     }
   }
 }
@@ -746,10 +746,10 @@ function ensureTimelineDrawerDom(): HTMLDialogElement {
     '<div class="modal-card onda2-drawer-panel">' +
       '<div class="onda2-drawer-header">' +
         '<div>' +
-          '<span id="timelineDrawerProtocolo" class="section-eyebrow" style="font-size:10px;">PROTOCOLO</span>' +
-          '<h3 id="timelineDrawerTitle" style="margin:2px 0 0; font-size:1.08rem;">Timeline da Pendência</h3>' +
+          '<span id="timelineDrawerProtocolo" class="modal-context">Protocolo</span>' +
+          '<h3 id="timelineDrawerTitle">Histórico da pendência</h3>' +
         '</div>' +
-        '<button type="button" id="btnFecharTimelineDrawer" class="icon-capsule-btn" aria-label="Fechar timeline da pendência">✕</button>' +
+        '<button type="button" id="btnFecharTimelineDrawer" class="icon-capsule-btn" aria-label="Fechar histórico da pendência">×</button>' +
       '</div>' +
       '<div class="onda2-drawer-body">' +
         '<div id="timelineDrawerMeta" class="timeline-meta-grid"></div>' +

@@ -19,9 +19,9 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
   </head>
-  <body data-active-page="visao-geral">
+  <body class="is-visitante" data-active-page="visao-geral">
     <a href="#view-root" class="skip-to-content">Pular para o conteúdo principal</a>
     <div id="srLivePolite" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="srLiveAssertive" class="sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>
@@ -46,7 +46,7 @@
           </button>
 
           <div class="nav-dropdown header-workspace-dropdown" id="navDropdownWorkspace">
-            <button type="button" id="topWorkspaceBtn" class="btn btn-sm btn-workspace-companion nav-dropdown-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="dropdownWorkspaceMenu" title="Atalhos Google Workspace e Google Gemini">
+            <button type="button" id="topWorkspaceBtn" aria-label="Workspace" class="btn btn-sm btn-workspace-companion nav-dropdown-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="dropdownWorkspaceMenu" title="Atalhos Google Workspace e Google Gemini">
               <span class="ws-google-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
               <span>Workspace</span>
               <span class="dropdown-caret svg-icon-inline" data-icon="chevronDown" aria-hidden="true"></span>
@@ -60,7 +60,7 @@
             </div>
           </div>
 
-          <button id="userSessionBtn" class="user-capsule-btn" title="Entrar no Hub Olympos" aria-label="Conta e Perfil do Usuário">
+          <button id="userSessionBtn" class="user-capsule-btn" title="Entrar no Hub Olympos" aria-label="Entrar com Conta Institucional">
             <span class="user-avatar-dot" id="userAvatarInitials">VS</span>
             <span class="user-capsule-meta">
               <span id="userBadgeName" class="user-capsule-name">Entrar</span>
@@ -217,28 +217,41 @@
           Portal da Educação de Ceará-Mirim
         </h1>
         <p id="pageHeaderSubtitle" class="hero-lead-subtitle">
-          Acesse os serviços da rede municipal de ensino, acompanhe os atos oficiais e consulte as escolas.
+          Encontre escolas, serviços ao estudante, atos oficiais e datas do calendário escolar.
         </p>
 
         <nav id="heroDualActions" class="hero-dual-actions" aria-label="Acessos rápidos">
-          <a href="#chamados" class="btn btn-primary hero-pill-btn hidden" data-requires-auth="true" data-access-page="chamados">Pendências</a>
-          <a href="#oficios" class="btn btn-secondary hero-pill-btn hidden" data-requires-auth="true" data-access-page="oficios">Ofícios</a>
-          <a href="#transporte" class="btn btn-secondary hero-pill-btn hidden" data-requires-auth="true" data-access-page="transporte">Gestão do Transporte</a>
-          <a href="./transporte/" class="btn btn-primary hero-pill-btn" data-visitante-only="true">Transporte do Estudante</a>
-          <a href="#diario-oficial" class="btn btn-secondary hero-pill-btn">Diário Oficial</a>
+          <a href="#escolas" class="hub-service" data-visitante-only="true">
+            <span data-icon="school" aria-hidden="true"></span>Encontrar escolas
+            <small>Consulte o mapa e o endereço das unidades.</small>
+          </a>
+          <a href="#diario-oficial" class="hub-service" data-visitante-only="true">
+            <span data-icon="newspaper" aria-hidden="true"></span>Diário Oficial
+            <small>Pesquise atos e publicações da educação.</small>
+          </a>
+          <a href="./transporte/" class="hub-service hub-transport" data-visitante-only="true" aria-label="Transporte do Estudante">
+            <span data-icon="bus" aria-hidden="true"></span>Transporte do Estudante
+            <small>Acesse rotas, inscrição e carteirinha.</small>
+          </a>
+          <button type="button" id="btnVisitanteIrAgenda" class="hub-service" data-visitante-only="true" aria-controls="agendaEscolarPublica">
+            <span data-icon="calendar" aria-hidden="true"></span>Agenda escolar
+            <small>Confira as próximas datas do ano letivo.</small>
+          </button>
+          <a href="#chamados" class="hub-task hidden" data-requires-auth="true" data-access-page="chamados">Pendências</a>
+          <a href="#oficios" class="hub-task hidden" data-requires-auth="true" data-access-page="oficios">Ofícios</a>
+          <a href="#transporte" class="hub-task hidden" data-requires-auth="true" data-access-page="transporte" aria-label="Gestão do Transporte">Transporte</a>
+          <a href="#diario-oficial" class="hub-task hidden" data-requires-auth="true">Diário Oficial</a>
         </nav>
 
-        <div id="heroTelemetryStrip" class="telemetry-strip grid grid-cols-2 hero-telemetry-grid hidden">
-          <div class="telemetry-card spotlight-card col-1" id="heroTelemetryChamadosCard" data-requires-auth="true">
-            <span class="telemetry-label">Chamados SMEB • Fila Ativa</span>
-            <div class="telemetry-metric" id="heroTelemetryChamados">--</div>
-            <span class="telemetry-meta" id="heroTelemetryChamadosMeta">Demandas aguardando atendimento</span>
-          </div>
-          <div class="telemetry-card spotlight-card col-2" id="heroTelemetryAgendaCard" data-requires-auth="true">
-            <span class="telemetry-label">Eventos Externos • Calendário SMEB</span>
-            <div class="telemetry-metric" id="heroTelemetryAgenda">--</div>
-            <span class="telemetry-meta" id="heroTelemetryAgendaMeta">Compromissos e audiências agendadas</span>
-          </div>
+        <div id="heroTelemetryStrip" class="telemetry-strip hero-telemetry-grid hidden">
+          <a href="#chamados" class="hub-metric hidden" id="heroTelemetryChamadosCard" data-requires-auth="true" data-access-page="chamados">
+            <span>Chamados abertos</span>
+            <strong id="heroTelemetryChamados">--</strong>
+          </a>
+          <a href="#calendario" class="hub-metric hidden" id="heroTelemetryAgendaCard" data-requires-auth="true" data-access-page="calendario">
+            <span>Pendências na agenda</span>
+            <strong id="heroTelemetryAgenda">--</strong>
+          </a>
         </div>
 
       </section>

@@ -295,16 +295,15 @@ function bindGlobalElements(): void {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       const parent = trigger.closest('.nav-dropdown');
       const menu = parent ? parent.querySelector('.dropdown-menu') : null;
-      const items = getVisibleDropdownItems(menu);
-      if (!parent || items.length === 0) return;
+      if (!parent || !menu) return;
       e.preventDefault();
       e.stopPropagation();
       fecharDropdowns();
       parent.classList.add('open');
       trigger.setAttribute('aria-expanded', 'true');
-      if (menu) {
-        void attachFloatingDropdown(trigger as HTMLElement, menu as HTMLElement).catch(() => {});
-      }
+      void attachFloatingDropdown(trigger as HTMLElement, menu as HTMLElement).catch(() => {});
+      // Os itens ocultos só participam do layout após abrir o grupo.
+      const items = getVisibleDropdownItems(menu);
       const targetItem = e.key === 'ArrowUp' ? items[items.length - 1] : items[0];
       targetItem?.focus?.();
     });
@@ -330,6 +329,7 @@ function bindGlobalElements(): void {
         items[items.length - 1].focus();
       } else if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         const parent = menu.closest('.nav-dropdown');
         const trigger = parent ? (parent.querySelector('.nav-dropdown-trigger') as HTMLElement | null) : null;
         fecharDropdowns();

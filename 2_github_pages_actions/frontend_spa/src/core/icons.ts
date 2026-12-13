@@ -57,6 +57,7 @@ const ALIASES: Record<string, string> = {
 };
 
 const UI_SVGS: Record<string, string> = {
+  bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 7h16M4 13h16M12 7v6M7 19v2m10-2v2M8 16h.1m7.9 0h.1"/></svg>',
   olymposMark: '<svg viewBox="0 0 28 28" fill="none"><rect x="2" y="2" width="24" height="24" rx="8" stroke="currentColor" stroke-width="1.8"/><path d="M7 20h14M8.5 17V11.5M14 17V10M19.5 17V11.5M6.5 10L14 6l7.5 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   olymposLogo: '<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L14 3l11 7"/><path d="M5 10h18"/><path d="M4 24h20"/><path d="M6 21h16"/><path d="M7 10v11"/><path d="M11.5 10v11"/><path d="M16.5 10v11"/><path d="M21 10v11"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>',

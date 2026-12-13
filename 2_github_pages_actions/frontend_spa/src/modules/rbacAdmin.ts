@@ -432,7 +432,7 @@ function renderMatrizDinamica(): string {
       <div class="rbac-toolbar-group">
         <label for="rbacMatrizSetorSelect" style="font-size:0.8rem; font-weight:600; color:var(--text-secondary);">Setor:</label>
         <select id="rbacMatrizSetorSelect" class="input-clean" style="min-width:240px;">${setorOptions}</select>
-        <select id="rbacCopiarSetorSelect" class="input-clean" style="min-width:190px;" ${!schemaReady ? 'disabled' : ''}>
+        <select id="rbacCopiarSetorSelect" aria-label="Setor de origem das permissões" class="input-clean" style="min-width:190px;" ${!schemaReady ? 'disabled' : ''}>
           <option value="">Copiar permissões de...</option>
           ${copyOptions}
         </select>
@@ -859,11 +859,11 @@ function render(root: HTMLElement): void {
         <h4 style="margin:2px 0 4px; font-size:1.08rem;">Hierarquia dos 10 Setores, Matriz de Permissões &amp; Numeração Setorial</h4>
       </div>
       ${banner}
-      <div class="rbac-subtabs" role="tablist" aria-label="Governança de Permissões por Setor">
-        <button type="button" class="rbac-subtab-btn${activeSubtab === 'matriz' ? ' active' : ''}" data-rbac-tab="matriz">Matriz de Permissões (9×45)</button>
-        <button type="button" class="rbac-subtab-btn${activeSubtab === 'operadores' ? ' active' : ''}" data-rbac-tab="operadores">Setores &amp; Encarregados</button>
-        <button type="button" class="rbac-subtab-btn${activeSubtab === 'overrides' ? ' active' : ''}" data-rbac-tab="overrides">Exceções Individuais (${overridesLista.length})</button>
-        <button type="button" class="rbac-subtab-btn${activeSubtab === 'numeracao' ? ' active' : ''}" data-rbac-tab="numeracao">Numeração Setorial 2026</button>
+      <div class="rbac-subtabs" role="group" aria-label="Governança de Permissões por Setor">
+        <button type="button" class="rbac-subtab-btn${activeSubtab === 'matriz' ? ' active' : ''}" data-rbac-tab="matriz" aria-pressed="${activeSubtab === 'matriz'}">Matriz de Permissões (9×45)</button>
+        <button type="button" class="rbac-subtab-btn${activeSubtab === 'operadores' ? ' active' : ''}" data-rbac-tab="operadores" aria-pressed="${activeSubtab === 'operadores'}">Setores &amp; Encarregados</button>
+        <button type="button" class="rbac-subtab-btn${activeSubtab === 'overrides' ? ' active' : ''}" data-rbac-tab="overrides" aria-pressed="${activeSubtab === 'overrides'}">Exceções Individuais (${overridesLista.length})</button>
+        <button type="button" class="rbac-subtab-btn${activeSubtab === 'numeracao' ? ' active' : ''}" data-rbac-tab="numeracao" aria-pressed="${activeSubtab === 'numeracao'}">Numeração Setorial 2026</button>
       </div>
       ${bodyHtml}
     </div>

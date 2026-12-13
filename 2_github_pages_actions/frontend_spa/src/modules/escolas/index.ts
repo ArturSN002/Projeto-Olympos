@@ -202,12 +202,6 @@ function bindEvents(): void {
         renderizarTabela();
       };
       th.addEventListener('click', toggleSort);
-      th.addEventListener('keydown', (ev: KeyboardEvent) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          toggleSort();
-        }
-      });
     });
   }
 
@@ -290,6 +284,11 @@ function mountEscolasUi5MultiCombo(): void {
 }
 
 function init(): void {
+  const filtros = document.querySelector<HTMLDetailsElement>('#page-escolas .hub-school-filters');
+  if (filtros && !filtros.dataset.inicializado) {
+    filtros.open = !window.matchMedia('(max-width: 760px)').matches;
+    filtros.dataset.inicializado = 'true';
+  }
   garantirBancoInicial();
   bindEvents();
   mountEscolasUi5MultiCombo();

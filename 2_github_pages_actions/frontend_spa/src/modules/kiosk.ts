@@ -166,8 +166,8 @@ function renderizarQuadrantes(st: KioskCachedState): void {
           return (
             `<div class="kiosk-card-row${isUrgent ? ' is-urgent' : ''}">` +
               '<div>' +
-                `<div class="kiosk-card-main">${textoParaTv(p.numero_protocolo)} • ${textoParaTv(p.assunto_tipo)}</div>` +
-                `<div class="kiosk-card-sub">Setor: ${textoParaTv(p.setor)} • Status: ${textoParaTv(p.status)}</div>` +
+                `<div class="kiosk-card-main">${[p.numero_protocolo, p.assunto_tipo].filter(Boolean).map((v) => textoParaTv(v)).join(' • ') || 'Pendência sem identificação'}</div>` +
+                `<div class="kiosk-card-sub">Setor: ${textoParaTv(p.setor || "Não informado")} • Status: ${textoParaTv(p.status)}</div>` +
               '</div>' +
               `<span class="kiosk-status-pill${isUrgent ? ' is-warning' : ''}">${isUrgent ? 'URGENTE • ' : ''}${textoParaTv(prazo)}</span>` +
             '</div>'

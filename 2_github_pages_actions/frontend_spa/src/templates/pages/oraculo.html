@@ -1,15 +1,11 @@
-        <section class="page-view hidden" id="page-oraculo">
+        <section class="page-view hidden hub-workspace" id="page-oraculo">
           <div class="surface-card oraculo-hero-card">
             <div class="card-header-row" style="align-items: flex-start; gap: 14px; flex-wrap: wrap;">
               <div>
-                <span class="section-eyebrow">ORÁCULO VETORIAL • GEMINI EMBEDDING 2 ($0) • ALUCINAÇÃO ZERO</span>
-                <h2 class="section-title" style="margin: 4px 0 6px;">Oráculo Institucional Olympos</h2>
-                <p class="section-desc" style="margin: 0; max-width: 720px;">
-                  Pesquise em linguagem natural nos atos da FEMURN, portarias, ofícios, modelos institucionais, normas municipais e memórias autorizadas. Retorna trechos literais ranqueados e roteamento automático para a persona especialista.
-                </p>
+                <h2 class="section-title">Consultar fontes oficiais</h2>
               </div>
               <div class="oraculo-badges-col">
-                <span class="pill-badge pill-green" id="oraculoCostBadge">IA Híbrida • Gemma 4 + Flash Lite ($0)</span>
+                <span class="pill-badge pill-green" id="oraculoCostBadge">Pesquisa assistida</span>
                 <span class="pill-badge pill-gold" id="oraculoModeBadge">Pronto para consulta</span>
               </div>
             </div>
@@ -21,22 +17,22 @@
                   type="search"
                   id="oraculoQueryInput"
                   class="input-clean oraculo-query-input"
-                  placeholder="Ex.: qual o prazo de prorrogação de licença-prêmio ou regras de permuta intermunicipal?"
+                  placeholder="Ex.: quais as regras de permuta?"
                   autocomplete="off"
                   required
                 />
                 <button type="submit" id="oraculoSubmitBtn" class="btn btn-primary">Consultar Oráculo</button>
               </div>
 
-              <div class="oraculo-filter-row" id="oraculoFonteFilters" role="tablist" aria-label="Filtrar por tipo de fonte">
-                <button type="button" class="filter-pill active" data-oraculo-fonte="">Todas as Fontes</button>
-                <button type="button" class="filter-pill" data-oraculo-fonte="FEMURN">FEMURN</button>
-                <button type="button" class="filter-pill" data-oraculo-fonte="MEMORIA_DOC">Memórias Docs</button>
-                <button type="button" class="filter-pill" data-oraculo-fonte="PORTARIA">Portarias</button>
-                <button type="button" class="filter-pill" data-oraculo-fonte="OFICIO">Ofícios</button>
-                <button type="button" class="filter-pill" data-oraculo-fonte="NORMA_MUNICIPAL">Normas Municipais</button>
-                <button type="button" class="filter-pill" data-oraculo-fonte="MODELO_SNIPPET">Minutas</button>
-                <button type="button" class="filter-pill" data-oraculo-fonte="PSS_PUBLICO">Editais / PSS</button>
+              <div class="oraculo-filter-row" id="oraculoFonteFilters" role="group" aria-label="Filtrar por tipo de fonte">
+                <button type="button" class="filter-pill active" aria-pressed="true" data-oraculo-fonte="">Todas as Fontes</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="FEMURN">FEMURN</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="MEMORIA_DOC">Memórias Docs</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="PORTARIA">Portarias</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="OFICIO">Ofícios</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="NORMA_MUNICIPAL">Normas Municipais</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="MODELO_SNIPPET">Minutas</button>
+                <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="PSS_PUBLICO">Editais / PSS</button>
               </div>
             </form>
 
@@ -49,10 +45,10 @@
 
           <div id="oraculoResultsContainer" class="oraculo-results-grid" style="margin-top: 16px;">
             <div class="surface-card" style="padding: 28px; text-align: center;">
-              <span class="section-eyebrow">BUSCA HÍBRIDA PGVECTOR + FULL-TEXT PORTUGUÊS</span>
-              <h3 style="margin: 6px 0 8px;">Consulte com Citação Literal Verificada</h3>
+              <span class="section-eyebrow">Resultados</span>
+              <h3 style="margin: 6px 0 8px;">Confira os trechos na fonte</h3>
               <p class="section-desc" style="max-width: 580px; margin: 0 auto;">
-                Digite sua dúvida acima para recuperar trechos oficiais filtrados automaticamente pelo seu perfil RBAC, com pontuação de similaridade e link direto para o documento fonte.
+                Os resultados incluem trechos dos documentos disponíveis para seu perfil e links para consultar os originais.
               </p>
             </div>
           </div>
@@ -60,12 +56,11 @@
           <div class="surface-card oraculo-incubated-footer" style="margin-top: 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
               <div>
-                <strong style="font-size: 0.86rem;">Síntese Executiva Híbrida (Gemini 3.5 Flash Lite + Gemma 4 31B)</strong>
+                <strong style="font-size: 0.86rem;">Como funciona a síntese</strong>
                 <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted);">
-                  Usuários autenticados recebem síntese fundamentada com citações estritas (Zero-PII Gate ativo); visitantes e fallbacks de cota operam com evidências literais oficiais.
+                  A síntese por IA pode estar disponível após o login. Confira as citações no documento original antes de usar a resposta.
                 </p>
               </div>
-              <span class="pill-badge pill-purple">IA Híbrida • Alucinação Zero</span>
             </div>
           </div>
         </section>

@@ -902,7 +902,7 @@ export function exportarPermutasVigentesCsv(): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  link.setAttribute('download', 'permutas_vigentes_ceara_mirim_14_entes.csv');
+  link.setAttribute('download', 'permutas_ceara_mirim.csv');
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -950,24 +950,20 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
   if (!container) return;
 
   const esc = (v?: string | null) => window.OlymposApp?.escapeHtml?.(v || '') || String(v || '');
-  const catalogo: PermutaCatalogoWindow =
-    window.OLYMPOS_PERMUTAS_VIGENTES && typeof window.OLYMPOS_PERMUTAS_VIGENTES === 'object'
-      ? (window.OLYMPOS_PERMUTAS_VIGENTES as PermutaCatalogoWindow)
-      : {
-          totais: { total_em_permuta: 160, cedidos_por_cm: 82, recebidos_em_cm: 78, total_entes_parceiros: 14 },
-          por_ente: {},
-          servidores: [],
-        };
-
-  const todos = catalogo.servidores || [];
-  const totais = catalogo.totais || {
-    total_em_permuta: todos.length || 160,
-    cedidos_por_cm: 82,
-    recebidos_em_cm: 78,
-    total_entes_parceiros: 14,
-  };
-  const porEnte = catalogo.por_ente || {};
-  const driveUrl = catalogo.drive_pasta_url || 'https://drive.google.com/drive/folders/1SDBCXU3LjI0Qnf6E6O6SLqRjctHz70k0';
+  const catalogo = window.OLYMPOS_PERMUTAS_VIGENTES as PermutaCatalogoWindow | undefined;
+  const todos = catalogo?.servidores || [];
+  const porEnte = new Map<string, number>();
+  const porStatus = new Map<string, number>();
+  let cedidos = 0;
+  let recebidos = 0;
+  for (const registro of todos) {
+    const ente = registro.ente_parceiro;
+    if (ente) porEnte.set(ente, (porEnte.get(ente) || 0) + 1);
+    const status = registro.status_vigencia || '';
+    porStatus.set(status, (porStatus.get(status) || 0) + 1);
+    if (registro.fluxo === 'CEDIDO_POR_CM') cedidos++;
+    if (registro.fluxo === 'RECEBIDO_EM_CM') recebidos++;
+  }
 
   const filtrados = todos.filter((s) => {
     if (state.filtroEnteVigente !== 'TODOS' && s.ente_parceiro !== state.filtroEnteVigente) return false;
@@ -1007,178 +1003,49 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
   });
 
   if (badgeTotal) {
-    badgeTotal.textContent =
-      state.termoBuscaServidor ||
-      state.filtroEnteVigente !== 'TODOS' ||
-      state.filtroFluxoVigente !== 'TODOS' ||
-      state.filtroStatusVigente !== 'TODOS'
-        ? filtrados.length + ' de ' + todos.length + ' servidores em permuta'
-        : todos.length + ' servidores em permuta ativa';
+    badgeTotal.textContent = filtrados.length === todos.length
+      ? `${todos.length} ${todos.length === 1 ? 'registro' : 'registros'} de permuta`
+      : `${filtrados.length} de ${todos.length} registros de permuta`;
   }
-
-  const previewPill = document.getElementById('heraMatchPreviewPill');
-  if (previewPill) {
-    previewPill.textContent = 'Permutas Ativas: ' + filtrados.length;
-    previewPill.classList.remove('hidden');
-  }
-
+  document.getElementById('heraMatchPreviewPill')?.classList.add('hidden');
   atualizarResumoBusca(state.termoBuscaServidor, filtrados.length, todos.length, 'vigentes');
 
-  let html = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">';
-
-  html +=
-    '<div style="background: var(--bg-surface, #1e293b); border: 1px solid var(--border-hairline, rgba(255,255,255,0.08)); border-radius: var(--radius-md, 8px); padding: 14px 16px;">' +
-    '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">' +
-    '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted, #94a3b8); font-weight: 600;">Total em Permuta</span>' +
-    '<span class="pill-badge pill-gold" style="font-size: 10px;">14 Entes</span>' +
-    '</div>' +
-    '<div style="font-size: 26px; font-weight: 700; color: var(--text-main, #f8fafc); line-height: 1.1;">' +
-    totais.total_em_permuta +
-    '</div>' +
-    '<div style="font-size: 11.5px; color: var(--text-secondary, #cbd5e1); margin-top: 4px;">Servidores com permuta oficial ativa</div>' +
-    '</div>';
-
-  html +=
-    '<div style="background: var(--bg-surface, #1e293b); border: 1px solid var(--border-hairline, rgba(255,255,255,0.08)); border-radius: var(--radius-md, 8px); padding: 14px 16px;">' +
-    '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">' +
-    '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted, #94a3b8); font-weight: 600;">Cedidos por Ceará-Mirim</span>' +
-    '<span class="pill-badge pill-purple" style="font-size: 10px;">' +
-    (window.OlymposIcons ? window.OlymposIcons.ui('external', 10) : '') +
-    ' Origem SMEB</span>' +
-    '</div>' +
-    '<div style="font-size: 26px; font-weight: 700; color: #a78bfa; line-height: 1.1;">' +
-    totais.cedidos_por_cm +
-    '</div>' +
-    '<div style="font-size: 11.5px; color: var(--text-secondary, #cbd5e1); margin-top: 4px;">Servidores SMEB cedidos a outros entes</div>' +
-    '</div>';
-
-  html +=
-    '<div style="background: var(--bg-surface, #1e293b); border: 1px solid var(--border-hairline, rgba(255,255,255,0.08)); border-radius: var(--radius-md, 8px); padding: 14px 16px;">' +
-    '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">' +
-    '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted, #94a3b8); font-weight: 600;">Recebidos em Ceará-Mirim</span>' +
-    '<span class="pill-badge pill-green" style="font-size: 10px;">' +
-    (window.OlymposIcons ? window.OlymposIcons.ui('arrowDownLeft', 10) : '') +
-    ' Acolhidos na Rede</span>' +
-    '</div>' +
-    '<div style="font-size: 26px; font-weight: 700; color: #34d399; line-height: 1.1;">' +
-    totais.recebidos_em_cm +
-    '</div>' +
-    '<div style="font-size: 11.5px; color: var(--text-secondary, #cbd5e1); margin-top: 4px;">Servidores de fora alocados nas escolas SMEB</div>' +
-    '</div>';
-
-  const totalEntes = totais.total_entes_parceiros || Object.keys(porEnte).length || 14;
-  html +=
-    '<div style="background: var(--bg-surface, #1e293b); border: 1px solid rgba(99, 102, 241, 0.35); border-radius: var(--radius-md, 8px); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;">' +
-    '<div>' +
-    '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">' +
-    '<span style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #818cf8; font-weight: 600;">Municípios / Entes</span>' +
-    '<span class="pill-badge pill-blue" style="font-size: 10px;">Cooperação</span>' +
-    '</div>' +
-    '<div style="font-size: 26px; font-weight: 700; color: #818cf8; line-height: 1.1;">' +
-    totalEntes +
-    '</div>' +
-    '<div style="font-size: 11.5px; color: var(--text-secondary, #cbd5e1); margin-top: 4px;">Entes parceiros conveniados (SEEC/RN e 13 municípios)</div>' +
-    '</div>' +
-    '<div style="margin-top: 8px;">' +
-    '<a href="' +
-    driveUrl +
-    '" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="font-size: 11px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 8px; color: #818cf8; border-color: rgba(99, 102, 241, 0.4); text-decoration: none;">' +
-    '<span>' +
-    (window.OlymposIcons ? window.OlymposIcons.ui('folderDrive', 12) : '') +
-    ' Pasta das Permutas (Drive) ' +
-    (window.OlymposIcons ? window.OlymposIcons.ui('external', 10) : '') +
-    '</span>' +
-    '</a>' +
-    '</div>' +
-    '</div>';
-
-  html += '</div>';
-
-  html += '<div class="permuta-vigente-filtros">';
-  html += '<div class="permuta-vigente-selects">';
-
-  html +=
-    '<div style="display: flex; align-items: center; gap: 6px;">' +
-    '<span style="font-size: 11.5px; color: var(--text-muted);">Ente Parceiro:</span>' +
-    '<select class="input-clean" style="font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--bg-surface, #1e293b); color: var(--text-main); border: 1px solid var(--border-hairline);" onchange="window.OlymposViews.papiroCadmo.definirFiltroEnteVigente(this.value)">' +
-    '<option value="TODOS"' +
-    (state.filtroEnteVigente === 'TODOS' ? ' selected' : '') +
-    '>Todos os Entes (' +
-    todos.length +
-    ')</option>';
-
-  const entesOrdenados = Object.keys(porEnte).sort((a, b) => (porEnte[b].total || 0) - (porEnte[a].total || 0));
-  entesOrdenados.forEach((ente) => {
-    const q = porEnte[ente].total || 0;
-    html +=
-      '<option value="' +
-      esc(ente) +
-      '"' +
-      (state.filtroEnteVigente === ente ? ' selected' : '') +
-      '>' +
-      esc(ente) +
-      ' (' +
-      q +
-      ')</option>';
-  });
-  html += '</select></div>';
-
-  html +=
-    '<div style="display: flex; align-items: center; gap: 6px;">' +
-    '<span style="font-size: 11.5px; color: var(--text-muted);">Fluxo:</span>' +
-    '<select class="input-clean" style="font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--bg-surface, #1e293b); color: var(--text-main); border: 1px solid var(--border-hairline);" onchange="window.OlymposViews.papiroCadmo.definirFiltroFluxoVigente(this.value)">' +
-    '<option value="TODOS"' +
-    (state.filtroFluxoVigente === 'TODOS' ? ' selected' : '') +
-    '>Todos os Fluxos (160)</option>' +
-    '<option value="CEDIDO POR CEARÁ-MIRIM"' +
-    (state.filtroFluxoVigente === 'CEDIDO POR CEARÁ-MIRIM' || state.filtroFluxoVigente === 'CEDIDO_POR_CM' ? ' selected' : '') +
-    '>CEDIDO POR CEARÁ-MIRIM (' +
-    totais.cedidos_por_cm +
-    ')</option>' +
-    '<option value="RECEBIDO EM CEARÁ-MIRIM"' +
-    (state.filtroFluxoVigente === 'RECEBIDO EM CEARÁ-MIRIM' || state.filtroFluxoVigente === 'RECEBIDO_EM_CM' ? ' selected' : '') +
-    '>RECEBIDO EM CEARÁ-MIRIM (' +
-    totais.recebidos_em_cm +
-    ')</option>' +
-    '</select></div>';
-
-  html +=
-    '<div style="display: flex; align-items: center; gap: 6px;">' +
-    '<span style="font-size: 11.5px; color: var(--text-muted);">Situação / Vigência:</span>' +
-    '<select class="input-clean" style="font-size: 12px; padding: 4px 8px; border-radius: 6px; background: var(--bg-surface, #1e293b); color: var(--text-main); border: 1px solid var(--border-hairline);" onchange="window.OlymposViews.papiroCadmo.definirFiltroStatusVigente(this.value)">' +
-    '<option value="TODOS"' +
-    (state.filtroStatusVigente === 'TODOS' ? ' selected' : '') +
-    '>Todas as Situações (160)</option>' +
-    '<option value="VIGENTE"' +
-    (state.filtroStatusVigente === 'VIGENTE' ? ' selected' : '') +
-    '>VIGENTE (53)</option>' +
-    '<option value="INDETERMINADA"' +
-    (state.filtroStatusVigente === 'INDETERMINADA' || state.filtroStatusVigente === 'A_RENOVAR' ? ' selected' : '') +
-    '>INDETERMINADA / A RENOVAR (95)</option>' +
-    '<option value="VENCIDA"' +
-    (state.filtroStatusVigente === 'VENCIDA' || state.filtroStatusVigente === 'CONCLUIDO' ? ' selected' : '') +
-    '>VENCIDA / CONCLUÍDA (12)</option>' +
-    '</select></div>';
-
-  html += '</div>';
-  html += '<div class="permuta-vigente-actions">';
-  html +=
-    '<button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; display: flex; align-items: center; gap: 6px;" onclick="window.OlymposViews.papiroCadmo.exportarPermutasVigentesCsv()">' +
-    '<span>' +
-    (window.OlymposIcons ? window.OlymposIcons.ui('download', 12) : '') +
-    ' Exportar CSV</span>' +
-    '</button>';
-  html +=
-    '<a href="' +
-    driveUrl +
-    '" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="font-size: 11.5px; display: flex; align-items: center; gap: 6px; text-decoration: none;">' +
-    '<span>' +
-    (window.OlymposIcons ? window.OlymposIcons.ui('folderDrive', 12) : '') +
-    ' Pasta Drive ' +
-    (window.OlymposIcons ? window.OlymposIcons.ui('external', 10) : '') +
-    '</span>' +
-    '</a>';
-  html += '</div></div>';
+  const opcoesEnte = Array.from(porEnte.entries())
+    .sort(([a], [b]) => a.localeCompare(b, 'pt-BR'))
+    .map(([ente, total]) => `<option value="${esc(ente)}"${state.filtroEnteVigente === ente ? ' selected' : ''}>${esc(ente)} (${total})</option>`)
+    .join('');
+  const fluxo = state.filtroFluxoVigente;
+  const situacao = state.filtroStatusVigente;
+  let html = `
+    <div class="people-stats" role="group" aria-label="Totais da base de permutas">
+      <div><span>Permutas registradas</span><strong>${todos.length}</strong></div>
+      <div><span>Cedidos por CM</span><strong>${cedidos}</strong></div>
+      <div><span>Recebidos em CM</span><strong>${recebidos}</strong></div>
+      <div><span>Entes parceiros</span><strong>${porEnte.size}</strong></div>
+    </div>
+    <div class="people-filters">
+      <label>Ente parceiro
+        <select class="input-clean" id="cadmoEnte">
+          <option value="TODOS">Todos os entes</option>${opcoesEnte}
+        </select>
+      </label>
+      <label>Fluxo
+        <select class="input-clean" id="cadmoFluxo">
+          <option value="TODOS">Todos os fluxos</option>
+          <option value="CEDIDO_POR_CM"${fluxo.includes('CEDIDO') ? ' selected' : ''}>Cedidos por Ceará-Mirim (${cedidos})</option>
+          <option value="RECEBIDO_EM_CM"${fluxo.includes('RECEBIDO') ? ' selected' : ''}>Recebidos em Ceará-Mirim (${recebidos})</option>
+        </select>
+      </label>
+      <label>Vigência
+        <select class="input-clean" id="cadmoVigencia">
+          <option value="TODOS">Todas</option>
+          <option value="VIGENTE"${situacao === 'VIGENTE' ? ' selected' : ''}>Vigente (${porStatus.get('VIGENTE') || 0})</option>
+          <option value="A_RENOVAR"${['INDETERMINADA', 'A_RENOVAR'].includes(situacao) ? ' selected' : ''}>A renovar (${porStatus.get('A_RENOVAR') || 0})</option>
+          <option value="CONCLUIDO"${['VENCIDA', 'CONCLUIDO'].includes(situacao) ? ' selected' : ''}>Concluída (${porStatus.get('CONCLUIDO') || 0})</option>
+        </select>
+      </label>
+      <button class="btn btn-secondary" type="button" id="cadmoLimparFiltros">Limpar filtros</button>
+    </div>`;
 
   if (filtrados.length === 0) {
     html +=
@@ -1187,9 +1054,7 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
       (window.OlymposIcons ? window.OlymposIcons.ui('search', 28) : '') +
       '</div>' +
       '<strong style="display:block; font-size:15px; margin-bottom:6px; color:var(--text-main);">Nenhum servidor em permuta encontrado com os filtros selecionados</strong>' +
-      '<p style="font-size:13px; color:var(--text-muted); max-width:480px; margin:0 auto 14px;">Ajuste o filtro de ente parceiro, fluxo ou termo de busca.</p>' +
-      '<button type="button" class="btn btn-secondary btn-sm" onclick="window.OlymposViews.papiroCadmo.limparFiltrosVigentes()">Limpar Filtros</button>' +
-      '</div>';
+      '<p>Ajuste os filtros ou o termo de busca.</p></div>';
     container.innerHTML = html;
     return;
   }
@@ -1201,23 +1066,9 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
   state.paginaVigentes = pag.paginaAtual;
 
   html +=
-    '<div style="margin-bottom: 8px; font-size: 12px; color: var(--text-muted); display:flex; justify-content:space-between; align-items:center;">' +
-    '<span>Exibindo <strong>' +
-    pag.inicio +
-    '–' +
-    pag.fim +
-    '</strong> de <strong>' +
-    filtrados.length +
-    '</strong> servidores em permuta ativa (Acervo total: ' +
-    todos.length +
-    ')</span>' +
-    '<span class="pill-badge pill-gold" style="font-size:11px;">Termos de Cooperação Intermunicipais</span>' +
-    '</div>';
-
-  html +=
     '<div class="table-wrapper table-responsive" style="max-height: 480px; overflow-y: auto;">' +
-    '<table class="clean-table table-responsive-cards" style="width:100%; font-size:12px;">' +
-    '<thead><tr><th style="width:38px; text-align:center;">#</th><th style="width:230px;">Servidor / CPF</th><th style="width:170px;">Termo / Ente Parceiro</th><th style="width:145px;">Fluxo</th><th style="width:110px;">Matrículas</th><th style="width:150px;">Cargo / Função</th><th>Lotação / Local</th><th style="width:135px;">Vigência</th><th style="width:75px; text-align:center;">Ações</th></tr></thead>' +
+    '<table class="clean-table table-responsive-cards people-permutas">' +
+    '<thead><tr><th style="width:38px; text-align:center;">#</th><th style="width:230px;">Servidor / CPF</th><th style="width:170px;">Termo e ente</th><th style="width:145px;">Fluxo</th><th style="width:110px;">Matrículas</th><th style="width:150px;">Cargo</th><th>Lotação</th><th style="width:135px;">Vigência</th><th style="width:75px; text-align:center;">Ações</th></tr></thead>' +
     '<tbody>';
 
   (pag.items as PermutaVigenteRecord[]).forEach((s) => {
@@ -1225,7 +1076,7 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
     const fluxoPill = isCedido
       ? '<span class="pill-badge pill-purple" style="font-size:10.5px; white-space:nowrap;">' +
         (window.OlymposIcons ? window.OlymposIcons.ui('external', 10) : '') +
-        ' Cedido p/ CM</span>'
+        ' Cedido por CM</span>'
       : '<span class="pill-badge pill-green" style="font-size:10.5px; white-space:nowrap;">' +
         (window.OlymposIcons ? window.OlymposIcons.ui('arrowDownLeft', 10) : '') +
         ' Recebido em CM</span>';
@@ -1301,7 +1152,7 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
     '<div id="cadmoPaginacaoBar" class="olympos-pagination-bar"><span id="cadmoPaginacaoInfo" class="olympos-pagination-info"></span><div id="cadmoPaginacaoControles" class="olympos-pagination-controls"></div></div>';
   container.innerHTML = html;
 
-  const pagRes = aplicarPaginacaoCadmo(state.paginaVigentes, pag.totalItens, ITENS_VIGENTES_POR_PAGINA, 'servidores em permuta ativa', (novaPagina) => {
+  const pagRes = aplicarPaginacaoCadmo(state.paginaVigentes, pag.totalItens, ITENS_VIGENTES_POR_PAGINA, 'registros de permuta', (novaPagina) => {
     state.paginaVigentes = novaPagina;
     executarServidoresEmPermuta(state);
   });

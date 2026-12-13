@@ -1,11 +1,6 @@
-        <section class="page-view hidden" id="page-configuracoes">
+        <section class="page-view hidden hub-workspace" id="page-configuracoes">
           <div class="surface-card">
-            <div class="card-header-row">
-              <div>
-                <span class="section-eyebrow">SISTEMA &amp; GOVERNANÇA</span>
-                <h2 class="section-title">Ajustes &amp; Configurações do Hub Olympos</h2>
-                <p class="section-desc">Gerencie a estabilidade da conexão, Oráculo semântico, tema visual, Modo TV, usuários autorizados, personas e notificações.</p>
-              </div>
+            <div class="hub-actions">
               <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                 <button type="button" id="btnModoKiosk" class="btn btn-primary btn-sm hidden" data-requires-auth="true" title="Painel de Gabinete (Modo TV)" aria-label="Abrir Modo Painel de Gabinete TV">Modo TV</button>
                 <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympo <span class="external-arrow">↗</span></a>
@@ -38,15 +33,15 @@
               <div class="surface-card" style="border: 1px solid var(--border-hairline);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                   <div>
-                    <span class="section-eyebrow" style="font-size: 10px;">DIAGNÓSTICO DE COMUNICAÇÃO • SUPABASE &amp; GAS</span>
-                    <h3 style="font-size: 1.05rem; margin: 0;">Estabilidade &amp; Tempo de Resposta do Gateway</h3>
+                    <span class="section-eyebrow" style="font-size: 10px;">Diagnóstico do gateway</span>
+                    <h3 style="font-size: 1.05rem; margin: 0;">Conexão com o sistema</h3>
                   </div>
                   <div id="apiStatusPill" class="status-pill status-online" title="Conectividade com o Edge Gateway Olympos">
                     <span>Gateway Online</span>
                   </div>
                 </div>
                 <p class="section-desc" style="font-size: 13px; margin-bottom: 16px;">
-                  Monitoramento em tempo real da estabilidade e latência do Edge Gateway seguro (Supabase → Google Apps Script).
+                  Verifique a disponibilidade do serviço e o tempo de resposta da última consulta.
                 </p>
 
                 <div class="controls-grid config-gateway-metrics" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 16px;">
@@ -81,7 +76,7 @@
             <div id="subpaneAjustesAparencia" class="subtab-pane">
               <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px;">
                 <div>
-                  <h3 style="font-size: 1.05rem; margin-bottom: 12px;">Sessão de Usuário &amp; Tema Visual</h3>
+                  <h3 style="font-size: 1.05rem; margin-bottom: 12px;">Sessão e aparência</h3>
                   <div class="output-panel" style="margin-bottom: 16px;">
                     <div style="margin-bottom: 6px;">Operador Autenticado: <strong id="configUserLabel">Visitante (não autenticado)</strong></div>
                     <div style="margin-bottom: 6px;">Perfil de Acesso: <strong id="configUserRole">Acesso Público</strong></div>
@@ -141,7 +136,7 @@
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
                     <div>
                       <span class="section-eyebrow" style="font-size: 10px;">SEGURANÇA DA CONTA • 2FA &amp; SESSÕES</span>
-                      <h3 style="font-size: 1.05rem; margin: 0;">Segurança da Conta e Dispositivos</h3>
+                      <h3 style="font-size: 1.05rem; margin: 0;">Segurança da conta e dispositivos</h3>
                     </div>
                     <span id="configMfaAalBadge" class="pill-badge pill-gold">2FA Padrão</span>
                   </div>
@@ -188,7 +183,7 @@
                 <div class="card-header-row" style="margin-bottom: 16px;">
                   <div>
                     <span class="section-eyebrow">MODERAÇÃO DE ACESSOS • PERFIL MODERADOR</span>
-                    <h3 class="section-title" style="font-size: 1.15rem;">Gerenciamento de Usuários e Permissões</h3>
+                    <h3 class="section-title" style="font-size: 1.15rem;">Usuários e permissões</h3>
                     <p class="section-desc" style="margin-bottom: 0;">Consulte, cadastre, edite perfis e gerencie operadores autorizados do Hub Olympos.</p>
                   </div>
                   <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -237,8 +232,8 @@
             <div id="subpaneAjustesPersonas" class="subtab-pane">
               <div class="card-header-row" style="margin-bottom: 14px;">
                 <div>
-                  <span class="section-eyebrow">DIRETRIZES SETORIAIS E MEMÓRIAS GOOGLE DOCS DA SMEB</span>
-                  <h3 class="section-title" style="font-size: 1.15rem;">As 22 Memórias Google Docs &amp; Ecossistema Olympos (26 Personas)</h3>
+                  <span class="section-eyebrow">Administração · SMEB</span>
+                  <h3 class="section-title" style="font-size: 1.15rem;">Personas e memórias</h3>
                   <p class="section-desc" style="margin-bottom: 6px;">Consulte, edite em tempo real e abra os documentos canônicos no formato padrão do Google Docs sincronizados no Google Drive.</p>
                   <span id="memoriasSyncStatus" class="memorias-sync-status" data-status="local">22 memórias Google Docs conectadas</span>
                 </div>
@@ -261,8 +256,8 @@
                 <button type="button" class="memoria-filter-pill" data-filter="ANFITRIAS">Anfitriãs (4)</button>
               </div>
 
-              <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; align-items: center;">
-                <input type="search" id="memoriaSearchInput" class="input-clean" style="max-width: 260px;" placeholder="Filtrar persona, domínio ou ID..." autocomplete="off" />
+              <div class="hub-memoria-tools">
+                <input type="search" aria-label="Filtrar personas" id="memoriaSearchInput" class="input-clean" style="max-width: 260px;" placeholder="Filtrar persona, domínio ou ID..." autocomplete="off" />
                 <div class="quick-alert-bar quick-alert-bar-responsive" style="display: flex; gap: 8px; flex: 1; min-width: 0; width: 100%; flex-wrap: wrap;">
                   <select id="quickAlertTargetSelect" class="input-clean" style="max-width: 220px;" aria-label="Destinatário do Alerta">
                     <option value="_memoria_afrodite.md">Afrodite (Clima &amp; RH)</option>
@@ -288,8 +283,8 @@
                     <option value="_memoria_temis.md">Têmis (Jurídico)</option>
                     <option value="_memoria_zeus.md">Zeus (Direção Executiva)</option>
                   </select>
-                  <input type="text" id="quickAlertMessageInput" class="input-clean" style="flex: 1; min-width: min(100%, 180px);" placeholder="Despachar alerta oficial no Correio do Olimpo (Google Docs)..." autocomplete="off" aria-label="Mensagem do Alerta" />
-                  <button id="quickAlertSendBtn" class="btn btn-primary btn-sm">Registrar Recado</button>
+                  <input type="text" id="quickAlertMessageInput" class="input-clean" style="flex: 1; min-width: min(100%, 180px);" placeholder="Mensagem para a persona" autocomplete="off" aria-label="Mensagem do Alerta" />
+                  <button id="quickAlertSendBtn" class="btn btn-primary btn-sm">Registrar recado</button>
                 </div>
               </div>
 
@@ -301,7 +296,7 @@
                 <div class="card-header-row" style="margin-bottom: 14px;">
                   <div>
                     <span class="section-eyebrow">MEMÓRIAS OPERACIONAIS • GOOGLE DOCS (22 DOCUMENTOS)</span>
-                    <h3 class="section-title" style="font-size: 1.15rem;">Diretrizes e Memórias Operacionais SMEB</h3>
+                    <h3 class="section-title" style="font-size: 1.15rem;">Diretrizes operacionais</h3>
                     <p class="section-desc" style="margin-bottom: 0;">Bloco complementar de acesso rápido: clique em qualquer card para visualizar/editar ou abra o Documento padrão no Google Docs.</p>
                   </div>
                   <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -318,14 +313,14 @@
               <div class="surface-card" style="border: 1px solid var(--border-hairline);">
                 <div class="card-header-row" style="margin-bottom: 12px;">
                   <div>
-                    <span class="section-eyebrow">BOLETIM DIÁRIO FEMURN • FOGO DE PROMETHEUS</span>
-                    <h3 class="section-title" style="font-size: 1.15rem;">Destinatários do Resumo Executivo por E-mail</h3>
-                    <p class="section-desc" style="margin-bottom: 0;">E-mails institucionais que recebem o briefing diário (após execução das 23:00 BRT) com atos da FEMURN e links do Drive (<code>BOLETIM_DESTINATARIOS_EMAIL</code>).</p>
+                    <span class="section-eyebrow">Diário Oficial · FEMURN</span>
+                    <h3 class="section-title" style="font-size: 1.15rem;">Destinatários do resumo por e-mail</h3>
+                    <p class="section-desc" style="margin-bottom: 0;">Informe os endereços institucionais que devem receber o resumo diário dos atos e os links dos documentos.</p>
                   </div>
                 </div>
                 <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: end;">
                   <div class="field-group">
-                    <label for="configBoletimEmailInput">Lista de E-mails (separados por vírgula)</label>
+                    <label for="configBoletimEmailInput">E-mails separados por vírgula</label>
                     <input type="text" id="configBoletimEmailInput" class="input-clean" placeholder="gabinete@smeb.cearamirim.rn.gov.br, assessoria@smeb.cearamirim.rn.gov.br" />
                   </div>
                   <div class="button-group">

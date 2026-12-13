@@ -3,13 +3,13 @@
       <div class="modal-card" style="max-width: 440px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
-            <span class="badge badge-amber" style="font-size: 0.72rem; margin-bottom: 4px;">Verificação em Duas Etapas</span>
-            <h3 id="modalMfaDesafioTitulo" style="margin: 0; font-size: 1.18rem; font-weight: 700;">Autenticação em Duas Etapas (TOTP)</h3>
+            <span class="modal-context">Segurança da conta</span>
+            <h3 id="modalMfaDesafioTitulo" class="modal-title">Autenticação em Duas Etapas (TOTP)</h3>
           </div>
           <button id="closeModalMfaDesafioBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
         <form id="formMfaDesafio">
-          <div class="modal-body" style="padding: 20px 24px;">
+          <div class="modal-body">
             <p class="section-desc" style="margin-top: 0; margin-bottom: 14px; font-size: 0.88rem; color: var(--text-muted);">
               Informe o código de 6 dígitos gerado pelo seu aplicativo autenticador para confirmar seu acesso seguro.
             </p>
@@ -23,7 +23,7 @@
             </label>
             <div id="mfaDesafioFeedback" class="pill-badge pill-amber hidden" style="font-size: 12px; display: block; margin-bottom: 10px; text-align: center;"></div>
           </div>
-          <div class="modal-footer" style="padding: 14px 24px; border-top: 1px solid var(--border-hairline); display: flex; justify-content: flex-end; gap: 10px;">
+          <div class="modal-footer modal-footer-end">
             <button type="button" id="btnCancelarMfaDesafio" class="btn btn-secondary btn-sm">Cancelar e Voltar</button>
             <button type="submit" id="btnConfirmarMfaDesafio" class="btn btn-primary btn-sm">Validar e Acessar</button>
           </div>
@@ -36,8 +36,8 @@
       <div class="modal-card" style="max-width: 500px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
-            <span class="badge badge-purple" style="font-size: 0.72rem; margin-bottom: 4px;">Proteção de Governança &amp; Dados Sensíveis</span>
-            <h3 id="modalMfaEnrollTitulo" style="margin: 0; font-size: 1.18rem; font-weight: 700;">Configurar Autenticação em Duas Etapas (TOTP)</h3>
+            <span class="modal-context">Segurança da conta</span>
+            <h3 id="modalMfaEnrollTitulo" class="modal-title">Configurar Autenticação em Duas Etapas (TOTP)</h3>
           </div>
           <button id="closeModalMfaEnrollBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
@@ -65,7 +65,7 @@
             </div>
             <div id="mfaEnrollFeedback" class="pill-badge pill-amber hidden" style="font-size: 12px; display: block; margin-bottom: 10px; text-align: center;"></div>
           </div>
-          <div class="modal-footer" style="padding: 14px 24px; border-top: 1px solid var(--border-hairline); display: flex; justify-content: flex-end; gap: 10px;">
+          <div class="modal-footer modal-footer-end">
             <button type="button" id="btnCancelarMfaEnroll" class="btn btn-secondary btn-sm">Cancelar</button>
             <button type="submit" id="btnConfirmarMfaEnroll" class="btn btn-primary btn-sm">Confirmar e Ativar 2FA</button>
           </div>

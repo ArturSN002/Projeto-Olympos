@@ -119,7 +119,7 @@ function ensureDrawerLazyDom(): HTMLDialogElement {
       '<div class="notif-drawer-header">' +
         '<div>' +
           '<span class="section-eyebrow" style="font-size: 10px;">ALERTAS EM TEMPO REAL</span>' +
-          '<h3 id="notifDrawerTitle" style="margin: 2px 0 0; font-size: 1.15rem;">Central de Notificações</h3>' +
+          '<h3 id="notifDrawerTitle" style="margin: 2px 0 0; font-size: 1.15rem;">Central de notificações</h3>' +
         '</div>' +
         '<button type="button" id="btnFecharNotifDrawer" class="icon-capsule-btn" aria-label="Fechar central de notificações" autofocus>' +
           '✕' +

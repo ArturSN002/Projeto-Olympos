@@ -6,6 +6,13 @@ import '../styles.css';
 import './styles/onda16.css';
 import './styles/onda23.css';
 import './styles/onda23_5.css';
+import './styles/hub.css';
+import './styles/agenda.css';
+import './styles/documentos.css';
+import './styles/pessoal.css';
+import './styles/diario.css';
+import './styles/modulos.css';
+import './styles/componentes.css';
 
 import { registerOlymposToastStack } from './components/olymposToastStack';
 import { registerOlymposCopyChip } from './components/olymposCopyChip';

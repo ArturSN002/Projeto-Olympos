@@ -1,19 +1,9 @@
-<section id="page-transporte" class="page-view hidden" aria-labelledby="transpPageTitle">
+<section id="page-transporte" class="page-view hidden hub-workspace" aria-labelledby="transpPageTitle">
   <div class="section-shell">
     <div id="transpStaffSection" class="transp-shell">
-      <!-- Cabeçalho Editorial -->
-      <header class="transp-hero-band">
-        <div class="transp-hero-main">
-          <div class="transp-hero-copy">
-            <div class="transp-hero-meta">
-              <span class="eyebrow">Setor de Transporte Escolar • SMEB Ceará-Mirim/RN</span>
-              <span id="transpViewModeBadge" class="badge badge-info">Operação Ativa</span>
-            </div>
-            <h2 id="transpPageTitle" class="page-title">Transporte Escolar &amp; Universitário</h2>
-            <p class="page-subtitle">
-              Gerencie semestres, rotas, frota, pontos de embarque e solicitações estudantis em um único painel operacional.
-            </p>
-          </div>
+      <header class="hub-actions">
+        <h2 id="transpPageTitle" class="sr-only">Transporte escolar e universitário</h2>
+        <span id="transpViewModeBadge" class="badge badge-info">Operação ativa</span>
           <div class="transp-header-actions transp-hero-actions">
             <button
               type="button"
@@ -22,7 +12,7 @@
               data-requires-auth="true"
               data-perm="transporte.gerir_semestres"
             >
-              + Novo Semestre
+              + Novo semestre
             </button>
             <button
               type="button"
@@ -31,7 +21,7 @@
               data-requires-auth="true"
               data-perm="transporte.operar"
             >
-              + Nova Rota
+              + Nova rota
             </button>
             <button
               type="button"
@@ -40,7 +30,7 @@
               data-requires-auth="true"
               data-perm="transporte.operar"
             >
-              + Novo Veículo
+              + Novo veículo
             </button>
             <button
               type="button"
@@ -49,20 +39,19 @@
               data-requires-auth="true"
               data-perm="transporte.operar"
             >
-              + Nova Parada
+              + Nova parada
             </button>
             <button type="button" id="btnTranspRecarregar" class="btn btn-ghost btn-sm">
               Atualizar
             </button>
           </div>
-        </div>
       </header>
 
       <!-- KPIs Interativos -->
       <div class="transp-kpi-grid" aria-label="Indicadores do Transporte Escolar">
         <button type="button" class="glass-card transp-kpi-card" data-transp-goto="semestres">
           <span class="transp-kpi-top">
-            <span class="transp-kpi-label">Semestre Ativo</span>
+            <span class="transp-kpi-label">Semestre ativo</span>
             <span class="transp-kpi-icon is-primary" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </span>
@@ -73,7 +62,7 @@
 
         <button type="button" class="glass-card transp-kpi-card" data-transp-goto="rotas">
           <span class="transp-kpi-top">
-            <span class="transp-kpi-label">Rotas Ativas</span>
+            <span class="transp-kpi-label">Rotas ativas</span>
             <span class="transp-kpi-icon is-cyan" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
             </span>
@@ -84,7 +73,7 @@
 
         <button type="button" class="glass-card transp-kpi-card" data-transp-goto="rotas">
           <span class="transp-kpi-top">
-            <span class="transp-kpi-label">Veículos em Operação</span>
+            <span class="transp-kpi-label">Veículos em uso</span>
             <span class="transp-kpi-icon is-emerald" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>
             </span>
@@ -95,7 +84,7 @@
 
         <button type="button" class="glass-card transp-kpi-card" data-transp-goto="paradas">
           <span class="transp-kpi-top">
-            <span class="transp-kpi-label">Paradas Georreferenciadas</span>
+            <span class="transp-kpi-label">Paradas</span>
             <span class="transp-kpi-icon is-amber" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             </span>
@@ -119,7 +108,7 @@
               aria-controls="transpTabPainel"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-              <span>Visão Geral</span>
+              <span>Visão geral</span>
             </button>
             <button
               type="button"
@@ -131,7 +120,7 @@
               aria-controls="transpTabSemestres"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-              <span>Semestres Letivos</span>
+              <span>Semestres</span>
             </button>
             <button
               type="button"
@@ -143,7 +132,7 @@
               aria-controls="transpTabRotasFrota"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
-              <span>Rotas &amp; Frota</span>
+              <span>Rotas e frota</span>
               <span id="transpBadgeRotas" class="transp-tab-count hidden">0</span>
             </button>
             <button
@@ -156,7 +145,7 @@
               aria-controls="transpTabParadas"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              <span>Paradas &amp; Mapa</span>
+              <span>Paradas e mapa</span>
               <span id="transpBadgeParadas" class="transp-tab-count hidden">0</span>
             </button>
             <button
@@ -171,7 +160,7 @@
               data-perm="transporte.auditar"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-              <span>Mesa de Auditoria</span>
+              <span>Auditoria</span>
               <span id="transpBadgeAuditoria" class="transp-tab-count is-alert hidden">0</span>
             </button>
             <button
@@ -186,7 +175,7 @@
               data-perm="transporte.ver"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              <span>Mural &amp; Avisos</span>
+              <span>Avisos</span>
               <span id="transpBadgeMural" class="transp-tab-count is-alert hidden">0</span>
             </button>
             <button
@@ -201,7 +190,7 @@
               data-perm="transporte.ver"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-              <span>Respostas Pré-Prontas</span>
+              <span>Respostas salvas</span>
             </button>
             <button
               type="button"
@@ -227,7 +216,7 @@
             <div class="transp-info-card">
               <div class="transp-card-head">
                 <div>
-                  <h3>Acesso Rápido &amp; Atendimento</h3>
+                  <h3>Atendimento</h3>
                   <p class="transp-submeta">Atalhos para análise de cadastros, atendimento ao estudante e fiscalização em campo.</p>
                 </div>
               </div>
@@ -244,7 +233,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                   </span>
                   <span class="transp-quick-text">
-                    <strong>Mesa de Auditoria</strong>
+                    <strong>Auditoria</strong>
                     <span>Conferir anexos e aprovar carteirinhas</span>
                   </span>
                 </button>
@@ -260,7 +249,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                   </span>
                   <span class="transp-quick-text">
-                    <strong>Mural &amp; Avisos</strong>
+                    <strong>Avisos</strong>
                     <span>Publicar comunicados e moderar avisos</span>
                   </span>
                 </button>
@@ -324,7 +313,7 @@
             <div class="transp-info-card">
               <div class="transp-card-head">
                 <div>
-                  <h3>Documentos no Google Drive &amp; Resumo</h3>
+                  <h3>Documentos e resumo</h3>
                   <p class="transp-submeta">
                     Os documentos enviados pelos estudantes ficam armazenados com acesso restrito na pasta oficial do Transporte Escolar no Google Drive.
                   </p>

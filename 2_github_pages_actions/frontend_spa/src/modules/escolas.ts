@@ -10,6 +10,19 @@ export const modalTemplates = [
 ];
 
 export async function mount(): Promise<void> {
-  await Promise.all([loadMapStack(), ensureEscolasSeedData()]);
+  // O catálogo também deve funcionar quando o provedor do mapa estiver indisponível.
+  await Promise.all([
+    ensureEscolasSeedData(),
+    loadMapStack().catch(() => {
+      const map = document.querySelector('#page-escolas .escola-map-outer');
+      if (!map || window.L) return;
+      const aviso = document.createElement('p');
+      aviso.className = 'hub-map-unavailable';
+      aviso.setAttribute('role', 'status');
+      aviso.textContent = 'Mapa indisponível. Você pode consultar as escolas na lista abaixo.';
+      map.replaceWith(aviso);
+      document.getElementById('btnRecentralizarMapaEscolas')?.classList.add('hidden');
+    }),
+  ]);
   await import('./escolas/index');
 }

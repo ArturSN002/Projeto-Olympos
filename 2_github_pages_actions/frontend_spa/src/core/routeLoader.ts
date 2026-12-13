@@ -244,8 +244,10 @@ export async function preloadRoute(pageId: string, options?: { initView?: boolea
 export function preloadInitialRoutes(isAuthenticated: boolean): void {
   if (typeof window === 'undefined') return;
   const runPreloads = () => {
-    void preloadRoute('calendario', { initView: true });
     if (isAuthenticated) {
+      if (window.OlymposApp?.podeAcessarPagina?.('calendario')) {
+        void preloadRoute('calendario', { initView: true });
+      }
       const canChamados = window.OlymposApp?.podeAcessarPagina
         ? window.OlymposApp.podeAcessarPagina('chamados')
         : true;

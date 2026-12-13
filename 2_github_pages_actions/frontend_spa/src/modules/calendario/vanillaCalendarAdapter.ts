@@ -34,20 +34,6 @@ export function registerOlymposCalendar(): void {
   }
 }
 
-const PT_BR_LOCALE = {
-  months: {
-    long: [
-      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-    ],
-    short: ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
-  },
-  weekdays: {
-    long: ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'],
-    short: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
-  },
-};
-
 const CATEGORY_MODIFIER: Record<string, string> = {
   feriado: 'vc-cat-feriado',
   recesso: 'vc-cat-recesso',
@@ -152,7 +138,21 @@ export async function mountOrUpdateVanillaCalendar(
   const baseOptions: Options = {
     type: desiredView,
     displayMonthsCount: desiredView === 'multiple' ? 2 : 1,
-    locale: PT_BR_LOCALE,
+    locale: 'pt-BR',
+    dateMin: '2026-01-01',
+    dateMax: '2027-12-31',
+    labels: {
+      application: 'Calendário escolar',
+      navigation: 'Navegação do calendário',
+      arrowPrev: { month: 'Mês anterior', year: 'Anos anteriores' },
+      arrowNext: { month: 'Próximo mês', year: 'Anos seguintes' },
+      month: 'Selecionar mês. Mês atual',
+      months: 'Meses',
+      year: 'Selecionar ano. Ano atual',
+      years: 'Anos',
+      week: 'Dias da semana',
+      dates: 'Dias do mês',
+    },
     selectedTheme: theme,
     selectedYear: opts.year,
     selectedMonth: monthIdx,
@@ -179,6 +179,9 @@ export async function mountOrUpdateVanillaCalendar(
           // ignora
         }
       }
+      opts.onNavigate?.(self.context.selectedYear, self.context.selectedMonth, currentViewMode);
+    },
+    onClickYear: (self) => {
       opts.onNavigate?.(self.context.selectedYear, self.context.selectedMonth, currentViewMode);
     },
     onClickArrow: (self) => {

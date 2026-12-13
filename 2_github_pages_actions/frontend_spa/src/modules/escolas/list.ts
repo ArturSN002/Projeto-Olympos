@@ -535,11 +535,12 @@ export function renderizarTabela(): void {
   escolasState.paginaTabelaAtual = pag.paginaAtual;
 
   if (contagem) {
-    contagem.textContent = `Exibindo ${pag.inicio}–${pag.fim} de ${lista.length} escolas filtradas (Total acervo: ${totalAcervo})`;
+    contagem.textContent = `${pag.inicio}–${pag.fim} de ${lista.length} ${lista.length === 1 ? "escola" : "escolas"}`;
   }
 
   const canEdit = podeEditar();
   let html = '';
+  const mapaDisponivel = Boolean(document.getElementById('mapaEscolasCearaMirim'));
   pag.items.forEach((escola: EscolaSeedRecord) => {
     const lat = parseFloat(String(escola.lat));
     const lng = parseFloat(String(escola.lng));
@@ -565,10 +566,10 @@ export function renderizarTabela(): void {
     html += `<td data-label="Coordenadas"><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary);">${lat.toFixed(6)}, ${lng.toFixed(6)}</span></td>`;
     html += '<td data-label="Ações" class="text-right" style="white-space: nowrap;"><div class="escola-row-actions" style="display: inline-flex; gap: 6px; flex-wrap: wrap;">';
     html += `<button type="button" class="btn btn-primary btn-mini" title="Abrir Ficha Escola 360" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>`;
-    html += `<button type="button" class="btn btn-secondary btn-mini" title="Visualizar e centralizar no mapa" onclick="window.OlymposViews.escolas.centralizarEscola(${lat}, ${lng}, '${escapeHtml(escola.id)}')">${icPinRow} Mapa</button>`;
+    if (mapaDisponivel) html += `<button type="button" class="btn btn-secondary btn-mini" title="Visualizar e centralizar no mapa" onclick="window.OlymposViews.escolas.centralizarEscola(${lat}, ${lng}, '${escapeHtml(escola.id)}')">${icPinRow} Mapa</button>`;
     if (canEdit) {
       html += `<button type="button" class="btn btn-secondary btn-mini" title="Editar informações cadastrais" onclick="window.OlymposViews.escolas.abrirModalEdicao('${escapeHtml(escola.id)}')">${icEditRow} Editar</button>`;
-      html += `<button type="button" class="btn btn-ghost btn-mini" style="color: #EF4444;" title="Excluir escola" onclick="window.OlymposViews.escolas.excluirEscola('${escapeHtml(escola.id)}')">${icTrashRow}</button>`;
+      html += `<button type="button" class="btn btn-ghost btn-mini" aria-label="Excluir escola" title="Excluir escola" onclick="window.OlymposViews.escolas.excluirEscola('${escapeHtml(escola.id)}')">${icTrashRow}</button>`;
     }
     html += '</div></td></tr>';
   });

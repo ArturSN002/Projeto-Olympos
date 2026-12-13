@@ -490,7 +490,7 @@ export function popularSelectsFormularioPermuta(): void {
 export function alternarColapsoHera(forcado?: boolean): void {
   const body = document.getElementById('heraCollapsibleBody');
   const header = document.getElementById('heraCollapsibleHeader');
-  const btnToggle = document.getElementById('btnToggleHeraMatching');
+  const btnToggle = document.getElementById('heraChevronIcon');
   const label = document.getElementById('heraToggleLabel');
   if (!body || !header) return;
 
@@ -506,14 +506,13 @@ export function alternarColapsoHera(forcado?: boolean): void {
 
 export function sincronizarEstadoBotaoMapa(): void {
   const body = document.getElementById('cadmoMapCollapsibleBody');
-  const header = document.getElementById('cadmoMapCollapsibleHeader');
   const btnToggle = document.getElementById('btnToggleMapaCadmo');
   const label = document.getElementById('mapaCadmoToggleLabel');
   const chevron = document.getElementById('mapaCadmoChevronIcon');
   if (!body) return;
 
   const isCollapsed = body.classList.contains('is-collapsed') || body.style.display === 'none';
-  if (header) header.setAttribute('aria-expanded', String(!isCollapsed));
+  btnToggle?.setAttribute('aria-expanded', String(!isCollapsed));
   if (btnToggle) btnToggle.classList.remove('hera-chevron-rotated');
   if (chevron) chevron.classList.toggle('hera-chevron-rotated', !isCollapsed);
   if (label) label.textContent = isCollapsed ? 'Expandir Mapa' : 'Recolher Mapa';

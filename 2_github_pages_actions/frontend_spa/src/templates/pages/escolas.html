@@ -1,14 +1,9 @@
-        <section class="page-view hidden" id="page-escolas">
+        <section class="page-view hidden hub-workspace" id="page-escolas">
           <div class="surface-card">
-            <div class="card-header-row">
-              <div>
-                <span class="section-eyebrow">GEORREFERENCIAMENTO MUNICIPAL • REDE ESCOLAR SMEB</span>
-                <h2 class="section-title">Mapa e Gestão das Escolas Municipais</h2>
-                <p class="section-desc">Mapeamento cartográfico interativo (Leaflet.js), catálogo georreferenciado com latitude e longitude, cadastro, edição e exclusão de unidades diretamente no mapa com persistência local e backup JSON.</p>
-              </div>
-              <div class="button-group">
+            <div class="hub-actions">
+              <div class="button-group hub-school-actions">
                 <button type="button" id="btnNovaEscola" class="btn btn-primary btn-sm" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE" data-perm="escolas.editar">
-                  <span>+ Nova Unidade Escolar</span>
+                  <span>+ Nova escola</span>
                 </button>
                 <button type="button" id="btnRecentralizarMapaEscolas" class="btn btn-secondary btn-sm" title="Centralizar mapa em Ceará-Mirim">
                   <span class="svg-icon-inline" data-icon="target"></span> <span>Recentralizar</span>
@@ -20,18 +15,18 @@
                   <span class="svg-icon-inline" data-icon="upload"></span> <span>Importar JSON</span>
                 </button>
                 <input type="file" id="escolasImportFileInput" accept=".json" style="display: none;" />
-                <button type="button" id="btnRestaurarEscolasPadrao" class="btn btn-ghost btn-sm" title="Restaurar catálogo inicial oficial com 20 escolas" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE" data-perm="escolas.editar">
-                  <span class="svg-icon-inline" data-icon="refresh"></span> <span>Restaurar Padrão</span>
+                <button type="button" id="btnRestaurarEscolasPadrao" class="btn btn-ghost btn-sm" title="Restaurar o catálogo inicial de escolas" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE" data-perm="escolas.editar">
+                  <span class="svg-icon-inline" data-icon="refresh"></span> <span>Restaurar padrão</span>
                 </button>
               </div>
             </div>
 
             <!-- CARDS DE CONTADORES / KPIS -->
             <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 16px 0 20px 0;">
-              <!-- Card 1: Rede Municipal com sub-quantitativos -->
+              <!-- Card 1: Rede municipal com sub-quantitativos -->
               <div class="stat-card">
                 <div class="stat-top">
-                  <span class="stat-label">Rede Municipal</span>
+                  <span class="stat-label">Rede municipal</span>
                   <span class="pill-badge pill-gold">SMEB</span>
                 </div>
                 <div class="stat-value" id="kpiEscolasTotal">--</div>
@@ -40,30 +35,30 @@
                 </div>
               </div>
 
-              <!-- Card 2: Rede Estadual -->
+              <!-- Card 2: Rede estadual -->
               <div class="stat-card">
                 <div class="stat-top">
-                  <span class="stat-label">Rede Estadual</span>
+                  <span class="stat-label">Rede estadual</span>
                   <span class="pill-badge pill-blue">SEEC / RN</span>
                 </div>
                 <div class="stat-value" id="kpiEscolasEstaduais">--</div>
                 <div class="stat-meta">Ensino Fundamental e Médio</div>
               </div>
 
-              <!-- Card 3: Rede Federal -->
+              <!-- Card 3: Rede federal -->
               <div class="stat-card">
                 <div class="stat-top">
-                  <span class="stat-label">Rede Federal</span>
+                  <span class="stat-label">Rede federal</span>
                   <span class="pill-badge pill-green">MEC / IFRN</span>
                 </div>
                 <div class="stat-value" id="kpiEscolasFederais">--</div>
                 <div class="stat-meta">Ensino Técnico e Superior</div>
               </div>
 
-              <!-- Card 4: Instituições Privadas -->
+              <!-- Card 4: Rede privada -->
               <div class="stat-card">
                 <div class="stat-top">
-                  <span class="stat-label">Instituições Privadas</span>
+                  <span class="stat-label">Rede privada</span>
                   <span class="pill-badge pill-purple">Rede Privada</span>
                 </div>
                 <div class="stat-value" id="kpiEscolasPrivadas">--</div>
@@ -71,52 +66,19 @@
               </div>
             </div>
 
-            <!-- CONTÊINER DO MAPA INTERATIVO (LEAFLET.JS) -->
-            <div class="cadmo-map-outer escola-map-outer" style="margin: 18px 0; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg, 16px); overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-subtle);">
-              <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: var(--bg-tonal); border-bottom: 1px solid var(--border-hairline); font-size: 12.5px; flex-wrap: wrap; gap: 8px;">
-                <span style="font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
-                  <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981;"></span>
-                  Mapa Georreferenciado das Unidades Escolares — Ceará-Mirim/RN
-                </span>
-                <span id="escolasCoordLiveDisplay" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE" style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);">
-                  Clique no mapa para capturar latitude e longitude
-                </span>
-                <div style="display: flex; gap: 12px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap; align-items: center;">
-                  <span style="font-weight: 700; color: var(--text-main);">Legenda das Cores:</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #22C55E;"></span> Mun. Urbana</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #166534;"></span> Mun. Rural</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #FACC15;"></span> Est. Urbana</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #EA580C;"></span> Est. Rural</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #38BDF8;"></span> Fed. Urbana</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #1E40AF;"></span> Fed. Rural</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #EF4444;"></span> Priv. Urbana</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #EC4899;"></span> Priv. Rural</span>
-                </div>
-                <div style="width: 100%; display: flex; gap: 14px; font-size: 11px; color: var(--text-muted); padding-top: 6px; border-top: 1px dashed var(--border-hairline); flex-wrap: wrap; align-items: center;">
-                  <span style="font-weight: 700; color: var(--text-main);">Ícones por Categoria &amp; Combinação:</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolCei"></span> CEI (Creche)</span>
-                  <span><span class="svg-icon-inline" data-icon="school"></span> Escola / Fund. I–II</span>
-                  <span><span class="svg-icon-inline" data-icon="graduationCap"></span> Ensino Médio</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolTecnico"></span> Técnico / IFRN</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolEspecial"></span> Inclusão / CEMAI</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolMulti"></span> Múltiplos Segmentos</span>
-                  <span><span class="svg-icon-inline" data-icon="olymposLogo"></span> SMEB Sede</span>
-                  <span>• Borda sólida = Urbana | Borda tracejada = Rural</span>
-                </div>
-              </div>
-              <div id="mapaEscolasCearaMirim" style="height: 480px; width: 100%; border-radius: var(--radius-lg); position: relative; z-index: 1;"></div>
-            </div>
-
             <!-- BARRA DE FILTROS E BUSCA INTEGRADA (CATEGORIA INSTITUCIONAL, REDE, SEGMENTOS & ZONA) -->
             <div class="escolas-filter-toolbar">
               <div class="escolas-filter-top-row">
                 <div class="escolas-search-and-rede" style="width: 100%;">
-                  <input type="search" id="escolaBuscaInput" class="input-clean escolas-search-input" placeholder="Buscar por escola, bairro ou INEP..." />
+                  <label for="escolaBuscaInput" class="filter-select-label">Pesquisar escolas</label>
+                  <input type="search" id="escolaBuscaInput" class="input-clean escolas-search-input" placeholder="Nome, bairro ou código INEP" />
                 </div>
-                <span id="escolasContagemExibida" class="escolas-count-label">Carregando unidades...</span>
+                <span role="status" id="escolasContagemExibida" class="escolas-count-label">Carregando unidades...</span>
               </div>
 
               <!-- GRID RESPONSIVO DE FILTROS EM DROPDOWNS MODERNOS -->
+              <details class="hub-school-filters" open>
+                <summary>Filtros da rede</summary>
               <div class="escolas-selects-grid">
                 <div class="filter-select-field">
                   <label for="escolaFiltroCategoriaSelect" class="filter-select-label"><span class="svg-icon-inline" data-icon="school"></span> Categoria</label>
@@ -186,18 +148,57 @@
                   </div>
                 </div>
               </div>
+              </details>
             </div>
 
-            <!-- TABELA DE UNIDADES ESCOLARES -->
+            <!-- CONTÊINER DO MAPA INTERATIVO (LEAFLET.JS) -->
+            <div class="cadmo-map-outer escola-map-outer" style="margin: 18px 0; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg, 16px); overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-subtle);">
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: var(--bg-tonal); border-bottom: 1px solid var(--border-hairline); font-size: 12.5px; flex-wrap: wrap; gap: 8px;">
+                <span style="font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
+                  <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981;"></span>
+                  Mapa das escolas
+                </span>
+                <span id="escolasCoordLiveDisplay" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE" style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);">
+                  Clique no mapa para capturar latitude e longitude
+                </span>
+                <details class="hub-map-key"><summary>Legenda do mapa</summary>
+                <div style="display: flex; gap: 12px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap; align-items: center;">
+                  <span style="font-weight: 700; color: var(--text-main);">Legenda das Cores:</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #22C55E;"></span> Mun. Urbana</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #166534;"></span> Mun. Rural</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #FACC15;"></span> Est. Urbana</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #EA580C;"></span> Est. Rural</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #38BDF8;"></span> Fed. Urbana</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #1E40AF;"></span> Fed. Rural</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #EF4444;"></span> Priv. Urbana</span>
+                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #EC4899;"></span> Priv. Rural</span>
+                </div>
+                <div style="width: 100%; display: flex; gap: 14px; font-size: 11px; color: var(--text-muted); padding-top: 6px; border-top: 1px dashed var(--border-hairline); flex-wrap: wrap; align-items: center;">
+                  <span style="font-weight: 700; color: var(--text-main);">Ícones por Categoria &amp; Combinação:</span>
+                  <span><span class="svg-icon-inline" data-icon="schoolCei"></span> CEI (Creche)</span>
+                  <span><span class="svg-icon-inline" data-icon="school"></span> Escola / Fund. I–II</span>
+                  <span><span class="svg-icon-inline" data-icon="graduationCap"></span> Ensino Médio</span>
+                  <span><span class="svg-icon-inline" data-icon="schoolTecnico"></span> Técnico / IFRN</span>
+                  <span><span class="svg-icon-inline" data-icon="schoolEspecial"></span> Inclusão / CEMAI</span>
+                  <span><span class="svg-icon-inline" data-icon="schoolMulti"></span> Múltiplos Segmentos</span>
+                  <span><span class="svg-icon-inline" data-icon="olymposLogo"></span> SMEB Sede</span>
+                  <span>• Borda sólida = Urbana | Borda tracejada = Rural</span>
+                </div>
+                </details>
+              </div>
+              <div id="mapaEscolasCearaMirim" style="height: 480px; width: 100%; border-radius: var(--radius-lg); position: relative; z-index: 1;"></div>
+            </div>
+
+            <h2 class="section-title">Catálogo de escolas</h2>
             <div class="table-wrapper table-responsive">
               <table class="clean-table table-responsive-cards" id="tabelaEscolas" data-custom-sort="true">
                 <thead>
                   <tr>
-                    <th class="th-sortable" data-escola-sort="nome" role="button" tabindex="0" aria-sort="ascending">Unidade Escolar <span class="th-sort-indicator" aria-hidden="true">▲</span></th>
-                    <th class="th-sortable" data-escola-sort="rede" role="button" tabindex="0" aria-sort="none" style="width: 110px;">Rede <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                    <th class="th-sortable" data-escola-sort="segmentos" role="button" tabindex="0" aria-sort="none" style="width: 200px;">Segmentos Atendidos <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                    <th class="th-sortable" data-escola-sort="zona" role="button" tabindex="0" aria-sort="none" style="width: 90px;">Zona <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
-                    <th class="th-sortable" data-escola-sort="bairro" role="button" tabindex="0" aria-sort="none" style="width: 140px;">Bairro / Distrito <span class="th-sort-indicator" aria-hidden="true">↕</span></th>
+                    <th class="th-sortable" data-escola-sort="nome" scope="col" aria-sort="ascending"><button type="button" class="hub-sort">Unidade Escolar <span class="th-sort-indicator" aria-hidden="true">▲</span></button></th>
+                    <th class="th-sortable" data-escola-sort="rede" scope="col" aria-sort="none" style="width: 110px;"><button type="button" class="hub-sort">Rede <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable" data-escola-sort="segmentos" scope="col" aria-sort="none" style="width: 200px;"><button type="button" class="hub-sort">Segmentos Atendidos <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable" data-escola-sort="zona" scope="col" aria-sort="none" style="width: 90px;"><button type="button" class="hub-sort">Zona <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable" data-escola-sort="bairro" scope="col" aria-sort="none" style="width: 140px;"><button type="button" class="hub-sort">Bairro / Distrito <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
                     <th style="width: 160px;">Coordenadas</th>
                     <th class="text-right" style="width: 150px;">Ações</th>
                   </tr>

@@ -69,6 +69,36 @@ describe('commandPalette & shortcuts (<dialog> nativo)', () => {
     expect(getActiveModal()).toBeNull();
   });
 
+  it('expõe resultados e estado vazio sem executar comandos pelo botão de fechar', () => {
+    openCommandPalette();
+    const input = document.querySelector<HTMLInputElement>('#olymposCmdkInput')!;
+    const close = document.querySelector<HTMLButtonElement>('.olympos-cmdk-close')!;
+    expect(input.getAttribute('role')).toBe('combobox');
+    expect(input.getAttribute('aria-controls')).toBe('olymposCmdkList');
+    input.value = 'termo-inexistente-000';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+    expect(document.querySelector('.olympos-cmdk-empty')?.classList.contains('hidden')).toBe(false);
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(input.getAttribute('aria-activedescendant')).toBe('olymposCmdkOpt_0');
+    expect(document.querySelector('.olympos-cmdk-empty')?.classList.contains('hidden')).toBe(true);
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    close.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+    close.click();
+    expect(getActiveModal()).toBeNull();
+  });
+
+  it('abre a lista de atalhos a partir da busca por comandos', () => {
+    openCommandPalette();
+    const input = document.querySelector<HTMLInputElement>('#olymposCmdkInput')!;
+    input.value = 'atalhos de teclado';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(getActiveModal()?.id).toBe('modalAtalhosTeclado');
+  });
+
   it('openHelpModal cria <dialog id="modalAtalhosTeclado" closedby="any"> e fecha pelo botão', () => {
     openHelpModal();
 

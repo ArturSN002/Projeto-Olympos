@@ -2,14 +2,14 @@
       <div class="modal-card" style="max-width: 560px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
-            <span class="badge badge-purple" style="font-size: 0.72rem; margin-bottom: 4px;">Moderação de Acessos • Perfil Moderador</span>
-            <h3 id="modalNovoUsuarioTitulo" style="margin: 0; font-size: 1.22rem; font-weight: 700;">Adicionar Novo Usuário</h3>
+            <span class="modal-context">Administração · Acessos</span>
+            <h3 id="modalNovoUsuarioTitulo" class="modal-title">Adicionar Novo Usuário</h3>
           </div>
           <button id="closeModalNovoUsuarioBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
 
         <form id="formNovoUsuario">
-          <div class="modal-body" style="padding: 20px 24px;">
+          <div class="modal-body">
             <p class="section-desc" style="margin-top: 0; margin-bottom: 16px;">
               O usuário será provisionado no <strong>Supabase Auth</strong> e sincronizado com as permissões da função designada.
             </p>
@@ -23,7 +23,7 @@
             <!-- Campo: Email Institucional -->
             <div class="field-group" style="margin-bottom: 14px;">
               <label for="novoUsuarioEmail">Email Institucional *</label>
-              <input type="email" id="novoUsuarioEmail" class="input-clean" placeholder="servidor@smeb.cearamirim.rn.gov.br" required autocomplete="email username" />
+              <input type="email" id="novoUsuarioEmail" class="input-clean" placeholder="servidor@smeb.cearamirim.rn.gov.br" required autocomplete="email" />
             </div>
 
             <!-- Campos Onda 7: Setor Organizacional & Cargo Setorial -->
@@ -85,7 +85,7 @@
             <div id="novoUsuarioFeedback" class="output-panel hidden" style="margin-bottom: 14px; font-size: 12.5px;"></div>
           </div>
 
-          <div class="modal-footer" style="padding: 14px 24px; border-top: 1px solid var(--border-hairline); display: flex; justify-content: flex-end; gap: 10px;">
+          <div class="modal-footer modal-footer-end">
             <button type="button" id="btnCancelarNovoUsuario" class="btn btn-secondary btn-sm">Cancelar</button>
             <button type="submit" id="btnSalvarNovoUsuario" class="btn btn-primary btn-sm">Criar Usuário</button>
           </div>
@@ -100,15 +100,15 @@
       <div class="modal-card" style="max-width: 560px; width: 92%;">
         <div class="modal-header">
           <div class="modal-title-wrap">
-            <span class="badge badge-purple" style="font-size: 0.72rem; margin-bottom: 4px;">Moderação de Acessos • Perfil Moderador</span>
-            <h3 id="modalEditarUsuarioTitulo" style="margin: 0; font-size: 1.22rem; font-weight: 700;">Editar Usuário</h3>
+            <span class="modal-context">Administração · Acessos</span>
+            <h3 id="modalEditarUsuarioTitulo" class="modal-title">Editar Usuário</h3>
           </div>
           <button id="closeModalEditarUsuarioBtn" class="icon-capsule-btn" type="button" aria-label="Fechar modal"><span class="svg-icon-inline" data-icon="close"></span></button>
         </div>
 
         <form id="formEditarUsuario">
           <input type="hidden" id="editarUsuarioId" />
-          <div class="modal-body" style="padding: 20px 24px;">
+          <div class="modal-body">
             <p class="section-desc" style="margin-top: 0; margin-bottom: 16px;">
               Atualize as permissões e dados cadastrais do operador no Supabase.
             </p>
@@ -183,7 +183,7 @@
             <div id="editarUsuarioFeedback" class="output-panel hidden" style="margin-bottom: 14px; font-size: 12.5px;"></div>
           </div>
 
-          <div class="modal-footer" style="padding: 14px 24px; border-top: 1px solid var(--border-hairline); display: flex; justify-content: flex-end; gap: 10px;">
+          <div class="modal-footer modal-footer-end">
             <button type="button" id="btnCancelarEditarUsuario" class="btn btn-secondary btn-sm">Cancelar</button>
             <button type="submit" id="btnSalvarEdicaoUsuario" class="btn btn-primary btn-sm">Salvar Alterações</button>
           </div>

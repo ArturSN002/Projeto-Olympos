@@ -108,6 +108,12 @@ describe('Onda 23.5 — Web Components Nativos (<olympos-*>)', () => {
 
     expect(status?.classList.contains('hidden')).toBe(false);
     expect(status?.textContent).toContain('comprovante.pdf');
+    const remove = status?.querySelector<HTMLButtonElement>('.olympos-dropzone-clear');
+    expect(remove).toBeTruthy();
+    expect(zone?.contains(remove!)).toBe(false);
+    remove?.click();
+    expect(document.activeElement).toBe(zone);
+    expect(status?.classList.contains('hidden')).toBe(true);
 
     const bigFile = new File([new Uint8Array(2 * 1024 * 1024)], 'grande.pdf', { type: 'application/pdf' });
     Object.defineProperty(input, 'files', {

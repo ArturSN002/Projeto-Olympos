@@ -39,6 +39,8 @@ export class OlymposDropzoneElement extends HTMLElement {
     const acceptAttr = input.getAttribute('accept') || '';
 
     input.classList.add('olympos-dropzone-native-input');
+    input.tabIndex = -1;
+    if (!input.labels?.length && !input.hasAttribute('aria-label')) input.setAttribute('aria-label', labelHint);
 
     const zone = document.createElement('div');
     zone.className = isCompact ? 'olympos-dropzone-box is-compact' : 'olympos-dropzone-box';
@@ -48,18 +50,26 @@ export class OlymposDropzoneElement extends HTMLElement {
 
     const promptRow = document.createElement('div');
     promptRow.className = 'olympos-dropzone-prompt';
-    promptRow.innerHTML =
-      `<span class="olympos-dropzone-title">${labelHint}</span>` +
-      (acceptAttr ? `<span class="olympos-dropzone-accept">${acceptAttr}</span>` : '');
+    const title = document.createElement('span');
+    title.className = 'olympos-dropzone-title';
+    title.textContent = labelHint;
+    promptRow.appendChild(title);
+    if (acceptAttr) {
+      const formats = document.createElement('span');
+      formats.className = 'olympos-dropzone-accept';
+      formats.textContent = acceptAttr.split(',').map((value) => value.trim()).join(', ');
+      promptRow.appendChild(formats);
+    }
 
     const status = document.createElement('div');
     status.className = 'olympos-dropzone-status hidden';
 
     zone.appendChild(promptRow);
-    zone.appendChild(status);
+    status.setAttribute('aria-live', 'polite');
     this.statusEl = status;
 
     this.insertBefore(zone, input);
+    this.insertBefore(status, input);
 
     zone.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement | null;
@@ -180,6 +190,7 @@ export class OlymposDropzoneElement extends HTMLElement {
         this.statusEl.classList.add('hidden');
         this.statusEl.replaceChildren();
       }
+      this.querySelector<HTMLElement>('.olympos-dropzone-box')?.focus();
     });
 
     this.statusEl.appendChild(meta);

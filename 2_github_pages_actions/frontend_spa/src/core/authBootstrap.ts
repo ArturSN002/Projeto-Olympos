@@ -316,7 +316,7 @@ export function aplicarControleAcessoModularEDrive(
     const card = el as HTMLElement;
     const target = card.getAttribute('data-nav-target');
     if (!target) return;
-    const permitido = isAuth ? temTodos || permitidas.includes(target) : PUBLIC_PAGES.includes(target);
+    const permitido = isAuth && (temTodos || permitidas.includes(target));
     card.classList.toggle('hidden', !permitido);
     card.style.display = permitido ? '' : 'none';
     card.setAttribute('aria-hidden', permitido ? 'false' : 'true');
@@ -433,6 +433,7 @@ export function aplicarModoVisitanteNaInterface(): void {
   if (userSessionBtn) {
     userSessionBtn.title = 'Entrar no Hub Olympos';
     userSessionBtn.classList.remove('is-authenticated');
+    userSessionBtn.setAttribute('aria-label', 'Entrar com Conta Institucional');
   }
   if (userBadgeName) userBadgeName.textContent = 'Entrar';
   if (userBadgeRole) userBadgeRole.textContent = obterLabelPerfilOrganico('VISITANTE');
@@ -513,6 +514,7 @@ export function aplicarSessaoNaInterface(sessao: Record<string, any> | null): vo
   if (userSessionBtn) {
     userSessionBtn.title = 'Minha Conta e Perfil (Clique para visualizar ou editar)';
     userSessionBtn.classList.add('is-authenticated');
+    userSessionBtn.setAttribute('aria-label', 'Conta e Perfil do Usuário');
   }
   if (userBadgeName) userBadgeName.textContent = nomeExibicao;
   if (userBadgeRole) {

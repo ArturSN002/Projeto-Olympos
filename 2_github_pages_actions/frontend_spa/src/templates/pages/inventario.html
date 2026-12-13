@@ -1,4 +1,4 @@
-<section id="page-inventario" class="page-view hidden" aria-labelledby="invPageTitle">
+<section id="page-inventario" class="page-view hidden hub-workspace" aria-labelledby="invPageTitle">
   <div class="section-shell">
     <!-- ══ MODO PÚBLICO / LEITURA DE QR SEM AUTENTICAÇÃO PATRIMONIAL ══════════ -->
     <div id="invPublicQrSection" class="hidden">
@@ -43,14 +43,8 @@
 
     <!-- ══ MODO PAINEL SETORIAL (ADMINISTRATIVO / GABINETE / MODERADOR) ═════════ -->
     <div id="invStaffSection" class="inv-shell hidden">
-      <div class="onda6-page-head onda6-compact-head">
-        <div>
-          <span class="eyebrow">A Forja de Hefesto • Setor Administrativo</span>
-          <h2 id="invPageTitle" class="page-title">Inventário Online &amp; Almoxarifado</h2>
-          <p class="page-subtitle">
-            Controle patrimonial por código único e QR Code, saldo de consumíveis, movimentações intersetoriais, fotos no Drive e Termos de Entrega no Docs.
-          </p>
-        </div>
+      <div class="hub-actions">
+        <h2 id="invPageTitle" class="sr-only">Inventário patrimonial</h2>
         <div class="inv-header-actions">
           <button
             type="button"
@@ -59,7 +53,7 @@
             data-requires-auth="true"
             data-perm="inventario.cadastrar"
           >
-            + Registrar Entrada
+            + Registrar entrada
           </button>
           <button
             type="button"
@@ -68,19 +62,19 @@
             data-requires-auth="true"
             data-perm="inventario.movimentar"
           >
-            + Nova Saída / Empréstimo
+            + Saída ou empréstimo
           </button>
           <button type="button" id="btnInvLerQr" class="btn btn-secondary btn-sm">
-            Ler / Buscar QR Code
+            Ler código QR
           </button>
           <button type="button" id="btnInvImprimirQr" class="btn btn-secondary btn-sm">
-            Imprimir Etiquetas QR
+            Imprimir etiquetas
           </button>
           <button type="button" id="btnInvExportarXlsx" class="btn btn-ghost btn-sm">
             Exportar XLSX
           </button>
           <button type="button" id="btnInvAbrirPastaDrive" class="btn btn-ghost btn-sm">
-            Pasta Drive
+            Pasta no Drive
           </button>
           <button type="button" id="btnInvRecarregar" class="btn btn-ghost btn-sm">
             Atualizar
@@ -91,22 +85,22 @@
       <!-- KPIs -->
       <div class="inv-kpi-grid" aria-label="Indicadores do Inventário">
         <div class="glass-card inv-kpi-card">
-          <span class="inv-kpi-label">Itens Patrimoniados</span>
+          <span class="inv-kpi-label">Itens cadastrados</span>
           <strong id="invKpiTotalItens" class="inv-kpi-value">0</strong>
           <span id="invKpiTotalItensSub" class="inv-kpi-sub">Unidades rastreadas por QR</span>
         </div>
         <div class="glass-card inv-kpi-card">
-          <span class="inv-kpi-label">Em Depósito (Sede)</span>
+          <span class="inv-kpi-label">Em depósito</span>
           <strong id="invKpiEmDeposito" class="inv-kpi-value">0</strong>
           <span class="inv-kpi-sub">Disponíveis para destinação</span>
         </div>
         <div class="glass-card inv-kpi-card">
-          <span class="inv-kpi-label">Alocados (Escolas / Setores)</span>
+          <span class="inv-kpi-label">Alocados</span>
           <strong id="invKpiAlocados" class="inv-kpi-value">0</strong>
           <span class="inv-kpi-sub">Em uso ou transferência externa</span>
         </div>
         <div class="glass-card inv-kpi-card">
-          <span class="inv-kpi-label">Consumíveis / Alerta Mínimo</span>
+          <span class="inv-kpi-label">Alerta de estoque</span>
           <strong id="invKpiConsumiveisBaixos" class="inv-kpi-value">0</strong>
           <span id="invKpiConsumiveisSub" class="inv-kpi-sub">Lotes quantitativos monitorados</span>
         </div>
@@ -117,13 +111,13 @@
         <div class="inv-tabs-bar">
           <div class="inv-tabs-group" role="tablist" aria-label="Visões do Inventário">
             <button type="button" class="inv-tab-btn active" data-inv-tab="itens" role="tab" aria-selected="true">
-              Itens Tombados
+              Bens tombados
             </button>
             <button type="button" class="inv-tab-btn" data-inv-tab="consumiveis" role="tab" aria-selected="false">
-              Estoque &amp; Consumíveis
+              Consumíveis
             </button>
             <button type="button" class="inv-tab-btn" data-inv-tab="historico" role="tab" aria-selected="false">
-              Histórico &amp; Termos Drive
+              Histórico e termos
             </button>
           </div>
           <span id="invViewModeBadge" class="page-subtitle" style="margin: 0;"></span>
@@ -137,7 +131,7 @@
               type="search"
               id="invSearchInput"
               class="form-input"
-              placeholder="Buscar por código SMEB, tombamento, nome, marca, escola ou responsável..."
+              placeholder="Código, bem, escola ou responsável"
             />
           </div>
           <div>
@@ -207,7 +201,7 @@
           </div>
         </div>
 
-        <!-- Aba 1: Itens Tombados -->
+        <!-- Aba 1: Bens tombados -->
         <div id="invTabItens" class="inv-tab-panel">
           <div class="table-wrapper table-responsive">
             <table id="invItensTable" class="clean-table table-responsive-cards">
@@ -216,13 +210,13 @@
                   <th style="width: 38px;">
                     <input type="checkbox" id="invCheckAll" aria-label="Selecionar todos os itens visíveis" />
                   </th>
-                  <th>Código Único</th>
-                  <th>Item / Descrição</th>
+                  <th>Código</th>
+                  <th>Descrição</th>
                   <th>Categoria</th>
                   <th>Estado</th>
                   <th>Status</th>
-                  <th>Lotação Atual</th>
-                  <th>Lotação Anterior</th>
+                  <th>Lotação atual</th>
+                  <th>Lotação anterior</th>
                   <th>Entrada / Saída</th>
                   <th>Ações</th>
                 </tr>
