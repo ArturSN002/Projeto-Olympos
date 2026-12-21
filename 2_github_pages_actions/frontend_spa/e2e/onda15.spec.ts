@@ -50,7 +50,7 @@ test.describe('Onda 15 — Suíte E2E Browser Real (Modais, Ofícios, Sessão 6h
 
     await page.locator('#acervo-oficio-pagesize').selectOption('25');
     await expect(tableWrap.locator('tbody tr')).toHaveCount(25);
-    await expect(page.locator('#acervo-oficio-status')).toContainText('35 documento(s)');
+    await expect(page.locator('#acervo-oficio-status')).toContainText('35 arquivos indexados');
     await expect(page.locator('#acervo-oficio-pagination')).toBeVisible();
 
     await page.locator('#acervo-oficio-pag-controls button', { hasText: 'Próxima' }).click();
@@ -58,11 +58,11 @@ test.describe('Onda 15 — Suíte E2E Browser Real (Modais, Ofícios, Sessão 6h
     await expect(tableWrap.locator('tbody tr')).toHaveCount(10);
 
     await page.locator('#acervo-oficio-setor').selectOption('RECURSOS_HUMANOS');
-    await expect(page.locator('#acervo-oficio-status')).toContainText('9 documento(s)');
+    await expect(page.locator('#acervo-oficio-status')).toContainText('9 arquivos indexados');
     await expect(tableWrap.locator('tbody tr').first()).toContainText('RH');
 
     await page.locator('#acervo-oficio-search').fill('Ofício nº 002');
-    await expect(page.locator('#acervo-oficio-status')).toContainText('1 documento(s)');
+    await expect(page.locator('#acervo-oficio-status')).toContainText('1 arquivo indexado');
     await expect(tableWrap.locator('tbody tr')).toHaveCount(1);
     await expect(tableWrap).toContainText('002/2026-RH');
   });

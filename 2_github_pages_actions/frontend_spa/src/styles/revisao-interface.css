@@ -72,8 +72,12 @@ html[data-contrast="high"] .radar-badge-servidor { background: #000; color: #fff
   #chatLayoutShell { height: max(390px, calc(100dvh - 225px)); }
 }
 
-@media (min-width: 901px) and (max-width: 1390px) {
-  .masthead-nav-rail .nav-rail-inner { flex-wrap: wrap; gap: .25rem; justify-content: center; }
+/* Permite a quebra também durante a troca de largura e o carregamento das fontes. */
+@media (min-width: 901px) {
+  .masthead-nav-rail .nav-rail-inner { min-width: 0; flex-wrap: wrap; justify-content: center; }
+}
+@media (min-width: 901px) and (max-width: 1500px) {
+  .masthead-nav-rail .nav-rail-inner { gap: .25rem; }
   .masthead-nav-rail .nav-rail-inner :is(.nav-link:not(.dropdown-item),button.nav-link) { padding-inline: .45rem; }
 }
 #page-servidores .pagination-controls { max-width: 100%; flex-wrap: wrap; min-width: 0; }

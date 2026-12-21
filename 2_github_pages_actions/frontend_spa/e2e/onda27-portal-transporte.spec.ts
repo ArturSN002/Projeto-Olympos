@@ -313,7 +313,8 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
       buffer: PNG_1X1,
     });
     await page.click('#btnConfirmarResgate');
-    await expect(page.locator('#resgateListaBox')).toContainText('Em análise');
+    await expect(page.locator('#resgateListaBox .portal-badge')).toHaveText('Cadastro em análise documental');
+    await expect(page.locator('#resgateListaBox')).not.toContainText('EM_ANALISE');
     await abrirSecaoPortal(page, 'conta');
 
     // 5. Auditoria WCAG 2.2 AA nos 2 temas (Claro e Escuro)

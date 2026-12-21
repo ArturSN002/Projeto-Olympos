@@ -2075,10 +2075,11 @@ async function handleConfirmarResgate(): Promise<void> {
     });
     if (obterSessaoCampoLocal()?.token !== sessao.token) return;
     portalState.resgateSubstituicoes.clear();
-    showToast(String(res.mensagem || 'Substituição enviada com sucesso!'));
+    const mensagem = String(res.mensagem || 'Substituição enviada com sucesso!').replace(/\s*\(EM_ANALISE\)/gi, '');
+    showToast(mensagem);
     const box = $('resgateListaBox');
     if (box) {
-      box.innerHTML = `<div class="portal-subbox"><strong>${escapeHtmlPortal(res.mensagem)}</strong><br /><span class="portal-badge badge-warn">${res.statusValidacao === 'EM_ANALISE' ? 'Cadastro em análise documental' : textoSituacao(res.statusValidacao)}</span></div>`;
+      box.innerHTML = `<div class="portal-subbox"><strong>${escapeHtmlPortal(mensagem)}</strong><br /><span class="portal-badge badge-warn">${res.statusValidacao === 'EM_ANALISE' ? 'Cadastro em análise documental' : textoSituacao(res.statusValidacao)}</span></div>`;
     }
     $('resgateConfirmarWrap')?.classList.add('hidden');
     $('consultaResultadoBox')?.replaceChildren();
