@@ -9,6 +9,8 @@ import json
 import os
 import re
 import time
+import random
+from email.utils import parsedate_to_datetime
 from typing import Any, Callable, Optional
 
 import urllib.error
@@ -62,8 +64,19 @@ _RUN_IA_METRICS: dict[str, int] = {
 }
 
 
+_METRICAS_POR_MODELO: dict[str, dict[str, int]] = {}
+
+
+def _registrar_metrica(modelo: str, evento: str) -> None:
+    _RUN_IA_METRICS[evento] += 1
+    if modelo not in _METRICAS_POR_MODELO:
+        _METRICAS_POR_MODELO[modelo] = dict.fromkeys(_RUN_IA_METRICS, 0)
+    _METRICAS_POR_MODELO[modelo][evento] += 1
+
+
 def resetar_metricas_execucao_ia() -> None:
     """Reinicia contadores de telemetria IA por execução do pipeline."""
+    _METRICAS_POR_MODELO.clear()
     for k in _RUN_IA_METRICS:
         _RUN_IA_METRICS[k] = 0
 
@@ -84,6 +97,7 @@ def obter_metricas_execucao_ia() -> dict[str, Any]:
         "falhas_429": falhas_429,
         "outras_falhas": outras_falhas,
         "taxa_falha_ia": taxa_falha_ia,
+        "por_modelo": {nome: valores.copy() for nome, valores in _METRICAS_POR_MODELO.items()},
     }
 
 # Janela deslizante de 60s para controle de RPM e TPM por modelo: list[(timestamp, tokens_estimados)]
@@ -148,7 +162,10 @@ def _default_http_post(url: str, json_payload: dict[str, Any], headers: dict[str
     except urllib.error.HTTPError as err:
         raw = err.read().decode("utf-8", errors="replace") if err.fp else str(err)
         try:
-            return err.code, json.loads(raw) if raw else {"error": raw}
+            body = json.loads(raw) if raw else {"error": raw}
+            if err.code == 429 and isinstance(body, dict):
+                body["_retry_after"] = err.headers.get("Retry-After", "")
+            return err.code, body
         except json.JSONDecodeError:
             return err.code, raw
 
@@ -298,6 +315,20 @@ def consumir_cota_supabase(
     }
 
 
+def _espera_limite(data: Any, tentativa: int) -> float:
+    """Retry-After pode ser segundos ou uma data HTTP em UTC."""
+    valor = str(data.get("_retry_after") or "") if isinstance(data, dict) else ""
+    minimo = 0.0
+    if valor.isdecimal():
+        minimo = float(valor)
+    elif valor:
+        try:
+            minimo = parsedate_to_datetime(valor).timestamp() - time.time()
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return max(minimo, 2.0 ** (tentativa + 1)) + random.uniform(0, 0.5)
+
+
 def chamar_modelo_google_ai(
     modelo: str,
     prompt_texto: str,
@@ -325,13 +356,13 @@ def chamar_modelo_google_ai(
     for tentativa in range(2):
         # Evita sleep artificial em testes unitários que injetam http_post_fn síncrono customizado
         if http_post_fn is None or sleep_fn is not time.sleep:
-            _aguardar_janela_rpm_tpm(modelo, tokens_in_est + 450, sleep_fn=sleep_fn)
+            _aguardar_janela_rpm_tpm(modelo, tokens_in_est + payload["generationConfig"]["maxOutputTokens"], sleep_fn=sleep_fn)
 
-        _RUN_IA_METRICS["tentativas"] += 1
+        _registrar_metrica(modelo, "tentativas")
         try:
             st, data = post(endpoint, payload, headers, 35)
         except Exception as err_post:
-            _RUN_IA_METRICS["outras_falhas"] += 1
+            _registrar_metrica(modelo, "outras_falhas")
             print(f"[IA-CATALOGER] Exceção ao consultar {modelo}: {err_post}")
             if tentativa == 0:
                 sleep_fn(1.0)
@@ -340,7 +371,7 @@ def chamar_modelo_google_ai(
 
         last_status = st
         if 200 <= st < 300 and isinstance(data, dict):
-            _RUN_IA_METRICS["sucessos"] += 1
+            _registrar_metrica(modelo, "sucessos")
             cands = data.get("candidates") or []
             parts = (((cands[0] or {}).get("content") or {}).get("parts") or []) if cands else []
             txt = "".join(str(p.get("text") or "") for p in parts if isinstance(p, dict))
@@ -351,14 +382,16 @@ def chamar_modelo_google_ai(
             }
             return st, txt, tokens
         if st == 402:
-            _RUN_IA_METRICS["falhas_402"] += 1
+            _registrar_metrica(modelo, "falhas_402")
             print(f"[IA-CATALOGER] HTTP 402 (créditos/faturamento Gemini API) em {modelo} — interrompendo sem retry.")
             return 402, "", {"in": 0, "out": 0}
         if st == 429:
-            _RUN_IA_METRICS["falhas_429"] += 1
+            _registrar_metrica(modelo, "falhas_429")
             print(f"[IA-CATALOGER] Modelo {modelo} retornou HTTP 429 (rate limit).")
-            return 429, "", {"in": 0, "out": 0}
-        _RUN_IA_METRICS["outras_falhas"] += 1
+            # O chamador reserva cota novamente antes de uma nova tentativa.
+            espera = _espera_limite(data, tentativa)
+            return 429, "", {"in": 0, "out": 0, "espera_ms": int(espera * 1000)}
+        _registrar_metrica(modelo, "outras_falhas")
         err_snippet = ""
         try:
             err_snippet = json.dumps(data, ensure_ascii=False) if isinstance(data, dict) else str(data or "")
@@ -444,6 +477,19 @@ def catalogar_publicacao_hibrida(
         st, raw_txt, _tok = chamar_modelo_google_ai(
             MODEL_GEMMA_BATCH, prompt, key, http_post_fn=http_post_fn, sleep_fn=sleep_fn
         )
+        if st == 429:
+            espera = _tok.get("espera_ms", 0) / 1000
+            # Não prender a execução do lote quando a cota exige uma pausa longa.
+            if espera <= 30:
+                sleep_fn(espera)
+                nova_cota = consumir_cota_supabase(
+                    MODEL_GEMMA_BATCH, supabase_url=supabase_url,
+                    service_key=service_key, delta=1, http_post_fn=http_post_fn,
+                )
+                if nova_cota.get("permitido"):
+                    st, raw_txt, _tok = chamar_modelo_google_ai(
+                        MODEL_GEMMA_BATCH, prompt, key, http_post_fn=http_post_fn, sleep_fn=sleep_fn
+                    )
         if 200 <= st < 300 and (_tok.get("in") or _tok.get("out")) and (supabase_url or os.getenv("SUPABASE_URL")):
             consumir_cota_supabase(
                 MODEL_GEMMA_BATCH,
@@ -496,6 +542,8 @@ def catalogar_publicacao_hibrida(
         or resultado_final["tipo_ato_canonico"] == "OUTRO_ATO"
     )
     if precisa_especialista and locals().get("st", 0) != 402:
+        if locals().get("st") == 429:
+            sleep_fn(_espera_limite({}, 1))
         cota_flash = consumir_cota_supabase(
             MODEL_GEMINI_ESPECIALISTA,
             supabase_url=supabase_url,

@@ -622,6 +622,17 @@ def formatar_data_por_extenso(data_str):
     return str(data_str)
 
 
+def extrair_edicao_femurn(texto: str, codigo: str) -> str | None:
+    """Lê a edição do cabeçalho do próprio ato, inclusive a extraordinária."""
+    cabecalhos = re.findall(
+        r"\bEDIÇÃO\s*:?\s*(\d{4,6}(?:[a-zª]?\s+EXTRAORDINÁRIA)?)"
+        r"\s+CÓDIGO IDENTIFICADOR\s*:?\s*([A-F0-9]{6,10})\b",
+        texto or "", re.IGNORECASE,
+    )
+    edicoes = {" ".join(ed.split()) for ed, cod in cabecalhos if cod.upper() == codigo.upper()}
+    return edicoes.pop() if len(edicoes) == 1 else None
+
+
 def extrair_titulo_h5_materia(html_str: str) -> str:
     """Extrai o título oficial da matéria a partir do <h5> dentro de <div id='materia'> na página FEMURN."""
     if not html_str or not isinstance(html_str, str):
@@ -1410,6 +1421,7 @@ def executar_ciclo_pesquisa(
 
             publicacoes_coletadas.append({
                 "codigo_identificador": cod_id,
+                "edicao": extrair_edicao_femurn(texto_html, cod_id) or extrair_edicao_femurn(texto_integral, cod_id),
                 "data_circulacao": data_circ_item,
                 "entidade": entidade_alvo,
                 "orgao": secretaria_origem or orgao_alvo or "Câmara Municipal",
@@ -1584,17 +1596,17 @@ def sincronizar_supabase_publicacoes(publicacoes: list, dt_referencia: str) -> b
         lote.append({
             "codigo_femurn": cod_femurn,
             "data_publicacao": data_pub,
-            "edicao": str(pub.get("edicao") or cod_femurn),
+            "edicao": str(pub.get("edicao") or "").strip() or None,
             "titulo": str(pub.get("titulo_ato") or (f"Publicação FEMURN - {cod_femurn}" if cod_femurn else "Publicação SMEB")),
             "ato_tipo": str(pub.get("categoria", "Ato Oficial")),
-            "orgao": str(pub.get("orgao") or "SMEB"),
+            "orgao": " ".join(str(pub.get("orgao") or "SMEB").split()),
             "numero_ato": str(entidades.get("numero_ato") or ""),
             "servidores_envolvidos": servidores,
             "matriculas": matriculas,
             "url_drive": url_drive,
             "url_planilha_backup": url_backup_sheet,
             "escopo_orgao": str(pub.get("escopo_orgao") or "SMEB"),
-            "secretaria_origem": str(pub.get("secretaria_origem") or pub.get("orgao") or "SMEB"),
+            "secretaria_origem": " ".join(str(pub.get("secretaria_origem") or pub.get("orgao") or "SMEB").split()),
             "relevancia_smeb": bool(pub.get("relevancia_smeb", True)),
             "motivo_relevancia_smeb": str(pub.get("motivo_relevancia_smeb") or ""),
             "resumo_ia": str(pub.get("resumo_ia") or ""),
@@ -2276,6 +2288,7 @@ def main():
         "github_run_id": os.getenv("GITHUB_RUN_ID", "").strip(),
         "detalhes_json": {
             "dt_referencia_br": dt_ini,
+            "ia_por_modelo": ia_metrics.get("por_modelo", {}),
             "has_custom_dates": has_custom_dates,
             "urls_gas_retornadas": len(urls_gas),
         },
