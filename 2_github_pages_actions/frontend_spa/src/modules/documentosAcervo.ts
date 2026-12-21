@@ -443,7 +443,11 @@ function renderizarTabela(st: AcervoInstanceState): void {
   }
 
   if (statusEl) {
-    statusEl.textContent = `${st.total} documento(s) indexado(s) • Página ${st.page} de ${Math.max(1, Math.ceil(st.total / st.pageSize))}`;
+    const total = st.total === 1 ? '1 arquivo indexado' : `${st.total} arquivos indexados`;
+    const nota = st.config.tipo === 'OFICIO'
+      ? 'A contagem inclui cópias e arquivos sem número. A sequência oficial é controlada por setor.'
+      : 'A contagem inclui cópias e todas as categorias dos filtros selecionados.';
+    statusEl.textContent = `${total} • Página ${st.page} de ${Math.max(1, Math.ceil(st.total / st.pageSize))}. ${nota}`;
   }
 
   if (!st.items || st.items.length === 0) {

@@ -32,7 +32,8 @@ test('abre o Portal pelo Hub e verifica o acesso de visitante no backend ativo',
   await page.goto('./');
   await page.getByRole('link', { name: 'Transporte do Estudante', exact: true }).click();
   await expect(page).toHaveURL(/\/transporte\/(?:[?#].*)?$/);
-  await expect(page.getByRole('heading', { name: 'Portal do Transporte', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Portal do Transporte', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Transporte escolar e universitário', level: 1, exact: true })).toBeVisible();
 
   const catalogo = page.waitForResponse((response) => {
     const req = response.request();

@@ -23,6 +23,9 @@ export interface DiarioExecucaoRow {
   ia_outras_falhas?: number;
   taxa_falha_ia: number;
   metodo_upload_drive?: string;
+  detalhes_json?: {
+    ia_por_modelo?: Record<string, { tentativas: number; falhas_402: number; falhas_429: number; outras_falhas: number }>;
+  };
 }
 
 export interface SyncJobRow {
@@ -69,6 +72,15 @@ function esc(val: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function detalharFalhasIA(d: DiarioExecucaoRow): string {
+  const modelos = Object.entries(d.detalhes_json?.ia_por_modelo || {});
+  if (!modelos.length) return '';
+  const linhas = modelos.map(([modelo, m]) =>
+    `<div><strong>${esc(modelo)}</strong> · ${Number(m?.tentativas || 0)} tentativas · ${Number(m?.falhas_402 || 0)} por faturamento · ${Number(m?.falhas_429 || 0)} por limite · ${Number(m?.outras_falhas || 0)} outras</div>`,
+  );
+  return `<details><summary>Por modelo</summary>${linhas.join('')}</details>`;
 }
 
 function formatarDuracaoMs(ms: number): string {
@@ -174,7 +186,7 @@ function renderTelemetria(
         <td>${d.dentro_sla_08h ? '<span class="pill-badge pill-green">No SLA</span>' : '<span class="pill-badge pill-gold">Atraso</span>'}</td>
         <td>${esc(formatarDuracaoMs(d.duracao_ms))}</td>
         <td>${Number(d.total_publicacoes || 0)} (${Number(d.total_smeb || 0)} SMEB)</td>
-        <td>${Number(d.ia_falhas_402 || 0)} / ${Number(d.ia_falhas_429 || 0)} (${Number(d.taxa_falha_ia || 0)}%)</td>
+        <td>${Number(d.ia_falhas_402 || 0)} / ${Number(d.ia_falhas_429 || 0)} (${Number(d.taxa_falha_ia || 0)}%)${detalharFalhasIA(d)}</td>
         <td>${badgeStatusHtml(d.status)}</td>
       </tr>
     `).join('')

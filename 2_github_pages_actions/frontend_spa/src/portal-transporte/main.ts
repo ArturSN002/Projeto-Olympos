@@ -621,7 +621,7 @@ function renderizarPaginaInicial(): void {
     <div class="portal-home-hero">
       <div class="portal-home-hero-main">
         <div class="student-kicker">Portal do Estudante · Ceará-Mirim</div>
-        <h2 class="portal-home-title" tabindex="-1" role="heading" aria-level="1">${fiscal ? 'Painel de fiscalização' : 'Transporte escolar e universitário'}</h2>
+        <h1 class="portal-home-title" tabindex="-1">${fiscal ? 'Painel de fiscalização' : 'Transporte escolar e universitário'}</h1>
         <p class="portal-home-subtitle">${fiscal
           ? 'Consulte a base de embarque, valide carteirinhas e acompanhe as rotas.'
           : 'Solicite sua vaga, acompanhe a inscrição e consulte os pontos de embarque.'}</p>
