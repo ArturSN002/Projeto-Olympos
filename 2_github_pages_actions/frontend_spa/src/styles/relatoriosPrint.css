@@ -24,6 +24,7 @@
   }
 
   /* Oculta chrome do SPA, navegação, botões, drawers e widget cromático */
+  body:has(#page-relatorios:not(.hidden)) .hub-footer,
   .top-masthead,
   .masthead-nav-rail,
   .editorial-hero,

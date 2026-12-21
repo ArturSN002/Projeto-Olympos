@@ -1293,7 +1293,7 @@ function alternarAba(tab: PortalTab, registrar = true): void {
   if (!sameTab) {
     window.clearTimeout(toastTimer);
     $('portalToast')?.classList.add('hidden');
-    if (registrar && portalBooted && location.hash !== '#' + tab) history.pushState(null, '', '#' + tab);
+    if (registrar && location.hash !== '#' + tab) history.pushState(null, '', '#' + tab);
   }
   portalState.tab = tab;
   const visitante = !portalState.sessao;
@@ -4716,7 +4716,7 @@ async function initPortal(): Promise<void> {
     if (validarParam) {
       const inp = $('cartorioCodigoInput') as HTMLInputElement | null;
       if (inp) inp.value = validarParam;
-      alternarAba('cartorio');
+      alternarAba('cartorio', false);
       void executarValidacaoCartorio(validarParam);
     }
   } catch {

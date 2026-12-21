@@ -9,6 +9,8 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  '../assets/hermes-192.png',
+  '../assets/hermes-512.png',
   '../assets/hermes-favicon.svg'
 ];
 
