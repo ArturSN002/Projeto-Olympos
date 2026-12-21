@@ -258,8 +258,8 @@ function applyFiltersAndRender(): void {
                 data-id="${esc(item.id)}"
                 aria-pressed="${item.eu_dei_ciente ? 'true' : 'false'}"
               >
-                <span>${item.eu_dei_ciente ? '✓ Ciente' : 'Confirmar Ciente'}</span>
-                <span>(${cienteCount})</span>
+                <span>${item.eu_dei_ciente ? '✓ Ciência registrada' : 'Confirmar leitura'}</span>
+                <span>· ${cienteCount} ${cienteCount === 1 ? 'leitura' : 'leituras'}</span>
               </button>
               ${
                 isOwnerOrMod

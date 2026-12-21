@@ -285,6 +285,8 @@ export function initDeclarativeTooltips(root: Document | HTMLElement = document)
 
   if (!tooltipEscapeBound) {
     tooltipEscapeBound = true;
+    document.addEventListener('click', hideDeclarativeTooltip, true);
+    window.addEventListener('hashchange', hideDeclarativeTooltip);
     document.addEventListener('keydown', (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') hideDeclarativeTooltip();
     });

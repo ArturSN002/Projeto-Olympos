@@ -77,10 +77,10 @@
 
         <div class="chat-composer-wrap">
           <div id="chatPendingAnexoBar" class="chat-pending-anexo hidden"></div>
-          <olympos-dropzone compact="true" max-mb="5" hint="Solte um anexo aqui (máx. 5 MB) ou clique">
+          <olympos-dropzone inert aria-disabled="true" compact="true" max-mb="5" hint="Solte um anexo aqui (máx. 5 MB) ou clique">
             <input
               type="file"
-              id="chatInputAnexo" aria-label="Anexar arquivo à conversa"
+              id="chatInputAnexo" disabled aria-label="Anexar arquivo à conversa"
               accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt"
             />
           </olympos-dropzone>
@@ -121,7 +121,7 @@
     <div class="modal-header">
       <div class="modal-title-wrap">
         <span class="modal-context">Conversas</span>
-        <h3 id="modalNovoChatDiretoTitle" class="modal-title">Iniciar Conversa Direta (1-a-1)</h3>
+        <h3 id="modalNovoChatDiretoTitle" class="modal-title">Iniciar conversa direta</h3>
       </div>
       <button type="button" id="btnFecharChatDireto" class="modal-close-btn" aria-label="Fechar modal">&times;</button>
     </div>

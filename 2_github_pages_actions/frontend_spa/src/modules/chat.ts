@@ -168,8 +168,11 @@ async function loadRooms(): Promise<void> {
     .order('criado_em', { ascending: false });
 
   if (error) {
-    if (listEl) listEl.innerHTML = '<div class="chat-empty-state">Falha ao carregar conversas.</div>';
-    showToast('Erro ao carregar salas do Chat: ' + error.message, true);
+    if (listEl) {
+      const mensagem = !navigator.onLine ? 'Sem conexão.' : error.code === '42501' ? 'Seu perfil não pode consultar estas conversas.' : 'Falha ao carregar conversas.';
+      listEl.innerHTML = '<div class="chat-empty-state" role="alert">' + mensagem + ' <button type="button" class="btn btn-secondary btn-sm">Tentar novamente</button></div>';
+      listEl.querySelector('button')?.addEventListener('click', () => void loadRooms());
+    }
     return;
   }
 
@@ -227,8 +230,8 @@ function renderRoomList(): void {
   });
 
   if (visible.length === 0) {
-    listEl.innerHTML =
-      '<div class="chat-empty-state">Nenhuma conversa ativa. Use <strong>+ Conversa</strong> ou <strong>+ Grupo</strong>.</div>';
+    listEl.innerHTML = q ? '<div class="chat-empty-state">Nenhuma conversa encontrada. Limpe ou altere a busca.</div>'
+      : '<div class="chat-empty-state">Nenhuma conversa ativa. Use <strong>+ Conversa</strong> ou <strong>+ Grupo</strong>.</div>';
     return;
   }
 
@@ -270,6 +273,14 @@ function renderRoomList(): void {
 
 function renderActiveHeader(): void {
   const room = rooms.find((r) => r.id === activeRoomId) || null;
+  const anexo = document.getElementById('chatInputAnexo') as HTMLInputElement | null;
+  if (anexo) {
+    anexo.disabled = !room;
+    const area = anexo.closest('olympos-dropzone');
+    area?.toggleAttribute('inert', !room);
+    area?.setAttribute('aria-disabled', String(!room));
+  }
+  document.getElementById('chatLayoutShell')?.classList.toggle('sem-conversa', !room);
   const titleEl = document.getElementById('chatThreadTitle');
   const subEl = document.getElementById('chatThreadSub');
   const inputEl = document.getElementById('chatComposerInput') as HTMLTextAreaElement | null;
@@ -947,6 +958,7 @@ function bindEventsOnce(): void {
   });
 
   document.getElementById('chatInputAnexo')?.addEventListener('change', (ev) => {
+    if (!activeRoomId || (ev.target as HTMLInputElement).disabled) return;
     const file = (ev.target as HTMLInputElement)?.files?.[0] || null;
     if (!file) return;
     const valid = validateAnexoFile(file);

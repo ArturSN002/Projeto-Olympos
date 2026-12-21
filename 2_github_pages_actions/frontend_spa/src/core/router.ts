@@ -263,7 +263,7 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
 
   const isPublicQrLookup =
     (pageId === 'inventario' && /[?&](?:item|codigo|lote)=/i.test(preservedQuery)) ||
-    (pageId === 'certificados' && /[?&](?:v|token|cert|id)=/i.test(preservedQuery));
+    (pageId === 'certificados' && /[?&](?:v|cert_token|token|cert|id)=/i.test(preservedQuery));
 
   if (!sessaoAtiva && !PUBLIC_PAGES.includes(pageId) && !isPublicQrLookup) {
     if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
@@ -337,7 +337,10 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
 
+  document.getElementById('erroCarregamentoModulo')?.remove();
   const currentSeq = ++navSequence;
+  atualizarCabecalho(pageId);
+  document.getElementById('view-root')?.setAttribute('aria-busy', 'true');
 
   function applyVisualSwap(): void {
     document.querySelectorAll('.page-view').forEach((view) => {
@@ -368,11 +371,27 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
 
   function ativarPaginaMontada(): void {
     if (currentSeq !== navSequence) return;
+    if (!document.getElementById('page-' + pageId)) {
+      const main = document.getElementById('view-root');
+      main?.removeAttribute('aria-busy');
+      document.documentElement.classList.remove('preparando-sessao');
+      const painel = document.createElement('div');
+      painel.id = 'erroCarregamentoModulo';
+      painel.setAttribute('role', 'alert');
+      painel.className = 'surface-card';
+      painel.innerHTML = '<p>Não foi possível abrir este módulo. Verifique a conexão e tente novamente.</p><button type="button" class="btn btn-primary">Recarregar a página</button>';
+      painel.querySelector('button')?.addEventListener('click', () => location.reload());
+      main?.append(painel);
+      return;
+    }
     const shouldSkipTransition = !hasCompletedInitialRoute || prevPage === pageId;
     hasCompletedInitialRoute = true;
 
     void runViewTransition(
       () => {
+        if (currentSeq !== navSequence) return;
+        document.getElementById('view-root')?.removeAttribute('aria-busy');
+        document.documentElement.classList.remove('preparando-sessao');
         applyVisualSwap();
 
         if (pageId === 'portarias') {
@@ -467,6 +486,10 @@ export function init(): void {
     navegarPara(parsed.route, true, parsed.query);
   });
 
+  document.querySelector('.skip-to-content')?.addEventListener('click', event => {
+    event.preventDefault();
+    document.getElementById('view-root')?.focus();
+  });
   const parsedInit = extrairRotaEQueryHash(window.location.hash);
   navegarPara(parsedInit.route, true, parsedInit.query);
 }

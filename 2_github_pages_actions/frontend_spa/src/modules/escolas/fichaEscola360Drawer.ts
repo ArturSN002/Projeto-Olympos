@@ -373,7 +373,9 @@ function renderPanesFicha(ficha: FichaEscola360Response): void {
               `</div>`
           )
           .join('')}</div>`
-      : '<div class="output-panel" style="padding:14px; font-size:0.83rem;">Nenhuma rota ativa do Transporte vinculada ao INEP desta unidade (ou consulta restrita ao setor de Transporte).</div>';
+      : (ficha as FichaEscola360Response & { rotas_autorizadas?: boolean }).rotas_autorizadas === true
+          ? '<p>Nenhuma rota ativa vinculada a esta unidade.</p>'
+          : '<p>Consulta de rotas restrita a perfis autorizados.</p>';
 
     paneRotas.innerHTML =
       `<div style="display:grid; gap:12px;">` +
@@ -389,6 +391,14 @@ function renderPanesFicha(ficha: FichaEscola360Response): void {
     document.getElementById('btnFicha360IrTransporte')?.addEventListener('click', () => {
       navegarComHash('transporte', inep ? `?inep=${encodeURIComponent(inep)}` : '');
     });
+  }
+}
+
+function renderIndisponivel(mensagem: string): void {
+  renderConciliacaoAviso(null);
+  for (const aba of ['Manutencao', 'Patrimonio', 'Rotas']) {
+    const painel = document.getElementById('paneFicha360' + aba);
+    if (painel) painel.textContent = mensagem;
   }
 }
 
@@ -424,6 +434,9 @@ export async function openFichaEscola360Drawer(alvo: FichaEscola360Target): Prom
   renderConciliacaoAviso(null);
 
   const paneManut = document.getElementById('paneFicha360Manutencao');
+  for (const aba of ['Patrimonio', 'Rotas']) {
+    document.getElementById('paneFicha360' + aba)?.replaceChildren();
+  }
   if (paneManut) {
     paneManut.innerHTML = '<div class="output-panel" style="padding:16px; font-size:0.85rem;">Consultando ficha integrada da unidade...</div>';
   }
@@ -440,25 +453,30 @@ export async function openFichaEscola360Drawer(alvo: FichaEscola360Target): Prom
   const client = getSupabaseClient();
   if (!client || typeof client.rpc !== 'function') {
     const msg = 'Conecte-se à sessão autenticada do Hub para carregar chamados, patrimônio e rotas em tempo real.';
-    renderConciliacaoAviso(msg);
-    renderPanesFallbackPendente(msg);
+    renderIndisponivel(msg);
     return;
   }
 
   try {
     const { data, error } = await client.rpc('rpc_obter_ficha_escola_360', argsRes.args);
+    if (currentTarget !== alvo) return;
     if (error) {
-      const traduzido = traduzirErroSqlB2(error, 'ficha');
-      renderConciliacaoAviso(traduzido.mensagem);
-      renderPanesFallbackPendente(traduzido.mensagem);
+      if (error.code === '42501' || error.code === 'PGRST301') {
+        renderIndisponivel('Acesso restrito. Entre com uma conta autorizada para consultar esta ficha.');
+      } else if (['P0002', '22023'].includes(error.code)) {
+        const { mensagem } = traduzirErroSqlB2(error, 'ficha');
+        renderConciliacaoAviso(mensagem);
+        renderPanesFallbackPendente(mensagem);
+      } else {
+        renderIndisponivel('A consulta está indisponível. Tente novamente em instantes.');
+      }
       return;
     }
 
     const ficha = (Array.isArray(data) ? data[0] : data) as FichaEscola360Response | null;
     if (!ficha || !ficha.cadastro) {
       const msg = 'Resposta incompleta da Ficha Escola 360 para esta unidade.';
-      renderConciliacaoAviso(msg);
-      renderPanesFallbackPendente(msg);
+      renderIndisponivel(msg);
       return;
     }
 
@@ -467,9 +485,8 @@ export async function openFichaEscola360Drawer(alvo: FichaEscola360Target): Prom
     renderConciliacaoAviso(null);
     renderPanesFicha(ficha);
   } catch (err: any) {
-    const msg = traduzirErroSqlB2({ message: err?.message }, 'ficha').mensagem;
-    renderConciliacaoAviso(msg);
-    renderPanesFallbackPendente(msg);
+    if (currentTarget !== alvo) return;
+    renderIndisponivel('Não foi possível consultar a ficha. Tente novamente.');
   }
 }
 

@@ -432,8 +432,8 @@ export function aplicarModoVisitanteNaInterface(): void {
 
   if (userSessionBtn) {
     userSessionBtn.title = 'Entrar no Hub Olympos';
+    userSessionBtn.setAttribute('aria-label', 'VS Entrar Visitante — Entrar com Conta Institucional');
     userSessionBtn.classList.remove('is-authenticated');
-    userSessionBtn.setAttribute('aria-label', 'Entrar com Conta Institucional');
   }
   if (userBadgeName) userBadgeName.textContent = 'Entrar';
   if (userBadgeRole) userBadgeRole.textContent = obterLabelPerfilOrganico('VISITANTE');
@@ -514,7 +514,7 @@ export function aplicarSessaoNaInterface(sessao: Record<string, any> | null): vo
   if (userSessionBtn) {
     userSessionBtn.title = 'Minha Conta e Perfil (Clique para visualizar ou editar)';
     userSessionBtn.classList.add('is-authenticated');
-    userSessionBtn.setAttribute('aria-label', 'Conta e Perfil do Usuário');
+    userSessionBtn.removeAttribute('aria-label');
   }
   if (userBadgeName) userBadgeName.textContent = nomeExibicao;
   if (userBadgeRole) {
@@ -612,7 +612,8 @@ export function fecharModalLogin(opcoes?: { forcarVisitante?: boolean }): void {
       typeof window.OlymposRouter.getPaginaAtual === 'function'
         ? window.OlymposRouter.getPaginaAtual()
         : window.location.hash.replace('#', '').trim() || 'visao-geral';
-    if (!podeAcessarPagina(cur)) {
+    const consultaPublica = /^#(?:certificados\?(?:.*&)?(?:v|cert_token|token|cert|id)=|inventario\?(?:.*&)?(?:item|codigo|lote)=)/i.test(location.hash);
+    if (!consultaPublica && !podeAcessarPagina(cur)) {
       window.OlymposRouter.navegarPara('visao-geral');
     }
   }
@@ -662,6 +663,8 @@ export async function fazerLogout(opcoes?: { motivo?: string }): Promise<void> {
     // ignore
   }
   authState.currentUserSession = null;
+  // Uma consulta em andamento pode ter persistido filtros enquanto o logout aguardava a rede.
+  clearAllModuleFilters();
   authState.mfaFlowActive = false;
   authState.mfaPendingCallbacks = [];
   authState.initialPreloadDoneForAuth = false;

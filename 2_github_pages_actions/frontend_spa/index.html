@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://tiles.openfreemap.org https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com data:; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://tiles.openfreemap.org https://*.openfreemap.org https://unpkg.com https://*.googleusercontent.com https://cearamirim.rn.gov.br https://*.cearamirim.rn.gov.br https://cearamirim.rn.leg.br https://*.cearamirim.rn.leg.br https://*.wp.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://script.google.com https://script.googleusercontent.com https://api.pwnedpasswords.com https://unpkg.com https://cdn.jsdelivr.net https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://tiles.openfreemap.org https://*.openfreemap.org; frame-src https://docs.google.com https://drive.google.com blob:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';" />
+    <script src="./assets/preferencias.js"></script>
+    <style>html.preparando-sessao .hero-dual-actions,html.preparando-sessao #pageHeaderTitle,html.preparando-sessao [data-visitante-only]{visibility:hidden}</style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Olympos — Inteligência Documental SMEB Ceará-Mirim</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1120'/%3E%3Cpath d='M8 22h16M10 22V12m4 10V12m4 10V12m4 10V12M7 12l9-6 9 6H7z' stroke='%23F59E0B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
@@ -31,7 +33,7 @@
       <div class="masthead-upper">
         <div class="masthead-brand-group">
           <button id="mobileMenuToggleBtn" type="button" class="icon-capsule-btn mobile-menu-btn" aria-label="Abrir navegação" aria-expanded="false" aria-controls="mobileSidebar"></button>
-          <a href="#visao-geral" class="brand-lockup" id="brandHomeLink" aria-label="Olympos — Visão Geral">
+          <a href="#visao-geral" class="brand-lockup" id="brandHomeLink" aria-label="Olympos SMEB 2026 — Visão Geral">
             <span class="brand-mark" id="brandMarkSvg" aria-hidden="true"></span>
             <span class="brand-wordmark">Olympos</span>
             <span class="brand-edition-pill">SMEB 2026</span>
@@ -60,7 +62,7 @@
             </div>
           </div>
 
-          <button id="userSessionBtn" class="user-capsule-btn" title="Entrar no Hub Olympos" aria-label="Entrar com Conta Institucional">
+          <button id="userSessionBtn" class="user-capsule-btn" title="Entrar no Hub Olympos" aria-label="VS Entrar Visitante — Entrar com Conta Institucional">
             <span class="user-avatar-dot" id="userAvatarInitials">VS</span>
             <span class="user-capsule-meta">
               <span id="userBadgeName" class="user-capsule-name">Entrar</span>
@@ -111,7 +113,8 @@
           <a href="#escolas" class="nav-link" data-page="escolas">Escolas</a>
           <a href="#inventario" class="nav-link hidden" data-page="inventario" data-requires-auth="true" data-access-page="inventario">Inventário</a>
           <a href="#transporte" class="nav-link hidden" data-page="transporte" data-requires-auth="true" data-access-page="transporte">Transporte</a>
-          <a href="#busca" class="nav-link hidden" data-page="busca" style="display: none !important;">Busca no Acervo</a>
+          <a href="#oraculo" class="nav-link" data-page="oraculo">Pesquisa</a>
+          <a href="#busca" class="nav-link" data-page="busca" data-requires-auth="true">Acervo</a>
           <span class="nav-divider-dot" aria-hidden="true"></span>
           <a href="#configuracoes" class="nav-link" data-page="configuracoes">Ajustes</a>
         </div>
@@ -162,7 +165,8 @@
         <a href="#escolas" class="nav-link" data-page="escolas">Escolas</a>
         <a href="#inventario" class="nav-link hidden" data-page="inventario" data-requires-auth="true" data-access-page="inventario">Inventário</a>
         <a href="#transporte" class="nav-link hidden" data-page="transporte" data-requires-auth="true" data-access-page="transporte">Transporte</a>
-        <a href="#busca" class="nav-link hidden" data-page="busca" style="display: none !important;">Busca no Acervo</a>
+        <a href="#oraculo" class="nav-link" data-page="oraculo">Pesquisa</a>
+          <a href="#busca" class="nav-link" data-page="busca" data-requires-auth="true">Acervo</a>
         <a href="#configuracoes" class="nav-link" data-page="configuracoes">Ajustes</a>
       </div>
 
@@ -170,7 +174,7 @@
         <span class="drawer-section-title">Atalhos Drive</span>
         <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="drawer-drive-item" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
           <span class="drive-icon svg-icon-inline" data-icon="folderDrive"></span>
-          <span>Pasta Central Olympo</span>
+          <span>Pasta Central Olympos</span>
           <span class="drive-arrow">↗</span>
         </a>
         <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="drawer-drive-item" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
@@ -195,15 +199,15 @@
         </a>
       </div>
 
-      <div class="mobile-drawer-reset-section show-mobile-only">
+      <details class="mobile-drawer-reset-section show-mobile-only"><summary>Ajuda e manutenção</summary>
         <button type="button" id="mobileResetSiteBtn" class="drawer-reset-btn" title="Limpar cache do navegador e recarregar versão mais recente">
           <span class="reset-icon svg-icon-inline" data-icon="refreshSync"></span>
           <span class="reset-text">
-            <strong>Resetar Aplicativo</strong>
-            <small>Limpar Cache PWA &amp; Recarregar</small>
+            <strong>Recarregar aplicativo</strong>
+            <small>Limpar cache e buscar nova versão</small>
           </span>
         </button>
-      </div>
+        </details>
     </aside>
 
     <!-- HERO EDITORIAL CONTEXTUAL + CONTAINER DE ROTAS MODULARES -->
@@ -256,9 +260,10 @@
 
       </section>
 
-      <main class="app-main" id="view-root">
+      <main class="app-main" id="view-root" tabindex="-1">
         <div id="globalToast" class="toast hidden" role="status" aria-live="polite"></div>
       </main>
+    <footer class="hub-footer">Secretaria Municipal de Educação Básica · Ceará-Mirim/RN</footer>
     </div>
 
     <div id="modal-root"></div>

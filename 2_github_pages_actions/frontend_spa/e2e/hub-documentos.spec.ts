@@ -83,7 +83,8 @@ test('Certificados sincroniza a ordem da coluna com o seletor do celular', async
 test('Relatórios exporta a competência exibida até a geração do novo período', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-12T12:00:00-03:00'));
   await page.route('**/rest/v1/rpc/rpc_relatorio_executivo_mensal', (route) =>
-    route.fulfill({ json: { oficios_total: route.request().postDataJSON().p_mes === 12 ? 8 : 5 } }),
+    route.fulfill({ json: { oficios_total: route.request().postDataJSON().p_mes === 12 ? 8 : 5,
+      portarias_total: 0, licencas_total: 0, pendencias_recebidas: 0, pendencias_resolvidas: 0, femurn_total: 0 } }),
   );
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/#relatorios');
@@ -113,4 +114,42 @@ test('Relatórios exporta a competência exibida até a geração do novo perío
   await expect(periodo).toContainText('11/2026');
   await expect(aviso).toBeHidden();
   await conferirPlanilha('11/2026', 5);
+});
+
+test('Relatórios distingue totais zero de resposta parcial e bloqueia exportação antiga', async ({ page }) => {
+  let parcial = false;
+  await page.route('**/rest/v1/rpc/rpc_relatorio_executivo_mensal', route => route.fulfill({
+    json: parcial ? { oficios_total: 8 } : {
+      ok: true, documentos: { total_oficios: 0, total_portarias: 0 }, licencas: { total: 0 },
+      pendencias: { recebidas: 0, resolvidas: 0, sla_medio_minutos: null }, publicacoes_diario: { total: 0 }
+    }
+  }));
+  await page.goto('/#relatorios');
+  await expect(page.locator('#kpiRelPendenciasSub')).toContainText('Sem pendências');
+  await expect(page.locator('#btnExportarRelatorioXlsx')).toBeEnabled();
+  parcial = true;
+  await page.locator('#btnGerarRelatorioMensal').click();
+  await expect(page.locator('#relatoriosStatusBanner')).toContainText('Dados incompletos');
+  await expect(page.locator('#relatoriosKpiGrid')).toBeHidden();
+  await expect(page.locator('#btnExportarRelatorioXlsx')).toBeDisabled();
+  await expect(page.locator('#btnExportarRelatorioPdf')).toBeDisabled();
+});
+
+test('Relatórios rejeita leitura direta truncada e recupera a consulta completa', async ({ page }) => {
+  let truncada = true;
+  await page.route('**/rest/v1/rpc/rpc_relatorio_executivo_mensal', route =>
+    route.fulfill({ status: 503, json: { message: 'Indisponível' } }));
+  for (const tabela of ['documentos_emitidos', 'pendencias_solicitacoes', 'licencas', 'publicacoes_diario']) {
+    await page.route('**/rest/v1/' + tabela + '*', route => route.fulfill({
+      headers: { 'access-control-expose-headers': 'Content-Range', 'content-range': truncada && tabela === 'licencas' ? '*/1' : '*/0' },
+      json: []
+    }));
+  }
+  await page.goto('/#relatorios');
+  await expect(page.locator('#relatoriosStatusBanner')).toContainText('Dados incompletos');
+  await expect(page.locator('#btnExportarRelatorioXlsx')).toBeDisabled();
+  truncada = false;
+  await page.locator('#btnGerarRelatorioMensal').click();
+  await expect(page.locator('#relatoriosStatusBanner')).toContainText('consulta direta');
+  await expect(page.locator('#kpiRelPendenciasSub')).toContainText('Sem pendências');
 });

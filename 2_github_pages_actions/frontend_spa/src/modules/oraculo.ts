@@ -444,13 +444,7 @@ export async function mount(): Promise<void> {
   bindOraculoEvents();
   const initialBox = document.getElementById('oraculoResultsContainer');
   if (initialBox && initialBox.querySelectorAll('.oraculo-evidence-card').length === 0 && !initialBox.querySelector('#oraculoUi5EmptyState')) {
-    void import('../core/ui5Bridge')
-      .then((m) => m.ensureUi5IllustratedMessage())
-      .catch(() => {});
-    initialBox.innerHTML =
-      '<div class="surface-card olympos-ui5-empty-wrap">' +
-        '<ui5-illustrated-message id="oraculoUi5InitialState" name="BeforeSearch" title-text="Confira os trechos na fonte" subtitle-text="Os resultados incluem trechos dos documentos disponíveis para seu perfil e links para consultar os originais."></ui5-illustrated-message>' +
-      '</div>';
+    initialBox.innerHTML = '<p class="section-desc" id="oraculoUi5InitialState">Digite um termo para consultar as fontes selecionadas. Confira os trechos no documento original.</p>';
   }
 }
 

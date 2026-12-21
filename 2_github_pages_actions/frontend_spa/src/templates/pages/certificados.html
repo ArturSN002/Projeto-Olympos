@@ -33,13 +33,14 @@
             <!-- OS 3 GATILHOS INDEPENDENTES + ATALHO COMPOSTO -->
             <div class="doc-event-actions" role="group" aria-label="Preparação e emissão">
               <button id="liraHigienizarBtn" class="btn btn-secondary" title="Remove espaços extras, corrige domínios do Gmail e padroniza os nomes" data-perm="certificados.operar">Padronizar lista</button>
-              <button id="liraGerarPdfsBtn" class="btn btn-secondary" title="Gera PDFs e QR Codes sem envio de e-mails" data-perm="certificados.operar">Gerar PDFs</button>
+              <button id="liraGerarPdfsBtn" class="btn btn-primary" title="Gera PDFs e QR Codes sem envio de e-mails" data-perm="certificados.operar">Gerar PDFs</button>
               <button id="liraEnviarEmailsBtn" class="btn btn-secondary" title="Envia e-mails exclusivamente para participantes com PDF gerado" data-perm="certificados.operar">Enviar e-mails</button>
-              <button id="liraExecutarBtn" class="btn btn-primary" title="Gera os PDFs e envia os documentos por e-mail" data-perm="certificados.operar">Gerar e enviar PDFs</button>
-              <span id="liraCotaBadge" class="pill-badge pill-blue" style="margin-left: auto;">Envios disponíveis: --</span>
+              <button id="liraExecutarBtn" class="btn btn-secondary" title="Gera os PDFs e envia os documentos por e-mail" data-perm="certificados.operar">Gerar e enviar PDFs</button>
+              <span id="liraCotaBadge" class="pill-badge pill-blue" style="margin-left: auto;">Consultando limite de envio…</span>
             </div>
 
-            <div id="liraCompletedJobBox" class="job-result-card hidden"></div>
+            <p id="liraProximaAcao" class="section-desc" role="status">Escolha uma planilha e uma aba com participantes.</p>
+    <div id="liraCompletedJobBox" class="job-result-card hidden"></div>
 
             <div id="liraOutput" class="output-panel" aria-live="polite">
               Confira os participantes antes do envio. Para revisar os documentos sem enviar e-mails, escolha “Gerar PDFs”.

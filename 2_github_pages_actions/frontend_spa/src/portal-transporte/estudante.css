@@ -274,3 +274,28 @@
   .portal-title { font-size: .98rem; }
   #contaLogadaBox .portal-actions-row:not(.portal-push-row) { grid-template-columns: 1fr; }
 }
+#portalHeroTitle, .portal-home-title, #portalHero { scroll-margin-top: 8rem; }
+#portalBrandHomeBtn { min-height: 44px; }
+#portalAccessInitials { font-size: 1rem; }
+#portalLoginDialog .portal-login-tabs { display: flex; flex-wrap: wrap; gap: .25rem; }
+#portalLoginDialog .portal-login-tab { flex: 1 0 auto; font-size: .8rem; padding-inline: .45rem; white-space: nowrap; }
+#portalLoginDialog .portal-login-dialog-head { position: sticky; top: 0; z-index: 2; background: var(--bg-surface, Canvas); }
+#portalLoginDialog .portal-login-dialog-body { gap: .65rem; }
+#portalLoginDialog .portal-stack { gap: .65rem; }
+#portalLoginDialog input { scroll-margin: 5rem 0; }
+#viewCarteira button:disabled { opacity: .55; cursor: not-allowed; }
+#viewRotasMural .portal-rotas-toolbar { gap: .5rem; }
+#viewRotasMural #muralAvisosBox:empty { display: none; }
+#viewRotasMural #rotasMapaSection { scroll-margin-top: 7rem; }
+html[data-contrast="high"] :is(body,header,nav,main,section,article,dialog,aside,.portal-subbox,.portal-card,.portal-user-capsule-btn,button,input,select,textarea,.portal-login-dialog-card) {
+  background: #000 !important; color: #fff !important; border-color: #fff !important;
+}
+html[data-contrast="high"] :is(h1,h2,h3,p,span,label,small,strong,summary,dt,dd,a) { color: #fff !important; }
+html[data-contrast="high"] :is(a,button):is(:focus-visible,.active,[aria-pressed="true"]) { outline: 3px solid #ffe500; outline-offset: -3px; }
+@media (max-width: 480px) {
+  #portalLoginDialog .portal-login-dialog-card { max-height: 94dvh; overflow-y: auto; }
+  #portalLoginDialog .portal-login-dialog-body { padding: .8rem; }
+  #portalLoginDialog .portal-subbox { padding: .55rem; }
+  #portalLoginDialog .portal-login-tabs { justify-content: stretch; }
+  #viewRotasMural .portal-chip-filter { min-height: 36px; }
+}

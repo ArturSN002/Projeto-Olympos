@@ -187,7 +187,7 @@ export function avaliarVigenciaCarteira(
   }
 
   if (dto.carteiraValidaAte) {
-    const exp = new Date(`${String(dto.carteiraValidaAte).slice(0, 10)}T23:59:59Z`);
+    const exp = new Date(`${String(dto.carteiraValidaAte).slice(0, 10)}T23:59:59.999-03:00`);
     const ref = refDate || new Date();
     if (!Number.isNaN(exp.getTime()) && exp.getTime() < ref.getTime()) {
       return { valida: false, statusBadge: 'VENCIDA', motivo: 'Validade semestral expirada.' };

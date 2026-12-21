@@ -205,11 +205,11 @@ function renderizarDrawerConteudo(): void {
       return (
         `<button type="button" class="notif-item${lida ? ' is-read' : ' is-unread'}" data-notif-id="${n.id}" data-notif-link="${esc(n.link_rota || '')}">` +
           '<div class="notif-item-meta">' +
-            `<span class="pill-badge ${sevClass}" style="font-size: 10.5px; padding: 2px 7px;">${esc(catLabel)} • ${esc(n.severidade)}</span>` +
+            `<span class="pill-badge ${sevClass}" style="font-size: 10.5px; padding: 2px 7px;">${esc(catLabel)} • ${n.severidade === 'CRITICO' ? 'Crítico' : n.severidade === 'AVISO' ? 'Atenção' : 'Informativo'}</span>` +
             `<span class="notif-item-time">${esc(formatarRelativo(n.criado_em))}</span>` +
           '</div>' +
           `<div class="notif-item-title">${lida ? '' : '<span class="notif-unread-dot" aria-hidden="true"></span>'}${esc(n.titulo)}</div>` +
-          `<div class="notif-item-msg">${esc(n.mensagem)}</div>` +
+          `<div class="notif-item-msg">${esc(String(n.mensagem || '').replace(/_memoria_([a-z]+)\.md/gi, (_, nome: string) => 'Memória de ' + nome[0].toUpperCase() + nome.slice(1)))}</div>` +
         '</button>'
       );
     })

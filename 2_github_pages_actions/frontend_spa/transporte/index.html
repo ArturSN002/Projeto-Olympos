@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com data:; img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://unpkg.com; connect-src 'self' https://*.supabase.co https://unpkg.com https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';" />
+  <script src="../assets/preferencias.js" data-portal></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#F8F9FA" />
   <meta name="color-scheme" content="light dark" />
@@ -27,12 +28,12 @@
     <div class="portal-header-inner">
       <div class="portal-brand-group">
         <button type="button" id="portalMobileMenuBtn" class="portal-icon-capsule-btn portal-mobile-menu-btn" aria-label="Abrir navegação" aria-expanded="false" aria-controls="portalMobileSidebar"><span data-portal-icon="menu"></span></button>
-        <button type="button" id="portalBrandHomeBtn" class="portal-brand" data-portal-goto="inicio" aria-label="Portal do Transporte — Página inicial">
+        <button type="button" id="portalBrandHomeBtn" class="portal-brand" data-portal-goto="inicio" title="Página inicial">
           <span class="portal-brand-badge" data-portal-icon="hermes" aria-hidden="true"></span>
           <span class="portal-brand-meta">
             <span class="portal-eyebrow">SMEB · Ceará-Mirim</span>
             <span class="portal-title-row">
-              <h1 class="portal-title">Portal do Transporte</h1>
+              <span class="portal-title">Portal do Transporte</span>
               <span id="portalHeaderSemestrePill" class="portal-edition-pill">SMEB • TRANSPORTE</span>
             </span>
           </span>
@@ -41,8 +42,8 @@
 
       <div class="portal-header-controls">
         <div class="portal-nav-dropdown portal-access-dropdown" id="portalAccessDropdown">
-          <button type="button" id="portalAccessBtn" class="portal-user-capsule-btn" aria-haspopup="true" aria-expanded="false" aria-controls="portalAccessMenu" title="Acessar como Estudante ou Servidor">
-            <span class="portal-user-avatar-dot" id="portalAccessInitials">VS</span>
+          <button type="button" id="portalAccessBtn" aria-labelledby="portalAccessName portalAccessRole" class="portal-user-capsule-btn" aria-haspopup="true" aria-expanded="false" aria-controls="portalAccessMenu" title="Acessar como Estudante ou Servidor">
+            <span class="portal-user-avatar-dot" id="portalAccessInitials" aria-hidden="true">↪</span>
             <span class="portal-user-capsule-meta">
               <span id="portalAccessName" class="portal-user-capsule-name">Entrar</span>
               <span id="portalAccessRole" class="portal-user-capsule-role">Estudante / Servidor</span>
@@ -101,13 +102,14 @@
     <div id="portalSwBanner" class="portal-alert hidden" role="status">
       <span>Nova versão do Portal disponível.</span>
       <button type="button" id="btnPortalSwAtualizar" class="btn-portal btn-portal-primary btn-portal-sm">Atualizar agora</button>
+      <button type="button" id="btnAdiarAtualizacao" class="btn-portal btn-portal-ghost">Mais tarde</button>
     </div>
 
     <div id="portalToast" class="portal-toast hidden" role="status" aria-live="polite"></div>
 
     <section id="viewInicio" class="portal-home-view" aria-label="Página inicial do Portal do Estudante"></section>
 
-    <section id="viewConsulta" class="portal-card hidden" aria-labelledby="tabConsulta">
+    <section id="viewConsulta" class="portal-card hidden" aria-labelledby="portalHeroTitle">
       <div class="portal-section-head">
         <h2>Situação da inscrição</h2>
         <p class="portal-muted">Consulte os pareceres e os documentos enviados com sua conta de estudante.</p>
@@ -121,7 +123,7 @@
       <div id="portalQuickStart" class="portal-quickstart"></div>
     </section>
 
-    <section id="viewInscricao" class="portal-card hidden" aria-labelledby="tabInscricao">
+    <section id="viewInscricao" class="portal-card hidden" aria-labelledby="portalHeroTitle">
       <div class="portal-section-head">
         <p id="inscSemestreBadge" class="portal-muted">Carregando semestre letivo vigente e rotas...</p>
       </div>
@@ -138,7 +140,8 @@
         <div class="portal-grid-2">
           <div class="portal-field">
             <label for="inscCpfInput">CPF do estudante *</label>
-            <input id="inscCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="inscStep1Feedback" required />
+              <input id="inscCpfInput" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="inscStep1Feedback" required />
+              <div id="inscStep1Feedback" class="portal-inline-msg" role="status"></div>
           </div>
           <div class="portal-field">
             <label for="inscTipoFluxo">Modalidade</label>
@@ -154,7 +157,7 @@
           <p id="inscRenovacaoOrientacao">Entre na Área do Estudante para carregar seus dados do semestre anterior.</p>
         </div>
 
-        <div id="inscStep1Feedback" class="portal-inline-msg" role="status"></div>
+
 
         <div class="portal-step-actions">
           <button type="button" id="btnStep1Avancar" class="btn-portal btn-portal-primary">Validar CPF e Avançar</button>
@@ -299,9 +302,9 @@
       <div id="inscProtocoloBox" class="portal-result-area hidden" aria-live="polite"></div>
     </section>
 
-    <section id="viewResgate" class="portal-card hidden" aria-labelledby="tabResgate">
+    <section id="viewResgate" class="portal-card hidden" aria-labelledby="portalHeroTitle">
       <div class="portal-section-head">
-        <p class="portal-muted">Escolha o arquivo solicitado pela equipe e envie a nova versão.</p>
+        <p class="portal-muted">Acesse sua conta de estudante para conferir o parecer e substituir o documento solicitado.</p>
       </div>
 
       <form id="formResgateIdentificar" class="portal-action-bar">
@@ -321,11 +324,11 @@
       </div>
     </section>
 
-    <section id="viewConta" class="portal-card hidden" aria-labelledby="tabConta">
+    <section id="viewConta" class="portal-card hidden" aria-labelledby="portalHeroTitle">
       <div id="contaLogadaBox" class="portal-stack hidden"></div>
     </section>
 
-    <section id="viewCarteira" class="portal-card hidden" aria-labelledby="tabCarteira">
+    <section id="viewCarteira" class="portal-card hidden" aria-labelledby="portalHeroTitle">
       <div class="portal-section-head">
         <p id="carteiraStatusModo" class="portal-muted carteira-status" role="status"></p>
       </div>
@@ -339,7 +342,7 @@
 
     </section>
 
-    <section id="viewCartorio" class="portal-card hidden" aria-labelledby="tabCartorio">
+    <section id="viewCartorio" class="portal-card hidden" aria-labelledby="portalHeroTitle">
       <div class="portal-section-head">
         <h2>Verificar documento</h2>
         <p class="portal-muted">Use o código da carteirinha ou da declaração de transporte para conferir a autenticidade.</p>
@@ -348,7 +351,7 @@
       <form id="formCartorioValidar" class="portal-form-row" novalidate>
         <div class="portal-field portal-field-grow">
           <label for="cartorioCodigoInput">Código QR, protocolo (CM-AAAA-NNNN) ou hash de verificação *</label>
-          <input id="cartorioCodigoInput" type="text" maxlength="220" placeholder="OLYMPOS-CM|v1|CM-2026-0001|... ou CM-2026-0001" autocomplete="off" required />
+          <input id="cartorioCodigoInput" type="text" maxlength="220" placeholder="CM-2026-0001" autocomplete="off" required />
         </div>
         <div class="portal-field-action">
           <button type="submit" id="btnCartorioValidar" class="btn-portal btn-portal-primary">Validar Autenticidade</button>
@@ -358,11 +361,11 @@
       <div id="cartorioResultadoBox" class="portal-result-area" aria-live="polite"></div>
     </section>
 
-    <section id="viewFiscal" class="portal-card hidden" aria-labelledby="tabFiscal"></section>
+    <section id="viewFiscal" class="portal-card hidden" aria-labelledby="portalHeroTitle"></section>
 
-    <section id="viewRotasMural" class="portal-card hidden" aria-labelledby="tabRotasMural"></section>
+    <section id="viewRotasMural" class="portal-card hidden" aria-labelledby="portalHeroTitle"></section>
 
-    <section id="viewAjustes" class="portal-card hidden" aria-labelledby="tabAjustes"></section>
+    <section id="viewAjustes" class="portal-card hidden" aria-labelledby="portalHeroTitle"></section>
   </main>
 
   <footer class="portal-footer">

@@ -13,6 +13,7 @@ import './styles/pessoal.css';
 import './styles/diario.css';
 import './styles/modulos.css';
 import './styles/componentes.css';
+import './styles/revisao-interface.css';
 
 import { registerOlymposToastStack } from './components/olymposToastStack';
 import { registerOlymposCopyChip } from './components/olymposCopyChip';

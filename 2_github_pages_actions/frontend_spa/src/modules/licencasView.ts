@@ -19,11 +19,17 @@ function autoCalcularTermino(): void {
 
   const mod = modEl.value;
   const dtInicioVal = dtInicioEl.value;
+  const duracao = document.getElementById('licDuracao');
+  const automatico = mod === 'PREMIO' || mod === 'NAO_REMUNERADA';
+  dtTerminoInput.readOnly = automatico;
+  if (duracao) duracao.textContent = automatico ? 'Preencha o início e a duração.' : 'Informe a data de término.';
+  if (automatico) dtTerminoInput.value = '';
   if (!dtInicioVal) return;
 
   if (mod === 'PREMIO') {
     const d = new Date(dtInicioVal + 'T12:00:00');
     d.setDate(d.getDate() + 89);
+    if (duracao) duracao.textContent = '90 dias, incluindo a data inicial.';
     dtTerminoInput.value = d.toISOString().split('T')[0];
   } else if (mod === 'NAO_REMUNERADA') {
     const anosEl = document.getElementById('licAnosInput') as HTMLInputElement | null;
@@ -31,6 +37,7 @@ function autoCalcularTermino(): void {
     if (!isNaN(anos) && anos > 0) {
       const d = new Date(dtInicioVal + 'T12:00:00');
       d.setFullYear(d.getFullYear() + anos);
+      if (duracao) duracao.textContent = anos === 1 ? '1 ano' : `${anos} anos`;
       d.setDate(d.getDate() - 1);
       dtTerminoInput.value = d.toISOString().split('T')[0];
     }

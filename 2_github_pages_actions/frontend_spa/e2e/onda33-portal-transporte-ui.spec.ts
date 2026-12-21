@@ -36,7 +36,10 @@ test('Onda 41 mantém navegação por barra lateral no celular e orienta CPF e P
   await abrirSecaoPortal(page, 'inscricao');
   await expect(page.locator('#viewInscricao')).toBeVisible();
   await page.locator('#btnStep1Avancar').click();
-  await expect(page.locator('#inscStep1Feedback')).toContainText('CPF inválido');
+  await expect(page.locator('#inscStep1Feedback')).toContainText('Informe o CPF');
+    await page.locator('#inscCpfInput').fill('11111111111');
+    await page.locator('#btnStep1Avancar').click();
+    await expect(page.locator('#inscStep1Feedback')).toContainText('CPF inválido');
   await expect(page.locator('#inscCpfInput')).toBeFocused();
   await page.locator('#inscTipoFluxo').selectOption('RENOVACAO');
   await expect(page.locator('#btnStep1Avancar')).toHaveText('Entrar para renovar');
@@ -46,7 +49,7 @@ test('Onda 41 mantém navegação por barra lateral no celular e orienta CPF e P
   await expect(page.locator('#viewConta')).toBeHidden();
   await expect(page.locator('#contaAnonBox')).toHaveCount(0);
   await expect(page.locator('#authLoginFeedback')).toContainText('continuar a renovação');
-  await loginModalMobile.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
+  await loginModalMobile.getByRole('button', { name: 'Recuperar PIN' }).click();
   await page.locator('#btnSolicitarPin').click();
   await expect(page.locator('#authSolicitarFeedback')).toContainText('Informe seu CPF');
   await expect(page.locator('#authRecCpf')).toBeFocused();
@@ -185,7 +188,7 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
 
     await abrirSecaoPortal(page, 'conta');
     await expect(loginDlg).toBeVisible();
-    await loginDlg.getByRole('button', { name: 'Esqueci a Senha (PIN)' }).click();
+    await loginDlg.getByRole('button', { name: 'Recuperar PIN' }).click();
     await page.locator('#btnSolicitarPin').scrollIntoViewIfNeeded();
     await expect(page.locator('#btnSolicitarPin')).toBeInViewport();
     const excessoModal = await loginDlg.evaluate((el) => el.scrollWidth - el.clientWidth);

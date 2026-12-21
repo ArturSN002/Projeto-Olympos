@@ -19,7 +19,9 @@ const ITENS_PARTICIPANTES_POR_PAGINA = 20;
 
 function init(): void {
   bindEvents();
-  if (!isCatalogLoaded) carregarCatalogo();
+  const consulta = /[?&](?:v|cert_token|token|cert|id)=/i.test(location.hash);
+  document.getElementById('page-certificados')?.classList.toggle('validacao-publica', consulta);
+  if (!consulta && window.OlymposApp?.getSession?.() && !isCatalogLoaded) carregarCatalogo();
   void verificarTokenUrl();
 }
 
@@ -36,7 +38,7 @@ async function verificarTokenUrl(): Promise<void> {
 
   if (hashQuery) {
     const hashParams = new URLSearchParams(hashQuery);
-    const tHash = hashParams.get('cert_token') || hashParams.get('v') || '';
+    const tHash = hashParams.get('cert_token') || hashParams.get('v') || hashParams.get('token') || hashParams.get('cert') || hashParams.get('id') || '';
     if (tHash) {
       token = tHash.trim();
       fromHash = true;
@@ -55,25 +57,26 @@ async function verificarTokenUrl(): Promise<void> {
     }
   }
 
-  if (!token) return;
+  if (!token) {
+    if (document.getElementById('page-certificados')?.classList.contains('validacao-publica')) exibirBadgeAutenticidade(null);
+    return;
+  }
   if (!fromHash && !isExplicitCertParam && !/^[A-Za-z0-9\-_]{12,}\.[A-Za-z0-9\-_]{12,}$/.test(token)) return;
 
   if (window.OlymposCertificadosCrypto) {
     const res = await window.OlymposCertificadosCrypto.verificarCertificadoOffline(token);
-    exibirBadgeAutenticidade(res);
+    if (location.hash === hash) exibirBadgeAutenticidade(res);
   }
 }
 
 function exibirBadgeAutenticidade(resultado: any): void {
-  const container =
-    document.getElementById('liraDoneBox') ||
-    document.getElementById('view-certificados') ||
-    document.getElementById('page-certificados');
+  const container = document.getElementById('page-certificados');
   if (!container) return;
 
   let badge = document.getElementById('liraCryptoValidationBadge');
   if (!badge) {
     badge = document.createElement('div');
+    badge.setAttribute('role', 'status');
     badge.id = 'liraCryptoValidationBadge';
     badge.style.cssText =
       'position:relative; padding:14px 40px 14px 14px; margin-bottom:16px; border-radius:10px; font-size:13px; line-height:1.5; display:block;';
@@ -105,7 +108,8 @@ function exibirBadgeAutenticidade(resultado: any): void {
   }
 
   document.getElementById('liraCryptoValidationCloseBtn')?.addEventListener('click', () => {
-    badge?.remove();
+    if (container.classList.contains('validacao-publica')) location.hash = 'visao-geral';
+    else badge?.remove();
   });
 }
 
@@ -166,9 +170,31 @@ function bindEvents(): void {
   }
 }
 
+let cotaEnvio: number | undefined;
+let leituraParticipantes = 0;
+function orientarEmissao(aviso?: string): void {
+  const pronta = !aviso && currentParticipants.length > 0;
+  const semCota = cotaEnvio !== undefined && cotaEnvio <= 0;
+  const mensagem = aviso || (!pronta ? 'Selecione uma aba com participantes para gerar os documentos.'
+    : semCota ? 'Sem cota de e-mail. Você ainda pode gerar e revisar os PDFs.'
+    : 'Gere e revise os documentos antes de enviar os e-mails.');
+  const ajuda = document.getElementById('liraProximaAcao');
+  if (ajuda) ajuda.textContent = mensagem;
+  for (const id of ['liraGerarPdfsBtn','liraEnviarEmailsBtn','liraExecutarBtn']) {
+    const btn = document.getElementById(id) as HTMLButtonElement | null;
+    if (!btn) continue;
+    btn.disabled = !pronta || (id !== 'liraGerarPdfsBtn' && semCota);
+    btn.setAttribute('aria-describedby','liraProximaAcao');
+  }
+}
+
 function carregarCatalogo(): void {
   const planSelect = document.getElementById('liraPlanilhaSelect') as HTMLSelectElement | null;
   if (!planSelect) return;
+  leituraParticipantes++;
+  currentParticipants = [];
+  atualizarBadgeCota(undefined);
+  orientarEmissao('Consultando planilhas…');
   planSelect.innerHTML = '<option value="">Carregando planilhas de eventos...</option>';
 
   window.OlymposApi.chamar(
@@ -199,6 +225,7 @@ function carregarCatalogo(): void {
     },
     (err: any) => {
       planSelect.innerHTML = '<option value="">Falha ao listar planilhas</option>';
+      orientarEmissao('Não foi possível consultar as planilhas. Tente atualizar novamente.');
       window.OlymposApp?.showToast?.(`Erro ao consultar eventos: ${err?.message || 'falha'}`, true);
     }
   );
@@ -207,7 +234,9 @@ function carregarCatalogo(): void {
 function atualizarBadgeCota(cota: number | undefined): void {
   const badge = document.getElementById('liraCotaBadge');
   if (!badge) return;
-  badge.textContent = `Envios disponíveis: ${cota !== undefined ? cota : '--'}`;
+  cotaEnvio = cota;
+  orientarEmissao();
+  badge.textContent = cota === undefined ? 'Limite de envio não informado' : `Envios disponíveis · ${cota}`;
   badge.className = cota !== undefined && cota <= 10 ? 'pill-badge pill-amber' : 'pill-badge pill-blue';
 }
 
@@ -219,6 +248,7 @@ function handlePlanilhaChange(): void {
 
   const found = catalog.find((c) => c.id === planId);
   if (!found || !found.abas || !found.abas.length) {
+    leituraParticipantes++;
     abaSelect.innerHTML = '<option value="">Nenhuma aba disponível</option>';
     renderizarTabelaParticipantes([]);
     return;
@@ -238,6 +268,9 @@ function handlePlanilhaChange(): void {
 function carregarParticipantesAba(): void {
   const planId = (document.getElementById('liraPlanilhaSelect') as HTMLSelectElement | null)?.value || '';
   const sheetName = (document.getElementById('liraAbaSelect') as HTMLSelectElement | null)?.value || '';
+  const consulta = ++leituraParticipantes;
+  currentParticipants = [];
+  orientarEmissao(planId && sheetName ? 'Consultando participantes…' : 'Escolha uma planilha e uma aba.');
   const contagem = document.getElementById('liraParticipantesContagem');
   const tbody = document.getElementById('liraTabelaParticipantesBody');
 
@@ -254,16 +287,20 @@ function carregarParticipantesAba(): void {
     'certificados_listar_participantes',
     { spreadsheetId: planId, sheetName },
     (res: any) => {
+      if (consulta !== leituraParticipantes) return;
       if (res && res.ok) {
         currentMetadata = res.metadados || {};
         currentParticipants = res.participantes || [];
         renderizarTabelaParticipantes(currentParticipants);
       } else {
+        orientarEmissao('Não foi possível ler a aba selecionada.');
         if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-danger text-center" style="padding: 20px;">${(res && res.mensagem) || 'Erro ao carregar participantes.'}</td></tr>`;
         if (contagem) contagem.textContent = 'Erro ao ler aba';
       }
     },
     (err: any) => {
+      if (consulta !== leituraParticipantes) return;
+      orientarEmissao('Falha na consulta. Atualize a lista de participantes.');
       const msg = window.OlymposApp ? window.OlymposApp.escapeHtml(err.message) : err.message;
       if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-danger text-center" style="padding: 20px;">Falha: ${msg}</td></tr>`;
       if (contagem) contagem.textContent = 'Falha na conexão';
@@ -391,6 +428,7 @@ function renderizarPaginaParticipantes(): void {
 
 function renderizarTabelaParticipantes(participantes: Array<Record<string, any>>): void {
   currentParticipants = Array.isArray(participantes) ? participantes : [];
+  orientarEmissao();
   paginaParticipantes = 1;
   renderizarPaginaParticipantes();
 }
@@ -754,6 +792,7 @@ async function executarGerarPdfs(): Promise<void> {
     (res: any) => {
       if (btn) {
         btn.disabled = false;
+      orientarEmissao();
         btn.textContent = 'Gerar PDFs';
       }
 
@@ -798,6 +837,7 @@ async function executarGerarPdfs(): Promise<void> {
     (err: any) => {
       if (btn) {
         btn.disabled = false;
+      orientarEmissao();
         btn.textContent = 'Gerar PDFs';
       }
       if (out) {
@@ -844,6 +884,7 @@ async function executarEnviarEmails(): Promise<void> {
     (res: any) => {
       if (btn) {
         btn.disabled = false;
+      orientarEmissao();
         btn.textContent = 'Enviar e-mails';
       }
 
@@ -871,6 +912,7 @@ async function executarEnviarEmails(): Promise<void> {
     (err: any) => {
       if (btn) {
         btn.disabled = false;
+      orientarEmissao();
         btn.textContent = 'Enviar e-mails';
       }
       if (out) {
@@ -917,6 +959,7 @@ async function executarLoteLira(): Promise<void> {
     (res: any) => {
       if (btn) {
         btn.disabled = false;
+      orientarEmissao();
         btn.textContent = 'Gerar e enviar PDFs';
       }
 
@@ -965,6 +1008,7 @@ async function executarLoteLira(): Promise<void> {
     (err: any) => {
       if (btn) {
         btn.disabled = false;
+      orientarEmissao();
         btn.textContent = 'Gerar e enviar PDFs';
       }
       if (out) {

@@ -225,13 +225,13 @@ function definirEstadoInicialNumeracao(): void {
   const elPt = document.getElementById('kpiProximaPortaria');
   const elUltPt = document.getElementById('kpiUltimaPortaria');
 
-  if (elOf) elOf.textContent = '--';
+  if (elOf) elOf.textContent = 'Consultando série…';
   if (elUltOf) {
     elUltOf.innerHTML =
       '<span>Último emitido: --</span>' +
       `<a href="${APOLO_MEMORIA_URL}" target="_blank" rel="noopener noreferrer" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE,RH_COMISSAO,PEDAGOGICO_EVENTOS,JURIDICO">Memória de Apolo ↗</a>`;
   }
-  if (elPt) elPt.textContent = '--';
+  if (elPt) elPt.textContent = 'Consultando série…';
   if (elUltPt) {
     elUltPt.innerHTML =
       '<span>Última emitida: --</span>' +
@@ -266,6 +266,34 @@ function bindEvents(): void {
     }
   };
 
+  for (const tipo of ['Oficio', 'Portaria']) {
+    const valor = document.getElementById(tipo === 'Oficio' ? 'kpiProximoOficio' : 'kpiProximaPortaria');
+    if (!valor || valor.dataset.observado) continue;
+    valor.dataset.observado = '1';
+    const retry = document.getElementById('reconsultar' + tipo + 'Btn') as HTMLButtonElement | null;
+    if (retry) {
+      bindClick(retry.id, () => {
+        if (isLoadingOverview) return;
+        valor.textContent = 'Consultando série…';
+        carregarDados();
+      });
+    }
+    const atualizar = () => {
+      const disponivel = /^Nº\s*\d+/.test(valor.textContent || '');
+      valor.toggleAttribute('data-sem-numero', !disponivel);
+      if (retry) retry.hidden = !['Consulta indisponível', 'Série sem número'].includes(valor.textContent || '');
+      const hora = document.getElementById('consultaSerie' + tipo);
+      if (hora) hora.textContent = disponivel ? 'Consulta em ' + new Date().toLocaleString('pt-BR') : '';
+      for (const acao of ['copy', 'reserve']) {
+        const botao = document.getElementById(acao + tipo + 'Btn') as HTMLButtonElement | null;
+        if (!botao) continue;
+        botao.disabled = !disponivel;
+        botao.title = disponivel ? (acao === 'copy' ? 'Copiar número' : 'Reservar número') : 'Ação disponível após a confirmação do número oficial';
+      }
+    };
+    new MutationObserver(atualizar).observe(valor, { childList: true, characterData: true, subtree: true });
+    atualizar();
+  }
   bindClick('copyOficioBtn', () => window.OlymposApp.copiarKpi('kpiProximoOficio', 'Próximo Ofício 2026'));
   bindClick('copyPortariaBtn', () => window.OlymposApp.copiarKpi('kpiProximaPortaria', 'Próxima Portaria 2026'));
   bindClick('reserveOficioBtn', () => {
@@ -290,6 +318,7 @@ function bindEvents(): void {
     alvo?.focus({ preventScroll: true });
     alvo?.scrollIntoView({ block: 'start' });
   };
+  bindClick('btnConhecerPortal', () => void import('../core/onboardingTour').then(m => m.reverTourGuiado('VISITANTE')));
   bindClick('btnVisitanteIrAgenda', () => irParaSecao('agendaEscolarTitulo'));
   bindClick('btnVisitanteIrNoticias', () => irParaSecao('municipalNewsTitle'));
 
@@ -389,6 +418,8 @@ function renderizarNoticiasMunicipais(): void {
   });
 
   if (filtradas.length === 0) {
+    const contagem = document.getElementById('noticiasContagem');
+    if (contagem) contagem.textContent = '0 de ' + municipalNewsCache.length + ' matérias';
     gridEl.setAttribute('data-item-count', '0');
     if (municipalNewsCache.length === 0) {
       renderizarNoticiasFallback('Não há matérias disponíveis no momento. Utilize os links diretos abaixo.');
@@ -399,10 +430,9 @@ function renderizarNoticiasMunicipais(): void {
     return;
   }
 
-  let exibidas = filtradas;
-  if (filtradas.length > 6 && filtradas.length !== 8 && filtradas.length % 3 !== 0) {
-    exibidas = filtradas.slice(0, Math.floor(filtradas.length / 3) * 3);
-  }
+  const exibidas = filtradas;
+  const contagem = document.getElementById('noticiasContagem');
+  if (contagem) contagem.textContent = `${exibidas.length} de ${municipalNewsCache.length} matérias · ${activeNewsSource === 'todas' ? 'Todas as fontes' : activeNewsSource === 'camara' ? 'Câmara Municipal' : 'Prefeitura'}`;
   gridEl.setAttribute('data-item-count', String(exibidas.length));
 
   gridEl.innerHTML = exibidas
@@ -474,13 +504,14 @@ function carregarNoticiasMunicipais(forcar?: boolean): void {
       newsLoaded = items.length > 0;
 
       if (statusEl) {
-        if (items.length > 0 && errors.length === 0) {
-          statusEl.textContent = `${items.length} matérias oficiais carregadas dos portais do município.`;
-        } else if (items.length > 0) {
-          statusEl.textContent = `${items.length} matérias carregadas (aviso em uma fonte: ${errors[0]}).`;
-        } else {
-          statusEl.textContent = 'Não foi possível obter matérias recentes agora. Utilize os portais abaixo.';
-        }
+        const fontes = ['prefeitura', 'camara'].map((fonte) => {
+          const nome = fonte === 'camara' ? 'Câmara Municipal' : 'Prefeitura';
+          const ultima = items.filter((item: any) => item.source === fonte && item.publishedAt)
+            .map((item: any) => String(item.publishedAt)).sort().at(-1);
+          const falhou = errors.some((erro: string) => String(erro).startsWith(nome));
+          return nome + ' · ' + (falhou ? 'consulta indisponível' : ultima ? 'última publicação ' + formatarDataNoticia(ultima) : 'sem publicação recente');
+        });
+        statusEl.textContent = fontes.join('  |  ') + (data.updatedAt ? ' · Consulta ' + new Date(data.updatedAt).toLocaleString('pt-BR') : '');
       }
 
       renderizarNoticiasMunicipais();
@@ -497,7 +528,7 @@ function carregarNoticiasMunicipais(forcar?: boolean): void {
 }
 
 function consultarFallbackSupabase(): void {
-  console.info('[VisaoGeral] Gateway GAS indisponível ou sem resposta válida. Consultando espelho dinâmico no Supabase...');
+  const indisponivel = () => atualizarKpis({ numeracao: { fonteApoloDisponivel: false } });
   if (window.OlymposSupabase && typeof window.OlymposSupabase.carregarNumeracaoGabinete === 'function') {
     window.OlymposSupabase
       .carregarNumeracaoGabinete()
@@ -505,12 +536,10 @@ function consultarFallbackSupabase(): void {
         if (numData) {
           atualizarKpis({ numeracao: numData });
           isLoaded = true;
-        }
-      })
-      .catch((eNum: unknown) => {
-        console.warn('[VisaoGeral] Falha na consulta de contingência via Supabase:', eNum);
-      });
-  }
+      } else indisponivel();
+    })
+    .catch(() => indisponivel());
+  } else indisponivel();
 }
 
 function carregarDados(): void {
@@ -530,7 +559,6 @@ function carregarDados(): void {
 
   if (!lastOverviewData) {
     definirEstadoInicialNumeracao();
-    consultarFallbackSupabase();
   }
   void carregarNumeracaoSetorVisaoGeral();
 
@@ -541,6 +569,7 @@ function carregarDados(): void {
       isLoadingOverview = false;
       const data = res && res.data ? res.data : res;
       if (data && (data.numeracao || data.memorias)) {
+        if (!data.numeracao) consultarFallbackSupabase();
         lastOverviewData = data;
         atualizarKpis(data);
         if (data.memorias) renderizarConstelacao17Personas(data.memorias || []);
@@ -573,26 +602,30 @@ async function carregarNumeracaoSetorVisaoGeral(): Promise<void> {
   }
 
   if (isModOuGab) return;
+  const estado = (texto: string) => {
+    if (rbac?.getSetorAtual?.() !== setorAtual) return;
+    const elOf = document.getElementById('kpiProximoOficio');
+    if (elOf) elOf.textContent = texto;
+  };
 
   if (window.OlymposSupabase && typeof window.OlymposSupabase.listarNumeracaoVisivel === 'function') {
     try {
       const resNum = await window.OlymposSupabase.listarNumeracaoVisivel(2026);
       if (resNum && resNum.ok && Array.isArray(resNum.oficios)) {
         const item = resNum.oficios.find((n: any) => n.setor_codigo === setorAtual);
-        if (item) {
-          const elOf = document.getElementById('kpiProximoOficio');
-          const elUltOf = document.getElementById('kpiUltimoOficio');
-          const sigla = item.sigla_documento || setorAtual;
-          if (elOf) elOf.textContent = `Nº ${item.proximo_numero} (${sigla})`;
-          if (elUltOf) {
-            elUltOf.innerHTML = `<span>Último emitido: Nº ${item.ultimo_numero || 0} • Série ${sigla}</span>`;
-          }
+        if (!item || !Number.isSafeInteger(Number(item.proximo_numero)) || Number(item.proximo_numero) <= 0) {
+          estado('Série sem número');
+          return;
         }
-      }
+        const elUltOf = document.getElementById('kpiUltimoOficio');
+        const sigla = item.sigla_documento || setorAtual;
+        estado(`Nº ${Number(item.proximo_numero)} (${sigla})`);
+        if (elUltOf) elUltOf.textContent = `Último emitido · ${item.ultimo_numero || 'não informado'} • Série ${sigla}`;
+      } else estado('Consulta indisponível');
     } catch {
-      // ignora erro Supabase
+      estado('Consulta indisponível');
     }
-  }
+  } else estado('Consulta indisponível');
 }
 
 function atualizarKpis(data: Record<string, any>): void {
@@ -607,10 +640,11 @@ function atualizarKpis(data: Record<string, any>): void {
     const apoloIndisponivel = n.fonteApoloDisponivel === false || n.origem === 'INDISPONIVEL';
     const rawOf = n.proximoOficio2026 !== undefined && n.proximoOficio2026 !== null ? n.proximoOficio2026 : n.proximoOficio ?? null;
     const rawPt = n.proximaPortaria2026 !== undefined && n.proximaPortaria2026 !== null ? n.proximaPortaria2026 : n.proximaPortaria ?? null;
-    const ofVal = !apoloIndisponivel && rawOf !== null && !isNaN(Number(rawOf)) ? Number(rawOf) : null;
-    const ptVal = !apoloIndisponivel && rawPt !== null && !isNaN(Number(rawPt)) ? Number(rawPt) : null;
-    const ultOf = ofVal !== null ? (n.ultimoOficio2026 !== undefined && n.ultimoOficio2026 !== null ? Number(n.ultimoOficio2026) : Math.max(0, ofVal - 1)) : null;
-    const ultPt = ptVal !== null ? (n.ultimaPortaria2026 !== undefined && n.ultimaPortaria2026 !== null ? Number(n.ultimaPortaria2026) : Math.max(0, ptVal - 1)) : null;
+    const numeroOficial = (valor: unknown) => Number.isSafeInteger(Number(valor)) && Number(valor) > 0 ? Number(valor) : null;
+    const ofVal = apoloIndisponivel ? null : numeroOficial(rawOf);
+    const ptVal = apoloIndisponivel ? null : numeroOficial(rawPt);
+    const ultOf = ofVal !== null ? numeroOficial(n.ultimoOficio2026 ?? n.ultimoOficio) : null;
+    const ultPt = ptVal !== null ? numeroOficial(n.ultimaPortaria2026 ?? n.ultimaPortaria) : null;
     const rawMemUrl = n.arquivoUrl && String(n.arquivoUrl).includes('docs.google.com/document/d/') ? n.arquivoUrl : '';
     const memUrl = rawMemUrl || APOLO_MEMORIA_URL;
 
@@ -635,18 +669,18 @@ function atualizarKpis(data: Record<string, any>): void {
     const elUltPt = document.getElementById('kpiUltimaPortaria');
 
     if (isModOuGab) {
-      if (elOf) elOf.textContent = ofVal !== null ? `Nº ${ofVal}` : '--';
+      if (elOf) elOf.textContent = ofVal !== null ? `Nº ${ofVal}` : apoloIndisponivel ? 'Consulta indisponível' : 'Série sem número';
       if (elUltOf) {
         elUltOf.innerHTML =
-          `<span>${ultOf !== null ? `Último emitido: Nº ${ultOf}` : 'Aguardando Memória de Apolo'}</span>` +
+          `<span>${ultOf !== null ? `Último emitido: Nº ${ultOf}` : 'Último número não informado'}</span>` +
           `<a href="${window.OlymposApp.escapeHtml(memUrl)}" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE,RH_COMISSAO,PEDAGOGICO_EVENTOS,JURIDICO">Memória de Apolo ↗</a>`;
       }
     }
 
-    if (elPt) elPt.textContent = isModOuGab && ptVal !== null ? `Nº ${ptVal}` : '--';
+    if (elPt) elPt.textContent = isModOuGab && ptVal !== null ? `Nº ${ptVal}` : !isModOuGab ? 'Uso do Gabinete' : apoloIndisponivel ? 'Consulta indisponível' : 'Série sem número';
     if (elUltPt) {
       elUltPt.innerHTML =
-        `<span>${isModOuGab && ultPt !== null ? `Última emitida: Nº ${ultPt}` : isModOuGab ? 'Aguardando Memória de Apolo' : 'Exclusivo do Gabinete'}</span>` +
+        `<span>${isModOuGab && ultPt !== null ? `Última emitida: Nº ${ultPt}` : isModOuGab ? 'Último número não informado' : 'Exclusivo do Gabinete'}</span>` +
         `<a href="${window.OlymposApp.escapeHtml(memUrl)}" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">Memória de Apolo ↗</a>`;
     }
 

@@ -304,6 +304,26 @@ function renderActiveTab(): void {
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
+  const orientacao = document.getElementById('pssOrientacao');
+  if (orientacao) {
+    const fases: Record<string, string> = { editais: '1 de 4 · Edital e etapas', mapeamento: '2 de 4 · Inscrições', notas: '3 de 4 · Avaliação', publicacoes: '4 de 4 · Publicações' };
+    const aba = document.querySelector('#pssSubtabsNav [aria-selected="true"]')?.textContent?.trim();
+    orientacao.textContent = [edital ? edital.titulo : 'Sem edital', 'Fase ' + fases[etapa], aba, 'Etapas cadastradas · ' + state.etapas.length].filter(Boolean).join(' / ');
+    const destino = !edital || !state.etapas.length ? 'editais' : !state.inscricoes.length ? 'mapeamento' : null;
+    if (destino && state.activeTab !== destino) {
+      const acao = document.createElement('button');
+      acao.type = 'button';
+      acao.className = 'btn btn-secondary btn-sm';
+      acao.textContent = !edital ? 'Selecionar ou criar edital' : destino === 'editais' ? 'Configurar etapas' : 'Importar inscrições';
+      acao.addEventListener('click', () => {
+        const alvo = document.querySelector<HTMLButtonElement>('[data-pss-tab="' + destino + '"]');
+        alvo?.click();
+        alvo?.focus();
+      });
+      orientacao.append(' ', acao);
+    }
+  }
+
   const panel = document.getElementById(tabMap[state.activeTab] || 'pssTabEditais');
   if (!panel) return;
 

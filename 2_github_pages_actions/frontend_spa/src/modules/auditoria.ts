@@ -252,7 +252,11 @@ async function carregarLogs(): Promise<void> {
   if (!autorizado) return;
 
   const client = getSupabaseClient();
-  if (!client || !tbody) return;
+  if (!tbody) return;
+  if (!client) {
+    tbody.innerHTML = '<tr><td colspan="5">Serviço indisponível. Tente atualizar em instantes.</td></tr>';
+    return;
+  }
 
   tbody.innerHTML = '<tr><td colspan="5" class="text-muted text-center" style="padding:24px;">Consultando trilha de auditoria no Supabase...</td></tr>';
 
@@ -533,4 +537,5 @@ if (typeof window !== 'undefined') {
 
 export async function mount(): Promise<void> {
   bindEvents();
+  await carregarLogs();
 }

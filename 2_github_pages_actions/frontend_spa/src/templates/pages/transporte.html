@@ -3,7 +3,7 @@
     <div id="transpStaffSection" class="transp-shell">
       <header class="hub-actions">
         <h2 id="transpPageTitle" class="sr-only">Transporte escolar e universitário</h2>
-        <span id="transpViewModeBadge" class="badge badge-info">Operação ativa</span>
+        <span id="transpViewModeBadge" class="badge badge-info" role="status">Consultando transporte…</span>
           <div class="transp-header-actions transp-hero-actions">
             <button
               type="button"
@@ -204,7 +204,7 @@
               data-perm="transporte.auditar"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>LGPD e Importação</span>
+              <span>Privacidade e importação</span>
             </button>
           </div>
         </div>
@@ -641,11 +641,15 @@
 
         <!-- Aba 8: LGPD e Importação -->
         <div id="transpTabLgpdMigracao" class="hidden" role="tabpanel" aria-labelledby="tabBtnTranspLgpdMigracao">
+          <nav aria-label="Atalhos de gestão" class="button-group">
+            <button type="button" class="btn btn-secondary" data-gestao="transpPrivacidade">Dados do titular</button>
+            <button type="button" class="btn btn-secondary" data-gestao="transpImportacao">Importar registros</button>
+          </nav>
           <div class="transp-overview-grid">
             <div class="transp-info-card">
               <div class="transp-card-head">
                 <div>
-                  <h3>Central LGPD — Portabilidade &amp; Anonimização</h3>
+                  <h3 id="transpPrivacidade">Central LGPD — Portabilidade &amp; Anonimização</h3>
                   <p class="transp-submeta">Exporte dados em JSON estruturado para atendimento ao titular ou execute anonimização irreversível.</p>
                 </div>
               </div>
@@ -680,7 +684,7 @@
             <div class="transp-info-card">
               <div class="transp-card-head">
                 <div>
-                  <h3>Importação Histórica de Registros</h3>
+                  <h3 id="transpImportacao">Importação Histórica de Registros</h3>
                   <p class="transp-submeta">Valide planilhas ou arquivos JSON históricos em etapas antes de gravar registros no semestre selecionado.</p>
                 </div>
               </div>

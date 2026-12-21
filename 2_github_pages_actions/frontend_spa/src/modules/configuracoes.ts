@@ -48,7 +48,10 @@ async function atualizarPainelSegurancaMfaSessoes(): Promise<void> {
         listaEl.innerHTML = rows
           .map((r: any) => {
             const dt = r.last_seen_at ? new Date(r.last_seen_at).toLocaleString('pt-BR') : '--';
-            const ua = esc(String(r.user_agent || 'Navegador').slice(0, 75));
+            const agente = String(r.user_agent || '');
+          const navegador = /Edg\//.test(agente) ? 'Edge' : /Firefox/.test(agente) ? 'Firefox' : /Chrome/.test(agente) ? 'Chrome' : /Safari/.test(agente) ? 'Safari' : 'Navegador';
+          const plataforma = /Android/.test(agente) ? 'Android' : /Windows/.test(agente) ? 'Windows' : /iPhone|iPad/.test(agente) ? 'iOS' : /Mac OS/.test(agente) ? 'macOS' : /Linux/.test(agente) ? 'Linux' : '';
+          const ua = esc([navegador, plataforma].filter(Boolean).join(' · '));
             const aal = esc(String(r.aal || 'aal1').toUpperCase());
             return `<div style="padding:6px 0; border-bottom:1px solid var(--border-hairline); display:flex; justify-content:space-between; gap:8px;"><span>${ua}</span><strong>${aal} • ${esc(dt)}</strong></div>`;
           })
@@ -205,12 +208,12 @@ async function mountAuditoriaEmAjustes(): Promise<void> {
   const host = document.getElementById('configAuditoriaHost');
   if (!host) return;
 
+  if (auditoriaLoadPromise) return auditoriaLoadPromise;
+
   if (host.dataset.auditoriaMounted === '1') {
     await import('./auditoria').then((mod) => mod.mount());
     return;
   }
-
-  if (auditoriaLoadPromise) return auditoriaLoadPromise;
 
   auditoriaLoadPromise = (async () => {
     const mod = await import('./auditoria');
@@ -351,28 +354,7 @@ function bindSecurityPanelEvents(): void {
     void reverTourGuiado();
   });
 
-  bindOnce('subtabBtnAjustesOraculo', () => {
-    void mountOraculoEmAjustes();
-  });
 
-  bindOnce('subtabBtnAjustesPersonas', () => {
-    mountMemoriasGovernanca();
-  });
-
-  bindOnce('subtabBtnAjustesAutomacoes', () => {
-    mountTelegramConfig('configTelegramRoot');
-    void mountIaGovernancaEmAjustes();
-    void mountPipelineTelemetriaEmAjustes();
-  });
-
-  bindOnce('subtabBtnAjustesAuditoria', () => {
-    void mountAuditoriaEmAjustes();
-  });
-
-  bindOnce('subtabBtnAjustesUsuarios', () => {
-    void mountRbacAdminEmAjustes();
-    void mountOnboardingSetorialEmAjustes();
-  });
 }
 
 let authListenerBound = false;
@@ -383,38 +365,19 @@ export async function mount(): Promise<void> {
     .catch(() => {});
   bindSecurityPanelEvents();
   atualizarPainelSegurancaMfaSessoes();
-  mountMemoriasGovernanca();
-  mountTelegramConfig('configTelegramRoot');
-  void mountIaGovernancaEmAjustes();
-  void mountPipelineTelemetriaEmAjustes();
-  void mountOnboardingSetorialEmAjustes();
+
   const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
   window.OlymposApp?.definirTema?.(currentTheme);
   setHighContrast(isHighContrastEnabled(), false);
   window.OlymposApp?.bindDynamicControls?.();
   window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
 
-  try {
-    const rawHash = window.location.hash || '';
-    const qIdx = rawHash.indexOf('?');
-    if (qIdx !== -1) {
-      const tabParam = new URLSearchParams(rawHash.slice(qIdx + 1)).get('tab');
-      if (tabParam) {
-        window.OlymposViews?.configuracoes?.alternarSubtab?.(tabParam);
-      }
-    }
-  } catch {
-    // ignore
-  }
-  window.OlymposViews?.configuracoes?.revalidarSubtabAtiva?.();
 
   if (!authListenerBound && typeof window !== 'undefined') {
     authListenerBound = true;
     window.addEventListener('olympos:auth-changed', () => {
       atualizarPainelSegurancaMfaSessoes();
-      mountTelegramConfig('configTelegramRoot');
-      void mountPipelineTelemetriaEmAjustes();
-      void mountOnboardingSetorialEmAjustes();
+
       window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
       window.OlymposViews?.configuracoes?.revalidarSubtabAtiva?.();
     });

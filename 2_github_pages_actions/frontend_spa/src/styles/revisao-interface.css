@@ -1,0 +1,105 @@
+.ajustes-secao { display: none; }
+@media(max-width: 1180px) {
+  #page-configuracoes .ajustes-secao { display: grid; gap: .4rem; margin-block: .8rem; }
+  #page-configuracoes .ajustes-secao + .olympos-ui5-tabs-wrap { display: none; }
+}
+/* Navegação, leitura e foco */
+#mobileSidebar[aria-hidden="true"] { visibility: hidden; box-shadow: none; }
+#mobileSidebar summary, .login-footer-row summary, .diario-card-title + details summary { cursor: pointer; padding: .6rem 0; }
+.hub-footer { margin: 1rem auto; padding: 1rem; text-align: center; font-size: .85rem; color: var(--text-secondary); }
+body.kiosk-mode-active .hub-footer { display: none; }
+#view-root:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+#page-certificados.validacao-publica > :not(#liraCryptoValidationBadge) { display: none !important; }
+#page-certificados #liraCryptoValidationBadge {
+  white-space: normal; overflow-wrap: anywhere; width: 100%; max-width: 100%; height: auto;
+}
+#page-relatorios.sem-relatorio #relatoriosKpiGrid,
+#page-relatorios.sem-relatorio #relatoriosKpiGrid ~ * { display: none; }
+#noticiasContagem { margin-block: .4rem 1rem; }
+#municipalNewsFilters, #municipalNewsSection .municipal-news-header { display: flex; flex-wrap: wrap; min-width: 0; gap: .45rem; }
+#municipalNewsSection .filter-pill { white-space: normal; flex: 0 1 auto; }
+#page-oraculo .oraculo-search-input-wrap { display: grid; gap: .4rem; }
+#page-oraculo #oraculoResultsContainer:has(#oraculoUi5InitialState) { display: block; min-height: 0; }
+#page-configuracoes :is(input, select) { min-width: 0; max-width: 100%; }
+#page-configuracoes input[type=email] { flex: 1 1 15rem; }
+#tabelaUsuariosContainer [data-usr-action]:not([data-usr-action="edit"]) { margin-inline-start: .75rem; }
+#tabelaUsuariosContainer button:disabled, .batch-dropzone ~ button:disabled { opacity: .72; cursor: not-allowed; }
+#chatLayoutShell { height: clamp(420px, calc(100dvh - 305px), 820px); }
+#chatLayoutShell.sem-conversa { height: clamp(360px, 52dvh, 550px); }
+#chatLayoutShell olympos-dropzone[aria-disabled="true"] { display: none; }
+.mural-card [data-action="archive-mural"] { margin-inline-start: auto; color: var(--danger); }
+#licDataTerminoInput[readonly] { background: var(--bg-tonal); color: var(--text-secondary); cursor: default; }
+#view-root select.input-clean.filter-select-modern:not(.tomselected) {
+  min-height: 44px; height: auto; padding-block: 0; padding-inline: 12px 36px; line-height: 1.4;
+}
+#view-root .ts-control { min-height: 44px; align-items: center; }
+dialog[open] :is(input, select, textarea, [contenteditable], olympos-dropzone) { scroll-margin-block: 5rem 7rem; }
+dialog[open] .modal-card { scroll-padding-bottom: 5rem; }
+dialog[open] .olympos-cmdk-card { background-color: var(--bg-surface); }
+#modalCadastroEscola .pill-segmento, #modalCadastroEscola label:has(input[type=checkbox]) { min-height: 40px; align-items: center; }
+.escolas-agrupadas { display: grid; place-items: center; border-radius: 50%; background: #193880; border: 2px solid white; color: white; font-weight: 700; }
+.escola-map-popup .btn-map-action { min-height: 36px; padding-inline: 10px; }
+#page-transporte [data-table-scroll] { overflow-x: auto; scroll-padding-inline: 12px; }
+#page-transporte[data-sec]:not([data-sec="painel"]) .transp-kpi-card:not(:first-child) { display: none; }
+#page-transporte[data-sec]:not([data-sec="painel"]) .transp-kpi-card:first-child { padding: .5rem; min-height: 0; }
+#page-transporte #transpTabLgpdMigracao > nav { margin-block: .7rem; }
+#page-transporte .transp-empty-cell, #page-transporte .transp-submeta { white-space: normal; }
+#view-root :is(#page-servidores,#page-papiro-cadmo,#page-transporte,#page-processos-seletivos) :is(th,td,.btn,.code-badge,.pill-badge) {
+  word-break: normal; overflow-wrap: normal; hyphens: none;
+}
+#view-root :is(#page-servidores,#page-papiro-cadmo,#page-transporte,#page-processos-seletivos) th { min-inline-size: min-content; }
+#view-root :is(#page-servidores,#page-papiro-cadmo) td :is(button,.code-badge) { min-width: max-content; }
+#view-root :is(#page-servidores,#page-papiro-cadmo,#page-processos-seletivos) :is(.table-responsive, .pss-table-scroll) { overflow-x: auto; }
+#view-root #page-servidores table { table-layout: auto; }
+#page-servidores th:is(:nth-child(2),:nth-child(5)) { min-width: 6.5rem; }
+#page-papiro-cadmo td:last-child { min-width: 5.5rem; }
+html[data-contrast="high"] #page-papiro-cadmo td[data-label="Cargo / Função"] div { color: #fff !important; }
+html[data-contrast="high"] .radar-badge-servidor { background: #000; color: #fff; border: 1px solid #fff; }
+#page-chamados .queue-filter-label { display: inline-block; font-weight: 600; }
+@media (max-width: 740px) {
+  #view-root .agenda-queue-filters { gap: .45rem; padding: .5rem; }
+  #view-root .agenda-queue-filters .filter-pills-group { display: flex; overflow-x: auto; flex-wrap: nowrap; align-items: center; }
+  #view-root .agenda-queue-filters .filter-pill { flex: none; }
+  #oficioRichToolbar { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; gap: .25rem; padding-block: .25rem; }
+  #oficioRichToolbar > * { flex-shrink: 0; }
+  #page-transporte .transp-tabs-group { overflow-x: auto; flex-wrap: nowrap; }
+  #page-transporte [data-table-scroll]:has(table) { border-inline-end: 3px solid var(--border-strong); }
+  #page-transporte table :is(td,th):last-child:not([colspan]) { min-width: 5rem; }
+  #page-servidores td, #page-papiro-cadmo td { padding-block: .4rem; }
+  #page-servidores .surface-card, #page-papiro-cadmo .surface-card { padding: .8rem; }
+  #page-configuracoes #usuariosSortSelect, #buscarOperadores { width: 100%; }
+  #page-configuracoes .section-desc { overflow-wrap: anywhere; }
+  #chatLayoutShell { height: max(390px, calc(100dvh - 225px)); }
+}
+
+@media (min-width: 901px) and (max-width: 1390px) {
+  .masthead-nav-rail .nav-rail-inner { flex-wrap: wrap; gap: .25rem; justify-content: center; }
+  .masthead-nav-rail .nav-rail-inner :is(.nav-link:not(.dropdown-item),button.nav-link) { padding-inline: .45rem; }
+}
+#page-servidores .pagination-controls { max-width: 100%; flex-wrap: wrap; min-width: 0; }
+#page-configuracoes .ajustes-secao select { width: 100%; min-width: 0; }
+#page-configuracoes .hub-actions { flex-wrap: wrap; }
+#page-configuracoes .header-actions { min-width: 0; }
+#page-configuracoes :is(#pipelineTelemetriaPanelRoot,#iaGovernancaPanelRoot,#configTelegramRoot) { margin-top: 1rem; border-top: 1px solid var(--border-hairline); padding-top: 1rem; }
+@media(max-width: 740px) {
+  #tabelaServidoresGeral tbody tr:not(.expandido):has(td:nth-child(8)) td:is(:nth-child(3),:nth-child(5),:nth-child(6)) { display: none; }
+  #tabelaServidoresGeral tbody tr td:last-child { flex-wrap: wrap; gap: .5rem; }
+  #tabelaServidoresGeral .detalhar-vinculo { display: inline-flex; }
+  #page-transporte [data-table-scroll] tr > :last-child:has(button) { position: sticky; right: 0; background: var(--bg-card, Canvas); box-shadow: -2px 0 5px #0002; max-width: 45vw; white-space: normal; }
+}
+@media(min-width:741px) { #tabelaServidoresGeral .detalhar-vinculo { display: none; } }
+
+#chatLayoutShell:has(#chatRoomList > .chat-empty-state:only-child) :is(.chat-room-list,.chat-sidebar) { min-height: 0; height: auto; }
+#chatLayoutShell:has(#chatRoomList > .chat-empty-state:only-child):has(#chatInputAnexo:disabled) { min-height: 0; height: auto; }
+#page-visao-geral .stat-value[data-sem-numero] { font-size: 1rem; line-height: 1.3; }
+#page-inventario .inv-utilitarios[open] { display: flex; flex-wrap: wrap; gap: .4rem; }
+#page-inventario .inv-utilitarios summary { cursor: pointer; }
+#page-processos-seletivos #pssOrientacao { overflow-wrap: anywhere; margin: .45rem 0; }
+@media (min-width:741px) { #resultadoMatchingHera .cadmo-mais { display: none; } }
+@media(max-width:740px) {
+  #resultadoMatchingHera tr:not(.expandido):has(.cadmo-mais) td:is(:nth-child(3),:nth-child(4),:nth-child(5)):not(:last-child) { display: none; }
+  #resultadoMatchingHera td:has(.cadmo-mais) { flex-wrap: wrap; gap: .35rem; }
+  #page-inventario .inv-kpi-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+  #page-inventario .inv-kpi-card { padding: .5rem; }
+  #page-inventario .inv-kpi-sub { font-size: .8rem; }
+}

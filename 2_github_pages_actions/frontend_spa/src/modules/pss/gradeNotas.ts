@@ -121,7 +121,10 @@ export function renderGradeNotasPanel(
       return;
     }
 
-    const headCols = crits.map((c) => `<th>${escPss(c.rotulo)}<br><small>Máx ${c.nota_maxima}</small></th>`).join('');
+    const nomes: Record<string, string> = { TITULACAO: 'Titulação', EXPERIENCIA_GESTÃO: 'Experiência em gestão',
+      EXPERIENCIA_GESTAO: 'Experiência em gestão', CNH_D_VALIDA: 'CNH categoria D válida' };
+    const rotulo = (valor: string) => nomes[valor] || valor.replace(/^CRITERIO_0?(\d+)$/, 'Critério $1').replace(/_/g, ' ');
+    const headCols = crits.map((c) => `<th>${escPss(rotulo(c.rotulo || c.codigo))}<br><small>Máx ${c.nota_maxima}</small></th>`).join('');
     const rowsHtml = inscs.map((i) => {
       let total = 0;
       const inputsHtml = crits.map((c) => {

@@ -24,16 +24,10 @@ let usuariosLista: UsuarioOperador[] = [];
 let subtabAtiva = 'conexao';
 let paginaUsuarios = 1;
 let sortModeUsuarios = 'nome_asc';
-const ITENS_USUARIOS_POR_PAGINA = 15;
+const ITENS_USUARIOS_POR_PAGINA = 10;
 const pingHistory: Array<{ ok: boolean; latency: number | null }> = [];
 
-const MOCK_USUARIOS_FALLBACK: UsuarioOperador[] = [
-  { id: 'usr_moderador_00', full_name: 'Artur Silva', email: 'asn0373@gmail.com', role: 'MODERADOR', department: 'Gabinete do Secretário', ativo: true },
-  { id: 'usr_gabinete_01', full_name: 'Gabinete Executivo SMEB', email: 'gabinete@smeb.cearamirim.rn.gov.br', role: 'ADMIN_GABINETE', department: 'Gabinete da Secretária', ativo: true },
-  { id: 'usr_rh_02', full_name: 'Comissão de Portarias e RH', email: 'rh@smeb.cearamirim.rn.gov.br', role: 'RH_COMISSAO', department: 'Recursos Humanos', ativo: true },
-  { id: 'usr_ped_03', full_name: 'Coordenação Pedagógica & Eventos', email: 'pedagogico@smeb.cearamirim.rn.gov.br', role: 'PEDAGOGICO_EVENTOS', department: 'Diretoria Pedagógica', ativo: true },
-  { id: 'usr_jur_04', full_name: 'Assessoria Jurídica SMEB', email: 'juridico@smeb.cearamirim.rn.gov.br', role: 'JURIDICO', department: 'Assessoria Jurídica', ativo: true }
-];
+
 
 function init(initialSubtab?: string): void {
   if (initialSubtab) subtabAtiva = initialSubtab;
@@ -53,6 +47,7 @@ function bindEvents(): void {
 
   bind('configTestarApiBtn', 'click', testarConexaoApi);
   bind('configLogoutBtn', 'click', () => window.OlymposApp.fazerLogout());
+  bind('ajustesSecao', 'change', (event: Event) => alternarSubtab((event.target as HTMLSelectElement).value));
   bind('configTemaSelect', 'change', (e: Event) => {
     window.OlymposApp.definirTema((e.target as HTMLSelectElement).value);
   });
@@ -84,6 +79,10 @@ function bindEvents(): void {
 
   bind('btnRecarregarUsuarios', 'click', () => {
     void carregarUsuarios();
+  });
+  bind('buscarOperadores', 'input', () => {
+    paginaUsuarios = 1;
+    renderizarTabelaUsuarios();
   });
   bind('usuariosSortSelect', 'change', function (this: HTMLSelectElement) {
     sortModeUsuarios = this.value || 'nome_asc';
@@ -168,6 +167,11 @@ function sincronizarSubtabsUi5(activeId: string): void {
   });
 
   const allowedDefs = AJUSTES_SUBTABS_DEF.filter((def) => podeAcessarSubtabAjustes(def.subtab));
+  const seletor = document.getElementById('ajustesSecao') as HTMLSelectElement | null;
+  if (seletor) {
+    seletor.replaceChildren(...allowedDefs.map(def => new Option(def.text, def.subtab)));
+    seletor.value = activeId;
+  }
   const allowedKeys = allowedDefs.map((d) => d.subtab);
   const currentKeys = Array.from(container.children).map((c) => c.getAttribute('data-subtab') || '');
   const needsReorder =
@@ -191,7 +195,7 @@ function sincronizarSubtabsUi5(activeId: string): void {
         tabEl.id = def.id;
         tabEl.setAttribute('data-subtab', def.subtab);
         tabEl.setAttribute('text', def.text);
-        tabEl.setAttribute('icon', def.icon);
+
         detachedSubtabEls.set(def.subtab, tabEl);
       }
       container.appendChild(tabEl);
@@ -219,6 +223,11 @@ function alternarSubtab(subtabId: string): void {
     subtabId = 'conexao';
   }
   subtabAtiva = subtabId;
+  if (/^#(?:configuracoes|ajustes|auditoria|oraculo)(?:\?|$)/.test(location.hash)) {
+    const hash = subtabId === 'conexao' ? '#configuracoes' : '#configuracoes?tab=' + encodeURIComponent(subtabId);
+    const alias = (subtabId === 'auditoria' || subtabId === 'oraculo') && location.hash === '#' + subtabId;
+    if (!alias && location.hash !== hash) history.replaceState(history.state, '', hash);
+  }
   sincronizarSubtabsUi5(subtabId);
 
   document.querySelectorAll('.subnav-tab[data-subtab], .subtab-btn[data-subtab]').forEach((btn) => {
@@ -296,12 +305,14 @@ async function carregarUsuarios(): Promise<void> {
     }
   }
 
-  if (!Array.isArray(lista) || lista.length === 0) {
-    lista = MOCK_USUARIOS_FALLBACK;
+  if (!Array.isArray(lista)) {
+    usuariosLista = [];
+    container.innerHTML = '<p role="alert">Não foi possível carregar os operadores.</p><button type="button" class="btn btn-secondary">Tentar novamente</button>';
+    container.querySelector('button')?.addEventListener('click', () => void carregarUsuarios());
+    return;
   }
 
   usuariosLista = lista;
-  paginaUsuarios = 1;
   renderizarTabelaUsuarios();
 }
 
@@ -321,7 +332,10 @@ function renderizarTabelaUsuarios(): void {
   const currentEmail = String((session && (session.email || session.usuario || session.user?.email)) || '').trim().toLowerCase();
 
   const cmp = (a: unknown, b: unknown) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { sensitivity: 'base' });
-  const listaOrdenada = usuariosLista.toSorted((a, b) => {
+  const termo = document.querySelector<HTMLInputElement>('#buscarOperadores')?.value.trim().toLowerCase() || '';
+  const listaOrdenada = usuariosLista.filter(u => !termo || [
+    u.full_name, u.nome, u.email, u.setor_codigo, u.department, u.departamento, u.role, u.ativo === false ? 'desativado' : 'ativo'
+  ].join(' ').toLowerCase().includes(termo)).toSorted((a, b) => {
     const na = a.full_name || a.nome || a.email || '';
     const nb = b.full_name || b.nome || b.email || '';
     const ra = a.setor_codigo || a.role || '';
@@ -729,16 +743,23 @@ function carregarValoresAtuais(): void {
           ? window.OlymposApp.obterLabelPerfilOrganico(roleId)
           : session.perfil.nome || roleId;
     }
-    if (userTabs) userTabs.textContent = (session.perfil.abasPermitidas || []).join(', ');
+    if (userTabs) {
+      const nomes: Record<string, string> = { 'visao-geral': 'Visão geral', 'diario-oficial': 'Diário Oficial',
+        'papiro-cadmo': 'Permutas', 'processos-seletivos': 'Processos seletivos', configuracoes: 'Ajustes',
+        chamados: 'Pendências', oraculo: 'Pesquisa', personas: 'Memórias', inventario: 'Inventário',
+        oficios: 'Ofícios', relatorios: 'Relatórios', calendario: 'Calendário', licencas: 'Licenças', pendencias: 'Pendências' };
+      userTabs.textContent = (session.perfil.abasPermitidas || []).map((aba: string) =>
+        nomes[aba] || aba.replace(/-/g, ' ').replace(/^./, v => v.toUpperCase())).join(' · ');
+    }
   }
 }
 
 function classificarEstabilidade(ok: boolean, latency: number | null): string {
   if (!ok) return 'Instável / Offline';
-  if (typeof latency !== 'number' || isNaN(latency)) return 'Estável';
+  if (typeof latency !== 'number' || isNaN(latency)) return 'velocidade não aferida';
   if (latency < 400) return 'Excelente';
   if (latency < 1200) return 'Estável';
-  return 'Lenta (Alta Latência)';
+  return 'Lenta';
 }
 
 function testarConexaoApi(): void {
@@ -751,14 +772,15 @@ function testarConexaoApi(): void {
 
   if (btn) {
     btn.disabled = true;
-    btn.textContent = 'Aferindo...';
+    btn.textContent = 'Verificando…';
   }
-  if (resBox) resBox.innerHTML = 'Verificando estabilidade e tempo de resposta do Edge Gateway...';
+  if (elStatus) elStatus.textContent = 'Verificando…';
+  if (resBox) resBox.innerHTML = 'Consultando o serviço…';
 
   window.OlymposApi.testarConexao((res: any) => {
     if (btn) {
       btn.disabled = false;
-      btn.textContent = 'Verificar Estabilidade';
+      btn.textContent = 'Testar conexão';
     }
 
     const ok = Boolean(res && res.ok);
@@ -779,28 +801,25 @@ function testarConexaoApi(): void {
     const via = res?.via || 'Edge Gateway Supabase';
 
     if (elStatus) {
-      elStatus.textContent = ok ? 'Online' : 'Offline';
+      elStatus.textContent = ok ? 'Conectado · ' + estabilidade : 'Indisponível';
       elStatus.style.color = ok ? 'var(--success)' : 'var(--danger)';
     }
     if (elLat) elLat.textContent = latency !== null ? `${latency} ms` : '-- ms';
-    if (elStab) elStab.textContent = `${estabilidade} (${uptimePct}%)`;
+    if (elStab) elStab.textContent = `${uptimePct}% das últimas ${pingHistory.length} verificações com sucesso`;
     if (elRoute) elRoute.textContent = via;
 
     if (resBox) {
       if (ok) {
         resBox.innerHTML =
-          '<div style="color:var(--success); font-weight:700;">Gateway Estável e Operacional</div>' +
-          '<div style="margin-top:4px; font-family:var(--font-mono); font-size:11.5px;">' +
-            `Último RTT: ${latency !== null ? latency : '--'} ms` +
-            (avgLat !== null ? ` • Média (${pingHistory.length} teste(s)): ${avgLat} ms` : '') +
-            ` • Estabilidade: ${uptimePct}%` +
-            ` • Sistema: ${window.OlymposApp.escapeHtml(res.data?.sistema || 'Projeto Olympos Gateway')}` +
+          '<div style="font-weight:700;">' + (estabilidade.startsWith('Lenta') ? 'Serviço disponível com resposta lenta. Tente novamente em instantes.' : 'Serviço disponível.') + '</div>' +
+          '<div style="margin-top:4px;">' +
+          (avgLat !== null ? `Tempo médio de resposta · ${avgLat} ms em ${validPings.length} consulta(s)` : 'Tempo de resposta não medido') +
             ` • Verificado às ${horaAtual}` +
           '</div>';
       } else {
         resBox.innerHTML =
-          '<div style="color:var(--danger); font-weight:700;">Falha de Conectividade no Gateway</div>' +
-          `<div style="margin-top:4px; font-size:12px;">${window.OlymposApp.escapeHtml(res?.error || 'Gateway indisponível no momento.')} (${horaAtual})</div>`;
+          '<div style="color:var(--danger); font-weight:700;">Serviço indisponível. Verifique sua conexão e tente novamente.</div>' +
+          `<div style="margin-top:4px; font-size:12px;">Última tentativa às ${horaAtual}</div>`;
       }
     }
     window.OlymposApp.atualizarStatusConexao(ok);

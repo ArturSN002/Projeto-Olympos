@@ -47,6 +47,8 @@ export interface ResumoTelemetriaPipelines {
   taxaFalhaIaPct: number;
   totalFalhas402: number;
   totalFalhas429: number;
+  totalTentativas: number;
+  totalOutras: number;
   totalSyncs: number;
   syncRestCount: number;
   syncFallbackCount: number;
@@ -144,6 +146,8 @@ export function calcularResumoTelemetria(
     taxaFalhaIaPct,
     totalFalhas402,
     totalFalhas429,
+    totalTentativas,
+    totalOutras,
     totalSyncs,
     syncRestCount,
     syncFallbackCount,
@@ -211,9 +215,9 @@ function renderTelemetria(
           <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Último horário BRT: ${esc(resumo.ultimoHorarioBrt)}</div>
         </div>
         <div class="ia-quota-card">
-          <div style="font-size:0.75rem; color:var(--text-muted);">Taxa de Falha IA (402 / 429)</div>
-          <strong style="font-size:1.15rem;">${resumo.taxaFalhaIaPct}%</strong>
-          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">402: ${resumo.totalFalhas402} • 429: ${resumo.totalFalhas429}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">Falhas da IA · todas as causas</div>
+          <strong style="font-size:1.15rem;">${resumo.totalTentativas ? resumo.taxaFalhaIaPct + '%' : '—'}</strong>
+          <div style="font-size:0.72rem; color:var(--text-muted); margin-top:4px;">402: ${resumo.totalFalhas402} • 429: ${resumo.totalFalhas429} • Outras: ${resumo.totalOutras} • Tentativas: ${resumo.totalTentativas}</div>
         </div>
         <div class="ia-quota-card">
           <div style="font-size:0.75rem; color:var(--text-muted);">Método Sync Drive (Docs)</div>

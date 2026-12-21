@@ -425,6 +425,14 @@ function formatarDataHora(val: unknown): string {
 }
 
 function calcularSlaCard(ticket: Record<string, any>, filaIndex: number): string {
+  const limite = ticket.data_limite_entrega || ticket.sla_estimado_entrega;
+  if (limite && ticket.status !== 'RESOLVIDO') {
+    const fim = new Date(/^\d{4}-\d{2}-\d{2}$/.test(limite) ? limite + 'T23:59:59' : limite);
+    if (Number.isFinite(fim.getTime())) {
+      const prefixo = fim.getTime() < Date.now() ? 'Em atraso desde ' : ticket.data_limite_entrega ? 'Entrega até ' : 'Previsão de entrega · ';
+      return prefixo + formatarDataHora(fim);
+    }
+  }
   const rawDt = ticket.criado_em || ticket.carimbo_data_hora || ticket.created_at || new Date();
   if (window.SlaEngine && typeof window.SlaEngine.calcularSla === 'function') {
     try {

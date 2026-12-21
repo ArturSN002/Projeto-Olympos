@@ -29,6 +29,34 @@ export interface HeraMatchItem {
   resultado: HeraCompatibilidade;
 }
 
+function tamanhoLote(padrao: number): number {
+  return window.matchMedia?.('(max-width: 740px)').matches ? Math.min(padrao, 6) : padrao;
+}
+
+function prepararResumo(container: Element): void {
+  for (const linha of container.querySelectorAll<HTMLTableRowElement>('tbody tr')) {
+    const acoes = linha.querySelector('td:last-child');
+    if (!acoes || linha.cells.length < 4) continue;
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'btn btn-sm btn-secondary cadmo-mais';
+    botao.textContent = 'Mais dados';
+    botao.setAttribute('aria-expanded', 'false');
+    botao.addEventListener('click', () => {
+      const aberto = linha.classList.toggle('expandido');
+      botao.textContent = aberto ? 'Menos dados' : 'Mais dados';
+      botao.setAttribute('aria-expanded', String(aberto));
+    });
+    acoes.append(botao);
+  }
+  const voltar = document.createElement('button');
+  voltar.type = 'button';
+  voltar.className = 'btn btn-sm btn-ghost cadmo-mais';
+  voltar.textContent = 'Voltar à busca';
+  voltar.addEventListener('click', () => document.getElementById('cadmoBuscaServidorInput')?.focus());
+  container.append(voltar);
+}
+
 export function resetarPaginacaoCadmo(state: PapiroState, abaEspecifica?: CadmoAba): void {
   if (!abaEspecifica || abaEspecifica === 'vigentes') state.paginaVigentes = 1;
   if (!abaEspecifica || abaEspecifica === 'docentes') state.paginaDocentes = 1;
@@ -320,7 +348,7 @@ export function executarMatchingHera(state: PapiroState): void {
 
   const pag =
     window.OlymposPagination && typeof window.OlymposPagination.paginarLista === 'function'
-      ? window.OlymposPagination.paginarLista(matchesFiltrados, state.paginaMatches, ITENS_MATCHES_POR_PAGINA)
+      ? window.OlymposPagination.paginarLista(matchesFiltrados, state.paginaMatches, tamanhoLote(ITENS_MATCHES_POR_PAGINA))
       : { items: matchesFiltrados, paginaAtual: 1, totalPaginas: 1, totalItens: matchesFiltrados.length, inicio: 1, fim: matchesFiltrados.length };
   state.paginaMatches = pag.paginaAtual;
 
@@ -451,7 +479,7 @@ export function executarMatchingHera(state: PapiroState): void {
 
   container.innerHTML = html;
 
-  const pagRes = aplicarPaginacaoCadmo(state.paginaMatches, pag.totalItens, ITENS_MATCHES_POR_PAGINA, 'oportunidades de permuta', (novaPagina) => {
+  const pagRes = aplicarPaginacaoCadmo(state.paginaMatches, pag.totalItens, tamanhoLote(ITENS_MATCHES_POR_PAGINA), 'oportunidades de permuta', (novaPagina) => {
     state.paginaMatches = novaPagina;
     executarMatchingHera(state);
   });
@@ -505,7 +533,7 @@ export function executarCruzamentoVinculosHera(state: PapiroState): void {
 
   const pag =
     window.OlymposPagination && typeof window.OlymposPagination.paginarLista === 'function'
-      ? window.OlymposPagination.paginarLista(vinculosFiltrados, state.paginaVinculos, ITENS_VINCULOS_POR_PAGINA)
+      ? window.OlymposPagination.paginarLista(vinculosFiltrados, state.paginaVinculos, tamanhoLote(ITENS_VINCULOS_POR_PAGINA))
       : { items: vinculosFiltrados, paginaAtual: 1, totalPaginas: 1, totalItens: vinculosFiltrados.length, inicio: 1, fim: vinculosFiltrados.length };
   state.paginaVinculos = pag.paginaAtual;
 
@@ -638,7 +666,7 @@ export function executarCruzamentoVinculosHera(state: PapiroState): void {
 
   container.innerHTML = html;
 
-  const pagRes = aplicarPaginacaoCadmo(state.paginaVinculos, pag.totalItens, ITENS_VINCULOS_POR_PAGINA, 'vínculos externos', (novaPagina) => {
+  const pagRes = aplicarPaginacaoCadmo(state.paginaVinculos, pag.totalItens, tamanhoLote(ITENS_VINCULOS_POR_PAGINA), 'vínculos externos', (novaPagina) => {
     state.paginaVinculos = novaPagina;
     executarCruzamentoVinculosHera(state);
   });
@@ -685,7 +713,7 @@ export function executarListagemDocentesGeral(state: PapiroState): void {
 
   const pag =
     window.OlymposPagination && typeof window.OlymposPagination.paginarLista === 'function'
-      ? window.OlymposPagination.paginarLista(docentesFiltrados, state.paginaDocentes, ITENS_DOCENTES_POR_PAGINA)
+      ? window.OlymposPagination.paginarLista(docentesFiltrados, state.paginaDocentes, tamanhoLote(ITENS_DOCENTES_POR_PAGINA))
       : { items: docentesFiltrados, paginaAtual: 1, totalPaginas: 1, totalItens: docentesFiltrados.length, inicio: 1, fim: docentesFiltrados.length };
   state.paginaDocentes = pag.paginaAtual;
 
@@ -699,7 +727,7 @@ export function executarListagemDocentesGeral(state: PapiroState): void {
     docentesFiltrados.length +
     '</strong> servidores ativos (16 Entes Monitorados)</span>' +
     '<span class="pill-badge pill-gold" style="font-size:11px;">Navegação Paginada • ' +
-    ITENS_DOCENTES_POR_PAGINA +
+    tamanhoLote(ITENS_DOCENTES_POR_PAGINA) +
     ' por página</span>' +
     '</div>';
 
@@ -790,8 +818,9 @@ export function executarListagemDocentesGeral(state: PapiroState): void {
   html +=
     '<div id="cadmoPaginacaoBar" class="olympos-pagination-bar"><span id="cadmoPaginacaoInfo" class="olympos-pagination-info"></span><div id="cadmoPaginacaoControles" class="olympos-pagination-controls"></div></div>';
   container.innerHTML = html;
+  prepararResumo(container);
 
-  const pagRes = aplicarPaginacaoCadmo(state.paginaDocentes, pag.totalItens, ITENS_DOCENTES_POR_PAGINA, 'docentes da base ativa', (novaPagina) => {
+  const pagRes = aplicarPaginacaoCadmo(state.paginaDocentes, pag.totalItens, tamanhoLote(ITENS_DOCENTES_POR_PAGINA), 'docentes da base ativa', (novaPagina) => {
     state.paginaDocentes = novaPagina;
     executarListagemDocentesGeral(state);
   });
@@ -1061,7 +1090,7 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
 
   const pag =
     window.OlymposPagination && typeof window.OlymposPagination.paginarLista === 'function'
-      ? window.OlymposPagination.paginarLista(filtrados, state.paginaVigentes, ITENS_VIGENTES_POR_PAGINA)
+      ? window.OlymposPagination.paginarLista(filtrados, state.paginaVigentes, tamanhoLote(ITENS_VIGENTES_POR_PAGINA))
       : { items: filtrados, paginaAtual: 1, totalPaginas: 1, totalItens: filtrados.length, inicio: 1, fim: filtrados.length };
   state.paginaVigentes = pag.paginaAtual;
 
@@ -1151,8 +1180,9 @@ export function executarServidoresEmPermuta(state: PapiroState): void {
   html +=
     '<div id="cadmoPaginacaoBar" class="olympos-pagination-bar"><span id="cadmoPaginacaoInfo" class="olympos-pagination-info"></span><div id="cadmoPaginacaoControles" class="olympos-pagination-controls"></div></div>';
   container.innerHTML = html;
+  prepararResumo(container);
 
-  const pagRes = aplicarPaginacaoCadmo(state.paginaVigentes, pag.totalItens, ITENS_VIGENTES_POR_PAGINA, 'registros de permuta', (novaPagina) => {
+  const pagRes = aplicarPaginacaoCadmo(state.paginaVigentes, pag.totalItens, tamanhoLote(ITENS_VIGENTES_POR_PAGINA), 'registros de permuta', (novaPagina) => {
     state.paginaVigentes = novaPagina;
     executarServidoresEmPermuta(state);
   });

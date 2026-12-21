@@ -154,7 +154,7 @@ export function fecharDropdowns(): void {
 export function atualizarStatusConexao(isOnline: boolean): void {
   const pill = document.getElementById('apiStatusPill');
   if (pill) {
-    pill.innerHTML = `<span>${isOnline ? 'Gateway Online' : 'Gateway Offline'}</span>`;
+    pill.innerHTML = `<span>${isOnline ? 'Serviço disponível' : 'Sem resposta do serviço'}</span>`;
     pill.className = 'status-pill ' + (isOnline ? 'status-online' : 'status-offline');
   }
 }

@@ -856,11 +856,11 @@ function render(root: HTMLElement): void {
     <div class="rbac-admin-panel">
       <div style="margin-bottom:14px;">
         <span class="section-eyebrow">GOVERNANÇA DE ACESSOS • MATRIZ POR SETOR</span>
-        <h4 style="margin:2px 0 4px; font-size:1.08rem;">Hierarquia dos 10 Setores, Matriz de Permissões &amp; Numeração Setorial</h4>
+        <h4 style="margin:2px 0 4px; font-size:1.08rem;">Hierarquia dos ${SETORES_ORGANIZACIONAIS.length} setores, Matriz de Permissões &amp; Numeração Setorial</h4>
       </div>
       ${banner}
       <div class="rbac-subtabs" role="group" aria-label="Governança de Permissões por Setor">
-        <button type="button" class="rbac-subtab-btn${activeSubtab === 'matriz' ? ' active' : ''}" data-rbac-tab="matriz" aria-pressed="${activeSubtab === 'matriz'}">Matriz de Permissões (9×45)</button>
+        <button type="button" class="rbac-subtab-btn${activeSubtab === 'matriz' ? ' active' : ''}" data-rbac-tab="matriz" aria-pressed="${activeSubtab === 'matriz'}">Matriz de Permissões (${SETORES_ORGANIZACIONAIS.filter(s => s.codigo !== 'MODERADOR').length} setores × ${catalogoLista.length} permissões)</button>
         <button type="button" class="rbac-subtab-btn${activeSubtab === 'operadores' ? ' active' : ''}" data-rbac-tab="operadores" aria-pressed="${activeSubtab === 'operadores'}">Setores &amp; Encarregados</button>
         <button type="button" class="rbac-subtab-btn${activeSubtab === 'overrides' ? ' active' : ''}" data-rbac-tab="overrides" aria-pressed="${activeSubtab === 'overrides'}">Exceções Individuais (${overridesLista.length})</button>
         <button type="button" class="rbac-subtab-btn${activeSubtab === 'numeracao' ? ' active' : ''}" data-rbac-tab="numeracao" aria-pressed="${activeSubtab === 'numeracao'}">Numeração Setorial 2026</button>

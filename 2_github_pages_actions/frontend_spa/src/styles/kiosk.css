@@ -194,3 +194,16 @@ body.kiosk-mode-active .app-main {
     grid-template-columns: 1fr;
   }
 }
+/* Manter os quatro quadrantes no enquadramento. As listas extensas avançam em blocos. */
+@media (min-width: 1025px) and (min-height: 650px) {
+  #page-kiosk .kiosk-shell { height: 100dvh; box-sizing: border-box; padding: 1.5vh 1.2vw; gap: 1.5vh; }
+  #page-kiosk .kiosk-topbar { padding: 1vh 1vw; gap: .7vw; }
+  #page-kiosk .kiosk-grid-4 { min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 1.5vh; }
+  #page-kiosk .kiosk-quadrant { padding: 1.4vh 1vw; gap: 1vh; min-height: 0; }
+  #page-kiosk .kiosk-list { min-height: 0; gap: .8vh; }
+  #page-kiosk .kiosk-card-row { flex-shrink: 0; padding: .8vh .7vw; }
+  #page-kiosk .kiosk-kpi-grid { min-height: 0; gap: 1vh; }
+  #page-kiosk .kiosk-kpi-box { padding: 1vh .8vw; }
+  #page-kiosk .kiosk-kpi-value { font-size: clamp(24px,4vh,42px); }
+  #page-kiosk .kiosk-kpi-label { font-size: clamp(12px,1.65vh,18px); }
+}

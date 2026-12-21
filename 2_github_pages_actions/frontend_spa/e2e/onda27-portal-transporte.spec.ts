@@ -137,6 +137,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
       }
 
       if (action === 'submeterInscricaoNativa') {
+        expect(payload.paradaPreferencialId).toBe('par-1');
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -228,7 +229,9 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
 
     // Visitantes recebem orientação para entrar na Área do Estudante.
     await page.click('#btnConsultarCpf');
-    await expect(page.locator('#consultaResultadoBox')).toContainText('Entre na Área do Estudante');
+    await expect(page.locator('#authLoginIdent')).toBeVisible();
+    await expect(page.locator('#authLoginPapel')).toHaveValue('ESTUDANTE');
+    await page.click('#btnFecharPortalLoginModal');
 
     // 2. Stepper de Inscrição (4 etapas + substituição pontual na etapa 4)
     await abrirSecaoPortal(page, 'inscricao');
@@ -246,6 +249,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
 
     await expect(page.locator('#inscStep3')).toBeVisible();
     await page.selectOption('#inscRotaId', 'rota-1');
+    await page.selectOption('#inscParadaRef', 'par-1');
     await page.check('input[name="inscTurnos"][value="NOTURNO"]');
     await page.check('input[name="inscDias"][value="SEG"]');
     await page.click('#btnStep3Avancar');
@@ -309,7 +313,7 @@ test.describe('Onda 27 — Portal Dual-PWA (/transporte/) E2E & WCAG 2.2 AA', ()
       buffer: PNG_1X1,
     });
     await page.click('#btnConfirmarResgate');
-    await expect(page.locator('#resgateListaBox')).toContainText('EM_ANALISE');
+    await expect(page.locator('#resgateListaBox')).toContainText('Em análise');
     await abrirSecaoPortal(page, 'conta');
 
     // 5. Auditoria WCAG 2.2 AA nos 2 temas (Claro e Escuro)

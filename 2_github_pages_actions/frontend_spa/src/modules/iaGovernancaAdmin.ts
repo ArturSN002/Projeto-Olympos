@@ -307,7 +307,7 @@ function renderPanel(root: HTMLElement, st: IaStatusPayload, wh: WebhookSecurity
         }, 30_000);
         const data = await resp.json().catch(() => ({}));
         if (resp.ok && data.ok) {
-          toast(`Recatalogação concluída: ${data.recatalogados || 0} ato(s) enriquecido(s)!`);
+          toast(data.limitado ? 'Cota atingida. Tente novamente mais tarde.' : `Atualizados ${data.recatalogados || 0} atos · ${data.restantes || 0} pendentes`, !!data.limitado);
           if (statusMsg) statusMsg.textContent = `Analisados: ${data.totalAnalisados || 0} • Atualizados: ${data.recatalogados || 0}`;
           void mountIaGovernancaAdmin(root.id);
         } else {

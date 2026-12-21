@@ -3,7 +3,16 @@ import { PDFDocument } from 'pdf-lib';
 import { OFFLINE_CARTEIRA_STORAGE_KEY } from '../src/shared/transporte/carteiraEngine';
 import { abrirSecaoPortal } from './helpers/portalTransporteNav';
 
-const cpf = '529.104.837-97';
+// Identificador sintético gerado para o ambiente simulado, sem CPF literal no repositório.
+function cpfDeTeste(): string {
+  const digitos = Array.from({ length: 9 }, (_, indice) => (7 * indice + 3) % 10);
+  for (const peso of [10, 11]) {
+    const soma = digitos.reduce((s, n, i) => s + n * (peso - i), 0);
+    digitos.push(((soma * 10) % 11) % 10);
+  }
+  return digitos.join('').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+}
+const cpf = cpfDeTeste();
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const token = 'sessao-estudante-sintetica';
 const residenciaAnterior = '11111111-1111-4111-8111-111111111111';
@@ -46,7 +55,8 @@ test('renova a inscrição autenticada e retoma a substituição de PDF na mesma
       case 'getListsInscricao':
         await route.fulfill({ json: {
           ok: true, semestreAtual: { id: 'semestre-e2e', codigo: '2026_2', label: '2026.2' },
-          rotas: [{ id: 'rota-e2e', codigo: '01', nome: 'Rota de Homologação' }], paradas: [],
+          rotas: [{ id: 'rota-e2e', codigo: '01', nome: 'Rota de Homologação' }],
+          paradas: [{ id: 'ponto-e2e', rota_id: 'rota-e2e', nome: 'Ponto de homologação' }],
         } });
         return;
       case 'verificarCpfRenovacao':
@@ -55,7 +65,7 @@ test('renova a inscrição autenticada e retoma a substituição de PDF na mesma
         await route.fulfill({ json: {
           ok: true, dadosPreenchimento: {
             nomeCompleto: 'Estudante de Homologação', dataNascimento: '2005-02-08', email: 'estudante@example.test',
-            telefone: '(84) 00000-0000', instituicaoEnsino: 'Instituição de Homologação', rotaId: 'rota-e2e',
+            telefone: '(84) 00000-0000', instituicaoEnsino: 'Instituição de Homologação', rotaId: 'rota-e2e', paradaPreferencialId: 'ponto-e2e',
             turnos: ['MATUTINO'], diasSemana: ['SEG'],
           },
         } });
@@ -80,6 +90,7 @@ test('renova a inscrição autenticada e retoma a substituição de PDF na mesma
         expect(route.request().headers()['x-transporte-session']).toBe(token);
         expect(payload.anexoIds).toHaveLength(4);
         expect(payload.semestreId).toBe('semestre-e2e');
+        expect(payload.paradaPreferencialId).toBe('ponto-e2e');
         renovou = true;
         await route.fulfill({ json: { ok: true, idAluno: 'CM-E2E-039', mensagem: 'Renovação protocolada.' } });
         return;
@@ -110,6 +121,7 @@ test('renova a inscrição autenticada e retoma a substituição de PDF na mesma
   await page.locator('#btnStep1Avancar').click();
   await expect(page.locator('#inscNomeCompleto')).toHaveValue('Estudante de Homologação');
   await page.locator('#btnStep2Avancar').click();
+  await expect(page.locator('#inscParadaRef')).toHaveValue('ponto-e2e');
   await page.locator('#btnStep3Avancar').click();
   for (const tipo of ['FOTO_3X4', 'IDENTIDADE', 'COMPROVANTE_RESIDENCIA', 'DECLARACAO_VINCULO']) {
     await page.locator('#fileSlot_' + tipo).setInputFiles({ name: 'documento.png', mimeType: 'image/png', buffer: png });
@@ -138,7 +150,7 @@ test('renova a inscrição autenticada e retoma a substituição de PDF na mesma
   expect(tentativas).toHaveLength(2);
   expect(tentativas[0]).toEqual(tentativas[1]);
   await page.locator('#btnConfirmarResgate').click();
-  await expect(page.locator('#resgateListaBox')).toContainText('EM_ANALISE');
+  await expect(page.locator('#resgateListaBox')).toContainText('Cadastro em análise documental');
   expect(confirmacoes).toBe(1);
   expect(await page.locator('html').evaluate((el) => el.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });

@@ -20,7 +20,7 @@ let activeMemoriaEditando: Record<string, any> | null = null;
 
 export function carregarConfiguracaoBoletimEmails(): void {
   const salvo = localStorage.getItem('olympos_boletim_emails') || '';
-  const inCfg = document.getElementById('configBoletimEmailInput') as HTMLInputElement | null;
+  const inCfg = document.getElementById('configBoletimEmailInput') as HTMLTextAreaElement | null;
   const inDiario = document.getElementById('diarioBoletimEmailInput') as HTMLInputElement | null;
   if (inCfg && !inCfg.value) inCfg.value = salvo;
   if (inDiario && !inDiario.value) inDiario.value = salvo;
@@ -46,7 +46,7 @@ export function carregarConfiguracaoBoletimEmails(): void {
 export function salvarBoletimEmails(emails: string): void {
   const clean = String(emails || '').trim();
   localStorage.setItem('olympos_boletim_emails', clean);
-  const inCfg = document.getElementById('configBoletimEmailInput') as HTMLInputElement | null;
+  const inCfg = document.getElementById('configBoletimEmailInput') as HTMLTextAreaElement | null;
   const inDiario = document.getElementById('diarioBoletimEmailInput') as HTMLInputElement | null;
   if (inCfg) inCfg.value = clean;
   if (inDiario) inDiario.value = clean;
@@ -93,16 +93,28 @@ export function salvarBoletimEmails(emails: string): void {
   }
 }
 
-export function testarEnvioBoletim(): void {
-  const inCfg = document.getElementById('configBoletimEmailInput') as HTMLInputElement | null;
-  const emails = inCfg ? inCfg.value.trim() : '';
-  showToast('Enviando boletim de teste para ' + (emails || 'destinatários configurados') + '...');
+export async function testarEnvioBoletim(): Promise<void> {
+  const inCfg = document.getElementById('configBoletimEmailInput') as HTMLTextAreaElement | null;
+  const enderecos = [...new Set((inCfg?.value || '').split(/[,;\n]+/).map(v => v.trim()).filter(Boolean))];
+  if (!enderecos.length || enderecos.some(v => !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v))) {
+    showToast('Confira os endereços de e-mail antes de enviar o teste.', true);
+    inCfg?.focus();
+    return;
+  }
+  const emails = enderecos.join(', ');
+  if (!await window.OlymposDialog?.confirmarAcao?.({
+    title: 'Conferir destinatários',
+    message: 'Enviar o boletim de teste para ' + emails + '?',
+    confirmLabel: 'Enviar teste'
+  })) return;
+  showToast('Enviando boletim de teste…');
   if (window.OlymposApi && typeof window.OlymposApi.chamar === 'function') {
     window.OlymposApi.chamar(
       'prometheus_test_email',
       { destinatarios: emails },
       (res: any) => {
-        showToast((res && res.mensagem) || 'Disparo de teste concluído com sucesso!');
+        const confirmado = res?.ok === true;
+        showToast(res?.mensagem || (confirmado ? 'Envio de teste confirmado.' : 'Não foi possível confirmar o envio.'), !confirmado);
       },
       (err: any) => {
         showToast('Falha no teste: ' + (err?.message || ''), true);

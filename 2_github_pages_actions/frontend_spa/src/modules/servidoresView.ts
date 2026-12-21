@@ -25,7 +25,7 @@ let filtroRegime = 'todos';
 let filtroVinculos = 'todos';
 let ordenacaoAtiva = 'nome_asc';
 let paginaAtual = 1;
-const itensPorPagina = 20;
+const itensPorPagina = window.matchMedia('(max-width: 640px)').matches ? 8 : 20;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let listaFiltradaCache: any[] = [];
 let servidorModalAtivo: any = null;
@@ -156,7 +156,7 @@ function calcularAuditoriaCf88(vinculos: any[], cargaTotal: number) {
       badgeClass: 'pill-red',
       badgeTexto: 'Inacumulável CF/88',
       licito: false,
-      parecer: 'Acúmulo vedação expressa: Cargos não contemplados nas hipóteses taxativas do Art. 37, XVI da CF/88.'
+      parecer: 'Acúmulo com vedação expressa: Cargos não contemplados nas hipóteses taxativas do Art. 37, XVI da CF/88.'
     };
   }
 
@@ -459,12 +459,20 @@ function renderizarTabela(listaPaginada: any[]): void {
       `<td data-label="Ref. Transparência"><span class="pill-badge pill-gold" style="font-size: 11px;">${escapeHtml(refTransp)}</span></td>` +
       `<td data-label="Lotação Principal"><span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(lotacaoPrin)}</span></td>` +
       `<td data-label="Auditoria CF/88"><span class="pill-badge ${auditoria.badgeClass}" style="font-size: 11px;">${escapeHtml(auditoria.badgeTexto)}</span></td>` +
-      `<td data-label="Ações" class="text-right"><button type="button" class="btn btn-secondary btn-sm btn-abrir-dossie-tab" aria-label="Dossiê de ${escapeHtml(d.nome)}" data-nome="${escapeHtml(d.nome)}">Dossiê</button></td>` +
+      `<td data-label="Ações" class="text-right"><button type="button" class="btn btn-secondary btn-sm btn-abrir-dossie-tab" aria-label="Dossiê de ${escapeHtml(d.nome)}" data-nome="${escapeHtml(d.nome)}">Dossiê</button><button type="button" class="btn btn-secondary btn-sm detalhar-vinculo" aria-expanded="false">Mais dados</button></td>` +
       '</tr>';
   });
 
   tbody.innerHTML = html;
 
+  tbody.querySelectorAll<HTMLButtonElement>('.detalhar-vinculo').forEach((botao) => {
+      botao.addEventListener('click', (evento) => {
+        evento.stopPropagation();
+        const aberto = botao.closest('tr')?.classList.toggle('expandido') ?? false;
+        botao.setAttribute('aria-expanded', String(aberto));
+        botao.textContent = aberto ? 'Menos dados' : 'Mais dados';
+      });
+    });
   tbody.querySelectorAll<HTMLButtonElement>('.btn-abrir-dossie-tab').forEach((btn) => {
     btn.addEventListener('click', function (this: HTMLButtonElement, e: MouseEvent) {
       e.stopPropagation();
@@ -549,7 +557,7 @@ function sincronizarChipsEPersistenciaServidores(): void {
   if (filtroRegime !== 'todos') nextState.filtroRegime = filtroRegime;
   if (filtroVinculos !== 'todos') nextState.filtroVinculos = filtroVinculos;
   if (ordenacaoAtiva !== 'nome_asc') nextState.ordenacaoAtiva = ordenacaoAtiva;
-  saveModuleFilters('servidores', nextState);
+  if (window.OlymposApp?.getSession?.()?.perfil) saveModuleFilters('servidores', nextState);
 
   const chips: ActiveFilterChip[] = [];
   if (termoBusca.trim()) chips.push({ key: 'termoBusca', label: 'Busca', value: termoBusca.trim() });
@@ -696,7 +704,7 @@ function revelarPiiAuditadoModal(dossie: any): void {
   const justificativa = justInput ? String(justInput.value || '').trim() : '';
   if (justificativa.length < 5) {
     resultEl.classList.remove('hidden');
-    resultEl.innerHTML = '<div style="padding:10px 12px; border-radius:8px; border:1px solid #ef4444; color:#b91c1c; font-size:12.5px;">Informe uma justificativa formal com pelo menos 5 caracteres para registro em <code>audit_logs</code>.</div>';
+    resultEl.innerHTML = '<div style="padding:10px 12px; border-radius:8px; border:1px solid #ef4444; color:#b91c1c; font-size:12.5px;">Informe uma justificativa formal com pelo menos 5 caracteres para registro em <code>histórico de acessos</code>.</div>';
     justInput?.focus();
     return;
   }
@@ -824,7 +832,7 @@ function abrirDossieModal(nomeOuMatricula: string): void {
   const piiBoxHtml = podeRevelarPii
     ? '<div id="piiRevealBoxDossie" style="margin-top: 14px; padding: 14px; background: var(--bg-tonal); border: 1px dashed var(--border-hairline); border-radius: 8px;">' +
         '<div style="font-size: 13px; font-weight: 700; margin-bottom: 6px;">Decifração Pontual LGPD (Cofre Supabase pgcrypto)</div>' +
-        '<label for="inputJustificativaPiiDossie" style="display:block; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">Justificativa obrigatória da consulta (registrada em <code>audit_logs</code>):</label>' +
+        '<label for="inputJustificativaPiiDossie" style="display:block; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">Justificativa obrigatória da consulta (registrada em <code>histórico de acessos</code>):</label>' +
         '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
           '<input type="text" id="inputJustificativaPiiDossie" class="input-clean" style="flex:1 1 240px;" placeholder="Ex.: Conferência de portaria / acúmulo funcional..." />' +
           '<button type="button" id="btnRevelarPiiDossie" class="btn btn-secondary btn-sm">Revelar dados sensíveis (Auditado)</button>' +
@@ -948,15 +956,14 @@ function init(): void {
   const viewSection = document.getElementById('page-servidores');
   if (!viewSection) return;
 
-  const savedFilters = loadModuleFilters('servidores');
-  if (savedFilters) {
-    termoBusca = savedFilters.termoBusca || '';
-    filtroEnte = savedFilters.filtroEnte || 'todos';
-    filtroCargo = savedFilters.filtroCargo || 'todos';
-    filtroRegime = savedFilters.filtroRegime || 'todos';
-    filtroVinculos = savedFilters.filtroVinculos || 'todos';
-    ordenacaoAtiva = savedFilters.ordenacaoAtiva || 'nome_asc';
-  }
+  if (debounceTimer) clearTimeout(debounceTimer);
+  const savedFilters = loadModuleFilters('servidores') ?? {};
+  termoBusca = savedFilters.termoBusca || '';
+  filtroEnte = savedFilters.filtroEnte || 'todos';
+  filtroCargo = savedFilters.filtroCargo || 'todos';
+  filtroRegime = savedFilters.filtroRegime || 'todos';
+  filtroVinculos = savedFilters.filtroVinculos || 'todos';
+  ordenacaoAtiva = savedFilters.ordenacaoAtiva || 'nome_asc';
 
   const buscaInput = document.getElementById('servidorBuscaInput') as (HTMLInputElement & BoundElement) | null;
   if (buscaInput) buscaInput.value = termoBusca;
@@ -995,6 +1002,7 @@ function init(): void {
       const valor = this.value;
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
+        if (!window.OlymposApp?.getSession?.()?.perfil) return;
         termoBusca = valor;
         atualizarConsultaCompleta();
       }, 200);

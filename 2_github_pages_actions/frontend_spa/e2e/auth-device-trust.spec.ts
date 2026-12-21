@@ -89,6 +89,8 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     });
 
     await page.goto('/#visao-geral');
+    await expect(page.locator('#page-visao-geral')).toBeVisible();
+    await expect(page.locator('#view-root')).not.toHaveAttribute('aria-busy', 'true');
     await expect(page.locator('#page-visao-geral #homeMemoriasPanel')).toHaveCount(0);
 
     await page.goto('/#configuracoes');
@@ -131,8 +133,12 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     if (await overflowBtn.isVisible()) {
       await overflowBtn.click();
       const popover = tabsContainer.locator('ui5-responsive-popover');
-      await expect(popover.getByText('Personas & Memórias')).toBeVisible();
-      await expect(popover.getByText('Automações & Notificações')).toBeVisible();
+      // Conforme a largura, a quinta opção pode permanecer visível na barra.
+      for (const name of ['Personas & Memórias', 'Automações & Notificações']) {
+        const aba = tabsContainer.getByRole('tab', { name });
+        if (await aba.isVisible()) await expect(aba).toBeVisible();
+        else await expect(popover.getByText(name)).toBeVisible();
+      }
       await expect(popover.getByText('Auditoria & DR')).toBeHidden();
     } else {
       await expect(tabsContainer.getByRole('tab', { name: 'Personas & Memórias' })).toBeVisible();

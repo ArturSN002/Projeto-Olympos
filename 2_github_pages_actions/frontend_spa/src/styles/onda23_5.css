@@ -410,9 +410,9 @@ olympos-copy-chip {
   .olympos-floating-tooltip.is-anchor-positioned {
     position: fixed;
     inset: auto;
-    margin: 0 0 8px 0;
+    margin: 8px 0 0;
     position-anchor: --olympos-active-tooltip-anchor;
-    position-area: block-start center;
+    position-area: block-end center;
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
   }
 }

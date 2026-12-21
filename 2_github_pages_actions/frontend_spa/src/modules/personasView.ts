@@ -156,7 +156,14 @@ function bindEvents(): void {
     });
   }
 
-  bind('syncApoloBtn', 'click', () => {
+  bind('syncApoloBtn', 'click', async () => {
+    const mensagem = 'Ler as pastas de 2026 para atualizar os contadores da memória de Apolo no Google Docs?';
+    const confirmar = window.OlymposDialog?.confirmarAcao;
+    if (!confirmar) {
+      window.OlymposApp.showToast('Confirmação indisponível. Recarregue a página.', true);
+      return;
+    }
+    if (!(await confirmar({ title: 'Atualizar memória de Apolo', message: mensagem, confirmLabel: 'Atualizar' }))) return;
     window.OlymposApp.showToast('Sincronizando pastas 2026 com a memória Google Docs de Apolo...');
     window.OlymposApi.chamar('olho_apolo_sync', {}, (res: any) => {
       if (res && res.ok) {
@@ -170,19 +177,26 @@ function bindEvents(): void {
   });
 
   bind('snapshotDedaloBtn', 'click', () => {
-    window.OlymposApp.showToast('Gerando Snapshot Consolidado de Dédalo no Google Drive...');
+    window.OlymposApp.showToast('Criando cópia das memórias no Drive…');
     window.OlymposApi.chamar('snapshot_dedalo', {}, (res: any) => {
       if (res && res.ok) {
-        window.OlymposApp.showToast(`Snapshot gerado: ${res.arquivoSnapshot || 'Backup concluído'}`);
+        window.OlymposApp.showToast(`Cópia criada · ${res.arquivoSnapshot || 'Backup concluído'}`);
         if (res.url) window.open(res.url, '_blank', 'noopener,noreferrer');
       } else {
-        window.OlymposApp.showToast((res && res.mensagem) || 'Falha ao gerar snapshot.', true);
+        window.OlymposApp.showToast((res && res.mensagem) || 'Falha ao criar a cópia.', true);
       }
     });
   });
 
-  bind('syncDocsToSupabaseBtn', 'click', () => {
-    window.OlymposApp.showToast('Importando deltas dos 22 Google Docs para o Supabase (SSOT)...');
+  bind('syncDocsToSupabaseBtn', 'click', async () => {
+    const mensagem = 'Ler as memórias do Google Docs e gravar as alterações na base do Hub?';
+    const confirmar = window.OlymposDialog?.confirmarAcao;
+    if (!confirmar) {
+      window.OlymposApp.showToast('Confirmação indisponível. Recarregue a página.', true);
+      return;
+    }
+    if (!(await confirmar({ title: 'Importar memórias', message: mensagem, confirmLabel: 'Importar' }))) return;
+    window.OlymposApp.showToast('Importando alterações dos documentos para o Hub…');
     window.OlymposApi.chamar('memorias_sync_from_docs', {}, (res: any) => {
       if (res && res.ok) {
         window.OlymposApp.showToast(res.mensagem || 'Docs sincronizados para o Supabase!');
@@ -505,7 +519,7 @@ function renderizarGrade(lista: Array<Record<string, any>>): void {
             '</div>' +
             '<div class="memoria-badges-col">' +
               '<span class="pill-badge pill-docs">Google Docs</span>' +
-              `<span class="pill-badge pill-gold">${window.OlymposApp.escapeHtml(item.arquivo)}</span>` +
+              `<span class="pill-badge pill-gold">${window.OlymposApp.escapeHtml(String(item.arquivo || '').replace(/^_memoria_/i, 'Memória de ').replace(/\.md$/i, '').replace(/_/g, ' '))}</span>` +
               (item.statusSync === 'PENDENTE_DOC'
                 ? '<span class="pill-badge pill-gray">Sync pendente</span>'
                 : item.statusSync === 'ERRO_SYNC'

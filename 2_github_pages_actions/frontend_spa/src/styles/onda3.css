@@ -22,7 +22,7 @@
   gap: 12px;
 }
 
-.relatorios-print-brand h1 {
+.relatorios-print-brand h2 {
   font-size: 16px;
   font-weight: 800;
   margin: 0;
@@ -460,7 +460,8 @@ html.light-theme .radar-badge-prazo {
 
 .radar-badge-servidor {
   background: var(--accent-link-soft);
-  color: var(--accent-link);
+  color: light-dark(#104d9d, #a9d4ff);
+  font-size: .78rem;
   border-color: var(--accent-gold-border);
 }
 
@@ -627,4 +628,8 @@ html.light-theme .radar-badge-persona {
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+.bundle-export-bar [data-requer-arquivos][hidden] {
+  display: none !important;
 }

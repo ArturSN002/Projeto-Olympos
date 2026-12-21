@@ -414,6 +414,7 @@ export async function iniciarOnboardingSeNecessario(roleId?: string | null): Pro
   const resolvedRole = normalizeOnboardingRole(
     roleId || sessao?.perfil?.id || sessao?.profile?.role || 'VISITANTE'
   );
+  if (resolvedRole === 'VISITANTE') return false;
   const userId = String(sessao?.user?.id || sessao?.profile?.id || '').trim() || undefined;
 
   // 1. Checagem síncrona no perfil em sessão e cache local (evita importar driver.js se já visto)
@@ -427,7 +428,7 @@ export async function iniciarOnboardingSeNecessario(roleId?: string | null): Pro
   }
 
   // 2. Para operador autenticado sem onboarding_version_seen no objeto de sessão, confirma no Supabase
-  if (resolvedRole !== 'VISITANTE' && userId) {
+  if (userId) {
     const client = window.OlymposSupabase?.getClient?.();
     if (client) {
       try {

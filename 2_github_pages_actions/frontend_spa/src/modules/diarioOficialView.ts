@@ -242,14 +242,24 @@ function bindEvents(): void {
   });
 }
 
+function nomeOrgao(nome?: string): string {
+  const siglas = new Set(['SMEB', 'SME', 'RN', 'CME', 'IPRECON', 'SMAS', 'SEMED', 'CM']);
+  return String(nome || '').trim().replace(/\s+/g, ' ').split(' ').map((parte, i) => {
+    if (siglas.has(parte.toUpperCase())) return parte.toUpperCase();
+    const palavra = parte.toLocaleLowerCase('pt-BR');
+    return i && /^(do|da|de|dos|das|e)$/.test(palavra) ? palavra : palavra.replace(/^./, v => v.toLocaleUpperCase('pt-BR'));
+  }).join(' ');
+}
+
 function atualizarOpcoesSecretaria(): void {
   const sel = document.getElementById('prometheusSecretariaFilter') as HTMLSelectElement | null;
   if (!sel) return;
-  const prev = secretariaRestauradaPendente || sel.value || 'TODAS';
+  const anterior = secretariaRestauradaPendente || sel.value || 'TODAS';
+  const prev = anterior === 'TODAS' ? anterior : nomeOrgao(anterior);
   secretariaRestauradaPendente = '';
   const secs = new Set<string>();
   publicacoesUnificadas.forEach((p) => {
-    const s = String(p.secretariaOrigem || '').trim();
+    const s = nomeOrgao(p.secretariaOrigem || p.setor);
     if (s) secs.add(s);
   });
   const sorted = Array.from(secs).sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -630,7 +640,7 @@ function renderizarTabela(): void {
       matchEscopo = p.escopoOrgao === 'CAMARA_MUNICIPAL';
     }
 
-    const matchSecOrig = secOrigFilter === 'TODAS' || (p.secretariaOrigem || p.setor) === secOrigFilter;
+    const matchSecOrig = secOrigFilter === 'TODAS' || nomeOrgao(p.secretariaOrigem || p.setor) === nomeOrgao(secOrigFilter);
     if (!matchPeriod || !matchSector || !matchEscopo || !matchSecOrig) return false;
     if (!termFilter) return true;
     const blob = [
@@ -773,7 +783,7 @@ function renderizarTabela(): void {
   pag.items.forEach((item: PublicacaoUnificadaItem) => {
     const tr = document.createElement('tr');
     const escFn = window.OlymposApp.escapeHtml;
-    const origem = item.secretariaOrigem || item.setor;
+    const origem = nomeOrgao(item.secretariaOrigem || item.setor);
     const categoria = (item.categoria || 'Ato oficial').replace(/_/g, ' ');
     const detalhes = [
       item.servidores?.length ? `Servidores: ${item.servidores.join(', ')}` : '',
@@ -789,7 +799,7 @@ function renderizarTabela(): void {
     const pdf = /\.pdf(?:$|[?#])/i.test(href) || href.includes('drive.google.com/file/');
     const acao = pasta ? 'Abrir pasta' : pdf ? 'Abrir PDF' : 'Ver matéria';
     const resumo = item.resumoIa
-      ? `<details class="diario-resumo-details"><summary>Resumo por IA</summary><p>${escFn(item.resumoIa)}</p>${item.modeloIa ? `<small>Modelo · ${escFn(item.modeloIa)}</small>` : ''}</details>`
+      ? `<div class="diario-resumo-details"><strong>Resumo por IA</strong><p>${escFn(item.resumoIa)}</p>${item.modeloIa ? `<small>Modelo · ${escFn(item.modeloIa)}</small>` : ''}</div>`
       : '';
     tr.className = 'diario-ato';
     tr.innerHTML = `
@@ -803,9 +813,11 @@ function renderizarTabela(): void {
       </td>
       <td data-label="Ato Oficial">
         <div class="diario-card-title">${escFn(item.titulo)}</div>
-        ${detalhes.length ? `<small>${escFn(detalhes.join(' · '))}</small>` : ''}
+      ${detalhes.length || resumo || tags.length ? '<details><summary>Detalhes do ato</summary>' : ''}
+      ${detalhes.length ? `<small>${escFn(detalhes.join(' · '))}</small>` : ''}
         ${resumo}
-        ${tags.length ? `<div class="diario-tags-row">${tags.map(tag => `<span>#${escFn(tag)}</span>`).join('')}</div>` : ''}
+      ${tags.length ? `<div class="diario-tags-row">${tags.map(tag => `<span>#${escFn(tag)}</span>`).join('')}</div>` : ''}
+      ${detalhes.length || resumo || tags.length ? '</details>' : ''}
       </td>
       <td data-label="Documento" class="text-right">
         ${href ? `<a href="${escFn(href)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="${acao} — ${escFn(item.titulo)}">${acao} ↗</a>` : '<span class="text-muted">Sem link</span>'}

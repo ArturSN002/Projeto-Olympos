@@ -296,7 +296,7 @@ function renderPainel(root: HTMLElement, resumo: ResumoExecutivoGabinete, loadin
             <span class="exec-status-pill ${drClass}">Backup: ${escapeHtml(resumo.drUltimaExecucao)} • Falhas Sync: ${resumo.syncFalhasRecentes}</span>
           </article>
         </div>
-        <div id="execSlaChartWrap" class="olympos-exec-chart-wrap${mostrarGraficoSla ? '' : ' hidden'}" aria-label="Distribuição de SLA de Chamados"></div>
+        <div id="execSlaChartWrap" class="olympos-exec-chart-wrap${mostrarGraficoSla ? '' : ' hidden'}"></div>
       </div>
     </section>
   `;
@@ -310,7 +310,7 @@ function renderPainel(root: HTMLElement, resumo: ResumoExecutivoGabinete, loadin
             labels: ['No prazo', 'Atrasados'],
             values: [resumo.chamadosNoPrazo, resumo.chamadosAtrasados],
             colors: ['#10b981', '#ef4444'],
-            ariaLabel: 'Distribuição de SLA de Chamados abertos',
+            ariaLabel: 'Chamados abertos no prazo e em atraso',
           }),
         )
         .catch(() => {});

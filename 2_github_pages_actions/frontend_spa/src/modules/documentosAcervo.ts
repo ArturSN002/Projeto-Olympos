@@ -66,7 +66,10 @@ interface AcervoInstanceState {
 
 const instances = new Map<string, AcervoInstanceState>();
 
+import { categoriasDocumentais } from '../core/rotulos';
+
 const SUBCATEGORIA_LABELS: Record<string, string> = {
+  ...categoriasDocumentais,
   GERAL: 'Expedidas (Docs)',
   LICENCA: 'Licença',
   LICENCA_PUBLICADA: 'Licença Publicada',
@@ -484,7 +487,7 @@ function renderizarTabela(st: AcervoInstanceState): void {
   for (const row of st.items) {
     const numFmt = row.numero !== null && row.numero !== undefined
       ? `${String(row.numero).padStart(3, '0')}/${row.ano || 2026}`
-      : `--/${row.ano || 2026}`;
+      : `Número não informado${row.ano ? ' · ' + row.ano : ''}`;
     const subcatLbl = SUBCATEGORIA_LABELS[row.subcategoria] || row.subcategoria;
     const siglaSetorLbl = row.sigla_setor || row.setor_codigo || 'GS';
     const isGdoc = !row.mime_type || row.mime_type === 'application/vnd.google-apps.document';

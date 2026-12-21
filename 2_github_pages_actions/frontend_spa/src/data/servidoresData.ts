@@ -4,6 +4,7 @@
  * Abrange os 5 Quadros Funcionais: Docente, Administrativo, Apoio, Técnico e Operacional.
  * Conformidade estrita com a LGPD: CPFs mascarados no padrão ###.XXX.XXX-## sem dígitos verificadores reais.
  */
+import resumoPublicado from '../../data/resumo_kpis.json';
 import type { ServidorSSOT } from '../types/olympos';
 
 export interface ResumoKpisFolha {
@@ -1237,32 +1238,7 @@ export let OLYMPOS_SERVIDORES_UNIFICADOS: ServidorSSOT[] = ([] as ServidorSSOT[]
 );
 
 let BASE_CONSOLIDADA_DINAMICA: ServidorSSOT[] | null = null;
-export const RESUMO_OFICIAL_FALLBACK: ResumoKpisFolha = {
-  competencia: "2026-11",
-  atualizado_em: "2026-11-09T00:02:43.748330+00:00",
-  total_acervo: 47270,
-  total_municipais: 27108,
-  total_estaduais: 20162,
-  total_multiplos: 3654,
-  total_entes: 15,
-  por_ente: {
-    "Governo do Estado do Rio Grande do Norte": 20162,
-    "Parnamirim": 5855,
-    "Natal": 4756,
-    "Ceará-Mirim": 3634,
-    "Macaíba": 2455,
-    "Nísia Floresta": 1991,
-    "Extremoz": 1586,
-    "Touros": 1376,
-    "João Câmara": 1173,
-    "Poço Branco": 992,
-    "Monte Alegre": 820,
-    "Ielmo Marinho": 784,
-    "São Paulo do Potengi": 702,
-    "Taipú": 693,
-    "Rio do Fogo": 291
-  }
-};
+export const RESUMO_OFICIAL_FALLBACK: ResumoKpisFolha = resumoPublicado;
 let RESUMO_KPIS_DINAMICO: ResumoKpisFolha | null = null;
 let promessaCarregamentoBase: Promise<ServidorSSOT[]> | null = null;
 
@@ -1481,18 +1457,20 @@ export const OlymposServidores = {
               RESUMO_KPIS_DINAMICO = resp.data;
               return resp.data;
             }
-            return lerArquivoLocal();
+            return null;
           })
-          .catch(() => lerArquivoLocal());
+          .catch(() => null)
+          .then((resumo: ResumoKpisFolha | null) => resumo ?? arquivoOuResumoPublicado());
       }
     } catch {
       // ignora erro RPC
     }
 
-    return lerArquivoLocal().catch(() => {
-      RESUMO_KPIS_DINAMICO = RESUMO_OFICIAL_FALLBACK;
-      return RESUMO_OFICIAL_FALLBACK;
-    });
+    return arquivoOuResumoPublicado();
+
+    function arquivoOuResumoPublicado(): Promise<ResumoKpisFolha> {
+      return lerArquivoLocal().catch(() => RESUMO_OFICIAL_FALLBACK);
+    }
   },
 
   obterPorEnte(enteId: string): ServidorSSOT[] {

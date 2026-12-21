@@ -5,7 +5,8 @@
               <button type="button" class="hub-news-link" id="btnVisitanteIrNoticias" aria-controls="municipalNewsSection">Ir às notícias ↓</button>
             </div>
             <div id="datasEscolaresPublicas" aria-live="polite">Consultando o calendário escolar…</div>
-          </section>
+            <button type="button" class="hub-news-link" id="btnConhecerPortal">Conhecer o portal</button>
+  </section>
 
           <section id="visaoGeralDraftsStrip" class="olympos-drafts-strip hidden" role="region" aria-label="Rascunhos em andamento" style="display: none;"></section>
 
@@ -19,7 +20,8 @@
                   <button id="editOficioBtn" class="btn-mini" title="Ajustar contador oficial" data-requires-auth="true" data-perm="oficios.reservar_ajustar">Ajustar</button>
                 </div>
               </div>
-              <div class="stat-value" id="kpiProximoOficio">--</div>
+              <div class="stat-value" id="kpiProximoOficio">Consultando série…</div><small id="consultaSerieOficio" role="status"></small>
+              <button type="button" id="reconsultarOficioBtn" class="btn-mini" hidden>Consultar série novamente</button>
               <div class="stat-meta" id="kpiUltimoOficio">
                 <span>Último emitido: --</span>
                 <a href="https://docs.google.com/document/d/1ZXTlg2Wk5IKZ2Sg84HOnlePCOihccPFcYTd67wHUgkM/edit" target="_blank" rel="noopener noreferrer" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">Memória de Apolo ↗</a>
@@ -35,7 +37,8 @@
                   <button id="editPortariaBtn" class="btn-mini" title="Ajustar contador oficial" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE" data-perm="portarias.numerar_reservar">Ajustar</button>
                 </div>
               </div>
-              <div class="stat-value" id="kpiProximaPortaria">--</div>
+              <div class="stat-value" id="kpiProximaPortaria">Consultando série…</div><small id="consultaSeriePortaria" role="status"></small>
+              <button type="button" id="reconsultarPortariaBtn" class="btn-mini" hidden>Consultar série novamente</button>
               <div class="stat-meta" id="kpiUltimaPortaria">
                 <span>Última emitida: --</span>
                 <a href="https://docs.google.com/document/d/1ZXTlg2Wk5IKZ2Sg84HOnlePCOihccPFcYTd67wHUgkM/edit" target="_blank" rel="noopener noreferrer" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">Memória de Apolo ↗</a>
@@ -52,7 +55,7 @@
                 <h2 id="operacoesModularesTitle" class="section-title">Acessos do setor</h2>
               </div>
               <div class="header-actions" id="operacoesModularesDriveActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympo <span class="external-arrow">↗</span></a>
+                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympos <span class="external-arrow">↗</span></a>
                 <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="edit"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
               </div>
             </div>
@@ -172,7 +175,8 @@
               </div>
             </div>
             <div id="municipalNewsStatus" class="municipal-news-status">Carregando matérias oficiais...</div>
-            <div id="municipalNewsGrid" class="municipal-news-grid"></div>
+            <p id="noticiasContagem" role="status" class="section-desc"></p>
+          <div id="municipalNewsGrid" class="municipal-news-grid"></div>
             <div class="municipal-news-footer-links">
               <a href="https://cearamirim.rn.gov.br/" target="_blank" rel="noopener noreferrer" class="folder-chip" data-news-footer-source="prefeitura">Portal da Prefeitura ↗</a>
               <a href="https://www.cearamirim.rn.leg.br/" target="_blank" rel="noopener noreferrer" class="folder-chip" data-news-footer-source="camara">Portal da Câmara Municipal ↗</a>

@@ -99,6 +99,7 @@ export function inicializarMapa(onMapClickValidar: () => void): void {
 
     aplicarCamadaBaseMapa();
     markersLayer = window.L.layerGroup().addTo(leafletMap);
+  leafletMap.on('zoomend', renderizarMarcadores);
     leafletMap.on('click', (e: any) => tratarCliqueMapa(e, onMapClickValidar));
 
     if (!themeObserverMapa && typeof MutationObserver !== 'undefined') {
@@ -159,6 +160,7 @@ export function renderizarMarcadores(): void {
   markersLayer.clearLayers();
   markerMap = {};
 
+  const grupos = new Map<string, { marker: any; fichas: string[] }>();
   const escolas = obterEscolasFiltradas();
   const canEdit = podeEditar();
 
@@ -215,9 +217,19 @@ export function renderizarMarcadores(): void {
         `<div class="escola-popup-actions"><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>${editActionsHtml}<a href="${rotaUrl}" target="_blank" rel="noopener" class="btn-map-action">${icCompass} Rota</a><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.copiarCoordenadas(${lat}, ${lng})">${icCopy} Copiar</button></div>` +
       '</div>';
 
-    marker.bindPopup(popupHtml);
+    const pixel = leafletMap.project([lat, lng], leafletMap.getZoom());
+    const chave = Math.round(pixel.x / 34) + ':' + Math.round(pixel.y / 34);
+    const grupo = grupos.get(chave) || { marker, fichas: [] };
+    grupo.fichas.push(popupHtml);
+    grupos.set(chave, grupo);
+    if (escola.id) markerMap[String(escola.id)] = grupo.marker;
+  });
+  grupos.forEach(({ marker, fichas }) => {
+    if (fichas.length > 1) {
+      marker.setIcon(window.L.divIcon({ className: 'escolas-agrupadas', html: String(fichas.length), iconSize: [36,36] }));
+    }
+    marker.bindPopup(fichas.join('<hr>'), { maxHeight: 300 });
     markersLayer.addLayer(marker);
-    if (escola.id) markerMap[String(escola.id)] = marker;
   });
 }
 
@@ -227,10 +239,8 @@ export function centralizarEscola(lat: unknown, lng: unknown, id?: string): void
   const nLng = parseFloat(String(lng));
   if (isNaN(nLat) || isNaN(nLng)) return;
 
-  leafletMap.flyTo([nLat, nLng], 15, { duration: 1.2 });
-  setTimeout(() => {
-    if (id && markerMap[id]) markerMap[id].openPopup();
-  }, 600);
+  leafletMap.setView([nLat, nLng], Math.max(16, leafletMap.getZoom()), { animate: false });
+  if (id && markerMap[id]) markerMap[id].openPopup();
 
   const outer = document.querySelector('.escola-map-outer') || document.getElementById('mapaEscolasCearaMirim');
   outer?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });

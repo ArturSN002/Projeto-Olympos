@@ -89,12 +89,13 @@ export function mountTelegramConfig(containerId: string): void {
   let currentPrefs: TelegramPreferencias = { ...DEFAULT_PREFS };
   let statusFeedback = '';
   let statusError = false;
+  let falhaConsulta = false;
 
   root.innerHTML =
     `<div class="telegram-config-card" id="${uidPrefix}-card">` +
       `<div class="telegram-status-row">` +
         `<div>` +
-          `<span class="section-eyebrow" style="font-size: 10px;">ALERTAS &amp; CONSULTAS RÁPIDAS • ZERO PII</span>` +
+          `<span class="section-eyebrow" style="font-size: 10px;">ALERTAS &amp; CONSULTAS RÁPIDAS</span>` +
           `<h3 style="margin: 2px 0 4px; font-size: 1.08rem;">Telegram Institucional (Alertas &amp; Consultas)</h3>` +
           `<p class="section-desc" style="margin: 0; font-size: 12.5px;">Receba alertas de prazos, pendências e Radar FEMURN ou consulte protocolos via <code>/status &lt;PROTOCOLO&gt;</code> e <code>/pendentes</code>.</p>` +
         `</div>` +
@@ -110,7 +111,7 @@ export function mountTelegramConfig(containerId: string): void {
         `<div class="telegram-pair-link-row">` +
           `<input type="text" id="${uidPrefix}-pair-url-input" class="telegram-pair-url" readonly aria-label="Link de pareamento do bot Telegram" />` +
           `<button type="button" id="${uidPrefix}-copy-link-btn" class="btn btn-secondary btn-sm">Copiar Link</button>` +
-          `<a id="${uidPrefix}-open-bot-link" href="https://t.me/OlymposSMEBBot" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Abrir Bot ↗</a>` +
+          `<a id="${uidPrefix}-open-bot-link" href="https://t.me/${TELEGRAM_BOT_USERNAME}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Abrir Bot ↗</a>` +
         `</div>` +
         `<div id="${uidPrefix}-pair-hint" style="font-size: 11.5px; color: var(--text-secondary);"></div>` +
       `</div>` +
@@ -166,7 +167,7 @@ export function mountTelegramConfig(containerId: string): void {
     if (statusBadge) {
       if (!currentVinculo) {
         statusBadge.className = 'pill-badge pill-gray';
-        statusBadge.textContent = 'Não vinculado';
+        statusBadge.textContent = falhaConsulta ? 'Consulta indisponível' : 'Não vinculado';
       } else if (currentVinculo.ativo) {
         statusBadge.className = 'pill-badge pill-green';
         statusBadge.textContent = currentVinculo.telegram_username
@@ -216,7 +217,12 @@ export function mountTelegramConfig(containerId: string): void {
     if (chkAnomalias) chkAnomalias.checked = currentPrefs.anomalias;
 
     if (unlinkBtn) unlinkBtn.classList.toggle('hidden', !currentVinculo);
-    if (testBtn) testBtn.disabled = !currentVinculo;
+    if (testBtn) {
+      testBtn.disabled = !currentVinculo?.ativo;
+      testBtn.textContent = currentVinculo?.telegram_username
+        ? 'Enviar teste para @' + currentVinculo.telegram_username
+        : 'Enviar teste para meu Telegram';
+    }
 
     if (feedbackEl) {
       feedbackEl.textContent = statusFeedback;
@@ -225,27 +231,28 @@ export function mountTelegramConfig(containerId: string): void {
   }
 
   async function carregarVinculo(): Promise<void> {
-    const client = window.OlymposSupabase?.getClient?.();
-    const authInfo = await getCurrentUserIdAndToken();
-    if (!client || !authInfo) {
-      currentVinculo = null;
-      statusFeedback = 'Faça login institucional para vincular seu Telegram.';
-      statusError = false;
-      renderState();
-      return;
-    }
-
+    if (refreshBtn?.disabled) return;
+    if (refreshBtn) refreshBtn.disabled = true;
+    if (testBtn) testBtn.disabled = true;
+    if (statusBadge) statusBadge.textContent = 'Consultando vínculo…';
+    falhaConsulta = false;
     try {
+      const client = window.OlymposSupabase?.getClient?.();
+      const authInfo = await getCurrentUserIdAndToken();
+      if (!client || !authInfo) {
+        currentVinculo = null;
+        statusFeedback = 'Faça login institucional para vincular seu Telegram.';
+        statusError = false;
+        return;
+      }
       const { data, error } = await client
         .from('telegram_vinculos')
         .select('id,user_id,telegram_chat_id,telegram_username,ativo,preferencias_json,vinculado_em')
         .eq('user_id', authInfo.userId)
         .maybeSingle();
 
-      if (error) {
-        statusFeedback = `Aviso ao consultar vínculo Telegram: ${error.message}`;
-        statusError = true;
-      } else if (data) {
+      if (error) throw error;
+      if (data) {
         currentVinculo = data as TelegramVinculoRow;
         currentPrefs = normalizePrefs(currentVinculo.preferencias_json);
         currentPairToken = '';
@@ -256,11 +263,15 @@ export function mountTelegramConfig(containerId: string): void {
         statusFeedback = 'Nenhuma conta Telegram vinculada a este perfil.';
         statusError = false;
       }
-    } catch (err: any) {
-      statusFeedback = `Falha ao consultar telegram_vinculos: ${err?.message || 'erro'}`;
+    } catch {
+      currentVinculo = null;
+      falhaConsulta = true;
+      statusFeedback = 'Não foi possível consultar sua conta do Telegram. Atualize o status para tentar novamente.';
       statusError = true;
+    } finally {
+      if (refreshBtn) refreshBtn.disabled = false;
+      renderState();
     }
-    renderState();
   }
 
   async function gerarTokenPareamento(): Promise<void> {
@@ -379,7 +390,7 @@ export function mountTelegramConfig(containerId: string): void {
         statusError = false;
         window.OlymposApp?.showToast?.(statusFeedback);
       } else {
-        statusFeedback = 'Despacho processado (verifique se o bot token está configurado no servidor e o chat está ativo).';
+        statusFeedback = 'Não houve confirmação do envio. Confira se o vínculo está ativo antes de tentar novamente.';
         statusError = false;
       }
       renderState();
@@ -389,10 +400,7 @@ export function mountTelegramConfig(containerId: string): void {
       renderState();
       window.OlymposApp?.showToast?.(statusFeedback, true);
     } finally {
-      if (testBtn) {
-        testBtn.disabled = !currentVinculo;
-        testBtn.textContent = 'Enviar mensagem de teste';
-      }
+      renderState();
     }
   }
 
@@ -464,7 +472,6 @@ export function mountTelegramConfig(containerId: string): void {
     });
   });
 
-  renderState();
   void carregarVinculo();
 }
 

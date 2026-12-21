@@ -89,7 +89,7 @@ function renderPreviewTable(container: HTMLElement, edital: PssEdital): void {
   }).join('');
 
   host.innerHTML =
-    `<p class="section-desc" style="margin-bottom:8px;">Pré-visualização em tempo real do COALESCE (${escPss(edital.numero_edital)}):</p>` +
+    `<p class="section-desc" style="margin-bottom:8px;">Pré-visualização em tempo real da escolha da primeira coluna preenchida (${escPss(edital.numero_edital)}):</p>` +
     '<div class="pss-table-scroll">' +
       '<table class="clean-table" style="font-size:0.82rem;">' +
         '<thead><tr><th>#</th><th>Nome</th><th>CPF</th><th>Cargo Resolvido</th><th>Região Resolvida</th><th>Validação</th></tr></thead>' +
@@ -179,7 +179,7 @@ export function renderSchemaMapperPanel(
         '</div>' +
         '<div class="pss-grid-2" style="gap:12px; margin-top:12px;">' +
           '<div>' +
-            '<strong style="font-size:0.82rem;">Colunas Condicionais de Cargo (COALESCE N:1)</strong>' +
+            '<strong style="font-size:0.82rem;">Colunas Condicionais de Cargo (usar o primeiro valor preenchido)</strong>' +
             '<div style="max-height:140px; overflow:auto; border:1px solid var(--border-hairline); border-radius:8px; padding:8px; margin-top:4px;">' +
               (headers.length === 0
                 ? '<span class="section-desc">Carregue cabeçalhos primeiro.</span>'
@@ -187,7 +187,7 @@ export function renderSchemaMapperPanel(
             '</div>' +
           '</div>' +
           '<div>' +
-            '<strong style="font-size:0.82rem;">Colunas Condicionais de Região (COALESCE N:1)</strong>' +
+            '<strong style="font-size:0.82rem;">Colunas Condicionais de Região (usar o primeiro valor preenchido)</strong>' +
             '<div style="max-height:140px; overflow:auto; border:1px solid var(--border-hairline); border-radius:8px; padding:8px; margin-top:4px;">' +
               (headers.length === 0
                 ? '<span class="section-desc">Carregue cabeçalhos primeiro.</span>'

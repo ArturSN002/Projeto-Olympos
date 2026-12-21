@@ -419,7 +419,11 @@ export function updateBundleExportBar(containerId: string, items: BundleItemsSou
   const countEl = document.getElementById(`${containerId}-bundle-count`);
   if (countEl) {
     const resolved = typeof items === 'function' ? items() : items;
-    countEl.textContent = `${Array.isArray(resolved) ? resolved.length : 0} item(ns) no lote`;
+    const count = Array.isArray(resolved) ? resolved.length : 0;
+    countEl.textContent = count === 0 ? 'Nenhum arquivo no lote' : count === 1 ? '1 arquivo no lote' : count + ' arquivos no lote';
+    countEl.closest('.bundle-export-bar')?.querySelectorAll<HTMLElement>('[data-requer-arquivos]').forEach((el) => {
+      el.hidden = count === 0;
+    });
   }
 }
 
@@ -431,23 +435,21 @@ export function renderBundleExportBar(
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  barItemsRegistry.set(containerId, items);
-  const resolved = typeof items === 'function' ? items() : items;
-  const count = Array.isArray(resolved) ? resolved.length : 0;
   const uid = `bundle_${containerId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   container.innerHTML =
     `<div class="bundle-export-bar" id="${uid}-bar">` +
       `<div class="bundle-export-info">` +
-        `<span class="pill-badge pill-gold" id="${containerId}-bundle-count">${esc(count)} item(ns) no lote</span>` +
-        `<span>Empacote os documentos emitidos em arquivo único para arquivo ou envio à FEMURN.</span>` +
+        `<span class="pill-badge pill-gold" id="${esc(containerId)}-bundle-count"></span>` +
+        `<span data-requer-arquivos>Reúna os documentos emitidos para arquivar ou enviar à FEMURN.</span>` +
       `</div>` +
-      `<div class="bundle-export-actions">` +
+      `<div class="bundle-export-actions" data-requer-arquivos>` +
         `<button type="button" id="${uid}-zip-btn" class="btn btn-secondary btn-sm">Exportar ZIP</button>` +
-        `<button type="button" id="${uid}-pdf-btn" class="btn btn-primary btn-sm">Gerar PDF Único (FEMURN)</button>` +
+        `<button type="button" id="${uid}-pdf-btn" class="btn btn-secondary btn-sm">Gerar PDF Único (FEMURN)</button>` +
       `</div>` +
     `</div>`;
 
+  updateBundleExportBar(containerId, items);
   const resolveItems = () => {
     const src = barItemsRegistry.get(containerId);
     const list = typeof src === 'function' ? src() : src;

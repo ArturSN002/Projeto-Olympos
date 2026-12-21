@@ -45,6 +45,11 @@ describe('shared/transporte/carteiraEngine & documentosPdf', () => {
     expect(obterVariantePorCodigo('MAT_NOT').sigla).toBe('M+N');
   });
 
+  it('inclui todo o último dia de validade em Ceará-Mirim', () => {
+    expect(avaliarVigenciaCarteira(DEMO_DTO, new Date('2027-01-01T02:59:59.999Z')).statusBadge).toBe('VALIDA');
+    expect(avaliarVigenciaCarteira(DEMO_DTO, new Date('2027-01-01T03:00:00Z')).statusBadge).toBe('VENCIDA');
+  });
+
   it('constrói payload QR determinístico e avalia vigência', () => {
     const qr = construirPayloadQrCarteira(DEMO_DTO);
     expect(qr).toBe('OLYMPOS-CM|v1|CM-2026-0007|2026_1|M+N|2026-12-31|ABCDEF1234567890');

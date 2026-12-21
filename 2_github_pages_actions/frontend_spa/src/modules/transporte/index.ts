@@ -191,8 +191,8 @@ function atualizarKpis(): void {
   setText('transpKpiParadasAtivas', String(paradasAtivas));
   setText('transpKpiParadasSub', `${state.paradas.length} parada(s) mapeada(s)`);
 
-  setText('transpOverviewInscricoesAtivas', String(state.stats?.inscricoes_ativas ?? 0));
-  setText('transpOverviewAnexosConfirmados', String(state.stats?.anexos_confirmados ?? 0));
+  setText('transpOverviewInscricoesAtivas', String(state.stats?.inscricoes_ativas ?? '—'));
+  setText('transpOverviewAnexosConfirmados', String(state.stats?.anexos_confirmados ?? '—'));
   atualizarContadorAba('transpBadgeRotas', state.rotas.length);
   atualizarContadorAba('transpBadgeParadas', state.paradas.length);
 }
@@ -474,6 +474,7 @@ async function garantirMapaQuandoAbaVisivel(): Promise<void> {
 
 function switchTab(tab: TranspTab): void {
   state.tab = tab;
+  document.getElementById('page-transporte')?.setAttribute('data-sec', tab);
   let activeBtn: HTMLButtonElement | null = null;
   document.querySelectorAll<HTMLButtonElement>('[data-transp-tab]').forEach((btn) => {
     const active = btn.dataset.transpTab === tab;
@@ -779,6 +780,16 @@ async function salvarParadaSubmit(evt: Event): Promise<void> {
 }
 
 function bindEventsOnce(): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-gestao]').forEach(btn => {
+    btn.onclick = () => {
+      const heading = document.getElementById(btn.dataset.gestao || '');
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus();
+        heading.scrollIntoView({ block: 'center' });
+      }
+    };
+  });
   bindOnce(window, 'olympos:auth-changed', () => closeModal('modalTranspAuditoriaDetalhe'));
   bindOnce(window, 'hashchange', () => {
     if (window.location.hash.split('?')[0] !== '#transporte') closeModal('modalTranspAuditoriaDetalhe');
@@ -1008,15 +1019,13 @@ function bindEventsOnce(): void {
   });
 }
 
+let sequenciaPainel = 0;
 export async function recarregar(): Promise<void> {
+  const consulta = ++sequenciaPainel;
   if (!temPerm('transporte.ver')) return;
 
   const badge = document.getElementById('transpViewModeBadge');
-  if (badge) {
-    badge.textContent = temPerm('transporte.operar')
-      ? 'Operação Ativa'
-      : 'Somente Leitura';
-  }
+  if (badge) badge.textContent = 'Consultando transporte…';
   (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(document.getElementById('page-transporte'));
 
   try {
@@ -1029,6 +1038,7 @@ export async function recarregar(): Promise<void> {
       sb.from('transporte_paradas').select('*').order('ordem_rota', { ascending: true })
     ]);
 
+    if (consulta !== sequenciaPainel) return;
     if (!statsRes.error && statsRes.data) {
       state.stats = statsRes.data as TransporteDashboardStats;
     }
@@ -1036,8 +1046,16 @@ export async function recarregar(): Promise<void> {
     if (!rotasRes.error && Array.isArray(rotasRes.data)) state.rotas = rotasRes.data;
     if (!frotaRes.error && Array.isArray(frotaRes.data)) state.frota = frotaRes.data;
     if (!paradasRes.error && Array.isArray(paradasRes.data)) state.paradas = paradasRes.data;
-  } catch (err: any) {
-    showToast(err?.message || 'Falha ao carregar dados do Transporte.', true);
+    const erros = [statsRes, semRes, rotasRes, frotaRes, paradasRes]
+      .flatMap((res, i) => res.error ? [['indicadores', 'semestres', 'rotas', 'frota', 'paradas'][i]] : []);
+    const sessao = [statsRes, semRes, rotasRes, frotaRes, paradasRes].some(r => r.status === 401);
+    const restrito = [statsRes, semRes, rotasRes, frotaRes, paradasRes].some(r => r.status === 403 || r.error?.code === '42501');
+    if (badge) badge.textContent = sessao ? 'Sessão expirada. Entre novamente.' : erros.length ? (restrito ? 'Acesso restrito · ' : 'Dados incompletos · ') + erros.join(', ') + '. Os valores anteriores podem estar desatualizados.'
+      : !state.semestres.length ? 'Sem semestre cadastrado'
+      : temPerm('transporte.operar') ? 'Acesso de edição' : 'Somente leitura';
+  } catch {
+    if (consulta !== sequenciaPainel) return;
+    if (badge) badge.textContent = navigator.onLine ? 'Transporte indisponível. Atualize para tentar novamente.' : 'Sem conexão. Os dados exibidos podem estar desatualizados.';
   }
 
   renderAll();
@@ -1045,6 +1063,14 @@ export async function recarregar(): Promise<void> {
   if (state.tab === 'paradas') {
     void garantirMapaQuandoAbaVisivel();
   }
+}
+
+function mostrarErroTabela(tbody: HTMLElement, colunas: number, erro: { code?: string; status?: number }, tentar: () => Promise<void>): void {
+  const mensagem = erro?.status === 401 ? 'Sessão expirada. Entre novamente.'
+    : erro?.code === '42501' || erro?.status === 403 ? 'Seu perfil não pode consultar estes dados.'
+    : navigator.onLine ? 'Não foi possível carregar os dados.' : 'Sem conexão. Reconecte-se para consultar os dados.';
+  tbody.innerHTML = `<tr><td colspan="${colunas}" role="alert">${mensagem} <button type="button" class="btn btn-secondary btn-sm">Tentar novamente</button></td></tr>`;
+  tbody.querySelector('button')?.addEventListener('click', () => void tentar());
 }
 
 async function carregarContasCampo(): Promise<void> {
@@ -1142,7 +1168,7 @@ async function carregarContasCampo(): Promise<void> {
       });
     });
   } catch (err: any) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:1rem;">Erro: ${escapeHtml(err?.message || 'Falha ao carregar contas.')}</td></tr>`;
+    mostrarErroTabela(tbody, 4, err, carregarContasCampo);
   }
 }
 
@@ -1327,7 +1353,7 @@ async function carregarFilaAuditoria(): Promise<void> {
       });
     });
   } catch (err: any) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Erro: ${escapeHtml(err?.message || 'Falha ao listar fila.')}</td></tr>`;
+    mostrarErroTabela(tbody, 5, err, carregarFilaAuditoria);
   }
 }
 
@@ -1378,7 +1404,8 @@ async function abrirDossieAuditoria(inscricaoId: string, motivo = ''): Promise<v
       resumo.innerHTML = `
         <strong>${escapeHtml(e.nome_completo)}</strong> (${escapeHtml(e.id_aluno || 'PENDENTE')} • ${escapeHtml(e.cpf_mascarado)})<br />
         Semestre <strong>${escapeHtml(i.semestre_label || i.semestre_codigo)}</strong> • Variante Carteirinha: <strong>${escapeHtml(varTurno.tituloCartao)} (${escapeHtml(varTurno.sigla)})</strong><br />
-        Situação: ${escapeHtml(i.status_validacao)} / ${escapeHtml(i.status_atividade)}
+      Embarque preferencial · ${escapeHtml(state.paradas.find(p => p.id === i.parada_preferencial_id)?.nome || (i.parada_preferencial_id ? 'Ponto indisponível' : 'Sem preferência'))}<br />
+      Situação · ${escapeHtml(i.status_validacao)} / ${escapeHtml(i.status_atividade)}
       `;
     }
 
@@ -1515,7 +1542,7 @@ export async function mount(): Promise<void> {
   (window as any).OlymposViews = (window as any).OlymposViews || {};
   (window as any).OlymposViews.transporte = apiObj;
 
-  await recarregar();
+  // A inicialização do roteador chama recarregar uma única vez.
 }
 
 async function salvarContaFiscalSubmit(e: Event): Promise<void> {

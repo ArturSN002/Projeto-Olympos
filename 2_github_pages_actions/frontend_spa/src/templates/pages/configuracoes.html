@@ -2,13 +2,15 @@
           <div class="surface-card">
             <div class="hub-actions">
               <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                <button type="button" id="btnModoKiosk" class="btn btn-primary btn-sm hidden" data-requires-auth="true" title="Painel de Gabinete (Modo TV)" aria-label="Abrir Modo Painel de Gabinete TV">Modo TV</button>
-                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympo <span class="external-arrow">↗</span></a>
+                <button type="button" id="btnModoKiosk" class="btn btn-primary btn-sm hidden" data-requires-auth="true" title="Painel de Gabinete (Modo TV)" aria-label="Modo TV — Painel de Gabinete">Modo TV</button>
+                <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympos <span class="external-arrow">↗</span></a>
                 <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="fileText"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
               </div>
             </div>
 
-            <!-- SELETOR DE SUB-ABAS DE AJUSTES -->
+            <label class="ajustes-secao">Seção de Ajustes
+    <select id="ajustesSecao" class="form-control"></select>
+  </label>
             <div class="olympos-ui5-tabs-wrap">
               <ui5-tabcontainer
                 id="configSubtabsUi5"
@@ -18,13 +20,13 @@
                 header-background-design="Transparent"
                 accessible-name="Navegação interna de Ajustes"
               >
-                <ui5-tab id="subtabBtnAjustesConexao" data-subtab="conexao" text="Conectividade &amp; Gateway" icon="action-settings" selected></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesOraculo" data-subtab="oraculo" text="Oráculo Semântico" icon="lightbulb"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesAparencia" data-subtab="aparencia" text="Aparência &amp; Tema" icon="palette"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesUsuarios" data-subtab="usuarios" text="Usuários &amp; Permissões" icon="group"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesPersonas" data-subtab="personas" text="Personas &amp; Memórias" icon="collaborate"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesAutomacoes" data-subtab="automacoes" text="Automações &amp; Notificações" icon="bell"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesAuditoria" data-subtab="auditoria" text="Auditoria &amp; DR" icon="shield"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesConexao" data-subtab="conexao" text="Conectividade &amp; Gateway" selected></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesOraculo" data-subtab="oraculo" text="Oráculo Semântico"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesAparencia" data-subtab="aparencia" text="Aparência &amp; Tema"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesUsuarios" data-subtab="usuarios" text="Usuários &amp; Permissões"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesPersonas" data-subtab="personas" text="Personas &amp; Memórias"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesAutomacoes" data-subtab="automacoes" text="Automações &amp; Notificações"></ui5-tab>
+                <ui5-tab id="subtabBtnAjustesAuditoria" data-subtab="auditoria" text="Auditoria &amp; DR"></ui5-tab>
               </ui5-tabcontainer>
             </div>
 
@@ -33,11 +35,11 @@
               <div class="surface-card" style="border: 1px solid var(--border-hairline);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
                   <div>
-                    <span class="section-eyebrow" style="font-size: 10px;">Diagnóstico do gateway</span>
+                    <span class="section-eyebrow" style="font-size: 10px;">Diagnóstico do serviço</span>
                     <h3 style="font-size: 1.05rem; margin: 0;">Conexão com o sistema</h3>
                   </div>
-                  <div id="apiStatusPill" class="status-pill status-online" title="Conectividade com o Edge Gateway Olympos">
-                    <span>Gateway Online</span>
+                  <div id="apiStatusPill" class="status-pill" title="Conectividade com o Edge Gateway Olympos">
+                    <span>Verificando conexão…</span>
                   </div>
                 </div>
                 <p class="section-desc" style="font-size: 13px; margin-bottom: 16px;">
@@ -54,7 +56,7 @@
                     <strong id="configGwLatencyMetric" style="font-size: 0.95rem; font-family: var(--font-mono);">-- ms</strong>
                   </div>
                   <div class="output-panel" style="padding: 12px 14px;">
-                    <div class="stat-label" style="font-size: 10px; margin-bottom: 4px;">Estabilidade</div>
+                    <div class="stat-label" style="font-size: 10px; margin-bottom: 4px;">Disponibilidade</div>
                     <strong id="configGwStabilityMetric" style="font-size: 0.95rem;">Não aferida</strong>
                   </div>
                   <div class="output-panel" style="padding: 12px 14px;">
@@ -64,7 +66,7 @@
                 </div>
 
                 <div class="button-group" style="margin-bottom: 14px;">
-                  <button type="button" id="configTestarApiBtn" class="btn btn-primary btn-sm">Verificar Estabilidade</button>
+                  <button type="button" id="configTestarApiBtn" class="btn btn-primary btn-sm">Testar conexão</button>
                 </div>
                 <div id="configTestResult" class="output-panel" style="font-size: 12.5px;">
                   Clique em <strong>Verificar Estabilidade</strong> para aferir o tempo de resposta do Gateway.
@@ -148,7 +150,7 @@
                     <button type="button" id="btnAtualizarSessoesConfig" class="btn btn-ghost btn-sm">Atualizar Sessões</button>
                     <button type="button" id="btnEncerrarTodasSessoesConfig" class="btn btn-danger btn-sm">Encerrar em todos os dispositivos</button>
                   </div>
-                  <div id="listaSessoesAtivasConfig" class="output-panel" style="font-size: 12px; max-height: 190px; overflow-y: auto;">
+                  <div id="listaSessoesAtivasConfig" class="output-panel" style="font-size: 12px; overflow-wrap: anywhere;">
                     Faça login para consultar sessões ativas registradas.
                   </div>
                   <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hairline);">
@@ -163,7 +165,7 @@
                   <div style="margin-top: 12px;" data-access-roles="MODERADOR">
                     <a href="#auditoria" class="btn btn-primary btn-sm" data-page="auditoria" style="display: inline-flex; align-items: center; gap: 6px;">
                       <span class="svg-icon-inline" data-icon="shieldCheck"></span>
-                      <span>Abrir Trilha de Auditoria (audit_logs)</span>
+                      <span>Abrir trilha de auditoria</span>
                     </a>
                   </div>
                 </div>
@@ -187,11 +189,12 @@
                     <p class="section-desc" style="margin-bottom: 0;">Consulte, cadastre, edite perfis e gerencie operadores autorizados do Hub Olympos.</p>
                   </div>
                   <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <input id="buscarOperadores" type="search" class="input-clean" placeholder="Nome, setor ou situação" aria-label="Buscar por nome, setor ou situação" />
                     <select id="usuariosSortSelect" class="input-clean" style="min-width: 175px; font-size: 12.5px; padding: 6px 10px;" aria-label="Ordenar operadores">
                       <option value="nome_asc" selected>Operador (A → Z)</option>
                       <option value="nome_desc">Operador (Z → A)</option>
                       <option value="role_asc">Perfil de Acesso (A → Z)</option>
-                      <option value="dept_asc">Lotação / Setor (A → Z)</option>
+                      <option value="setor_asc">Lotação / Setor (A → Z)</option>
                       <option value="status_asc">Status (Ativos primeiro)</option>
                     </select>
                     <button type="button" id="btnRecarregarUsuarios" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -234,15 +237,15 @@
                 <div>
                   <span class="section-eyebrow">Administração · SMEB</span>
                   <h3 class="section-title" style="font-size: 1.15rem;">Personas e memórias</h3>
-                  <p class="section-desc" style="margin-bottom: 6px;">Consulte, edite em tempo real e abra os documentos canônicos no formato padrão do Google Docs sincronizados no Google Drive.</p>
-                  <span id="memoriasSyncStatus" class="memorias-sync-status" data-status="local">22 memórias Google Docs conectadas</span>
+                  <p class="section-desc" style="margin-bottom: 6px;">Consulte as memórias abaixo. Abra o documento no Google Docs para editar o original. A sincronização de Apolo atualiza a memória compartilhada.</p>
+                  <span id="memoriasSyncStatus" class="memorias-sync-status" data-status="local">Consultando memórias…</span>
                 </div>
                 <div class="button-group">
-                  <button id="refreshMemoriasBtn" type="button" class="btn btn-ghost btn-sm">Atualizar Docs</button>
-                  <button id="syncDocsToSupabaseBtn" type="button" class="btn btn-secondary btn-sm">Importar Docs → Supabase</button>
-                  <button id="snapshotDedaloBtn" type="button" class="btn btn-secondary btn-sm">Snapshot (Dédalo)</button>
-                  <button id="copyGeminiContextBtn" type="button" class="btn btn-secondary btn-sm">Copiar p/ Gemini</button>
-                  <button id="syncApoloBtn" type="button" class="btn btn-primary btn-sm">Sincronizar Apolo (Docs)</button>
+                  <button id="refreshMemoriasBtn" type="button" class="btn btn-ghost btn-sm">Recarregar documentos</button>
+                  <button id="syncDocsToSupabaseBtn" type="button" class="btn btn-secondary btn-sm">Importar do Google Docs para o Hub</button>
+                  <button id="snapshotDedaloBtn" type="button" class="btn btn-secondary btn-sm">Criar cópia no Drive</button>
+                  <button id="copyGeminiContextBtn" type="button" class="btn btn-secondary btn-sm">Copiar contexto para o Gemini</button>
+                  <button id="syncApoloBtn" type="button" class="btn btn-primary btn-sm">Atualizar memória de Apolo no Docs</button>
                 </div>
               </div>
 
@@ -295,7 +298,7 @@
               <div id="homeMemoriasPanel" class="surface-card hidden" data-requires-auth="true" data-perm="memorias.ler" data-access-roles="MODERADOR,ADMIN_GABINETE" style="margin-top: 20px;">
                 <div class="card-header-row" style="margin-bottom: 14px;">
                   <div>
-                    <span class="section-eyebrow">MEMÓRIAS OPERACIONAIS • GOOGLE DOCS (22 DOCUMENTOS)</span>
+                    <span class="section-eyebrow">MEMÓRIAS OPERACIONAIS • GOOGLE DOCS</span>
                     <h3 class="section-title" style="font-size: 1.15rem;">Diretrizes operacionais</h3>
                     <p class="section-desc" style="margin-bottom: 0;">Bloco complementar de acesso rápido: clique em qualquer card para visualizar/editar ou abra o Documento padrão no Google Docs.</p>
                   </div>
@@ -321,7 +324,7 @@
                 <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: end;">
                   <div class="field-group">
                     <label for="configBoletimEmailInput">E-mails separados por vírgula</label>
-                    <input type="text" id="configBoletimEmailInput" class="input-clean" placeholder="gabinete@smeb.cearamirim.rn.gov.br, assessoria@smeb.cearamirim.rn.gov.br" />
+                    <textarea id="configBoletimEmailInput" class="input-clean" rows="4" spellcheck="false" inputmode="email" style="height:auto; overflow-wrap:anywhere; resize:vertical" placeholder="gabinete@exemplo.org, assessoria@exemplo.org"></textarea>
                   </div>
                   <div class="button-group">
                     <button type="button" id="configSalvarBoletimEmailBtn" class="btn btn-primary btn-sm">Salvar Destinatários</button>

@@ -101,6 +101,8 @@ function handlePlanilhaChange(): void {
   abaSelect.replaceChildren();
 
   const found = catalog.find((c) => c.id === planId);
+  const origem = document.getElementById('pincelOrigem');
+  if (origem) origem.textContent = found?.nome || 'Selecione uma planilha para preparar o lote.';
   if (!found || !found.abas || found.abas.length === 0) {
     abaSelect.innerHTML = '<option value="">Nenhuma aba de dados disponível</option>';
     return;
@@ -184,7 +186,7 @@ function renderizarDiagnosticoDemonstrativo(op: string, sheetName: string): void
     window.OlymposIcons ? window.OlymposIcons.ui('info') : ''
   } Exibindo estrutura canônica da planilha oficial. Para sincronização direta no Google Drive via Google Apps Script, utilize autenticação institucional.</div>`;
   html +=
-    '<div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px;"><span class="pill-badge pill-gold">Pendentes: 2</span><span class="pill-badge pill-green">Prontas p/ Emitir: 2</span><span class="pill-badge pill-blue">Inconsistências: 0</span></div>';
+    '<div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px;"><span class="pill-badge pill-gold">Pendentes: 2</span><span class="pill-badge pill-green">Prontas para emissão · 2</span><span class="pill-badge pill-blue">Inconsistências: 0</span></div>';
   html += `<div style="margin-top:14px; font-weight:700; font-size:13px; color:var(--text-main); margin-bottom:6px;">Registros Identificados na Planilha (${amostra.length} linhas analisadas)</div>`;
   html +=
     '<div class="table-wrapper" style="max-height:260px; overflow-y:auto;"><table class="clean-table table-responsive-cards" style="font-size:12px;"><thead><tr><th>Linha</th><th>Servidor(a)</th><th>Matrícula</th><th>Cargo / Função</th><th>Portaria</th><th>Status</th></tr></thead><tbody>';
@@ -299,7 +301,7 @@ function exibirResultadoConclusao(jobData: Record<string, any>): void {
       `Lote finalizado na aba <strong>${window.OlymposApp.escapeHtml(jobData.sheetName || 'Selecionada')}</strong>: ` +
       `<strong>${arquivos.length} arquivo(s) gerado(s)</strong>` +
       (erros.length > 0 ? ` • <span class="text-danger">${erros.length} linha(s) com erro</span>` : '') +
-      '. Clique abaixo para acessar diretamente no Google Docs:';
+      (arquivos.length ? '. Abra os arquivos abaixo para revisar.' : '. Nenhum arquivo disponível para exportar.');
   }
 
   window.OlymposApp.renderizarItensLinksGerados(linksList, arquivos);

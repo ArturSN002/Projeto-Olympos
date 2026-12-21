@@ -26,7 +26,8 @@ interface KioskCachedState {
   }>;
   femurn: Array<{
     data_publicacao: string;
-    edicao: string;
+    edicao: string | null;
+    codigo_femurn?: string | null;
     ato_tipo: string;
     titulo: string;
   }>;
@@ -59,6 +60,16 @@ let wakeLockSentinel: any = null;
 let hashListenerBound = false;
 let lastGoodData: KioskCachedState | null = null;
 let versaoConsulta = 0;
+let consultaAtual: AbortController | undefined;
+// A cada dez segundos avança um bloco se a lista não couber na TV.
+function avancarListas(): void {
+  if (!document.body.classList.contains('kiosk-mode-active') || document.hidden) return;
+  document.querySelectorAll<HTMLElement>('#page-kiosk .kiosk-list').forEach(lista => {
+    if (lista.matches(':hover, :focus-within') || lista.scrollHeight <= lista.clientHeight) return;
+    const fim = lista.scrollTop + lista.clientHeight >= lista.scrollHeight - 2;
+    lista.scrollTop = fim ? 0 : lista.scrollTop + Math.max(1, lista.clientHeight - 55);
+  });
+}
 
 function esc(v: unknown): string {
   if (v === null || v === undefined) return '';
@@ -72,6 +83,8 @@ function esc(v: unknown): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+import { rotuloAto } from '../core/rotulos';
 
 function textoParaTv(v: string | null | undefined): string {
   return esc(sanitizarTextoSeguroParaTv(v));
@@ -100,7 +113,7 @@ async function solicitarWakeLock(): Promise<void> {
     const nav = navigator as any;
     if (nav && nav.wakeLock && typeof nav.wakeLock.request === 'function') {
       wakeLockSentinel = await nav.wakeLock.request('screen');
-      if (pill) pill.textContent = 'Tela Ativa: Wake Lock';
+      if (pill) pill.textContent = 'Tela ativa';
       wakeLockSentinel?.addEventListener?.('release', () => {
         if (pill) pill.textContent = 'Tela Ativa: Liberado';
       });
@@ -122,6 +135,7 @@ function liberarWakeLock(): void {
 function sairModoKiosk(): void {
   document.body.classList.remove('kiosk-mode-active');
   versaoConsulta++;
+  consultaAtual?.abort();
   limparDadosKiosk();
   if (refreshTimer) {
     clearInterval(refreshTimer);
@@ -167,7 +181,7 @@ function renderizarQuadrantes(st: KioskCachedState): void {
             `<div class="kiosk-card-row${isUrgent ? ' is-urgent' : ''}">` +
               '<div>' +
                 `<div class="kiosk-card-main">${[p.numero_protocolo, p.assunto_tipo].filter(Boolean).map((v) => textoParaTv(v)).join(' • ') || 'Pendência sem identificação'}</div>` +
-                `<div class="kiosk-card-sub">Setor: ${textoParaTv(p.setor || "Não informado")} • Status: ${textoParaTv(p.status)}</div>` +
+                `<div class="kiosk-card-sub">Setor: ${textoParaTv(p.setor || "Não informado")} • Status: ${textoParaTv(p.status === 'EM_ANALISE' ? 'Em análise' : p.status === 'EM_ANDAMENTO' ? 'Em andamento' : p.status === 'PENDENTE' ? 'Pendente' : p.status)}</div>` +
               '</div>' +
               `<span class="kiosk-status-pill${isUrgent ? ' is-warning' : ''}">${isUrgent ? 'URGENTE • ' : ''}${textoParaTv(prazo)}</span>` +
             '</div>'
@@ -186,7 +200,7 @@ function renderizarQuadrantes(st: KioskCachedState): void {
           '<div class="kiosk-card-row">' +
             '<div>' +
               `<div class="kiosk-card-main">${textoParaTv(f.titulo)}</div>` +
-              `<div class="kiosk-card-sub">${textoParaTv(f.ato_tipo)} • Edição ${textoParaTv(f.edicao || '--')}</div>` +
+              `<div class="kiosk-card-sub">${textoParaTv(rotuloAto(f.ato_tipo))}${f.edicao && f.edicao !== f.codigo_femurn && !/^(?=.*[a-f])[a-f\d]{8}$/i.test(f.edicao) ? ' • Edição ' + textoParaTv(f.edicao) : ''}</div>` +
             '</div>' +
             `<span class="kiosk-status-pill">${textoParaTv(formatarDataCurta(f.data_publicacao))}</span>` +
           '</div>'
@@ -201,7 +215,7 @@ function renderizarQuadrantes(st: KioskCachedState): void {
         '<div class="kiosk-card-row">' +
           '<div>' +
             `<div class="kiosk-card-main">${textoParaTv(a.titulo)}</div>` +
-            `<div class="kiosk-card-sub">${textoParaTv(a.setor)}${a.local ? ` • ${textoParaTv(a.local)}` : ''}</div>` +
+            `<div class="kiosk-card-sub">${[a.setor, a.local].filter(Boolean).map(v => textoParaTv(v)).join(' • ')}</div>` +
           '</div>' +
           `<span class="kiosk-status-pill">${textoParaTv(formatarDataCurta(a.data_inicio))}${a.horario ? ` ${textoParaTv(a.horario)}` : ''}</span>` +
         '</div>'
@@ -242,6 +256,9 @@ function renderizarQuadrantes(st: KioskCachedState): void {
 }
 
 async function atualizarPainelKiosk(): Promise<void> {
+  consultaAtual?.abort();
+  consultaAtual = new AbortController();
+  const { signal } = consultaAtual;
   const consulta = ++versaoConsulta;
   const consultaValida = () => consulta === versaoConsulta && document.body.classList.contains('kiosk-mode-active');
   const statusEl = document.getElementById('kioskSyncStatus');
@@ -264,14 +281,14 @@ async function atualizarPainelKiosk(): Promise<void> {
       // Consulta estritamente não-pessoal: apenas protocolo, setor, assunto, status e prazo
       client
         .from('pendencias_solicitacoes')
-        .select('numero_protocolo,setor,assunto_tipo,status,urgencia,auto_promovido_urgencia,data_limite_entrega,sla_estimado_entrega')
+        .select('numero_protocolo,setor,assunto_tipo,status,urgencia,auto_promovido_urgencia,data_limite_entrega,sla_estimado_entrega', { count: 'exact' })
         .in('status', ['PENDENTE', 'EM_ANDAMENTO'])
         .order('urgencia', { ascending: false })
         .order('data_limite_entrega', { ascending: true, nullsFirst: false })
         .limit(6),
       client
         .from('publicacoes_diario')
-        .select('data_publicacao,edicao,ato_tipo,titulo')
+        .select('data_publicacao,edicao,codigo_femurn,ato_tipo,titulo')
         .order('data_publicacao', { ascending: false })
         .limit(5),
       client
@@ -293,20 +310,19 @@ async function atualizarPainelKiosk(): Promise<void> {
         .from('documentos_emitidos')
         .select('id', { count: 'exact', head: true })
         .eq('tipo', 'OFICIO')
-        .eq('ano', anoAtivo),
+        .eq('ano', anoAtivo).abortSignal(signal),
       client
         .from('documentos_emitidos')
         .select('id', { count: 'exact', head: true })
         .eq('tipo', 'PORTARIA')
-        .eq('ano', anoAtivo)
-        .in('subcategoria', ['LICENCA', 'READAPTACAO', 'GERAL']),
+        .eq('ano', anoAtivo).abortSignal(signal),
       client
         .from('pendencias_solicitacoes')
-        .select('id', { count: 'exact', head: true }),
+        .select('id', { count: 'exact', head: true }).abortSignal(signal),
       client
         .from('pendencias_solicitacoes')
         .select('id', { count: 'exact', head: true })
-        .eq('status', 'RESOLVIDO')
+        .eq('status', 'RESOLVIDO').abortSignal(signal)
     ]);
 
     if (!consultaValida()) return;
@@ -327,9 +343,9 @@ async function atualizarPainelKiosk(): Promise<void> {
       telemetria: {
         oficios: resOficiosCount.count,
         portarias: resPortariasCount.count,
-        pendenciasAbertas: resPend.error ? null : prazosList.length,
+        pendenciasAbertas: resPend.error ? null : resPend.count ?? (prazosList.length < 6 ? prazosList.length : null),
         slaPct: typeof totalPend === 'number' && typeof totalResolv === 'number'
-          ? (totalPend > 0 ? Math.round((totalResolv / totalPend) * 100) : 100)
+          ? (totalPend > 0 ? Math.round((totalResolv / totalPend) * 100) : null)
           : null
       }
     };
@@ -367,7 +383,11 @@ export async function mount(): Promise<void> {
   atualizarRelogio();
 
   if (clockTimer) clearInterval(clockTimer);
-  clockTimer = setInterval(atualizarRelogio, 1000);
+  let segundos = 0;
+  clockTimer = setInterval(() => {
+    atualizarRelogio();
+    if (++segundos % 10 === 0) avancarListas();
+  }, 1000);
 
   if (refreshTimer) clearInterval(refreshTimer);
   refreshTimer = setInterval(() => {

@@ -156,7 +156,7 @@ function bindEvents(): void {
 
   bindSelect(['escolaFiltroCategoriaSelect', 'selectFiltroCategoriaEscolas'], (v) => { escolasState.activeCategoryFilter = v || 'todas'; });
   bindSelect(['escolaFiltroRedeSelect', 'selectFiltroRedeEscolas'], (v) => { escolasState.activeRedeFilter = v || 'todas'; });
-  bindSelect(['escolaFiltroSegmentoSelect', 'selectFiltroSegmentoEscolas'], (v) => { escolasState.activeSegmentFilter = v || 'todos'; });
+  bindSelect(['escolaFiltroSegmentoSelect', 'selectFiltroSegmentoEscolas'], (v) => { limparSegmentosCombinados(); escolasState.activeSegmentFilter = v || 'todos'; });
   bindSelect(['escolaFiltroZonaSelect', 'selectFiltroZonaEscolas'], (v) => { escolasState.activeZonaFilter = v || 'todas'; });
 
   const mcbSeg = document.getElementById('escolaFiltroSegmentosUi5') as BoundElement | null;
@@ -220,7 +220,7 @@ function bindEvents(): void {
     });
   };
   bindFilterPills('data-filtro-rede', (v) => { escolasState.activeRedeFilter = v || 'todas'; });
-  bindFilterPills('data-filtro-segmento', (v) => { escolasState.activeSegmentFilter = v || 'todos'; });
+  bindFilterPills('data-filtro-segmento', (v) => { limparSegmentosCombinados(); escolasState.activeSegmentFilter = v || 'todos'; });
   bindFilterPills('data-filtro-categoria', (v) => { escolasState.activeCategoryFilter = v || 'todas'; });
   bindFilterPills('data-filtro-zona', (v) => { escolasState.activeZonaFilter = v || 'todas'; });
 
@@ -306,7 +306,17 @@ function setFiltroRede(rede: string): void {
   renderizarInterface();
 }
 
+function limparSegmentosCombinados(): void {
+  if (!escolasState.activeSegmentsMulti?.length) return;
+  escolasState.activeSegmentsMulti = [];
+  document.querySelectorAll<HTMLElement>('#escolaFiltroSegmentosUi5 [selected]').forEach(item => {
+    item.removeAttribute('selected');
+    (item as HTMLElement & { selected: boolean }).selected = false;
+  });
+}
+
 function setFiltroSegmento(seg: string): void {
+  limparSegmentosCombinados();
   escolasState.activeSegmentFilter = seg || 'todos';
   const sel = (document.getElementById('escolaFiltroSegmentoSelect') || document.getElementById('selectFiltroSegmentoEscolas')) as HTMLSelectElement | null;
   if (sel) sel.value = escolasState.activeSegmentFilter;

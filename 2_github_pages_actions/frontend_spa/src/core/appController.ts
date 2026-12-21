@@ -148,7 +148,7 @@ export function bindDynamicControls(): void {
   });
 
   bindOnce(document.getElementById('configSalvarBoletimEmailBtn'), 'click', () => {
-    const inCfg = document.getElementById('configBoletimEmailInput') as HTMLInputElement | null;
+    const inCfg = document.getElementById('configBoletimEmailInput') as HTMLTextAreaElement | null;
     salvarBoletimEmails(inCfg ? inCfg.value : '');
   });
   bindOnce(document.getElementById('configTestarBoletimEmailBtn'), 'click', testarEnvioBoletim);

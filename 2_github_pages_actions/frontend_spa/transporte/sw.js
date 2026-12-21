@@ -9,7 +9,7 @@ const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  '../assets/favicon.svg'
+  '../assets/hermes-favicon.svg'
 ];
 
 self.addEventListener('install', function(event) {
@@ -119,8 +119,8 @@ self.addEventListener('push', function(event) {
     const reciboValido = typeof recibo === 'string' && /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(recibo);
     await self.registration.showNotification('Transporte Escolar SMEB', {
       body: 'Há uma atualização disponível no Portal do Transporte.',
-      icon: '../assets/favicon.svg',
-      badge: '../assets/favicon.svg',
+      icon: '../assets/hermes-favicon.svg',
+      badge: '../assets/hermes-favicon.svg',
       ...(reciboValido ? { tag: `transporte-${recibo}` } : {})
     });
     if (reciboValido) {

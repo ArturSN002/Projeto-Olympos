@@ -272,7 +272,7 @@ const COLUMNS_BY_MODE: Record<BatchMode, Array<{ key: string; label: string; pla
     { key: 'servidor', label: 'Servidor(a)', placeholder: 'Nome completo' },
     { key: 'matricula', label: 'Matrícula', placeholder: '2405231-0' },
     { key: 'cargo', label: 'Cargo', placeholder: 'Professor Fundamental' },
-    { key: 'tipo', label: 'Tipo / Ato', placeholder: 'PREMIO / READAPTACAO' },
+    { key: 'tipo', label: 'Tipo / Ato', placeholder: 'Ex. PREMIO' },
     { key: 'dataInicio', label: 'Data Início', placeholder: 'dd/mm/aaaa' }
   ],
   ORFEU: [
@@ -448,7 +448,7 @@ export function mountBatchImporter(opts: BatchImporterOptions): void {
           `<button type="button" id="${uid}-add-row-btn" class="btn btn-secondary btn-sm">+ Adicionar linha</button>` +
         `</div>` +
       `</div>` +
-      `<div id="${uid}-dropzone" class="batch-dropzone" tabindex="0" role="button" aria-label="Solte planilha CSV ou XLSX aqui ou clique para selecionar">` +
+      `<div id="${uid}-dropzone" class="batch-dropzone" tabindex="0" role="button" aria-describedby="${uid}-file-label">` +
         `<p class="batch-dropzone-title">Arraste uma planilha <code>.csv</code>, <code>.xlsx</code> ou <code>.xls</code></p>` +
         `<p class="batch-dropzone-sub" id="${uid}-file-label">A conferência inicial é feita neste aparelho.</p>` +
         `<input type="file" id="${uid}-file-input" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" />` +

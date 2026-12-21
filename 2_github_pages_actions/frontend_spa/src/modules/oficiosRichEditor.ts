@@ -132,13 +132,13 @@ export function mountOficioRichEditor(): void {
           '<button type="button" class="editor-tool-btn" data-editor-cmd="underline" aria-label="Sublinhado" aria-pressed="false" title="Sublinhado (Ctrl+U)"><u>S</u></button>' +
         '</div>' +
         '<div class="oficio-toolbar-group">' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="alignLeft" aria-label="Alinhar à esquerda" aria-pressed="false" title="Alinhar à esquerda">Esq</button>' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="alignCenter" aria-label="Centralizar" aria-pressed="false" title="Centralizar">Cen</button>' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="alignRight" aria-label="Alinhar à direita" aria-pressed="false" title="Alinhar à direita">Dir</button>' +
-          '<button type="button" class="editor-tool-btn is-active" data-editor-cmd="alignJustify" aria-label="Justificar" aria-pressed="true" title="Justificar (PR/2018)">Just</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="alignLeft" aria-label="Esq — Alinhar à esquerda" aria-pressed="false" title="Alinhar à esquerda">Esq</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="alignCenter" aria-label="Cen — Centralizar" aria-pressed="false" title="Centralizar">Cen</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="alignRight" aria-label="Dir — Alinhar à direita" aria-pressed="false" title="Alinhar à direita">Dir</button>' +
+          '<button type="button" class="editor-tool-btn is-active" data-editor-cmd="alignJustify" aria-label="Just — Justificar" aria-pressed="true" title="Justificar (PR/2018)">Just</button>' +
         '</div>' +
         '<div class="oficio-toolbar-group">' +
-          '<button type="button" class="editor-tool-btn is-active" data-editor-cmd="indent25" aria-label="Recuo 1ª linha 2,5 cm" aria-pressed="true" title="Recuo 1ª linha 2,5 cm (PR/2018)">Recuo 2,5cm</button>' +
+          '<button type="button" class="editor-tool-btn is-active" data-editor-cmd="indent25" aria-label="Recuo 2,5cm — Recuo 1ª linha 2,5 cm" aria-pressed="true" title="Recuo 1ª linha 2,5 cm (PR/2018)">Recuo 2,5cm</button>' +
           '<select id="oficioLineSpacingSelect" class="editor-tool-select" aria-label="Espaçamento entre linhas">' +
             '<option value="1">1,0</option>' +
             '<option value="1.15" selected>1,15</option>' +
@@ -146,14 +146,14 @@ export function mountOficioRichEditor(): void {
           '</select>' +
         '</div>' +
         '<div class="oficio-toolbar-group">' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="bulletList" aria-label="Lista com marcadores" aria-pressed="false" title="Lista com marcadores">• Lista</button>' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="orderedList" aria-label="Lista numerada" aria-pressed="false" title="Lista numerada">1. Lista</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="bulletList" aria-label="• Lista — Lista com marcadores" aria-pressed="false" title="Lista com marcadores">• Lista</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="orderedList" aria-label="1. Lista — Lista numerada" aria-pressed="false" title="Lista numerada">1. Lista</button>' +
         '</div>' +
         '<div class="oficio-toolbar-group">' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="insertTable" aria-label="Inserir tabela 3x3" title="Inserir tabela 3x3">Tabela 3×3</button>' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="addRowAfter" aria-label="Adicionar linha na tabela" disabled title="Adicionar linha">+Linha</button>' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="addColumnAfter" aria-label="Adicionar coluna na tabela" disabled title="Adicionar coluna">+Col</button>' +
-          '<button type="button" class="editor-tool-btn" data-editor-cmd="deleteTable" aria-label="Remover tabela" disabled title="Remover tabela">×Tab</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="insertTable" aria-label="Tabela 3×3 — Inserir tabela 3x3" title="Inserir tabela 3x3">Tabela 3×3</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="addRowAfter" aria-label="+Linha — Adicionar linha na tabela" disabled title="Adicionar linha">+Linha</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="addColumnAfter" aria-label="+Col — Adicionar coluna na tabela" disabled title="Adicionar coluna">+Col</button>' +
+          '<button type="button" class="editor-tool-btn" data-editor-cmd="deleteTable" aria-label="×Tab — Remover tabela" disabled title="Remover tabela">×Tab</button>' +
         '</div>' +
         '<div class="oficio-toolbar-group" style="margin-left: auto;">' +
           '<button type="button" class="btn btn-secondary btn-sm" data-editor-cmd="presetPr2018" title="Aplicar padrão Manual da Presidência PR/2018">Padrão PR/2018</button>' +

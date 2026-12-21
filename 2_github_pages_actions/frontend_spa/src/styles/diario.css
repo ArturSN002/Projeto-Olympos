@@ -152,7 +152,7 @@
 @media screen and (max-width: 640px) {
   #page-diario-oficial .diario-controls-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
   #page-diario-oficial .diario-controls-toolbar .diario-pesquisa { grid-column: 1/-1; }
-  #diarioToggleFiltrosMobileBtn { grid-column: 1/-1; }
+  #diarioToggleFiltrosMobileBtn { grid-column: 1/-1; min-height: 46px; }
   #diarioToggleFiltrosMobileBtn:has(~ #prometheusClearFiltersBtn:not(.hidden)) { grid-column: 1; }
   #prometheusClearFiltersBtn { grid-column: 2; grid-row: 2; }
   #diarioFiltrosAvancadosWrap { grid-column: 1/-1; }

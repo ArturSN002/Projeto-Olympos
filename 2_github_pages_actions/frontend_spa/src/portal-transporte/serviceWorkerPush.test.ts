@@ -35,8 +35,8 @@ test('o alerta do Transporte usa texto genérico e abre apenas o portal', async 
   expect(showNotification).toHaveBeenCalledOnce();
   expect(showNotification).toHaveBeenCalledWith('Transporte Escolar SMEB', {
     body: 'Há uma atualização disponível no Portal do Transporte.',
-    icon: '../assets/favicon.svg',
-    badge: '../assets/favicon.svg',
+    icon: '../assets/hermes-favicon.svg',
+    badge: '../assets/hermes-favicon.svg',
   });
   expect(confirmarRecibo).not.toHaveBeenCalled();
 

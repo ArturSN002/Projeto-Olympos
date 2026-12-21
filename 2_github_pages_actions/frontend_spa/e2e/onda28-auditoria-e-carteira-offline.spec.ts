@@ -19,6 +19,8 @@ test.describe('Onda 28 — Mesa de Auditoria Humana, Visualizador Drive & Cartei
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
+    // O semestre do dossiê simulado termina em 20/12/2026.
+    await page.clock.setFixedTime(new Date('2026-12-10T12:00:00-03:00'));
     await setupOlymposE2EContext(page, {
       role: 'PEDAGOGICO_EVENTOS',
       setorCodigo: 'TRANSPORTE_ESCOLAR',

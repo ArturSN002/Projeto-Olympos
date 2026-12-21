@@ -54,7 +54,10 @@ const MESES_PT = [
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
 ];
 
+import { categoriasDocumentais, rotuloAto } from '../core/rotulos';
+
 const SUBCATEGORIA_LABELS: Record<string, string> = {
+  ...categoriasDocumentais,
   GERAL: 'Portarias Gerais',
   LICENCA: 'Licenças (Ativas)',
   LICENCA_PUBLICADA: 'Licenças Publicadas',
@@ -268,8 +271,8 @@ function gerarSvgBarrasHorizontais(
   const maxVal = Math.max(1, ...items.map((i) => Math.max(i.value, i.secondary || 0)));
   const rowH = 34;
   const padTop = 10;
-  const labelW = 155;
-  const rightPad = 56;
+  const labelW = 185;
+  const rightPad = 104;
   const width = 520;
   const barMaxW = width - labelW - rightPad;
   const height = padTop + items.length * rowH + 10;
@@ -277,17 +280,17 @@ function gerarSvgBarrasHorizontais(
   const rowsSvg = items
     .map((item, idx) => {
       const y = padTop + idx * rowH;
-      const w1 = Math.max(2, Math.round((item.value / maxVal) * barMaxW));
+      const w1 = Math.max(0, Math.round((item.value / maxVal) * barMaxW));
       const shortLabel = item.label.length > 22 ? item.label.slice(0, 20) + '…' : item.label;
       const valueText = item.secondary !== undefined ? `${item.value} / ${item.secondary}` : `${item.value}`;
 
       const bar2Svg =
         item.secondary !== undefined && opts.secondaryColor
-          ? `<rect x="${labelW}" y="${y + 15}" width="${Math.max(2, Math.round((item.secondary / maxVal) * barMaxW))}" height="8" rx="4" fill="${esc(opts.secondaryColor)}" opacity="0.88" />`
+          ? `<rect x="${labelW}" y="${y + 15}" width="${Math.max(0, Math.round((item.secondary / maxVal) * barMaxW))}" height="8" rx="4" fill="${esc(opts.secondaryColor)}" opacity="0.88" />`
           : '';
 
       return (
-        `<g>` +
+        `<g><title>${esc(item.label)} — ${esc(valueText)}</title>` +
           `<text x="${labelW - 10}" y="${y + 15}" text-anchor="end" font-size="11.5" font-weight="600" fill="currentColor">${esc(shortLabel)}</text>` +
           `<rect x="${labelW}" y="${y + 4}" width="${barMaxW}" height="${item.secondary !== undefined ? 10 : 16}" rx="5" fill="var(--bg-tonal, #1F2533)" />` +
           `<rect x="${labelW}" y="${y + 4}" width="${w1}" height="${item.secondary !== undefined ? 10 : 16}" rx="5" fill="${esc(opts.primaryColor)}" />` +
@@ -345,18 +348,18 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
   setTxt('kpiRelPendencias', `${rel.pendenciasRecebidas} / ${rel.pendenciasResolvidas}`);
   const taxaRes = rel.pendenciasRecebidas > 0
     ? Math.round((rel.pendenciasResolvidas / rel.pendenciasRecebidas) * 100)
-    : 100;
-  setTxt('kpiRelPendenciasSub', `Resolução: ${taxaRes}% • Em aberto: ${rel.pendenciasAbertas}`);
+    : null;
+  setTxt('kpiRelPendenciasSub', taxaRes === null ? '— · Sem pendências no período' : `Resolução: ${taxaRes}% • Em aberto: ${rel.pendenciasAbertas}`);
 
   setTxt('kpiRelSlaMedio', formatarSlaMinutos(rel.slaMedioMinutos));
-  setTxt('kpiRelSlaMedioSub', rel.slaMedioMinutos !== null ? `Média útil (${rel.slaMedioMinutos} min)` : 'Sem resoluções no período');
+  setTxt('kpiRelSlaMedioSub', rel.slaMedioMinutos !== null ? `Prazo estimado médio (${rel.slaMedioMinutos} min)` : 'Sem estimativas para resoluções');
 
   setTxt('kpiRelFemurn', String(rel.femurnTotal));
   setTxt(
     'kpiRelFemurnSub',
     rel.femurnPorTipo.length
       ? rel.femurnPorTipo
-          .map((f) => `${FEMURN_TIPO_LABELS[String(f.tipo || '').toUpperCase()] || f.tipo}: ${f.total}`)
+          .map((f) => `${FEMURN_TIPO_LABELS[String(f.tipo || '').toUpperCase()] || rotuloAto(f.tipo)}: ${f.total}`)
           .slice(0, 3)
           .join(' • ')
       : `Atos FEMURN em ${rel.competencia}`
@@ -464,7 +467,7 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
               `<td data-label="Setor">${esc(s.setor)}</td>` +
               `<td data-label="Recebidas" class="text-right">${esc(s.recebidas)}</td>` +
               `<td data-label="Resolvidas" class="text-right">${esc(s.resolvidas)}</td>` +
-              `<td data-label="SLA Médio" class="text-right"><code>${esc(formatarSlaMinutos(s.slaMedioMinutos))}</code></td>` +
+              `<td data-label="Prazo estimado médio" class="text-right"><code>${esc(formatarSlaMinutos(s.slaMedioMinutos))}</code></td>` +
             `</tr>`
         )
         .join('');
@@ -474,23 +477,35 @@ function renderizarRelatorioNaTela(rel: RelatorioMensalNormalizado): void {
 
 async function fallbackConsultarTabelasDireto(client: any, ano: number, mes: number): Promise<RelatorioMensalNormalizado> {
   const mesStr = String(mes).padStart(2, '0');
-  const startIso = `${ano}-${mesStr}-01T00:00:00Z`;
-  const endIso = new Date(Date.UTC(ano, mes, 1)).toISOString();
+  const startIso = new Date(Date.UTC(ano, mes - 1, 1, 3)).toISOString();
+  const endIso = new Date(Date.UTC(ano, mes, 1, 3)).toISOString();
   const startDate = `${ano}-${mesStr}-01`;
   const endDate = new Date(Date.UTC(ano, mes, 1)).toISOString().slice(0, 10);
 
+  // Reproduz a precedência de datas e o fuso da função mensal. Recusa páginas truncadas.
+  const intervalo = (campo: string) => `${campo}.gte.${startIso},${campo}.lt.${endIso}`;
   const [docsRes, pendRes, femRes, licRes] = await Promise.all([
-    client.from('documentos_emitidos').select('tipo,subcategoria').gte('sincronizado_em', startIso).lt('sincronizado_em', endIso),
-    client.from('pendencias_solicitacoes').select('setor,status,sla_estimado_minutos').gte('criado_em', startIso).lt('criado_em', endIso),
-    client.from('publicacoes_diario').select('ato_tipo').gte('data_publicacao', startDate).lt('data_publicacao', endDate),
-    client.from('licencas').select('tipo_licenca').gte('created_at', startIso).lt('created_at', endIso)
+    client.from('documentos_emitidos').select('tipo,subcategoria', { count: 'exact' })
+      .or(`and(${intervalo('criado_em')}),and(criado_em.is.null,${intervalo('modificado_em')}),and(criado_em.is.null,modificado_em.is.null,${intervalo('sincronizado_em')})`),
+    client.from('pendencias_solicitacoes').select('setor,status,sla_estimado_minutos', { count: 'exact' })
+      .or(`and(${intervalo('carimbo_data_hora')}),and(carimbo_data_hora.is.null,${intervalo('criado_em')})`),
+    client.from('publicacoes_diario').select('ato_tipo', { count: 'exact' }).gte('data_publicacao', startDate).lt('data_publicacao', endDate),
+    client.from('licencas').select('tipo_licenca', { count: 'exact' })
+      .or(`and(data_inicio.gte.${startDate},data_inicio.lt.${endDate}),and(data_inicio.is.null,${intervalo('created_at')})`)
   ]);
-
+  if ([docsRes, pendRes, femRes, licRes].some(res => res?.error || !Array.isArray(res?.data) || res.count !== res.data.length)) {
+    throw new Error('Dados incompletos. Tente gerar o relatório novamente.');
+  }
   const docs = Array.isArray(docsRes?.data) ? docsRes.data : [];
   const pends = Array.isArray(pendRes?.data) ? pendRes.data : [];
   const fems = Array.isArray(femRes?.data) ? femRes.data : [];
   const lics = Array.isArray(licRes?.data) ? licRes.data : [];
 
+  const licPorTipo = new Map<string, number>();
+  for (const lic of lics) {
+    const nome = String(lic.tipo_licenca || 'Não especificado');
+    licPorTipo.set(nome, (licPorTipo.get(nome) || 0) + 1);
+  }
   const subMap = new Map<string, number>();
   let oficiosTotal = 0;
   let portariasTotal = 0;
@@ -536,6 +551,7 @@ async function fallbackConsultarTabelasDireto(client: any, ano: number, mes: num
       portarias_total: portariasTotal,
       portarias_por_subcategoria: Array.from(subMap.entries()).map(([subcategoria, total]) => ({ subcategoria, total })),
       licencas_total: lics.length,
+      licencas_por_tipo: Object.fromEntries(licPorTipo),
       pendencias_recebidas: pends.length,
       pendencias_resolvidas: resolvidas,
       sla_medio_minutos: slaCount > 0 ? slaTotal / slaCount : null,
@@ -563,13 +579,16 @@ export async function carregarRelatorioMensal(anoInput?: number, mesInput?: numb
   const ano = anoInput || parseInt(anoSel?.value || String(new Date().getFullYear()), 10) || 2026;
   const mes = mesInput || parseInt(mesSel?.value || String(new Date().getMonth() + 1), 10) || 1;
 
+  ultimoRelatorio = null;
+  atualizarDisponibilidade(false);
+  informarCompetenciaExibida();
   const statusBanner = document.getElementById('relatoriosStatusBanner');
   const btn = document.getElementById('btnGerarRelatorioMensal') as HTMLButtonElement | null;
 
   const client = window.OlymposSupabase?.getClient?.();
   if (!client) {
     if (statusBanner) {
-      statusBanner.textContent = 'Cliente Supabase não inicializado. Autentique-se para gerar a prestação de contas.';
+      statusBanner.textContent = 'Entre no Hub para gerar a prestação de contas.';
     }
     return null;
   }
@@ -591,27 +610,45 @@ export async function carregarRelatorioMensal(anoInput?: number, mesInput?: numb
     });
 
     if (error) {
+      if (error.code === '42501' || error.code === 'PGRST301') throw new Error('Acesso restrito.');
       console.warn('[Relatórios] RPC rpc_relatorio_executivo_mensal indisponível ou retornou erro, tentando consolidação direta:', error.message);
       relatorio = await fallbackConsultarTabelasDireto(client, ano, mes);
       if (statusBanner) {
         statusBanner.textContent = `Relatório de ${relatorio.competencia} atualizado por consulta direta às tabelas.`;
       }
     } else {
+      if (!data || typeof data !== 'object' || data.ok === false || !Object.keys(data).length) throw new Error('Relatório indisponível.');
+      const fonte = data.relatorio ?? data.data ?? data;
+      const totais = [
+        fonte.oficios_total ?? fonte.total_oficios ?? fonte.documentos?.total_oficios ?? fonte.documentos?.oficios ?? fonte.documentos?.oficios_total ?? fonte.oficios,
+        fonte.portarias_total ?? fonte.total_portarias ?? fonte.documentos?.total_portarias ?? fonte.documentos?.portarias ?? fonte.documentos?.portarias_total ?? fonte.portarias,
+        fonte.licencas_total ?? fonte.total_licencas ?? fonte.licencas?.total ?? fonte.licencas,
+        fonte.pendencias_recebidas ?? fonte.pendencias?.recebidas ?? fonte.pendencias?.total ?? fonte.total_pendencias,
+        fonte.pendencias_resolvidas ?? fonte.pendencias?.resolvidas ?? fonte.pendencias?.concluidas,
+        fonte.femurn_total ?? fonte.publicacoes_femurn_total ?? fonte.publicacoes_diario?.total ?? fonte.femurn?.total ?? fonte.diario?.total ?? fonte.femurn
+      ];
+      if (!totais.every(n => /^\d+$/.test(String(n)) && Number.isSafeInteger(Number(n)))) {
+        throw new Error('Dados incompletos. Tente gerar o relatório novamente.');
+      }
       relatorio = normalizarPayloadRelatorio(data, ano, mes);
+      if (relatorio.pendenciasResolvidas > relatorio.pendenciasRecebidas || relatorio.pendenciasPorSetor.some(s => s.resolvidas > s.recebidas)) {
+        throw new Error('Dados inconsistentes. Confira a competência dos chamados.');
+      }
       if (statusBanner) {
         statusBanner.textContent = `Relatório de ${relatorio.competencia} atualizado.`;
       }
     }
 
-    ultimoRelatorio = relatorio;
     renderizarRelatorioNaTela(relatorio);
+    ultimoRelatorio = relatorio;
+    atualizarDisponibilidade(true);
     informarCompetenciaExibida();
     return relatorio;
   } catch (err: any) {
     if (statusBanner) {
       statusBanner.textContent = `Falha ao consolidar relatório mensal: ${err?.message || 'erro desconhecido'}`;
     }
-    window.OlymposApp?.showToast?.(`Erro ao gerar relatório: ${err?.message || 'falha'}`, true);
+
     return null;
   } finally {
     carregando = false;
@@ -622,7 +659,22 @@ export async function carregarRelatorioMensal(anoInput?: number, mesInput?: numb
   }
 }
 
+function atualizarDisponibilidade(disponivel: boolean): void {
+  document.getElementById('page-relatorios')?.classList.toggle('sem-relatorio', !disponivel);
+  for (const id of ['btnExportarRelatorioPdf', 'btnExportarRelatorioXlsx']) {
+    const el = document.getElementById(id) as HTMLButtonElement | null;
+    if (el) el.disabled = !disponivel;
+  }
+  if (!disponivel) {
+    const aviso = document.getElementById('relatoriosAvisoCompetencia');
+    if (aviso) aviso.hidden = true;
+    const badge = document.getElementById('relatoriosCompetenciaBadge');
+    if (badge) badge.textContent = 'Aguardando relatório';
+  }
+}
+
 export function exportarRelatorioPdf1Clique(): void {
+  if (!ultimoRelatorio) return;
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   document.body.classList.add('printing-relatorio');
   const limpar = () => {
@@ -645,7 +697,7 @@ export function construirWorkbookRelatorioXlsx(XLSX: any, rel: RelatorioMensalNo
     { Indicador: 'Pendências Recebidas', Valor: rel.pendenciasRecebidas },
     { Indicador: 'Pendências Resolvidas', Valor: rel.pendenciasResolvidas },
     { Indicador: 'Pendências em Aberto', Valor: rel.pendenciasAbertas },
-    { Indicador: 'SLA Médio Útil', Valor: formatarSlaMinutos(rel.slaMedioMinutos) },
+    { Indicador: 'Prazo estimado médio', Valor: formatarSlaMinutos(rel.slaMedioMinutos) },
     { Indicador: 'Publicações FEMURN', Valor: rel.femurnTotal }
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sanitizeRowsForExport(resumoRows)), 'Resumo');
@@ -764,10 +816,9 @@ function bindEvents(): void {
   const anoSel = document.getElementById('relatoriosAnoSelect') as HTMLSelectElement | null;
   const mesSel = document.getElementById('relatoriosMesSelect') as HTMLSelectElement | null;
   const now = new Date();
-  anoSel?.addEventListener('change', informarCompetenciaExibida);
-  mesSel?.addEventListener('change', informarCompetenciaExibida);
   if (anoSel && !anoSel.dataset.initDefault) {
     anoSel.dataset.initDefault = '1';
+    anoSel.addEventListener('change', informarCompetenciaExibida);
     const curYear = String(now.getFullYear());
     if (Array.from(anoSel.options).some((o) => o.value === curYear)) {
       anoSel.value = curYear;
@@ -775,6 +826,7 @@ function bindEvents(): void {
   }
   if (mesSel && !mesSel.dataset.initDefault) {
     mesSel.dataset.initDefault = '1';
+    mesSel.addEventListener('change', informarCompetenciaExibida);
     mesSel.value = String(now.getMonth() + 1);
   }
 

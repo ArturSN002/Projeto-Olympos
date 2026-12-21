@@ -472,8 +472,8 @@ async function consultarQrPublico(rawCodigo: string): Promise<void> {
       <p class="inv-submeta" style="margin-top: 0.75rem;">
         Visualização pública enxuta. Notas fiscais, valores, fornecedores, fotos no Drive e registro de entrega requerem acesso autenticado do setor Administrativo/Gabinete.
       </p>`;
-  } catch (err: any) {
-    bodyEl.innerHTML = `<div class="inv-meta-item"><small>Erro na consulta</small><strong>${esc(err?.message || 'Não foi possível consultar este código.')}</strong></div>`;
+  } catch {
+    bodyEl.innerHTML = '<div class="inv-meta-item" role="alert"><small>Consulta indisponível</small><strong>Não foi possível consultar este código. Tente novamente em instantes.</strong></div>';
   }
 }
 
@@ -620,8 +620,8 @@ function sincronizarChipsInventario(resultCount: number): void {
   if (q) chips.push({ key: 'q', label: 'Busca', value: q });
   if (status) chips.push({ key: 'status', label: 'Status', value: STATUS_LABELS[status] || status });
   if (categoria) chips.push({ key: 'categoria', label: 'Categoria', value: CATEGORIA_LABELS[categoria] || categoria });
-  if (lotacao) chips.push({ key: 'lotacao', label: 'Lotação', value: lotacao });
-  if (estado) chips.push({ key: 'estado', label: 'Conservação', value: estado });
+  if (lotacao) chips.push({ key: 'lotacao', label: 'Lotação', value: LOTACAO_LABELS[lotacao] || lotacao });
+  if (estado) chips.push({ key: 'estado', label: 'Conservação', value: ESTADO_LABELS[estado] || estado });
 
   renderActiveFilterChips(
     document.getElementById('invActiveFilterChips'),
@@ -647,7 +647,8 @@ function renderTabelaItens(): void {
   const tbody = document.getElementById('invItensTbody');
   if (!tbody) return;
   const rows = getItensFiltrados();
-  sincronizarChipsInventario(rows.length);
+  if (state.tab === 'itens') sincronizarChipsInventario(rows.length);
+  else document.getElementById('invActiveFilterChips')?.classList.add('hidden');
   const podeMovimentar = temPerm('inventario.movimentar');
   const podeExcluir = podeExcluirModerador();
 
@@ -655,10 +656,9 @@ function renderTabelaItens(): void {
     renderTableEmptyState(tbody, {
       colspan: 10,
       icon: 'box',
-      title: 'Nenhum bem encontrado',
-      description: 'Nenhum bem encontrado para os filtros aplicados.',
-      actionLabel: 'Limpar filtros',
-      onAction: limparFiltrosInventario,
+      title: state.itens.length ? 'Nenhum bem encontrado' : 'Nenhum bem cadastrado',
+      description: state.itens.length ? 'Revise os filtros aplicados.' : 'Os bens aparecerão aqui após o registro de entrada.',
+      ...(state.itens.length ? { actionLabel: 'Limpar filtros', onAction: limparFiltrosInventario } : {}),
     });
   } else {
     tbody.innerHTML = rows
@@ -867,6 +867,12 @@ function renderAllTables(): void {
 
 function switchTab(tab: 'itens' | 'consumiveis' | 'historico'): void {
   state.tab = tab;
+  for (const id of ['invFilterStatus', 'invFilterLotacao', 'invFilterEstado', 'invFilterCategoria']) {
+    const wrapper = document.getElementById(id)?.parentElement;
+    wrapper?.classList.toggle('hidden', tab === 'historico' || (tab === 'consumiveis' && id !== 'invFilterCategoria'));
+  }
+  const pesquisa = document.querySelector<HTMLInputElement>('#invSearchInput');
+  if (pesquisa) pesquisa.placeholder = tab === 'itens' ? 'Código, bem ou escola' : tab === 'historico' ? 'Buscar movimentação' : 'Código, lote ou fornecedor';
   document.querySelectorAll<HTMLButtonElement>('[data-inv-tab]').forEach((btn) => {
     const active = btn.dataset.invTab === tab;
     btn.classList.toggle('active', active);

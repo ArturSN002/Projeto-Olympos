@@ -274,7 +274,7 @@ test.describe('Onda 29 — Cartório Digital Público Zero-PII & Fiscal QR Offli
     await page.fill('#fiscalCodigoInput', 'OLYMPOS-CM|v1|CM-2026-0002|2026_1|M|2029-12-31|FEDCBA0987654321');
     await page.click('#btnFiscalValidar');
     await expect(page.locator('#fiscalResultadoBox')).toContainText('SUSPENSA');
-    await expect(page.locator('#fiscalContadorFila')).toContainText('3 pendente(s)');
+    await expect(page.locator('#fiscalContadorFila')).toContainText('Vistorias pendentes · 3');
 
     // Restaura conexão e sincroniza fila idempotente
     simularOffline = false;
@@ -282,7 +282,7 @@ test.describe('Onda 29 — Cartório Digital Público Zero-PII & Fiscal QR Offli
       Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
     });
     await page.click('#btnFiscalSincronizar');
-    await expect(page.locator('#fiscalContadorFila')).toContainText('0 pendente(s)');
+    await expect(page.locator('#fiscalContadorFila')).toContainText('Nenhuma vistoria pendente');
     expect(totalSyncRecebidos).toBe(3);
 
     const axe = await new AxeBuilder({ page })

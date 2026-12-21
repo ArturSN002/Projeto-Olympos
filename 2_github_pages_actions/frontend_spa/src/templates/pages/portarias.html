@@ -55,9 +55,10 @@
                 </div>
               </div>
 
-              <div class="button-group doc-batch-actions">
-                <button id="pincelDryRunBtn" class="btn btn-secondary">Simular emissão</button>
-                <button id="pincelGenerateBtn" class="btn btn-primary" data-perm="portarias.emitir_lote">Gerar portarias pendentes</button>
+              <p id="pincelOrigem" class="section-desc" aria-live="polite"></p>
+          <div class="button-group doc-batch-actions">
+                <button id="pincelDryRunBtn" class="btn btn-primary">Simular emissão</button>
+                <button id="pincelGenerateBtn" class="btn btn-secondary" data-perm="portarias.emitir_lote">Gerar portarias pendentes</button>
                 <button id="pincelStopBtn" class="btn btn-danger hidden">Interromper lote</button>
               </div>
 
@@ -130,7 +131,7 @@
 
                   <div class="field-group" id="grpLicCargo">
                     <label for="licCargoInput">Cargo / Categoria Funcional</label>
-                    <input type="text" id="licCargoInput" class="input-clean" placeholder="Ex: Professor de Ensino Fundamental" />
+                    <input type="text" id="licCargoInput" class="input-clean" placeholder="Ex. Professor" />
                   </div>
                 </div>
 
@@ -157,22 +158,21 @@
 
                   <div class="field-group" id="grpLicDataInicio">
                     <label for="licDataInicioInput">Data de Início</label>
-                    <olympos-datepicker range-end="licDataTerminoInput">
+                    <olympos-datepicker>
                       <input type="date" id="licDataInicioInput" class="input-clean" />
                     </olympos-datepicker>
                   </div>
 
                   <div class="field-group" id="grpLicDataTermino">
-                    <label for="licDataTerminoInput">Data de Término (Calculada Automaticamente)</label>
-                    <olympos-datepicker>
-                      <input type="date" id="licDataTerminoInput" class="input-clean" />
-                    </olympos-datepicker>
+                  <label for="licDataTerminoInput">Término calculado</label>
+                  <input type="date" id="licDataTerminoInput" class="input-clean" readonly aria-describedby="licDuracao" />
+                  <small id="licDuracao" role="status"></small>
                   </div>
                 </div>
 
                 <div class="controls-grid" style="margin-top: 16px; align-items: end;">
                   <div class="field-group">
-                    <label for="licNumPortariaInput">Nº da Portaria</label>
+                    <label for="licNumPortariaInput">Nº da Portaria · AUTO ou número manual</label>
                     <input type="text" id="licNumPortariaInput" class="input-clean" value="AUTO" placeholder="Automático (Próximo número oficial)" />
                   </div>
 
@@ -220,11 +220,8 @@
                     Expedidas (Docs) ↗
                   </a>
                   <a href="https://drive.google.com/drive/folders/17h2eWxeZqXReWO397KeEd8UlZ2VOqVol" target="_blank" rel="noopener noreferrer" class="folder-chip">
-                    Publicadas SMEB ↗
-                  </a>
-                  <a href="https://drive.google.com/drive/folders/17h2eWxeZqXReWO397KeEd8UlZ2VOqVol" target="_blank" rel="noopener noreferrer" class="folder-chip">
-                    Outras Secretarias ↗
-                  </a>
+                  Publicações da SMEB e de outras secretarias ↗
+                </a>
                 </div>
               </div>
               <div id="portariasAcervoRoot"></div>
