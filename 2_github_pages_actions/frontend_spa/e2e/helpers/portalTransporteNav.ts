@@ -68,4 +68,14 @@ export async function alternarTemaPortal(
   if (returnToTab && returnToTab !== 'ajustes') {
     await abrirSecaoPortal(page, returnToTab);
   }
+  await page.waitForFunction((esperado) => document.documentElement.dataset.theme === esperado, theme);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const finitas = document.getAnimations().filter((animacao) => {
+      const duracao = animacao.effect?.getComputedTiming().endTime;
+      return typeof duracao === 'number' && Number.isFinite(duracao) && animacao.playState === 'running';
+    });
+    await Promise.allSettled(finitas.map((animacao) => animacao.finished));
+  });
 }

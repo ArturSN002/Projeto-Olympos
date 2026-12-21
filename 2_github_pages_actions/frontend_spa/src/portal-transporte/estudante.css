@@ -299,3 +299,12 @@ html[data-contrast="high"] :is(a,button):is(:focus-visible,.active,[aria-pressed
   #portalLoginDialog .portal-login-tabs { justify-content: stretch; }
   #viewRotasMural .portal-chip-filter { min-height: 36px; }
 }
+
+/* Evita contraste intermediário insuficiente ao trocar tema, foco ou aba ativa. */
+html.portal-trocando-tema,
+html.portal-trocando-tema *,
+html.portal-trocando-tema *::before,
+html.portal-trocando-tema *::after { transition: none !important; }
+html[data-theme] :is(.portal-nav-link, .portal-nav-link *, .btn-portal, .theme-btn) {
+  transition-property: transform, box-shadow, border-color !important;
+}

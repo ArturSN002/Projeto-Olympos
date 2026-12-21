@@ -1246,7 +1246,10 @@ function bindSpotlightCards(): void {
 function aplicarTema(tema: PortalTheme | string): void {
   const temaNormalizado: PortalTheme = tema === 'dark' ? 'dark' : 'light';
   portalState.temaAtual = temaNormalizado;
-  document.documentElement.setAttribute('data-theme', temaNormalizado);
+  const raiz = document.documentElement;
+  // O texto e o fundo precisam assumir as cores do novo tema no mesmo quadro.
+  raiz.classList.add('portal-trocando-tema');
+  raiz.setAttribute('data-theme', temaNormalizado);
   const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   if (metaColorScheme) {
     metaColorScheme.content = temaNormalizado;
@@ -1260,6 +1263,8 @@ function aplicarTema(tema: PortalTheme | string): void {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
+  void raiz.offsetWidth;
+  raiz.classList.remove('portal-trocando-tema');
   try {
     localStorage.setItem('olympos_transporte_theme', temaNormalizado);
   } catch {
