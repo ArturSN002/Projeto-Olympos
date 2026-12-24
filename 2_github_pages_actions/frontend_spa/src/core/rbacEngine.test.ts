@@ -108,4 +108,43 @@ describe('rbacEngine (10 Setores x 5 Níveis)', () => {
     expect(podeAcessarPagina('transporte', nutEnc)).toBe(false);
     expect(temPermissao('transporte.ver', nutEnc)).toBe(false);
   });
+
+  it('aplica segregação RBAC da Onda F15 (Engenharia reserva/vincula, sem baixa patrimonial)', () => {
+    const engEnc = construirFallbackPorPerfil({
+      role: 'PEDAGOGICO_EVENTOS',
+      setor_codigo: 'ENGENHARIA',
+      cargo_setor: 'ENCARREGADO',
+    });
+    expect(podeAcessarPagina('inventario', engEnc)).toBe(true);
+    expect(temPermissao('inventario.ver', engEnc)).toBe(true);
+    expect(temPermissao('inventario.reservar_chamado', engEnc)).toBe(true);
+    expect(temPermissao('inventario.baixar_ajustar', engEnc)).toBe(false);
+    expect(temPermissao('inventario.cadastrar', engEnc)).toBe(false);
+    expect(temPermissao('inventario.excluir', engEnc)).toBe(false);
+
+    const engMem = construirFallbackPorPerfil({
+      role: 'PEDAGOGICO_EVENTOS',
+      setor_codigo: 'ENGENHARIA',
+      cargo_setor: 'MEMBRO',
+    });
+    expect(temPermissao('inventario.ver', engMem)).toBe(true);
+    expect(temPermissao('inventario.reservar_chamado', engMem)).toBe(true);
+    expect(temPermissao('inventario.baixar_ajustar', engMem)).toBe(false);
+
+    const admEnc = construirFallbackPorPerfil({
+      role: 'PEDAGOGICO_EVENTOS',
+      setor_codigo: 'ADMINISTRATIVO',
+      cargo_setor: 'ENCARREGADO',
+    });
+    expect(temPermissao('inventario.reservar_chamado', admEnc)).toBe(true);
+    expect(temPermissao('inventario.baixar_ajustar', admEnc)).toBe(true);
+
+    const admMem = construirFallbackPorPerfil({
+      role: 'PEDAGOGICO_EVENTOS',
+      setor_codigo: 'ADMINISTRATIVO',
+      cargo_setor: 'MEMBRO',
+    });
+    expect(temPermissao('inventario.reservar_chamado', admMem)).toBe(true);
+    expect(temPermissao('inventario.baixar_ajustar', admMem)).toBe(false);
+  });
 });

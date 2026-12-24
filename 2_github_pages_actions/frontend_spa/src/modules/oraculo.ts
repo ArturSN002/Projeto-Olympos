@@ -11,8 +11,12 @@ import oraculoHtml from '../templates/pages/oraculo.html?raw';
 import { fetchWithTimeout } from '../core/fetchTimeout';
 import {
   avaliarVereditoBaseOraculo,
+  extrairEvidenciaVerificavelDePublicacaoDiario,
+  filtrarEvidenciasVerificaveis,
   formatarDataFonteOficial,
+  isEvidenciaVerificavel,
   montarCitacaoVerificavelTexto,
+  sanitizarUrlOficialExternaF14,
 } from './f14Contratos';
 
 export const routeId = 'oraculo';
@@ -144,48 +148,52 @@ async function executarFallbackLocalSupabase(query: string): Promise<{
   try {
     const sess = await supa.getSession?.();
     if (sess) {
-      const { data: rpcRows, error: rpcErr } = await client.rpc('match_olympos_knowledge', {
+      const { data: rpcRows, error: rpcErr } = await client.rpc('match_olympos_knowledge_verificavel', {
         query_embedding: null,
         query_text: query,
-        match_threshold: 0.4,
+        match_threshold: 0.45,
         match_count: 8,
         filtro_fonte: activeFonteFiltro || null
       });
       if (!rpcErr && Array.isArray(rpcRows)) {
+        const verificaveis = filtrarEvidenciasVerificaveis(rpcRows as OraculoEvidenceItem[]);
         return {
-          evidencias: rpcRows,
-          modoBusca: 'FTS_FALLBACK',
-          fallbackMotivo: 'Busca textual direta via RPC PostgreSQL.'
+          evidencias: verificaveis,
+          modoBusca: 'FTS_FALLBACK_VERIFICAVEL',
+          fallbackMotivo: 'Busca textual verificável via RPC PostgreSQL (091).'
         };
       }
     }
 
-    const safeTerm = query.replace(/[,()*%\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
-    if (safeTerm) {
-      const { data: diarioRows } = await client
+    const permiteDiarioPublico = !activeFonteFiltro || activeFonteFiltro === 'FEMURN';
+    const safeTerm = query.replace(/[,()*%\\"']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (permiteDiarioPublico && safeTerm) {
+      const colunasReais =
+        'id, codigo_femurn, data_publicacao, titulo, ato_tipo, conteudo_ner, url_drive, secretaria_origem, relevancia_smeb';
+      let diarioRes = await client
         .from('publicacoes_diario')
-        .select('id, codigo_femurn, data_publicacao, titulo, ato_tipo, resumo, texto_completo')
-        .or(`titulo.ilike.%${safeTerm}%,texto_completo.ilike.%${safeTerm}%`)
+        .select(colunasReais)
+        .or(`titulo.ilike.%${safeTerm}%,conteudo_ner->>resumo_texto.ilike.%${safeTerm}%`)
         .order('data_publicacao', { ascending: false })
         .limit(8);
-      if (Array.isArray(diarioRows)) {
+
+      if (diarioRes?.error) {
+        diarioRes = await client
+          .from('publicacoes_diario')
+          .select(colunasReais)
+          .ilike('titulo', `%${safeTerm}%`)
+          .order('data_publicacao', { ascending: false })
+          .limit(8);
+      }
+
+      if (!diarioRes?.error && Array.isArray(diarioRes?.data)) {
+        const verificaveis = diarioRes.data
+          .map((d: any) => extrairEvidenciaVerificavelDePublicacaoDiario(d))
+          .filter((item: OraculoEvidenceItem | null): item is OraculoEvidenceItem => item !== null);
         return {
-          evidencias: diarioRows.map((d: any) => ({
-            id: String(d.id || d.codigo_femurn || ''),
-            fonte_tipo: 'FEMURN',
-            fonte_id: String(d.codigo_femurn || d.id || ''),
-            titulo: String(d.titulo || 'Publicação FEMURN'),
-            documento_rotulo: d.codigo_femurn ? `Diário Oficial FEMURN • ${d.codigo_femurn}` : String(d.titulo || 'Publicação FEMURN'),
-            data_fonte: d.data_publicacao ? String(d.data_publicacao) : null,
-            url_fonte: '#diario-oficial',
-            persona_tag: 'nike',
-            chunk_texto: String(d.resumo || d.texto_completo || d.titulo || '').slice(0, 900),
-            trecho_literal: String(d.resumo || d.texto_completo || d.titulo || '').slice(0, 900),
-            similarity: 0.65,
-            fts_rank: 1,
-          })),
+          evidencias: verificaveis,
           modoBusca: 'FTS_DIARIO_PUBLICO',
-          fallbackMotivo: 'Fallback público direto na tabela publicacoes_diario.'
+          fallbackMotivo: 'Fallback público direto em publicacoes_diario (exigindo trecho literal, data e URL oficial).'
         };
       }
     }
@@ -205,6 +213,7 @@ function renderEvidencesList(evidences: OraculoEvidenceItem[], query: string): v
   if (!container) return;
 
   if (!Array.isArray(evidences) || evidences.length === 0) {
+    ultimasEvidenciasRenderizadas = [];
     container.innerHTML =
       '<div id="oraculoUi5EmptyState" class="surface-card ol-empty-card" role="status">' +
         '<span class="ol-empty-card-icon svg-icon-inline" data-icon="search" aria-hidden="true"></span>' +
@@ -230,23 +239,24 @@ function renderEvidencesList(evidences: OraculoEvidenceItem[], query: string): v
   container.innerHTML = evidences
     .map((ev, idx) => {
       const fonteLbl = labelFonte[ev.fonte_tipo] || ev.fonte_tipo || 'Documento';
-      const urlSegura = sanitizarUrlOraculo(ev.url_fonte);
-      const isExternal = /^https?:\/\//i.test(urlSegura);
+      const verificavel = isEvidenciaVerificavel(ev);
+      const urlSegura = sanitizarUrlOficialExternaF14(ev.url_fonte);
       const docTitulo = ev.documento_rotulo || ev.titulo || ev.fonte_id;
       const secaoHtml = ev.secao_referencia
         ? ` <span class="pill-badge pill-gold" style="font-size: 0.7rem;">${escHtml(ev.secao_referencia)}</span>`
         : '';
-      const dataInfo = formatarDataFonteOficial(ev.data_fonte, ev.atualizado_em);
+      const dataInfo = formatarDataFonteOficial(ev.data_fonte);
       const dataLabel =
         dataInfo.origem === 'DATA_FONTE'
           ? `Data da fonte: ${dataInfo.texto}`
-          : dataInfo.origem === 'INDEXACAO'
-            ? `Data da fonte não informada (indexado em ${dataInfo.texto})`
-            : dataInfo.texto;
-      const trecho = ev.trecho_literal || ev.chunk_texto;
+          : dataInfo.texto;
+      const trecho = ev.trecho_literal || '';
       const linkHtml = urlSegura
-        ? `<a href="${escHtml(urlSegura)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="folder-chip">Abrir Fonte (${escHtml(ev.fonte_id)}) ↗</a>`
+        ? `<a href="${escHtml(urlSegura)}" target="_blank" rel="noopener noreferrer" class="folder-chip">Abrir Fonte (${escHtml(ev.fonte_id)}) ↗</a>`
         : `<span class="folder-chip">${escHtml(ev.fonte_id)}</span>`;
+      const copyBtnHtml = verificavel
+        ? `<button type="button" class="btn btn-ghost btn-sm" data-oraculo-copy-idx="${idx}">Copiar citação</button>`
+        : '';
 
       return (
         '<article class="surface-card oraculo-evidence-card">' +
@@ -264,7 +274,7 @@ function renderEvidencesList(evidences: OraculoEvidenceItem[], query: string): v
           '<div class="oraculo-evidence-foot">' +
             `<span>Fonte: <code>${escHtml(ev.fonte_id)}</code></span>` +
             '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-              `<button type="button" class="btn btn-ghost btn-sm" data-oraculo-copy-idx="${idx}">Copiar citação</button>` +
+              copyBtnHtml +
               linkHtml +
             '</div>' +
           '</div>' +
@@ -442,8 +452,9 @@ async function executarBuscaOraculo(query: string): Promise<void> {
       throw new Error(data?.mensagem || 'Erro no Oráculo');
     }
 
-    const evidencias: OraculoEvidenceItem[] = Array.isArray(data.evidencias) ? data.evidencias : [];
-    const avaliacao = avaliarVereditoBaseOraculo(data, evidencias);
+    const evidenciasBrutas: OraculoEvidenceItem[] = Array.isArray(data.evidencias) ? data.evidencias : [];
+    const evidenciasVerificaveis = filtrarEvidenciasVerificaveis(evidenciasBrutas);
+    const avaliacao = avaliarVereditoBaseOraculo(data, evidenciasVerificaveis);
 
     if (modeBadge) {
       const modo = String(data.modoBusca || 'FTS_FALLBACK');
@@ -477,17 +488,21 @@ async function executarBuscaOraculo(query: string): Promise<void> {
       renderEvidencesList([], data.query || clean);
     } else {
       renderSynthesisCard(data.generativeMode);
-      renderEvidencesList(evidencias, data.query || clean);
+      renderEvidencesList(evidenciasVerificaveis, data.query || clean);
     }
   } catch (err) {
     console.warn('[Oraculo] Edge Function indisponível, executando fallback local:', err);
     const fb = await executarFallbackLocalSupabase(clean);
-    const avaliacao = avaliarVereditoBaseOraculo(null, fb.evidencias);
+    const evidenciasVerificaveis = filtrarEvidenciasVerificaveis(fb.evidencias);
+    const avaliacao = avaliarVereditoBaseOraculo(null, evidenciasVerificaveis);
     if (modeBadge) modeBadge.textContent = 'Fallback FTS Local ($0)';
-    if (personaBox) personaBox.classList.add('hidden');
+    if (personaBox) {
+      personaBox.classList.add('hidden');
+      personaBox.replaceChildren();
+    }
     renderVerdictBanner(avaliacao.veredito, avaliacao.motivo);
     renderSynthesisCard(null);
-    renderEvidencesList(avaliacao.veredito === 'BASE_INSUFICIENTE' ? [] : fb.evidencias, clean);
+    renderEvidencesList(avaliacao.veredito === 'BASE_INSUFICIENTE' ? [] : evidenciasVerificaveis, clean);
   } finally {
     isSearching = false;
     if (btn) {

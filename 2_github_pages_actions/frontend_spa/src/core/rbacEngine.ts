@@ -237,6 +237,7 @@ export const CATALOGO_PERMISSOES: PermissaoCatalogoItem[] = [
   { codigo: 'inventario.movimentar', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Movimentar Itens, Drive & Termos', descricao: 'Registra saídas para escolas/setores, transferências, fotos Drive e Termo Docs', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 48 },
   { codigo: 'inventario.baixar_ajustar', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Baixar Itens / Ajustar Cadastro', descricao: 'Realiza baixa patrimonial, edição estrutural e ajustes críticos de estoque', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 49 },
   { codigo: 'inventario.excluir', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Excluir Registros do Inventário', descricao: 'Exclusão definitiva de itens ou lotes cadastrados por engano (exclusivo Moderador)', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: true, requerAal2: true, ordem: 50 },
+  { codigo: 'inventario.reservar_chamado', grupo: 'Patrimônio & Almoxarifado', rotulo: 'Reservar Material / Vincular Troca em Chamado', descricao: 'Permite apontar falta, reservar consumíveis e vincular troca patrimonial em chamados sem baixar patrimônio', rotaPagina: 'inventario', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 57 },
 
   { codigo: 'transporte.ver', grupo: 'Transporte Escolar', rotulo: 'Visualizar Painel do Transporte', descricao: 'Consulta painel, semestres, rotas, frota e paradas no mapa', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 51 },
   { codigo: 'transporte.gerir_semestres', grupo: 'Transporte Escolar', rotulo: 'Gerir Semestres do Transporte', descricao: 'Cria, edita, define semestre atual e arquiva períodos letivos', rotaPagina: 'transporte', exclusivoGabinete: false, somenteModerador: false, requerAal2: false, ordem: 52 },
@@ -506,12 +507,18 @@ const MATRIZ_SEEDS: Array<[SetorCodigo, string, boolean, boolean]> = [
   ['GABINETE', 'inventario.ver', true, true],
   ['GABINETE', 'inventario.cadastrar', true, false],
   ['GABINETE', 'inventario.movimentar', true, false],
+  ['GABINETE', 'inventario.reservar_chamado', true, false],
   ['GABINETE', 'inventario.baixar_ajustar', true, false],
 
   ['ADMINISTRATIVO', 'inventario.ver', true, true],
   ['ADMINISTRATIVO', 'inventario.cadastrar', true, true],
   ['ADMINISTRATIVO', 'inventario.movimentar', true, true],
+  ['ADMINISTRATIVO', 'inventario.reservar_chamado', true, true],
   ['ADMINISTRATIVO', 'inventario.baixar_ajustar', true, false],
+
+  // Onda F15: Engenharia consulta inventário, reserva materiais e vincula trocas, sem poder baixar/excluir patrimônio.
+  ['ENGENHARIA', 'inventario.ver', true, true],
+  ['ENGENHARIA', 'inventario.reservar_chamado', true, true],
 
   ['TRANSPORTE_ESCOLAR', 'transporte.ver', true, true],
   ['TRANSPORTE_ESCOLAR', 'transporte.gerir_semestres', true, false],

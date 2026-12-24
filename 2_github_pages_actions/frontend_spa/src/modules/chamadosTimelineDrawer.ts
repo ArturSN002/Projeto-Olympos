@@ -759,6 +759,7 @@ function ensureTimelineDrawerDom(): HTMLDialogElement {
           '<div id="timelineDrawerDocVinculado" class="hidden" style="margin-top:8px;"></div>' +
         '</div>' +
         '<div id="timelineTriagemBanner" class="triagem-assistiva-banner"></div>' +
+        '<div id="timelineF15AlmoxarifadoHost" class="hidden"></div>' +
         '<div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">' +
           '<div class="field-group" style="flex:1; min-width:200px; margin:0;">' +
             '<label for="timelineResponsavelSelect">Responsável pelo Atendimento</label>' +
@@ -841,6 +842,16 @@ export async function openChamadoTimelineDrawer(ticketOrId: any): Promise<void> 
 
   renderResponsavelSelect();
   renderTimelineFeed();
+
+  // Onda F15: carrega painel de Almoxarifado e Patrimônio sob demanda (lazy).
+  const f15Host = document.getElementById('timelineF15AlmoxarifadoHost');
+  if (f15Host) {
+    void import('./chamados/chamadosAlmoxarifadoPatrimonio')
+      .then((m) => m.renderPainelAlmoxarifadoPatrimonioNoChamado(f15Host, resolved))
+      .catch((err) => {
+        console.warn('[TimelineDrawer] Painel F15 indisponível:', err);
+      });
+  }
 }
 
 export function closeChamadoTimelineDrawer(): void {

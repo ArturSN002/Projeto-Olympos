@@ -197,6 +197,97 @@ export function sanitizarUrlSeguraF14(raw: unknown): string {
   return '';
 }
 
+export function sanitizarUrlOficialExternaF14(raw: unknown): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (/^https:\/\/\S+$/i.test(val)) return val;
+  return '';
+}
+
+export function extrairDataFonteValida(raw: unknown): string | null {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  const isoDate = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/);
+  if (isoDate) {
+    const ano = Number(isoDate[1]);
+    const mes = Number(isoDate[2]);
+    const dia = Number(isoDate[3]);
+    const dt = new Date(Date.UTC(ano, mes - 1, dia));
+    if (dt.getUTCFullYear() === ano && dt.getUTCMonth() === mes - 1 && dt.getUTCDate() === dia) {
+      return `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
+    }
+    return null;
+  }
+  const brDate = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (brDate) {
+    const dia = Number(brDate[1]);
+    const mes = Number(brDate[2]);
+    const ano = Number(brDate[3]);
+    const dt = new Date(Date.UTC(ano, mes - 1, dia));
+    if (dt.getUTCFullYear() === ano && dt.getUTCMonth() === mes - 1 && dt.getUTCDate() === dia) {
+      return `${brDate[3]}-${brDate[2]}-${brDate[1]}`;
+    }
+    return null;
+  }
+  const dt = new Date(s);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt.toISOString().slice(0, 10);
+}
+
+export function isEvidenciaVerificavel(ev: OraculoEvidenceVerificavel | null | undefined): boolean {
+  if (!ev || typeof ev !== 'object') return false;
+  const rotulo = String(ev.documento_rotulo || ev.titulo || '').trim();
+  const dataFonte = extrairDataFonteValida(ev.data_fonte);
+  const trechoLiteral = String(ev.trecho_literal || '').trim();
+  const urlOficial = sanitizarUrlOficialExternaF14(ev.url_fonte);
+  return Boolean(rotulo && dataFonte && trechoLiteral && urlOficial);
+}
+
+export function filtrarEvidenciasVerificaveis(
+  evidencias: OraculoEvidenceVerificavel[] | null | undefined,
+): OraculoEvidenceVerificavel[] {
+  if (!Array.isArray(evidencias)) return [];
+  return evidencias.filter((ev) => isEvidenciaVerificavel(ev));
+}
+
+export function extrairEvidenciaVerificavelDePublicacaoDiario(
+  row: Record<string, any> | null | undefined,
+): OraculoEvidenceVerificavel | null {
+  if (!row || typeof row !== 'object') return null;
+  const conteudoNer =
+    row.conteudo_ner && typeof row.conteudo_ner === 'object' ? (row.conteudo_ner as Record<string, any>) : null;
+  // Usa exclusivamente o texto literal em conteudo_ner.resumo_texto (nunca resumo_ia, resumo, texto_completo ou titulo).
+  const trechoRaw = typeof conteudoNer?.resumo_texto === 'string' ? conteudoNer.resumo_texto.trim() : '';
+  const trechoLiteral = trechoRaw.slice(0, 900);
+  const dataFonte = extrairDataFonteValida(row.data_publicacao);
+  const codigoFemurn = String(row.codigo_femurn || '').trim().toUpperCase();
+  const urlMateria = sanitizarUrlOficialExternaF14(conteudoNer?.url_materia);
+  const urlOficial =
+    urlMateria ||
+    (/^[0-9A-F]{8}$/.test(codigoFemurn)
+      ? `https://www.diariomunicipal.com.br/femurn/materia/${codigoFemurn}`
+      : '');
+  const titulo = String(row.titulo || '').trim();
+
+  const candidato: OraculoEvidenceVerificavel = {
+    id: String(row.id || codigoFemurn || ''),
+    fonte_tipo: 'FEMURN',
+    fonte_id: codigoFemurn || String(row.id || ''),
+    titulo,
+    documento_rotulo: titulo,
+    data_fonte: dataFonte,
+    url_fonte: urlOficial || null,
+    persona_tag: 'nike',
+    trecho_literal: trechoLiteral || null,
+    chunk_texto: trechoLiteral,
+    similarity: 0,
+    fts_rank: 1,
+  };
+
+  return isEvidenciaVerificavel(candidato) ? candidato : null;
+}
+
 function parseDataLimiteUtcFim(raw: string): Date | null {
   const s = raw.trim();
   if (!s) return null;
@@ -346,7 +437,13 @@ export function agregarPainelSetorialLocal(
 export function normalizarResumoProgramaPdde(payload: {
   ciclo_id: string;
   escolas?: ProgramaAdesaoEscola[];
-  resumoRpc?: Partial<ProgramaResumoExcecoesResponse> | null;
+  resumoRpc?:
+    | (Omit<Partial<ProgramaResumoExcecoesResponse>, 'excecoes_por_motivo'> & {
+        excecoes_por_motivo?: Array<
+          Partial<ProgramaExcecaoGrupo> & { status_adesao?: string; quantidade?: number; motivo?: string }
+        >;
+      } & Record<string, any>)
+    | null;
 }): ProgramaResumoExcecoesResponse {
   const escolas = Array.isArray(payload.escolas) ? payload.escolas : [];
   const rpc = payload.resumoRpc || null;
@@ -408,16 +505,23 @@ export function normalizarResumoProgramaPdde(payload: {
     }
   }
 
-  const usarRpcSemLista = escolas.length === 0 && rpc?.contadores;
-  const contadores = usarRpcSemLista
+  // Migração 088 (produção) retorna totais diretamente na raiz de rpc_programa_resumo_excecoes.
+  const temTotaisRaiz =
+    rpc !== null &&
+    (typeof rpc.total_rede === 'number' ||
+      typeof rpc.elegiveis === 'number' ||
+      typeof rpc.inelegiveis === 'number');
+  const usarRpcSemLista = escolas.length === 0 && Boolean(rpc?.contadores || temTotaisRaiz);
+  const fonteContadores = rpc?.contadores || (temTotaisRaiz ? rpc : null);
+  const contadores = usarRpcSemLista && fonteContadores
     ? {
-        total_rede: Number(rpc.contadores!.total_rede || 0),
-        elegiveis: Number(rpc.contadores!.elegiveis || 0),
-        inelegiveis: Number(rpc.contadores!.inelegiveis || 0),
-        impedidas_uex: Number(rpc.contadores!.impedidas_uex || 0),
-        enviados_comprovados: Number(rpc.contadores!.enviados_comprovados || 0),
-        pendentes_acao: Number(rpc.contadores!.pendentes_acao || 0),
-        excecoes_bloqueadas: Number(rpc.contadores!.excecoes_bloqueadas || 0),
+        total_rede: Number(fonteContadores.total_rede || 0),
+        elegiveis: Number(fonteContadores.elegiveis || 0),
+        inelegiveis: Number(fonteContadores.inelegiveis || 0),
+        impedidas_uex: Number(fonteContadores.impedidas_uex || 0),
+        enviados_comprovados: Number(fonteContadores.enviados_comprovados || 0),
+        pendentes_acao: Number(fonteContadores.pendentes_acao || 0),
+        excecoes_bloqueadas: Number(fonteContadores.excecoes_bloqueadas || 0),
       }
     : {
         total_rede: escolas.length,
@@ -429,9 +533,32 @@ export function normalizarResumoProgramaPdde(payload: {
         excecoes_bloqueadas,
       };
 
+  const normalizarMotivosRpc = (rawList: any[]): ProgramaExcecaoGrupo[] =>
+    rawList
+      .filter((item) => item && typeof item === 'object')
+      .map((item) => {
+        const statusAdesao = String(item.status_adesao || item.tipo || '').toUpperCase();
+        const tipo: ProgramaExcecaoGrupo['tipo'] =
+          statusAdesao === 'EXCECAO_BLOQUEADA'
+            ? 'EXCECAO_BLOQUEADA'
+            : statusAdesao === 'IMPEDIDA_UEX'
+              ? 'IMPEDIDA_UEX'
+              : 'PENDENTE_ACAO';
+        const total = Number(item.quantidade ?? item.total ?? 0) || 0;
+        const motivo = String(item.motivo || 'Pendência sem motivo detalhado').trim() || 'Pendência sem motivo detalhado';
+        return {
+          motivo,
+          tipo,
+          total,
+          codigos_inep: Array.isArray(item.codigos_inep) ? item.codigos_inep : [],
+          escolas: Array.isArray(item.escolas) ? item.escolas : [],
+        };
+      })
+      .sort((a, b) => b.total - a.total || a.motivo.localeCompare(b.motivo, 'pt-BR'));
+
   const excecoes_por_motivo =
     usarRpcSemLista && Array.isArray(rpc?.excecoes_por_motivo)
-      ? rpc!.excecoes_por_motivo!
+      ? normalizarMotivosRpc(rpc!.excecoes_por_motivo!)
       : Array.from(gruposMap.values()).sort((a, b) => b.total - a.total || a.motivo.localeCompare(b.motivo, 'pt-BR'));
 
   return {
@@ -475,12 +602,12 @@ export function avaliarVereditoBaseOraculo(
   maxSimilarity: number;
   motivo: string;
 } {
-  const lista = Array.isArray(evidencias) ? evidencias : [];
+  const verificaveis = filtrarEvidenciasVerificaveis(evidencias);
   const limiar =
     typeof resp?.limiarAplicado === 'number' && Number.isFinite(resp.limiarAplicado)
       ? resp.limiarAplicado
       : LIMIAR_CONFIANCA_ORACULO;
-  const maxSimilarity = lista.reduce((acc, ev) => {
+  const maxSimilarity = verificaveis.reduce((acc, ev) => {
     const s = Number(ev?.similarity);
     return Number.isFinite(s) && s > acc ? s : acc;
   }, 0);
@@ -495,24 +622,24 @@ export function avaliarVereditoBaseOraculo(
         'Não há base normativa suficiente no acervo autorizado do Olympos para responder com segurança a esta pergunta.',
     };
   }
-  if (resp?.vereditoBase === 'FUNDAMENTADA' && lista.length > 0) {
-    return {
-      veredito: 'FUNDAMENTADA',
-      limiar,
-      maxSimilarity,
-      motivo: `${lista.length} fonte(s) verificável(is) localizada(s) com documento, trecho e data.`,
-    };
-  }
-  if (lista.length === 0) {
+  if (verificaveis.length === 0) {
     return {
       veredito: 'BASE_INSUFICIENTE',
       limiar,
       maxSimilarity: 0,
       motivo:
-        'Não há base normativa suficiente no acervo autorizado do Olympos para responder com segurança a esta pergunta.',
+        'Não há base normativa suficiente no acervo autorizado do Olympos (documento, data oficial, trecho literal e endereço oficial são obrigatórios).',
     };
   }
-  const temMatchTextual = lista.some((ev) => Number(ev?.fts_rank || 0) > 0);
+  if (resp?.vereditoBase === 'FUNDAMENTADA') {
+    return {
+      veredito: 'FUNDAMENTADA',
+      limiar,
+      maxSimilarity,
+      motivo: `${verificaveis.length} fonte(s) verificável(is) localizada(s) com documento, trecho e data.`,
+    };
+  }
+  const temMatchTextual = verificaveis.some((ev) => Number(ev?.fts_rank || 0) > 0);
   if (maxSimilarity < limiar && !temMatchTextual) {
     return {
       veredito: 'BASE_INSUFICIENTE',
@@ -525,7 +652,7 @@ export function avaliarVereditoBaseOraculo(
     veredito: 'FUNDAMENTADA',
     limiar,
     maxSimilarity,
-    motivo: `${lista.length} fonte(s) verificável(is) localizada(s) com documento, trecho e data.`,
+    motivo: `${verificaveis.length} fonte(s) verificável(is) localizada(s) com documento, trecho e data.`,
   };
 }
 
@@ -559,19 +686,17 @@ export function formatarDataFonteOficial(
 export function montarCitacaoVerificavelTexto(ev: OraculoEvidenceVerificavel): string {
   const doc = String(ev.documento_rotulo || ev.titulo || ev.fonte_id || 'Documento oficial').trim();
   const secao = ev.secao_referencia ? ` (${String(ev.secao_referencia).trim()})` : '';
-  const dataInfo = formatarDataFonteOficial(ev.data_fonte, ev.atualizado_em);
+  const dataInfo = formatarDataFonteOficial(ev.data_fonte);
   const dataLabel =
     dataInfo.origem === 'DATA_FONTE'
       ? `Data da fonte: ${dataInfo.texto}`
-      : dataInfo.origem === 'INDEXACAO'
-        ? `Data da fonte não informada (indexado em ${dataInfo.texto})`
-        : dataInfo.texto;
-  const trecho = String(ev.trecho_literal || ev.chunk_texto || '').trim();
-  const url = sanitizarUrlSeguraF14(ev.url_fonte);
+      : dataInfo.texto;
+  const trecho = String(ev.trecho_literal || '').trim();
+  const url = sanitizarUrlOficialExternaF14(ev.url_fonte);
   const lines = [
     `Documento: ${doc}${secao}`,
     dataLabel,
-    `Trecho: "${trecho}"`,
+    trecho ? `Trecho: "${trecho}"` : '',
     url ? `Link: ${url}` : '',
   ].filter(Boolean);
   return lines.join('\n');

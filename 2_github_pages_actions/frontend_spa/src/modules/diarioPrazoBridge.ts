@@ -31,16 +31,15 @@ export interface DiarioAtoParaPendencia {
 const MODAL_ID = 'modalDiarioGerarPendencia';
 
 const SETORES_CANONICOS: Array<{ codigo: string; label: string }> = [
-  { codigo: 'GABINETE', label: 'Gabinete SMEB' },
-  { codigo: 'ADMINISTRATIVO', label: 'Administrativo' },
-  { codigo: 'ENGENHARIA', label: 'Engenharia / Manutenção' },
-  { codigo: 'RH', label: 'Recursos Humanos (RH)' },
-  { codigo: 'PEDAGOGICO', label: 'Coordenação Pedagógica' },
-  { codigo: 'TRANSPORTE_ESCOLAR', label: 'Transporte Escolar' },
-  { codigo: 'ALIMENTACAO_ESCOLAR', label: 'Alimentação Escolar (PNAE)' },
+  { codigo: 'GABINETE', label: 'Gabinete da Secretaria' },
+  { codigo: 'ADMINISTRATIVO', label: 'Setor Administrativo' },
+  { codigo: 'ENGENHARIA', label: 'Setor de Engenharia' },
+  { codigo: 'RECURSOS_HUMANOS', label: 'Setor de Recursos Humanos' },
+  { codigo: 'PEDAGOGICO', label: 'Setor Pedagógico' },
+  { codigo: 'TRANSPORTE_ESCOLAR', label: 'Setor de Transporte Escolar' },
+  { codigo: 'NUTRICAO', label: 'Setor de Nutrição' },
   { codigo: 'JURIDICO', label: 'Assessoria Jurídica' },
-  { codigo: 'FINANCEIRO', label: 'Financeiro / Prestação de Contas' },
-  { codigo: 'INSPECAO_ESCOLAR', label: 'Inspeção Escolar' },
+  { codigo: 'FINANCEIRO_TESOURARIA', label: 'Setor Financeiro e Tesouraria' },
 ];
 
 let atoAtual: DiarioAtoParaPendencia | null = null;
@@ -229,11 +228,17 @@ async function handleSubmit(ev: Event, dlg: HTMLDialogElement): Promise<void> {
 
     if (onCreatedCallback) onCreatedCallback(res);
     fecharDialog(dlg);
-    showToast(
-      res.numero_protocolo
-        ? `Pendência ${res.numero_protocolo} criada a partir do ato ${atoAtual.codigo || ''}.`
-        : 'Pendência registrada na Central a partir do Diário Oficial.',
-    );
+    if (res.duplicado) {
+      showToast(
+        `Pendência ${res.numero_protocolo || ''} já estava ativa para este ato e trecho (vínculo reaproveitado).`,
+      );
+    } else {
+      showToast(
+        res.numero_protocolo
+          ? `Pendência ${res.numero_protocolo} criada a partir do ato ${atoAtual.codigo || ''}.`
+          : 'Pendência registrada na Central a partir do Diário Oficial.',
+      );
+    }
   } finally {
     if (submitBtn) setButtonBusy(submitBtn, false);
   }

@@ -7,6 +7,16 @@
  */
 
 import '../styles/inventario.css';
+import '../styles/f15Integracao.css';
+import {
+  type ChamadoMaterialRegistro,
+  type ChamadoTrocaPatrimonialRegistro,
+  calcularSaldoDisponivelLote,
+  labelStatusMaterialChamado,
+  labelStatusTrocaPatrimonial,
+  podeConfirmarDesfechoPatrimonial,
+  traduzirErroSqlB4,
+} from './f15Contratos';
 import inventarioHtml from '../templates/pages/inventario.html?raw';
 import inventarioModalsHtml from '../templates/modals/inventarioModals.html?raw';
 import { enhanceTable } from '../core/tableStandard';
@@ -89,6 +99,7 @@ interface InventarioLote {
   data_entrada_deposito: string;
   quantidade_entrada: number;
   saldo_atual_deposito: number;
+  saldo_reservado_deposito?: number | null;
   estoque_minimo: number;
   observacoes: string | null;
 }
@@ -98,6 +109,7 @@ interface InventarioMovimentacao {
   remessa_codigo: string;
   item_id: string | null;
   lote_id: string | null;
+  pendencia_id?: number | string | null;
   tipo_movimentacao: string;
   tipo_termo?: string | null;
   quantidade: number;
@@ -190,11 +202,15 @@ const ANEXO_LABELS: Record<string, string> = {
 
 const state = {
   mounted: false,
-  tab: 'itens' as 'itens' | 'consumiveis' | 'historico',
+  tab: 'itens' as 'itens' | 'consumiveis' | 'historico' | 'pendencias-chamados',
   itens: [] as InventarioItem[],
   lotes: [] as InventarioLote[],
   movs: [] as InventarioMovimentacao[],
   anexos: [] as InventarioAnexo[],
+  trocasChamados: [] as ChamadoTrocaPatrimonialRegistro[],
+  materiaisChamados: [] as ChamadoMaterialRegistro[],
+  f15BackendNotice: '' as string,
+  desfechoTarget: null as ChamadoTrocaPatrimonialRegistro | null,
   escolas: [] as EscolaRef[],
   selectedIds: new Set<string>(),
   cartUnitarioIds: [] as string[],
@@ -496,9 +512,43 @@ async function carregarDadosCompletos(): Promise<void> {
   state.movs = Array.isArray(movsRes.data) ? movsRes.data : [];
   state.anexos = Array.isArray(anexosRes.data) ? anexosRes.data : [];
 
+  // Onda F15: carrega filas de trocas patrimoniais e materiais em chamados (degradação graciosa antes da B4).
+  const [trocasRes, matChamadosRes] = await Promise.all([
+    sb.from('chamados_trocas_patrimoniais').select('*').order('criado_em', { ascending: false }).limit(200),
+    sb.from('chamados_materiais_almoxarifado').select('*').order('solicitado_em', { ascending: false }).limit(200),
+  ]);
+  const avisos: string[] = [];
+  if (trocasRes?.error) {
+    state.trocasChamados = [];
+    avisos.push(traduzirErroSqlB4(trocasRes.error, 'troca').mensagem);
+  } else {
+    state.trocasChamados = Array.isArray(trocasRes?.data) ? trocasRes.data : [];
+  }
+  if (matChamadosRes?.error) {
+    state.materiaisChamados = [];
+    const msg = traduzirErroSqlB4(matChamadosRes.error, 'materiais').mensagem;
+    if (!avisos.includes(msg)) avisos.push(msg);
+  } else {
+    state.materiaisChamados = Array.isArray(matChamadosRes?.data) ? matChamadosRes.data : [];
+  }
+  state.f15BackendNotice = avisos.join(' ');
+
+  atualizarBadgePendenciasChamados();
   popularFiltroCategorias();
   atualizarKpis();
   renderAllTables();
+}
+
+function atualizarBadgePendenciasChamados(): void {
+  const badge = document.getElementById('invTabTrocasBadge');
+  if (!badge) return;
+  const trocasPend = state.trocasChamados.filter((t) => t.status_confirmacao === 'PENDENTE_CONFIRMACAO').length;
+  const matPend = state.materiaisChamados.filter(
+    (m) => m.status_material === 'RESERVADO' || m.status_material === 'FALTA_ESTOQUE',
+  ).length;
+  const total = trocasPend + matPend;
+  badge.textContent = String(total);
+  badge.classList.toggle('hidden', total === 0);
 }
 
 function popularFiltroCategorias(): void {
@@ -523,7 +573,7 @@ function atualizarKpis(): void {
   const emDeposito = state.itens.filter((i) => i.status_item === 'EM_ESTOQUE').length;
   const alocados = state.itens.filter((i) => i.status_item === 'ALOCADO' || i.status_item === 'EM_MANUTENCAO').length;
   const consumiveis = state.lotes.filter((l) => l.modo_rastreio === 'CONSUMIVEL_QUANTITATIVO');
-  const alertasMinimo = consumiveis.filter((l) => Number(l.saldo_atual_deposito) <= Number(l.estoque_minimo)).length;
+  const alertasMinimo = consumiveis.filter((l) => calcularSaldoDisponivelLote(l).abaixo_minimo).length;
 
   const setText = (id: string, val: string) => {
     const el = document.getElementById(id);
@@ -745,7 +795,8 @@ function renderTabelaLotes(): void {
     tbody.innerHTML = rows
       .map((l) => {
         const isCons = l.modo_rastreio === 'CONSUMIVEL_QUANTITATIVO';
-        const alerta = isCons && Number(l.saldo_atual_deposito) <= Number(l.estoque_minimo);
+        const saldo = calcularSaldoDisponivelLote(l);
+        const alerta = isCons && saldo.abaixo_minimo;
         return `
         <tr>
           <td><span class="inv-code-pill">${esc(l.codigo_lote)}</span></td>
@@ -757,8 +808,18 @@ function renderTabelaLotes(): void {
           <td>${esc(CATEGORIA_LABELS[l.categoria] || l.categoria)}</td>
           <td>${esc(l.quantidade_entrada)} ${esc(l.unidade_medida)}</td>
           <td>
-            <strong class="${alerta ? 'text-danger' : ''}">${esc(l.saldo_atual_deposito)} ${esc(l.unidade_medida)}</strong>
-            ${alerta ? '<div class="inv-submeta" style="color: #dc2626;">Abaixo do mínimo</div>' : ''}
+            <div class="f15-saldo-breakdown">
+              <strong class="${alerta ? 'text-danger' : ''}">${esc(saldo.saldo_disponivel)} ${esc(l.unidade_medida)} disponível</strong>
+              ${
+                isCons
+                  ? `<span class="f15-saldo-sub">Físico: ${esc(saldo.saldo_fisico)} ${esc(l.unidade_medida)}</span>` +
+                    (saldo.saldo_reservado > 0
+                      ? `<span class="f15-saldo-sub f15-saldo-sub--reservado">Reservado em chamados: ${esc(saldo.saldo_reservado)} ${esc(l.unidade_medida)}</span>`
+                      : `<span class="f15-saldo-sub">Reservado: 0 ${esc(l.unidade_medida)}</span>`)
+                  : ''
+              }
+              ${alerta ? '<div class="inv-submeta" style="color: #dc2626;">Abaixo do mínimo (disponível)</div>' : ''}
+            </div>
           </td>
           <td>${isCons ? `${esc(l.estoque_minimo)} ${esc(l.unidade_medida)}` : '—'}</td>
           <td data-sort-value="${esc(l.data_entrada_deposito)}">${esc(fmtDataBr(l.data_entrada_deposito))}</td>
@@ -838,7 +899,10 @@ function renderTabelaMovs(): void {
         return `
         <tr>
           <td data-sort-value="${esc(m.realizado_em)}">${esc(fmtDataHoraBr(m.realizado_em))}</td>
-          <td><span class="inv-code-pill">${esc(m.remessa_codigo)}</span></td>
+          <td>
+            <span class="inv-code-pill">${esc(m.remessa_codigo)}</span>
+            ${m.pendencia_id ? `<div class="inv-submeta"><span class="f15-badge f15-badge--info">Chamado #${esc(m.pendencia_id)}</span></div>` : ''}
+          </td>
           <td>
             ${esc(MOV_LABELS[m.tipo_movimentacao] || m.tipo_movimentacao)}
             ${termoBadge}
@@ -859,20 +923,128 @@ function renderTabelaMovs(): void {
   enhanceTable(document.getElementById('invMovsTable') as HTMLTableElement | null);
 }
 
+function renderTabelaPendenciasChamados(): void {
+  const noticeEl = document.getElementById('invF15BackendNotice');
+  if (noticeEl) {
+    noticeEl.textContent = state.f15BackendNotice;
+    noticeEl.classList.toggle('hidden', !state.f15BackendNotice);
+  }
+
+  const itemById = new Map(state.itens.map((i) => [i.id, i]));
+  const loteById = new Map(state.lotes.map((l) => [l.id, l]));
+  const podeBaixar = temPerm('inventario.baixar_ajustar');
+  const podeMovimentar = temPerm('inventario.movimentar');
+
+  const trocasBody = document.getElementById('invTrocasPendentesTbody');
+  if (trocasBody) {
+    if (state.trocasChamados.length === 0) {
+      trocasBody.innerHTML =
+        '<tr><td colspan="6" style="text-align:center;padding:1.25rem;color:var(--text-muted);">Nenhuma troca patrimonial vinculada a chamados.</td></tr>';
+    } else {
+      trocasBody.innerHTML = state.trocasChamados
+        .map((t) => {
+          const def = itemById.get(t.item_defeituoso_id);
+          const sub = t.item_substituto_id ? itemById.get(t.item_substituto_id) : undefined;
+          const badgeCls =
+            t.status_confirmacao === 'PENDENTE_CONFIRMACAO'
+              ? 'f15-badge--reservado'
+              : t.status_confirmacao === 'BAIXA_CONFIRMADA'
+                ? 'f15-badge--falta'
+                : t.status_confirmacao === 'RETORNADO_ESTOQUE'
+                  ? 'f15-badge--saida'
+                  : 'f15-badge--muted';
+          const podeConf = podeConfirmarDesfechoPatrimonial(podeBaixar, t.status_confirmacao);
+          return `
+            <tr>
+              <td>
+                <span class="inv-code-pill">${esc(t.item_defeituoso_codigo || def?.codigo_unico || t.item_defeituoso_id)}</span>
+                <div class="inv-submeta">${esc(t.item_defeituoso_nome || def?.nome_detalhado || '—')}</div>
+              </td>
+              <td>${
+                t.item_substituto_id
+                  ? `<span class="inv-code-pill">${esc(t.item_substituto_codigo || sub?.codigo_unico || t.item_substituto_id)}</span><div class="inv-submeta">${esc(t.item_substituto_nome || sub?.nome_detalhado || '')}</div>`
+                  : '<span class="inv-submeta">Sem substituto</span>'
+              }</td>
+              <td>
+                <button type="button" class="btn btn-ghost btn-sm inv-btn-abrir-chamado" data-pendencia-id="${esc(t.pendencia_id)}">Abrir Chamado #${esc(t.pendencia_id)}</button>
+                ${t.codigo_inep ? `<div class="inv-submeta">INEP ${esc(t.codigo_inep)}</div>` : ''}
+              </td>
+              <td>${esc(t.motivo_troca || '—')}${t.laudo_tecnico ? `<div class="inv-submeta"><strong>Laudo:</strong> ${esc(t.laudo_tecnico)}</div>` : ''}</td>
+              <td><span class="f15-badge ${badgeCls}">${esc(labelStatusTrocaPatrimonial(t.status_confirmacao))}</span></td>
+              <td>${
+                podeConf
+                  ? `<button type="button" class="btn btn-primary btn-sm inv-btn-confirmar-desfecho" data-troca-id="${esc(t.id)}">Confirmar Desfecho</button>`
+                  : t.status_confirmacao === 'PENDENTE_CONFIRMACAO'
+                    ? '<span class="inv-submeta">Requer inventario.baixar_ajustar</span>'
+                    : '<span class="inv-submeta">Concluído</span>'
+              }</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  const matBody = document.getElementById('invMateriaisChamadosTbody');
+  if (matBody) {
+    if (state.materiaisChamados.length === 0) {
+      matBody.innerHTML =
+        '<tr><td colspan="6" style="text-align:center;padding:1.25rem;color:var(--text-muted);">Nenhuma reserva ou falta de material registrada em chamados.</td></tr>';
+    } else {
+      matBody.innerHTML = state.materiaisChamados
+        .map((m) => {
+          const lt = loteById.get(m.lote_id);
+          const un = m.unidade_medida || lt?.unidade_medida || 'UN';
+          const badgeCls =
+            m.status_material === 'FALTA_ESTOQUE'
+              ? 'f15-badge--falta'
+              : m.status_material === 'RESERVADO'
+                ? 'f15-badge--reservado'
+                : m.status_material === 'SAIDA_EFETIVADA'
+                  ? 'f15-badge--saida'
+                  : 'f15-badge--muted';
+          const podeSaida = podeMovimentar && m.status_material === 'RESERVADO';
+          return `
+            <tr>
+              <td>
+                <span class="inv-code-pill">${esc(m.codigo_lote || lt?.codigo_lote || m.lote_id)}</span>
+                <div class="inv-submeta">${esc(m.nome_item || lt?.nome_item || 'Material')}</div>
+              </td>
+              <td><button type="button" class="btn btn-ghost btn-sm inv-btn-abrir-chamado" data-pendencia-id="${esc(m.pendencia_id)}">Abrir Chamado #${esc(m.pendencia_id)}</button></td>
+              <td>${esc(m.quantidade_solicitada)} ${esc(un)}</td>
+              <td><span class="f15-badge ${badgeCls}">${esc(labelStatusMaterialChamado(m.status_material))}</span></td>
+              <td>${m.remessa_codigo ? `<span class="inv-code-pill">${esc(m.remessa_codigo)}</span>` : '—'}${m.recebido_por_nome ? `<div class="inv-submeta">${esc(m.recebido_por_nome)}</div>` : ''}</td>
+              <td>${
+                podeSaida
+                  ? `<button type="button" class="btn btn-primary btn-sm inv-btn-efetivar-saida-fila" data-registro-id="${esc(m.id)}">Efetivar Saída</button>`
+                  : '<span class="inv-submeta">—</span>'
+              }</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+  }
+}
+
 function renderAllTables(): void {
   renderTabelaItens();
   renderTabelaLotes();
   renderTabelaMovs();
+  renderTabelaPendenciasChamados();
 }
 
-function switchTab(tab: 'itens' | 'consumiveis' | 'historico'): void {
+function switchTab(tab: 'itens' | 'consumiveis' | 'historico' | 'pendencias-chamados'): void {
   state.tab = tab;
   for (const id of ['invFilterStatus', 'invFilterLotacao', 'invFilterEstado', 'invFilterCategoria']) {
     const wrapper = document.getElementById(id)?.parentElement;
-    wrapper?.classList.toggle('hidden', tab === 'historico' || (tab === 'consumiveis' && id !== 'invFilterCategoria'));
+    wrapper?.classList.toggle(
+      'hidden',
+      tab === 'historico' || tab === 'pendencias-chamados' || (tab === 'consumiveis' && id !== 'invFilterCategoria'),
+    );
   }
   const pesquisa = document.querySelector<HTMLInputElement>('#invSearchInput');
-  if (pesquisa) pesquisa.placeholder = tab === 'itens' ? 'Código, bem ou escola' : tab === 'historico' ? 'Buscar movimentação' : 'Código, lote ou fornecedor';
+  if (pesquisa) pesquisa.placeholder = tab === 'itens' ? 'Código, bem ou escola' : tab === 'historico' ? 'Buscar movimentação' : tab === 'pendencias-chamados' ? 'Buscar trocas e reservas' : 'Código, lote ou fornecedor';
   document.querySelectorAll<HTMLButtonElement>('[data-inv-tab]').forEach((btn) => {
     const active = btn.dataset.invTab === tab;
     btn.classList.toggle('active', active);
@@ -881,6 +1053,7 @@ function switchTab(tab: 'itens' | 'consumiveis' | 'historico'): void {
   document.getElementById('invTabItens')?.classList.toggle('hidden', tab !== 'itens');
   document.getElementById('invTabConsumiveis')?.classList.toggle('hidden', tab !== 'consumiveis');
   document.getElementById('invTabHistorico')?.classList.toggle('hidden', tab !== 'historico');
+  document.getElementById('invTabPendenciasChamados')?.classList.toggle('hidden', tab !== 'pendencias-chamados');
   renderAllTables();
 }
 
@@ -1031,15 +1204,15 @@ function popularPickersCarrinhoMov(): void {
   const consSel = document.getElementById('invMovAddConsumivelSelect') as HTMLSelectElement | null;
   if (consSel) {
     const disponiveisCons = state.lotes.filter(
-      (l) => l.modo_rastreio === 'CONSUMIVEL_QUANTITATIVO' && Number(l.saldo_atual_deposito) > 0
+      (l) => l.modo_rastreio === 'CONSUMIVEL_QUANTITATIVO' && calcularSaldoDisponivelLote(l).saldo_disponivel > 0
     );
     consSel.innerHTML =
       '<option value="">+ Selecione consumível em estoque...</option>' +
       disponiveisCons
-        .map(
-          (l) =>
-            `<option value="${esc(l.id)}">${esc(l.codigo_lote)} — ${esc(l.nome_item)} (Saldo: ${esc(l.saldo_atual_deposito)} ${esc(l.unidade_medida)})</option>`
-        )
+        .map((l) => {
+          const s = calcularSaldoDisponivelLote(l);
+          return `<option value="${esc(l.id)}">${esc(l.codigo_lote)} — ${esc(l.nome_item)} (Disp.: ${esc(s.saldo_disponivel)} | Res.: ${esc(s.saldo_reservado)} ${esc(l.unidade_medida)})</option>`;
+        })
         .join('');
   }
 }
@@ -1917,9 +2090,116 @@ function bindEventsOnce(): void {
 
   document.querySelectorAll<HTMLButtonElement>('[data-inv-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const t = (btn.dataset.invTab as 'itens' | 'consumiveis' | 'historico') || 'itens';
+      const t = (btn.dataset.invTab as 'itens' | 'consumiveis' | 'historico' | 'pendencias-chamados') || 'itens';
       switchTab(t);
     });
+  });
+
+  document.getElementById('invTabPendenciasChamados')?.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const abrirChamadoBtn = target.closest('.inv-btn-abrir-chamado') as HTMLElement | null;
+    if (abrirChamadoBtn?.dataset.pendenciaId) {
+      const pid = abrirChamadoBtn.dataset.pendenciaId;
+      void import('./chamadosTimelineDrawer').then((m) => m.openChamadoTimelineDrawer(pid));
+      return;
+    }
+
+    const desfechoBtn = target.closest('.inv-btn-confirmar-desfecho') as HTMLElement | null;
+    if (desfechoBtn?.dataset.trocaId) {
+      const troca = state.trocasChamados.find((t) => t.id === desfechoBtn.dataset.trocaId);
+      if (troca) {
+        state.desfechoTarget = troca;
+        const resumo = document.getElementById('invDesfechoResumo');
+        const laudo = document.getElementById('invDesfechoLaudo') as HTMLTextAreaElement | null;
+        const fb = document.getElementById('invDesfechoFeedback');
+        const def = state.itens.find((i) => i.id === troca.item_defeituoso_id);
+        if (resumo) {
+          resumo.innerHTML =
+            `<strong>Bem:</strong> ${esc(troca.item_defeituoso_codigo || def?.codigo_unico || troca.item_defeituoso_id)} — ${esc(troca.item_defeituoso_nome || def?.nome_detalhado || '')}<br/>` +
+            `<strong>Chamado de origem:</strong> #${esc(troca.pendencia_id)}${troca.motivo_troca ? ` • ${esc(troca.motivo_troca)}` : ''}`;
+        }
+        if (laudo) laudo.value = '';
+        if (fb) {
+          fb.textContent = '';
+          fb.classList.add('hidden');
+        }
+        openModal('modalInvConfirmarDesfecho');
+      }
+      return;
+    }
+
+    const saidaBtn = target.closest('.inv-btn-efetivar-saida-fila') as HTMLButtonElement | null;
+    if (saidaBtn?.dataset.registroId) {
+      const registroId = saidaBtn.dataset.registroId;
+      const mat = state.materiaisChamados.find((m) => m.id === registroId);
+      const session = (window as any).OlymposApp?.getSession?.();
+      const recebedor = String(mat?.recebido_por_nome || session?.nome || 'Setor de Engenharia').trim();
+      void (async () => {
+        saidaBtn.disabled = true;
+        try {
+          const sb = getSb();
+          const { data, error } = await sb.rpc('rpc_chamado_efetivar_saida_material', {
+            p_registro_id: registroId,
+            p_recebido_por: recebedor,
+          });
+          if (error) throw error;
+          toast(
+            (data as any)?.remessa_codigo
+              ? `Saída efetivada — Remessa ${(data as any).remessa_codigo}.`
+              : 'Saída física efetivada.',
+          );
+          await carregarDadosCompletos();
+        } catch (err: any) {
+          toast(traduzirErroSqlB4(err, 'saida').mensagem, true);
+        } finally {
+          saidaBtn.disabled = false;
+        }
+      })();
+    }
+  });
+
+  document.getElementById('formInvConfirmarDesfecho')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const troca = state.desfechoTarget;
+    if (!troca) return;
+    const decisao = (document.getElementById('invDesfechoDecisao') as HTMLSelectElement | null)?.value || 'CONFIRMAR_BAIXA';
+    const laudo = (document.getElementById('invDesfechoLaudo') as HTMLTextAreaElement | null)?.value.trim() || '';
+    const fb = document.getElementById('invDesfechoFeedback');
+    const btn = document.getElementById('btnInvDesfechoSubmit') as HTMLButtonElement | null;
+    if (laudo.length < 5) {
+      if (fb) {
+        fb.textContent = 'Informe o laudo técnico (mínimo 5 caracteres).';
+        fb.classList.remove('hidden');
+      }
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const sb = getSb();
+      const { error } = await sb.rpc('rpc_chamado_confirmar_desfecho_patrimonial', {
+        p_troca_id: troca.id,
+        p_decisao: decisao,
+        p_laudo: laudo,
+      });
+      if (error) throw error;
+      state.desfechoTarget = null;
+      closeModal('modalInvConfirmarDesfecho');
+      toast(
+        decisao === 'CONFIRMAR_BAIXA'
+          ? 'Baixa patrimonial definitiva confirmada com laudo.'
+          : 'Equipamento retornado ao estoque com laudo.',
+      );
+      await carregarDadosCompletos();
+    } catch (err: any) {
+      const msg = traduzirErroSqlB4(err, 'desfecho').mensagem;
+      if (fb) {
+        fb.textContent = msg;
+        fb.classList.remove('hidden');
+      }
+      toast(msg, true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 
   restaurarFiltrosInventario();
@@ -1972,8 +2252,9 @@ function bindEventsOnce(): void {
     }
     const lote = state.lotes.find((l) => l.id === loteId);
     const destTipo = (document.getElementById('invMovDestinoTipo') as HTMLSelectElement | null)?.value || 'ESCOLA';
-    if (lote && destTipo !== 'DEPOSITO' && qtd > Number(lote.saldo_atual_deposito || 0)) {
-      toast(`Saldo insuficiente para ${lote.nome_item} (disponível: ${lote.saldo_atual_deposito}).`, true);
+    const saldoDisp = lote ? calcularSaldoDisponivelLote(lote).saldo_disponivel : 0;
+    if (lote && destTipo !== 'DEPOSITO' && qtd > saldoDisp) {
+      toast(`Saldo disponível insuficiente para ${lote.nome_item} (disponível: ${saldoDisp}; reservado em chamados: ${calcularSaldoDisponivelLote(lote).saldo_reservado}).`, true);
       return;
     }
     const existing = state.cartConsumiveis.find((c) => c.loteId === loteId);

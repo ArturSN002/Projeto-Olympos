@@ -135,6 +135,8 @@ export interface OlymposE2EContextOptions {
   pendenciasChamados?: Array<Record<string, unknown>>;
   backupRuns?: Array<Record<string, unknown>>;
   inventarioItens?: Array<Record<string, unknown>>;
+  inventarioLotes?: Array<Record<string, unknown>>;
+  simulateB4Pending?: boolean;
   pssEditais?: Array<Record<string, unknown>>;
   deviceTrustDevices?: Array<Record<string, unknown>>;
   failRestCalls?: boolean;
@@ -297,7 +299,7 @@ export async function setupOlymposE2EContext(
     },
   ];
 
-  const mockInvItens = options.inventarioItens || [
+  const mockInvItens: Array<Record<string, any>> = [...(options.inventarioItens || [
     {
       id: 'inv-item-1',
       codigo_unico: 'PAT-SMEB-0001',
@@ -313,7 +315,29 @@ export async function setupOlymposE2EContext(
       data_saida_deposito: '2026-11-10',
       atualizado_em: '2026-11-28T12:00:00Z',
     },
-  ];
+  ])];
+
+  const mockInvLotes: Array<Record<string, any>> = [...(options.inventarioLotes || [
+    {
+      id: 'lote-f15-1',
+      codigo_lote: 'CON-2026-0101',
+      nome_item: 'Fio Elétrico 2,5mm (Rolo 100m)',
+      categoria: 'FERRAMENTA',
+      modo_rastreio: 'CONSUMIVEL_QUANTITATIVO',
+      unidade_medida: 'RL',
+      fornecedor_origem: 'Almoxarifado SMEB',
+      quantidade_entrada: 10,
+      saldo_atual_deposito: 5,
+      saldo_reservado_deposito: 0,
+      estoque_minimo: 2,
+      data_entrada_deposito: '2026-12-01',
+      criado_em: '2026-12-01T10:00:00Z',
+    },
+  ])];
+  const mockInvMovs: Array<Record<string, any>> = [];
+  const mockChamadosMateriais: Array<Record<string, any>> = [];
+  const mockChamadosTrocas: Array<Record<string, any>> = [];
+  let nextF15Seq = 1;
 
   const mockPssEditais = options.pssEditais || [
     {
@@ -798,6 +822,158 @@ export async function setupOlymposE2EContext(
     }
     if (pathname === '/rest/v1/inventario_itens') {
       return jsonOk(mockInvItens);
+    }
+    if (pathname === '/rest/v1/inventario_catalogo_lotes') {
+      return jsonOk(mockInvLotes);
+    }
+    if (pathname === '/rest/v1/inventario_movimentacoes') {
+      return jsonOk([...mockInvMovs].reverse());
+    }
+    if (pathname === '/rest/v1/chamados_materiais_almoxarifado') {
+      if (options.simulateB4Pending) {
+        return jsonErr(404, 'PGRST205', "Could not find the table 'public.chamados_materiais_almoxarifado'");
+      }
+      const pid = url.searchParams.get('pendencia_id');
+      const rows = pid && pid.startsWith('eq.')
+        ? mockChamadosMateriais.filter((m) => String(m.pendencia_id) === pid.slice(3))
+        : mockChamadosMateriais;
+      return jsonOk([...rows].reverse());
+    }
+    if (pathname === '/rest/v1/chamados_trocas_patrimoniais') {
+      if (options.simulateB4Pending) {
+        return jsonErr(404, 'PGRST205', "Could not find the table 'public.chamados_trocas_patrimoniais'");
+      }
+      const pid = url.searchParams.get('pendencia_id');
+      const rows = pid && pid.startsWith('eq.')
+        ? mockChamadosTrocas.filter((t) => String(t.pendencia_id) === pid.slice(3))
+        : mockChamadosTrocas;
+      return jsonOk([...rows].reverse());
+    }
+    if (pathname === '/rest/v1/rpc/rpc_chamado_reservar_ou_apontar_falta_material') {
+      if (options.simulateB4Pending) {
+        return jsonErr(404, '42883', 'function rpc_chamado_reservar_ou_apontar_falta_material does not exist');
+      }
+      const body = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = body.p_payload || {};
+      const lote = mockInvLotes.find((l) => l.id === p.lote_id);
+      if (!lote) return jsonErr(404, 'P0002', 'Lote não encontrado.');
+      const qtd = Math.max(1, Math.floor(Number(p.quantidade || 1)));
+      const disp = Math.max(0, Number(lote.saldo_atual_deposito || 0) - Number(lote.saldo_reservado_deposito || 0));
+      const reserva = disp >= qtd;
+      if (reserva) {
+        lote.saldo_reservado_deposito = Number(lote.saldo_reservado_deposito || 0) + qtd;
+      }
+      const novo = {
+        id: `mat-f15-${nextF15Seq++}`,
+        pendencia_id: p.pendencia_id,
+        lote_id: lote.id,
+        codigo_lote: lote.codigo_lote,
+        nome_item: lote.nome_item,
+        unidade_medida: lote.unidade_medida,
+        quantidade_solicitada: qtd,
+        quantidade_reservada: reserva ? qtd : 0,
+        quantidade_entregue: 0,
+        status_material: reserva ? 'RESERVADO' : 'FALTA_ESTOQUE',
+        observacao: p.observacao || null,
+        solicitado_em: new Date().toISOString(),
+      };
+      mockChamadosMateriais.push(novo);
+      return jsonOk(novo);
+    }
+    if (pathname === '/rest/v1/rpc/rpc_chamado_efetivar_saida_material') {
+      if (options.simulateB4Pending) {
+        return jsonErr(404, '42883', 'function rpc_chamado_efetivar_saida_material does not exist');
+      }
+      const body = (req.postDataJSON?.() || {}) as { p_registro_id?: string; p_recebido_por?: string };
+      const reg = mockChamadosMateriais.find((m) => m.id === body.p_registro_id);
+      if (!reg) return jsonErr(404, 'P0002', 'Registro de material não encontrado.');
+      if (reg.status_material !== 'RESERVADO') {
+        return jsonErr(400, '23514', 'Apenas reservas ativas podem ter saída física efetivada.');
+      }
+      const lote = mockInvLotes.find((l) => l.id === reg.lote_id);
+      if (lote) {
+        lote.saldo_reservado_deposito = Math.max(0, Number(lote.saldo_reservado_deposito || 0) - Number(reg.quantidade_reservada || 0));
+        lote.saldo_atual_deposito = Math.max(0, Number(lote.saldo_atual_deposito || 0) - Number(reg.quantidade_solicitada || 0));
+      }
+      const remessa = `REM-2026-F15-${String(nextF15Seq++).padStart(3, '0')}`;
+      const movId = `mov-f15-${nextF15Seq}`;
+      reg.status_material = 'SAIDA_EFETIVADA';
+      reg.quantidade_reservada = 0;
+      reg.quantidade_entregue = reg.quantidade_solicitada;
+      reg.remessa_codigo = remessa;
+      reg.movimentacao_id = movId;
+      reg.recebido_por_nome = String(body.p_recebido_por || 'Equipe');
+      reg.efetivado_em = new Date().toISOString();
+      mockInvMovs.push({
+        id: movId,
+        remessa_codigo: remessa,
+        lote_id: reg.lote_id,
+        item_id: null,
+        pendencia_id: reg.pendencia_id,
+        tipo_movimentacao: 'SAIDA_ESCOLA',
+        quantidade: reg.quantidade_solicitada,
+        origem_nome: 'Depósito Central SMEB',
+        destino_nome: `Chamado #${reg.pendencia_id}`,
+        recebido_por_nome: reg.recebido_por_nome,
+        realizado_em: reg.efetivado_em,
+      });
+      return jsonOk({ ...reg });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_chamado_registrar_troca_patrimonial') {
+      if (options.simulateB4Pending) {
+        return jsonErr(404, '42883', 'function rpc_chamado_registrar_troca_patrimonial does not exist');
+      }
+      const body = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = body.p_payload || {};
+      const def = mockInvItens.find((i) => i.id === p.item_defeituoso_id);
+      if (!def) return jsonErr(404, 'P0002', 'Item defeituoso não encontrado.');
+      const sub = p.item_substituto_id ? mockInvItens.find((i) => i.id === p.item_substituto_id) : null;
+      def.status_item = 'EM_MANUTENCAO';
+      if (sub) {
+        sub.status_item = 'ALOCADO';
+        sub.lotacao_atual_nome = def.lotacao_atual_nome || 'Unidade Escolar';
+      }
+      const troca = {
+        id: `troca-f15-${nextF15Seq++}`,
+        pendencia_id: p.pendencia_id,
+        codigo_inep: p.codigo_inep || null,
+        escola_id: p.escola_id || null,
+        item_defeituoso_id: def.id,
+        item_defeituoso_codigo: def.codigo_unico,
+        item_defeituoso_nome: def.nome_detalhado,
+        item_substituto_id: sub?.id || null,
+        item_substituto_codigo: sub?.codigo_unico || null,
+        item_substituto_nome: sub?.nome_detalhado || null,
+        status_confirmacao: 'PENDENTE_CONFIRMACAO',
+        motivo_troca: String(p.motivo_troca || ''),
+        laudo_tecnico: null,
+        criado_em: new Date().toISOString(),
+      };
+      mockChamadosTrocas.push(troca);
+      return jsonOk(troca);
+    }
+    if (pathname === '/rest/v1/rpc/rpc_chamado_confirmar_desfecho_patrimonial') {
+      if (options.simulateB4Pending) {
+        return jsonErr(404, '42883', 'function rpc_chamado_confirmar_desfecho_patrimonial does not exist');
+      }
+      const podeBaixar = role === 'MODERADOR' || (setorCodigo === 'ADMINISTRATIVO' && cargoSetor === 'ENCARREGADO') || (setorCodigo === 'GABINETE' && cargoSetor === 'ENCARREGADO');
+      if (!podeBaixar) {
+        return jsonErr(403, '42501', 'Apenas perfis com inventario.baixar_ajustar podem confirmar baixa.');
+      }
+      const body = (req.postDataJSON?.() || {}) as { p_troca_id?: string; p_decisao?: string; p_laudo?: string };
+      const troca = mockChamadosTrocas.find((t) => t.id === body.p_troca_id);
+      if (!troca) return jsonErr(404, 'P0002', 'Troca patrimonial não encontrada.');
+      const def = mockInvItens.find((i) => i.id === troca.item_defeituoso_id);
+      if (body.p_decisao === 'CONFIRMAR_BAIXA') {
+        troca.status_confirmacao = 'BAIXA_CONFIRMADA';
+        if (def) def.status_item = 'BAIXADO';
+      } else {
+        troca.status_confirmacao = 'RETORNADO_ESTOQUE';
+        if (def) def.status_item = 'EM_ESTOQUE';
+      }
+      troca.laudo_tecnico = String(body.p_laudo || '');
+      troca.confirmado_em = new Date().toISOString();
+      return jsonOk({ ...troca });
     }
     if (pathname === '/rest/v1/pss_editais') {
       return jsonOk(mockPssEditais);
@@ -1403,6 +1579,23 @@ export async function setupOlymposE2EContext(
           comprovante_validado_em: '2026-12-20T12:00:00Z',
           urgencia_prazo: 'CONCLUIDA',
         },
+        {
+          id: 9103,
+          numero_protocolo: 'INT-2026-003',
+          assunto_tipo: 'Comprovante pendente de validação',
+          setor: 'ADMINISTRATIVO',
+          setor_codigo: 'ADMINISTRATIVO',
+          responsavel_nome: 'Equipe Administrativa E2E',
+          status: 'EM_ANALISE',
+          data_limite_entrega: new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString().slice(0, 10),
+          fonte_oficial_tipo: 'OFICIO_EXTERNO',
+          fonte_oficial_rotulo: 'Ofício nº 012/2026',
+          fonte_oficial_url: 'https://drive.google.com/file/d/mock-oficio-12/view',
+          fonte_oficial_data: '2026-12-10',
+          comprovante_entrega_url: 'https://drive.google.com/file/d/mock-anexo-sem-validacao/view',
+          comprovante_validado_em: null,
+          urgencia_prazo: 'NO_PRAZO',
+        },
       ];
       const itens = filtro && filtro !== 'TODOS' ? base.filter((i) => i.setor_codigo === filtro) : base;
       return jsonOk({
@@ -1416,6 +1609,7 @@ export async function setupOlymposE2EContext(
         por_setor: [
           { setor: 'FINANCEIRO', total: 1, vencidas: 1, vencendo_72h: 0, aguardando_comprovante: 1, concluidas_com_evidencia: 0 },
           { setor: 'TRANSPORTE_ESCOLAR', total: 1, vencidas: 0, vencendo_72h: 0, aguardando_comprovante: 0, concluidas_com_evidencia: 1 },
+          { setor: 'ADMINISTRATIVO', total: 1, vencidas: 0, vencendo_72h: 0, aguardando_comprovante: 0, concluidas_com_evidencia: 0 },
         ],
         itens,
       });
@@ -1486,17 +1680,20 @@ export async function setupOlymposE2EContext(
     }
 
     if (pathname === '/rest/v1/rpc/rpc_programa_resumo_excecoes') {
+      // Formato real de produção da migração 088 (totais na raiz + excecoes_por_motivo).
       return jsonOk({
         ciclo_id: 'ciclo-pdde-2026',
-        contadores: {
-          total_rede: 4,
-          elegiveis: 2,
-          inelegiveis: 1,
-          impedidas_uex: 1,
-          enviados_comprovados: 1,
-          pendentes_acao: 1,
-          excecoes_bloqueadas: 0,
-        },
+        total_rede: 4,
+        elegiveis: 2,
+        inelegiveis: 1,
+        impedidas_uex: 1,
+        enviados_comprovados: 1,
+        pendentes_acao: 1,
+        excecoes_bloqueadas: 1,
+        excecoes_por_motivo: [
+          { status_adesao: 'PENDENTE_ACAO', motivo: 'Falta ata assinada da UEx', quantidade: 1 },
+          { status_adesao: 'EXCECAO_BLOQUEADA', motivo: 'Mandato da diretoria UEx vencido', quantidade: 1 },
+        ],
       });
     }
 

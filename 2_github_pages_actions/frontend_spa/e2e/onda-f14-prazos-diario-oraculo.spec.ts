@@ -32,6 +32,7 @@ test.describe('Onda F14 (Ciclo 2) — Prazos/PDDE, Diário Oficial ↔ Pendênci
     await expect(page.locator('#f14KpiConcluidasEvidencia')).toHaveText('1');
     await expect(page.locator('#f14PrazosSetorPanel')).toContainText('Resolução FNDE nº 15/2021');
     await expect(page.locator('#f14PrazosSetorPanel')).toContainText('Comprovante verificado');
+    await expect(page.locator('#f14PrazosSetorPanel')).toContainText('Comprovante anexado');
     await expect(page.locator('#f14PrazosSetorPanel')).toContainText('Pendente de comprovante');
     await assertZeroWcagBlockers(page, 'Chamados Prazos por Setor');
 
@@ -89,7 +90,7 @@ test.describe('Onda F14 (Ciclo 2) — Prazos/PDDE, Diário Oficial ↔ Pendênci
     await expect(modal).toBeVisible();
     await expect(modal).toContainText('O Diário Oficial continua sendo a fonte');
     await page.fill('#diarioPrazoTrecho', 'Prazo de 15 dias para apresentação da ata de comissão.');
-    await page.selectOption('#diarioPrazoSetor', 'FINANCEIRO');
+    await page.selectOption('#diarioPrazoSetor', 'FINANCEIRO_TESOURARIA');
     await page.fill('#diarioPrazoDataLimite', '2027-01-20');
     await page.click('#btnSalvarDiarioPrazo');
 
@@ -168,6 +169,108 @@ test.describe('Onda F14 (Ciclo 2) — Prazos/PDDE, Diário Oficial ↔ Pendênci
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
     await assertZeroWcagBlockers(page, 'Oráculo Base Insuficiente 320px');
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('4. Fallback do Oráculo (visitante + Edge HTTP 503): valida os 3 cenários de aceite da B3', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await setupOlymposE2EContext(page, { authenticated: false });
+
+    const queriedSelects: string[] = [];
+    let diarioMode: 'empty' | 'incomplete' | 'complete' = 'empty';
+
+    await page.route('https://rbwizevjvbvjwtbwwyif.supabase.co/functions/v1/oraculo-busca', (route) =>
+      route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'edge_503' }) }),
+    );
+    await page.route('https://rbwizevjvbvjwtbwwyif.supabase.co/rest/v1/publicacoes_diario*', (route) => {
+      const url = new URL(route.request().url());
+      queriedSelects.push(url.searchParams.get('select') || '');
+      if (diarioMode === 'empty') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([]) });
+      }
+      if (diarioMode === 'incomplete') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([
+            {
+              id: 'pub-incomp-1',
+              codigo_femurn: 'CC22DD33',
+              data_publicacao: null,
+              titulo: 'ATO SEM DATA E SEM TRECHO LITERAL',
+              resumo_ia: 'Resumo sintético apenas sem data oficial nem transcrição.',
+              conteudo_ner: {},
+            },
+          ]),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify([
+          {
+            id: 'pub-ok-1',
+            codigo_femurn: 'AA11BB22',
+            data_publicacao: '2026-12-10',
+            titulo: 'PORTARIA Nº 099/2026 - CRONOGRAMA OFICIAL SMEB',
+            resumo_ia: 'RESUMO IA DISTINTO QUE NAO PODE APARECER',
+            conteudo_ner: {
+              resumo_texto: 'PREFIXO LITERAL OFICIAL: As unidades deverão protocolar até 30 de janeiro.',
+              url_materia: 'https://www.diariomunicipal.com.br/femurn/materia/AA11BB22',
+            },
+          },
+        ]),
+      });
+    });
+
+    await page.goto('/#oraculo');
+    await expect(page.locator('#oraculoSearchForm')).toBeVisible();
+
+    // Cenário 4a: consulta sintética sem correspondência
+    diarioMode = 'empty';
+    await page.fill('#oraculoQueryInput', 'termo_sintetico_sem_correspondencia');
+    await page.click('#oraculoSubmitBtn');
+    await expect(page.locator('#oraculoVerdictBanner')).toContainText('Base normativa insuficiente');
+    await expect(page.locator('.oraculo-evidence-card')).toHaveCount(0);
+    await expect(page.locator('[data-oraculo-copy-idx]')).toHaveCount(0);
+    await expect(page.locator('#oraculoSynthesisContainer')).toBeHidden();
+    expect(queriedSelects.length).toBeGreaterThan(0);
+    for (const sel of queriedSelects) {
+      expect(sel).not.toMatch(/\bresumo\b/);
+      expect(sel).not.toContain('texto_completo');
+    }
+
+    // Cenário 4b: resposta sintética com resumo, sem data oficial e sem trecho literal
+    diarioMode = 'incomplete';
+    await page.fill('#oraculoQueryInput', 'ato sem data');
+    await page.click('#oraculoSubmitBtn');
+    await expect(page.locator('#oraculoVerdictBanner')).toContainText('Base normativa insuficiente');
+    await expect(page.locator('.oraculo-evidence-card')).toHaveCount(0);
+    await expect(page.locator('[data-oraculo-copy-idx]')).toHaveCount(0);
+    await expect(page.locator('#oraculoSynthesisContainer')).toBeHidden();
+
+    // Cenário 4c: publicação completa com prefixo literal e URL canônica + resumo_ia distinto
+    diarioMode = 'complete';
+    await page.fill('#oraculoQueryInput', 'cronograma oficial');
+    await page.click('#oraculoSubmitBtn');
+    await expect(page.locator('#oraculoVerdictBanner')).toContainText('Fontes verificáveis localizadas');
+    await expect(page.locator('#oraculoSynthesisContainer')).toBeHidden();
+    const card = page.locator('.oraculo-evidence-card').first();
+    await expect(card).toContainText('PORTARIA Nº 099/2026 - CRONOGRAMA OFICIAL SMEB');
+    await expect(card).toContainText('10/12/2026');
+    await expect(card).toContainText('PREFIXO LITERAL OFICIAL: As unidades deverão protocolar até 30 de janeiro.');
+    await expect(card).not.toContainText('RESUMO IA DISTINTO QUE NAO PODE APARECER');
+    const sourceLink = card.locator('a.folder-chip');
+    await expect(sourceLink).toHaveAttribute(
+      'href',
+      'https://www.diariomunicipal.com.br/femurn/materia/AA11BB22',
+    );
+    await expect(card.locator('[data-oraculo-copy-idx="0"]')).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });

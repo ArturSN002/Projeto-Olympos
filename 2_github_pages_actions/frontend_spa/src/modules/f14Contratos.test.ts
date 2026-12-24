@@ -3,10 +3,13 @@ import {
   agregarPainelSetorialLocal,
   avaliarVereditoBaseOraculo,
   classificarUrgenciaPrazo,
+  extrairEvidenciaVerificavelDePublicacaoDiario,
   extrairTrechoOrigemDiario,
   formatarDataFonteOficial,
+  isEvidenciaVerificavel,
   montarCitacaoVerificavelTexto,
   normalizarResumoProgramaPdde,
+  sanitizarUrlOficialExternaF14,
   traduzirErroSqlB3,
 } from './f14Contratos';
 
@@ -108,18 +111,63 @@ describe('f14Contratos (Ciclo 02 — Onda F14)', () => {
     ).toBe('Prazo de 15 dias úteis para envio da prestação de contas.');
   });
 
-  it('avalia veredito BASE_INSUFICIENTE e formata citação verificável no Oráculo', () => {
+  it('avalia veredito BASE_INSUFICIENTE exigindo rótulo, data, trecho literal e URL https oficial', () => {
     expect(avaliarVereditoBaseOraculo({ vereditoBase: 'BASE_INSUFICIENTE' }, []).veredito).toBe('BASE_INSUFICIENTE');
+    // Sem data_fonte, trecho_literal ou url_fonte https externa: nunca aceita como verificável mesmo com similarity/fts_rank altos.
     expect(
-      avaliarVereditoBaseOraculo(null, [
-        { fonte_tipo: 'PORTARIA', fonte_id: 'P-1', titulo: 'T', chunk_texto: 'x', similarity: 0.45, fts_rank: 0 },
+      avaliarVereditoBaseOraculo({ vereditoBase: 'FUNDAMENTADA' }, [
+        { fonte_tipo: 'PORTARIA', fonte_id: 'P-1', titulo: 'T', chunk_texto: 'Resumo apenas', similarity: 0.95, fts_rank: 1 },
       ]).veredito,
     ).toBe('BASE_INSUFICIENTE');
     expect(
       avaliarVereditoBaseOraculo(null, [
-        { fonte_tipo: 'RESOLUCAO_FNDE_MEC', fonte_id: 'R-15', titulo: 'Resolução FNDE', chunk_texto: 'Prazo anual.', similarity: 0.81 },
+        {
+          fonte_tipo: 'FEMURN',
+          fonte_id: 'A1B2C3D4',
+          titulo: 'Ato',
+          documento_rotulo: 'Ato',
+          data_fonte: '2026-12-01',
+          trecho_literal: 'Trecho literal.',
+          chunk_texto: 'Trecho literal.',
+          url_fonte: '#diario-oficial',
+          similarity: 0.9,
+          fts_rank: 1,
+        },
+      ]).veredito,
+    ).toBe('BASE_INSUFICIENTE');
+    expect(
+      avaliarVereditoBaseOraculo(null, [
+        {
+          fonte_tipo: 'RESOLUCAO_FNDE_MEC',
+          fonte_id: 'R-15',
+          titulo: 'Resolução FNDE',
+          documento_rotulo: 'Resolução FNDE nº 15/2021',
+          data_fonte: '2021-09-16',
+          trecho_literal: 'Prazo anual.',
+          chunk_texto: 'Prazo anual.',
+          url_fonte: 'https://www.gov.br/fnde',
+          similarity: 0.81,
+        },
       ]).veredito,
     ).toBe('FUNDAMENTADA');
+
+    expect(sanitizarUrlOficialExternaF14('#diario-oficial')).toBe('');
+    expect(sanitizarUrlOficialExternaF14('http://exemplo.gov.br')).toBe('');
+    expect(sanitizarUrlOficialExternaF14('https://www.diariomunicipal.com.br/femurn/materia/AA11BB22')).toBe(
+      'https://www.diariomunicipal.com.br/femurn/materia/AA11BB22',
+    );
+    expect(
+      isEvidenciaVerificavel({
+        fonte_tipo: 'FEMURN',
+        fonte_id: 'AA11BB22',
+        titulo: 'Portaria',
+        data_fonte: null,
+        atualizado_em: '2026-12-20T00:00:00Z',
+        trecho_literal: 'Texto',
+        chunk_texto: 'Texto',
+        url_fonte: 'https://www.diariomunicipal.com.br/femurn/materia/AA11BB22',
+      }),
+    ).toBe(false);
 
     expect(formatarDataFonteOficial('2026-05-14')).toEqual({ texto: '14/05/2026', origem: 'DATA_FONTE' });
     const cit = montarCitacaoVerificavelTexto({
@@ -136,6 +184,71 @@ describe('f14Contratos (Ciclo 02 — Onda F14)', () => {
     expect(cit).toContain('Resolução FNDE nº 15/2021 (Art. 12)');
     expect(cit).toContain('16/09/2021');
     expect(cit).toContain('https://www.gov.br/fnde');
+  });
+
+  it('extrai evidência verificável de publicacoes_diario sem aceitar resumo_ia ou link interno', () => {
+    // Caso 1: apenas resumo_ia, sem data_publicacao nem conteudo_ner.resumo_texto → null
+    expect(
+      extrairEvidenciaVerificavelDePublicacaoDiario({
+        id: 'pub-incompleta',
+        codigo_femurn: 'AA11BB22',
+        titulo: 'Ato Incompleto',
+        data_publicacao: null,
+        resumo_ia: 'Resumo sintético gerado pela IA.',
+        conteudo_ner: {},
+      }),
+    ).toBeNull();
+
+    // Caso 2: publicação completa com prefixo literal em conteudo_ner.resumo_texto e URL em conteudo_ner.url_materia
+    const ev = extrairEvidenciaVerificavelDePublicacaoDiario({
+      id: 'pub-ok',
+      codigo_femurn: 'AA11BB22',
+      titulo: 'PORTARIA Nº 099/2026 - TESTE',
+      data_publicacao: '2026-12-10',
+      resumo_ia: 'RESUMO IA DISTINTO QUE NAO DEVE APARECER',
+      conteudo_ner: {
+        resumo_texto: 'PREFIXO LITERAL OFICIAL DA PUBLICACAO.',
+        url_materia: 'https://www.diariomunicipal.com.br/femurn/materia/AA11BB22',
+      },
+    });
+    expect(ev).not.toBeNull();
+    expect(ev?.documento_rotulo).toBe('PORTARIA Nº 099/2026 - TESTE');
+    expect(ev?.data_fonte).toBe('2026-12-10');
+    expect(ev?.trecho_literal).toBe('PREFIXO LITERAL OFICIAL DA PUBLICACAO.');
+    expect(ev?.trecho_literal).not.toContain('RESUMO IA DISTINTO');
+    expect(ev?.url_fonte).toBe('https://www.diariomunicipal.com.br/femurn/materia/AA11BB22');
+  });
+
+  it('normaliza retorno raiz da migração 088 em rpc_programa_resumo_excecoes', () => {
+    const res = normalizarResumoProgramaPdde({
+      ciclo_id: 'ciclo-088',
+      escolas: [],
+      resumoRpc: {
+        ciclo_id: 'ciclo-088',
+        total_rede: 10,
+        elegiveis: 8,
+        inelegiveis: 1,
+        impedidas_uex: 1,
+        enviados_comprovados: 5,
+        pendentes_acao: 2,
+        excecoes_bloqueadas: 1,
+        excecoes_por_motivo: [
+          { status_adesao: 'PENDENTE_ACAO', motivo: 'Falta ata assinada', quantidade: 2 },
+          { status_adesao: 'EXCECAO_BLOQUEADA', motivo: 'Mandato UEx vencido', quantidade: 1 },
+        ],
+      },
+    });
+    expect(res.contadores).toEqual({
+      total_rede: 10,
+      elegiveis: 8,
+      inelegiveis: 1,
+      impedidas_uex: 1,
+      enviados_comprovados: 5,
+      pendentes_acao: 2,
+      excecoes_bloqueadas: 1,
+    });
+    expect(res.excecoes_por_motivo[0]).toMatchObject({ motivo: 'Falta ata assinada', total: 2, tipo: 'PENDENTE_ACAO' });
+    expect(res.excecoes_por_motivo[1]).toMatchObject({ motivo: 'Mandato UEx vencido', total: 1, tipo: 'EXCECAO_BLOQUEADA' });
   });
 
   it('traduz erros SQL/PostgREST esperados da Onda B3', () => {

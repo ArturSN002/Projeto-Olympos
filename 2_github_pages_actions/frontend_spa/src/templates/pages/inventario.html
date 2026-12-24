@@ -121,6 +121,10 @@
             <button type="button" class="inv-tab-btn" data-inv-tab="historico" role="tab" aria-selected="false">
               Histórico e termos
             </button>
+            <button type="button" class="inv-tab-btn" data-inv-tab="pendencias-chamados" role="tab" aria-selected="false">
+              Trocas e reservas
+              <span id="invTabTrocasBadge" class="f15-tab-count hidden" aria-label="pendências">0</span>
+            </button>
           </div>
           <span id="invViewModeBadge" class="page-subtitle ol-m-0"></span>
         </div>
@@ -271,7 +275,85 @@
             </table>
           </div>
         </div>
+
+        <!-- Aba 4: Trocas e Reservas de Chamados (Onda F15) -->
+        <div id="invTabPendenciasChamados" class="inv-tab-panel hidden">
+          <div id="invF15BackendNotice" class="f15-notice hidden" role="status"></div>
+
+          <section class="f15-queue-section" aria-labelledby="invF15TrocasHeading">
+            <h3 id="invF15TrocasHeading" class="f15-queue-title">Trocas e baixas pendentes de confirmação</h3>
+            <div class="f15-invariant-banner" role="note">
+              Bens defeituosos vinculados a chamados permanecem <strong>Em Manutenção</strong> até confirmação separada com laudo técnico por perfil com permissão <code>inventario.baixar_ajustar</code>.
+            </div>
+            <div class="table-wrapper table-responsive">
+              <table id="invTrocasPendentesTable" class="clean-table table-responsive-cards">
+                <thead>
+                  <tr>
+                    <th>Bem defeituoso</th>
+                    <th>Substituto</th>
+                    <th>Chamado de origem</th>
+                    <th>Motivo</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="invTrocasPendentesTbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="f15-queue-section" aria-labelledby="invF15MateriaisHeading">
+            <h3 id="invF15MateriaisHeading" class="f15-queue-title">Reservas e faltas de materiais em chamados</h3>
+            <div class="table-wrapper table-responsive">
+              <table id="invMateriaisChamadosTable" class="clean-table table-responsive-cards">
+                <thead>
+                  <tr>
+                    <th>Lote / Material</th>
+                    <th>Chamado</th>
+                    <th>Qtd.</th>
+                    <th>Situação</th>
+                    <th>Remessa / Recebedor</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="invMateriaisChamadosTbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- Modal nativo Onda F15: Confirmação de Desfecho Patrimonial com Laudo -->
+  <dialog id="modalInvConfirmarDesfecho" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="invDesfechoModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-context">Patrimônio ↔ Chamados (Onda F15)</span>
+          <h3 id="invDesfechoModalTitle" class="modal-title">Confirmar Desfecho Patrimonial</h3>
+        </div>
+        <button type="button" class="modal-close-btn" data-inv-close-modal="modalInvConfirmarDesfecho" aria-label="Fechar modal">&times;</button>
+      </div>
+      <form id="formInvConfirmarDesfecho" class="modal-body modal-fields">
+        <div id="invDesfechoResumo" class="f15-notice"></div>
+        <div class="f15-field">
+          <label for="invDesfechoDecisao">Decisão final *</label>
+          <select id="invDesfechoDecisao" class="form-input" required>
+            <option value="CONFIRMAR_BAIXA">Confirmar Baixa Patrimonial Definitiva</option>
+            <option value="RETORNAR_ESTOQUE">Retornar Equipamento ao Estoque</option>
+          </select>
+        </div>
+        <div class="f15-field">
+          <label for="invDesfechoLaudo">Laudo técnico obrigatório *</label>
+          <textarea id="invDesfechoLaudo" class="form-input" rows="3" required minlength="5" maxlength="1000" placeholder="Descreva a constatação técnica que fundamenta a baixa definitiva ou o retorno ao estoque..."></textarea>
+        </div>
+        <div id="invDesfechoFeedback" class="f15-preview-hint f15-preview-hint--falta hidden" role="status"></div>
+        <div class="modal-footer modal-footer-end">
+          <button type="button" class="btn btn-secondary" data-inv-close-modal="modalInvConfirmarDesfecho">Cancelar</button>
+          <button type="submit" id="btnInvDesfechoSubmit" class="btn btn-primary">Confirmar Desfecho</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
 </section>

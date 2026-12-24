@@ -158,10 +158,14 @@ export async function renderVisaoPrazosSetor(container: HTMLElement): Promise<vo
 
             const compUrl = sanitizarUrlSeguraF14(item.comprovante_entrega_url);
             const compHtml = compUrl
-              ? `<a href="${esc(compUrl)}" target="_blank" rel="noopener noreferrer" class="f14-status-badge f14-status-badge--ok">Comprovante verificado ↗</a>`
+              ? item.comprovante_validado_em
+                ? `<a href="${esc(compUrl)}" target="_blank" rel="noopener noreferrer" class="f14-status-badge f14-status-badge--ok">Comprovante verificado ↗</a>`
+                : `<a href="${esc(compUrl)}" target="_blank" rel="noopener noreferrer" class="f14-status-badge f14-status-badge--info">Comprovante anexado ↗</a>`
               : item.comprovante_validado_em
                 ? `<span class="f14-status-badge f14-status-badge--ok">Validado em ${esc(fmtDataBr(item.comprovante_validado_em))}</span>`
-                : '<span class="f14-status-badge f14-status-badge--warn">Pendente de comprovante</span>';
+                : item.comprovante_drive_file_id
+                  ? '<span class="f14-status-badge f14-status-badge--info">Comprovante anexado</span>'
+                  : '<span class="f14-status-badge f14-status-badge--warn">Pendente de comprovante</span>';
 
             return `
               <tr>

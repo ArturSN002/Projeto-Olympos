@@ -426,6 +426,105 @@ export type Database = {
           },
         ]
       }
+      chamados_materiais_almoxarifado: {
+        Row: {
+          efetivado_em: string | null
+          id: string
+          lote_id: string
+          movimentacao_id: string | null
+          observacao: string | null
+          pendencia_id: number
+          quantidade_entregue: number | null
+          quantidade_reservada: number
+          quantidade_solicitada: number
+          recebido_por_nome: string | null
+          remessa_codigo: string | null
+          solicitado_em: string
+          solicitado_por: string | null
+          status_material: string
+        }
+        Insert: {
+          efetivado_em?: string | null
+          id?: string
+          lote_id: string
+          movimentacao_id?: string | null
+          observacao?: string | null
+          pendencia_id: number
+          quantidade_entregue?: number | null
+          quantidade_reservada?: number
+          quantidade_solicitada: number
+          recebido_por_nome?: string | null
+          remessa_codigo?: string | null
+          solicitado_em?: string
+          solicitado_por?: string | null
+          status_material: string
+        }
+        Update: {
+          efetivado_em?: string | null
+          id?: string
+          lote_id?: string
+          movimentacao_id?: string | null
+          observacao?: string | null
+          pendencia_id?: number
+          quantidade_entregue?: number | null
+          quantidade_reservada?: number
+          quantidade_solicitada?: number
+          recebido_por_nome?: string | null
+          remessa_codigo?: string | null
+          solicitado_em?: string
+          solicitado_por?: string | null
+          status_material?: string
+        }
+        Relationships: []
+      }
+      chamados_trocas_patrimoniais: {
+        Row: {
+          codigo_inep: string | null
+          confirmado_em: string | null
+          confirmado_por: string | null
+          criado_em: string
+          criado_por: string | null
+          escola_id: string | null
+          id: string
+          item_defeituoso_id: string
+          item_substituto_id: string | null
+          laudo_tecnico: string | null
+          motivo_troca: string
+          pendencia_id: number
+          status_confirmacao: string
+        }
+        Insert: {
+          codigo_inep?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          escola_id?: string | null
+          id?: string
+          item_defeituoso_id: string
+          item_substituto_id?: string | null
+          laudo_tecnico?: string | null
+          motivo_troca: string
+          pendencia_id: number
+          status_confirmacao?: string
+        }
+        Update: {
+          codigo_inep?: string | null
+          confirmado_em?: string | null
+          confirmado_por?: string | null
+          criado_em?: string
+          criado_por?: string | null
+          escola_id?: string | null
+          id?: string
+          item_defeituoso_id?: string
+          item_substituto_id?: string | null
+          laudo_tecnico?: string | null
+          motivo_troca?: string
+          pendencia_id?: number
+          status_confirmacao?: string
+        }
+        Relationships: []
+      }
       diario_execucoes: {
         Row: {
           data_referencia: string
@@ -785,6 +884,7 @@ export type Database = {
           observacoes: string | null
           quantidade_entrada: number
           saldo_atual_deposito: number
+          saldo_reservado_deposito?: number | null
           unidade_medida: string
           valor_unitario: number | null
         }
@@ -806,6 +906,7 @@ export type Database = {
           observacoes?: string | null
           quantidade_entrada: number
           saldo_atual_deposito?: number
+          saldo_reservado_deposito?: number | null
           unidade_medida?: string
           valor_unitario?: number | null
         }
@@ -827,6 +928,7 @@ export type Database = {
           observacoes?: string | null
           quantidade_entrada?: number
           saldo_atual_deposito?: number
+          saldo_reservado_deposito?: number | null
           unidade_medida?: string
           valor_unitario?: number | null
         }
@@ -992,6 +1094,7 @@ export type Database = {
           origem_nome: string | null
           origem_setor_codigo: string | null
           origem_tipo: string | null
+          pendencia_id?: number | null
           quantidade: number
           realizado_em: string
           realizado_por: string | null
@@ -1018,6 +1121,7 @@ export type Database = {
           origem_nome?: string | null
           origem_setor_codigo?: string | null
           origem_tipo?: string | null
+          pendencia_id?: number | null
           quantidade?: number
           realizado_em?: string
           realizado_por?: string | null
@@ -1044,6 +1148,7 @@ export type Database = {
           origem_nome?: string | null
           origem_setor_codigo?: string | null
           origem_tipo?: string | null
+          pendencia_id?: number | null
           quantidade?: number
           realizado_em?: string
           realizado_por?: string | null
@@ -4010,6 +4115,51 @@ export type Database = {
           p_tokens_in?: number
           p_tokens_out?: number
         }
+        Returns: Json
+      }
+      match_olympos_knowledge_verificavel: {
+        Args: {
+          filtro_fonte?: string | null
+          match_count?: number
+          match_threshold?: number
+          p_effective_role?: string | null
+          query_embedding?: string | null
+          query_text?: string
+        }
+        Returns: {
+          atualizado_em: string
+          chunk_index: number
+          chunk_texto: string
+          data_fonte: string | null
+          documento_rotulo: string | null
+          fonte_id: string
+          fonte_tipo: string
+          fts_rank: number
+          id: string
+          persona_tag: string | null
+          rbac_min_role: string
+          rrf_score: number
+          secao_referencia: string | null
+          similarity: number
+          titulo: string
+          trecho_literal: string | null
+          url_fonte: string | null
+        }[]
+      }
+      rpc_chamado_confirmar_desfecho_patrimonial: {
+        Args: { p_decisao: string; p_laudo: string; p_troca_id: string }
+        Returns: Json
+      }
+      rpc_chamado_efetivar_saida_material: {
+        Args: { p_recebido_por: string; p_registro_id: string }
+        Returns: Json
+      }
+      rpc_chamado_registrar_troca_patrimonial: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
+      rpc_chamado_reservar_ou_apontar_falta_material: {
+        Args: { p_payload: Json }
         Returns: Json
       }
       rpc_definir_encarregado_setor: {
