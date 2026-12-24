@@ -91,7 +91,7 @@ body[data-active-page="visao-geral"] .driver-popover.olympos-driver-popover .dri
 }
 
 .top-masthead .brand-mark { color: var(--hub-gold); }
-.top-masthead .brand-wordmark { font-family: Alata, sans-serif; font-weight: 400; }
+.top-masthead .brand-wordmark { font-family: var(--ol-font-sans); font-weight: 600; }
 :is(.masthead-nav-rail, #mobileSidebar) .nav-link.active {
   background: var(--hub-cta);
   color: var(--hub-on-cta);

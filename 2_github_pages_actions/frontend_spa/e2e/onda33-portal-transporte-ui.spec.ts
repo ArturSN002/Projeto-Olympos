@@ -151,10 +151,12 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await page.locator('#btnFecharPortalLoginModal').click();
     await expect(loginDlg).toBeHidden();
 
-    // 3. Card 24px e Hero dinâmico acompanham troca de abas
+    // 3. Card 12px (Design System v2), tipografia Google Sans e Hero dinâmico acompanham troca de abas
     await abrirSecaoPortal(page, 'consulta');
     const cardRadius = await page.locator('#viewConsulta').evaluate((el) => getComputedStyle(el).borderRadius);
-    expect(cardRadius).toBe('24px');
+    expect(cardRadius).toBe('12px');
+    const fontFamily = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+    expect(fontFamily).toContain('Google Sans');
     await expect(page.locator('#portalHero')).toBeVisible();
     await expect(page.locator('#portalHeroAccent')).toContainText('Inscrição & Protocolo');
 

@@ -69,6 +69,8 @@
                   <div class="chamados-view-toggle" role="group" aria-label="Alternar modo de visualização">
                     <button type="button" id="btnChamadosViewTabela" class="chamados-view-btn is-active" aria-pressed="true">Lista</button>
                     <button type="button" id="btnChamadosViewKanban" class="chamados-view-btn" aria-pressed="false">Kanban</button>
+                    <button type="button" id="btnChamadosViewSetor" class="chamados-view-btn" aria-pressed="false">Prazos por Setor</button>
+                    <button type="button" id="btnChamadosViewPdde" class="chamados-view-btn" aria-pressed="false">PDDE / Programas</button>
                   </div>
                 </div>
               </div>
@@ -78,8 +80,8 @@
 
             <!-- Contêiner da Grade de Chamados (Reatividade via Signals) -->
             <div id="chamadosListaContainer" class="chamados-grid">
-              <div class="empty-state-card" style="padding: 40px; text-align: center;">
-                <div class="empty-state-icon"><span class="svg-icon-inline" data-icon="hourglass" style="font-size:2.2rem;"></span></div>
+              <div class="empty-state-card ol-empty-state">
+                <div class="empty-state-icon"><span class="svg-icon-inline ol-empty-icon" data-icon="hourglass"></span></div>
                 <p>Carregando fila de chamados...</p>
               </div>
             </div>
@@ -88,6 +90,8 @@
               <div id="chamadosPaginacaoControles" class="olympos-pagination-controls"></div>
             </div>
             <div id="chamadosKanbanRoot" class="hidden" aria-label="Quadro Kanban de Pendências"></div>
+            <div id="chamadosPrazosSetorRoot" class="hidden" aria-label="Prazos e Evidências por Setor"></div>
+            <div id="chamadosPddeRoot" class="hidden" aria-label="Painel de Programas da Rede (PDDE)"></div>
           </div>
         </section>
 
@@ -119,7 +123,7 @@
                   placeholder="Ex.: Solicitação de revisão contratual ou material"
                 />
               </div>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+              <div class="ol-form-grid-2">
                 <div>
                   <label for="novaPendenciaSetor" class="form-label">Setor Solicitante *</label>
                   <select id="novaPendenciaSetor" class="form-input" required>
@@ -142,7 +146,7 @@
                   </olympos-datepicker>
                 </div>
               </div>
-              <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+              <label class="ol-check-row">
                 <input type="checkbox" id="novaPendenciaUrgencia" />
                 <span>Prioridade Urgente (destaque no Painel SLA)</span>
               </label>

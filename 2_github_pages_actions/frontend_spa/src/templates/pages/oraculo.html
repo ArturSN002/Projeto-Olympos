@@ -1,6 +1,6 @@
         <section class="page-view hidden hub-workspace" id="page-oraculo">
           <div class="surface-card oraculo-hero-card">
-            <div class="card-header-row" style="align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+            <div class="card-header-row ol-oraculo-head">
               <div>
                 <h2 class="section-title">Consultar fontes oficiais</h2>
               </div>
@@ -34,33 +34,51 @@
                 <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="MODELO_SNIPPET">Minutas</button>
                 <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-fonte="PSS_PUBLICO">Editais / PSS</button>
               </div>
+
+              <div class="oraculo-quick-questions" id="oraculoQuickQuestions" aria-label="Perguntas reais da SMEB">
+                <div class="oraculo-quick-row oraculo-context-chips" role="group" aria-label="Tema rápido opcional">
+                  <span class="oraculo-quick-label">Tema rápido:</span>
+                  <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-tema="PDDE">PDDE</button>
+                  <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-tema="Prestação de Contas">Prestação de Contas</button>
+                  <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-tema="Licença / RH">Licença / RH</button>
+                  <button type="button" class="filter-pill" aria-pressed="false" data-oraculo-tema="Transporte Escolar">Transporte Escolar</button>
+                </div>
+                <div class="oraculo-quick-row" role="group" aria-label="Perguntas frequentes">
+                  <span class="oraculo-quick-label">Perguntas SMEB:</span>
+                  <button type="button" class="btn btn-secondary btn-sm" data-oraculo-pergunta="Qual é o prazo?">Qual é o prazo?</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-oraculo-pergunta="Quem precisa agir?">Quem precisa agir?</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-oraculo-pergunta="Qual documento comprova a entrega?">Qual documento comprova a entrega?</button>
+                </div>
+              </div>
             </form>
 
-            <div id="oraculoPiiAlert" class="output-panel output-warning hidden" role="status" style="margin-top: 12px;"></div>
+            <div id="oraculoPiiAlert" class="output-panel output-warning hidden ol-oraculo-alert" role="status"></div>
+            <div id="oraculoVerdictBanner" class="hidden ol-oraculo-alert" role="status" aria-live="polite"></div>
           </div>
 
-          <div id="oraculoPersonaContainer" class="hidden" style="margin-top: 16px;"></div>
+          <div id="oraculoPersonaContainer" class="hidden ol-oraculo-gap"></div>
 
-          <div id="oraculoSynthesisContainer" class="hidden" style="margin-top: 16px;"></div>
+          <div id="oraculoSynthesisContainer" class="hidden ol-oraculo-gap"></div>
 
-          <div id="oraculoResultsContainer" class="oraculo-results-grid" style="margin-top: 16px;">
-            <div class="surface-card" style="padding: 28px; text-align: center;">
+          <div id="oraculoResultsContainer" class="oraculo-results-grid ol-oraculo-gap">
+            <div class="surface-card ol-oraculo-initial">
               <span class="section-eyebrow">Resultados</span>
-              <h3 style="margin: 6px 0 8px;">Confira os trechos na fonte</h3>
-              <p class="section-desc" style="max-width: 580px; margin: 0 auto;">
+              <h3 class="ol-oraculo-initial-title">Confira os trechos na fonte</h3>
+              <p class="section-desc ol-oraculo-initial-desc">
                 Os resultados incluem trechos dos documentos disponíveis para seu perfil e links para consultar os originais.
               </p>
             </div>
           </div>
 
-          <div class="surface-card oraculo-incubated-footer" style="margin-top: 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <div class="surface-card oraculo-incubated-footer ol-oraculo-gap">
+            <div class="ol-oraculo-footer">
               <div>
-                <strong style="font-size: 0.86rem;">Como funciona a síntese</strong>
-                <p style="margin: 2px 0 0; font-size: 0.78rem; color: var(--text-muted);">
-                  A síntese por IA pode estar disponível após o login. Confira as citações no documento original antes de usar a resposta.
+                <strong class="ol-oraculo-footer-title">Consulta estritamente informativa e somente-leitura</strong>
+                <p class="ol-muted-note">
+                  O Oráculo não altera registros nem toma decisões administrativas. Confira documento, trecho literal e data da fonte oficial antes de usar qualquer resposta.
                 </p>
               </div>
+              <span class="oraculo-readonly-note">Somente leitura • Sem alteração de registros</span>
             </div>
           </div>
         </section>

@@ -6,8 +6,14 @@
 
 import '../styles/onda4.css';
 import '../styles/onda8.css';
+import '../styles/f14Integracao.css';
 import oraculoHtml from '../templates/pages/oraculo.html?raw';
 import { fetchWithTimeout } from '../core/fetchTimeout';
+import {
+  avaliarVereditoBaseOraculo,
+  formatarDataFonteOficial,
+  montarCitacaoVerificavelTexto,
+} from './f14Contratos';
 
 export const routeId = 'oraculo';
 export const htmlTemplate = oraculoHtml;
@@ -18,11 +24,17 @@ export interface OraculoEvidenceItem {
   fonte_id: string;
   chunk_index?: number;
   titulo: string;
+  documento_rotulo?: string | null;
+  data_fonte?: string | null;
+  secao_referencia?: string | null;
+  trecho_literal?: string | null;
+  atualizado_em?: string | null;
   url_fonte?: string | null;
   persona_tag?: string | null;
   chunk_texto: string;
   rbac_min_role?: string;
   similarity?: number;
+  fts_rank?: number;
   rrf_score?: number;
 }
 
@@ -36,7 +48,9 @@ export interface OraculoRoutedPersona {
 }
 
 let activeFonteFiltro = '';
+let activeTemaRapido = '';
 let isSearching = false;
+let ultimasEvidenciasRenderizadas: OraculoEvidenceItem[] = [];
 
 export function escHtml(val: unknown): string {
   if (val === null || val === undefined) return '';
@@ -161,10 +175,14 @@ async function executarFallbackLocalSupabase(query: string): Promise<{
             fonte_tipo: 'FEMURN',
             fonte_id: String(d.codigo_femurn || d.id || ''),
             titulo: String(d.titulo || 'Publicação FEMURN'),
+            documento_rotulo: d.codigo_femurn ? `Diário Oficial FEMURN • ${d.codigo_femurn}` : String(d.titulo || 'Publicação FEMURN'),
+            data_fonte: d.data_publicacao ? String(d.data_publicacao) : null,
             url_fonte: '#diario-oficial',
             persona_tag: 'nike',
             chunk_texto: String(d.resumo || d.texto_completo || d.titulo || '').slice(0, 900),
-            similarity: 0.6
+            trecho_literal: String(d.resumo || d.texto_completo || d.titulo || '').slice(0, 900),
+            similarity: 0.65,
+            fts_rank: 1,
           })),
           modoBusca: 'FTS_DIARIO_PUBLICO',
           fallbackMotivo: 'Fallback público direto na tabela publicacoes_diario.'
@@ -203,14 +221,29 @@ function renderEvidencesList(evidences: OraculoEvidenceItem[], query: string): v
     PORTARIA: 'Portaria',
     OFICIO: 'Ofício',
     NORMA_MUNICIPAL: 'Norma Municipal',
-    MODELO_SNIPPET: 'Minuta'
+    MODELO_SNIPPET: 'Minuta',
+    RESOLUCAO_FNDE_MEC: 'Resolução FNDE/MEC',
   };
 
+  ultimasEvidenciasRenderizadas = evidences;
+
   container.innerHTML = evidences
-    .map((ev) => {
+    .map((ev, idx) => {
       const fonteLbl = labelFonte[ev.fonte_tipo] || ev.fonte_tipo || 'Documento';
       const urlSegura = sanitizarUrlOraculo(ev.url_fonte);
       const isExternal = /^https?:\/\//i.test(urlSegura);
+      const docTitulo = ev.documento_rotulo || ev.titulo || ev.fonte_id;
+      const secaoHtml = ev.secao_referencia
+        ? ` <span class="pill-badge pill-gold" style="font-size: 0.7rem;">${escHtml(ev.secao_referencia)}</span>`
+        : '';
+      const dataInfo = formatarDataFonteOficial(ev.data_fonte, ev.atualizado_em);
+      const dataLabel =
+        dataInfo.origem === 'DATA_FONTE'
+          ? `Data da fonte: ${dataInfo.texto}`
+          : dataInfo.origem === 'INDEXACAO'
+            ? `Data da fonte não informada (indexado em ${dataInfo.texto})`
+            : dataInfo.texto;
+      const trecho = ev.trecho_literal || ev.chunk_texto;
       const linkHtml = urlSegura
         ? `<a href="${escHtml(urlSegura)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="folder-chip">Abrir Fonte (${escHtml(ev.fonte_id)}) ↗</a>`
         : `<span class="folder-chip">${escHtml(ev.fonte_id)}</span>`;
@@ -221,19 +254,40 @@ function renderEvidencesList(evidences: OraculoEvidenceItem[], query: string): v
             '<div>' +
               `<span class="pill-badge pill-blue" style="font-size: 0.7rem;">${escHtml(fonteLbl)}</span>` +
               (ev.persona_tag ? ` <span class="pill-badge pill-gold" style="font-size: 0.7rem;">@${escHtml(ev.persona_tag)}</span>` : '') +
-              `<h4 style="margin: 6px 0 0; font-size: 1rem;">${escHtml(ev.titulo)}</h4>` +
+              secaoHtml +
+              `<h4 style="margin: 6px 0 0; font-size: 1rem;">${escHtml(docTitulo)}</h4>` +
+              `<div class="oraculo-source-meta"><span>${escHtml(dataLabel)}</span>${ev.documento_rotulo && ev.titulo && ev.documento_rotulo !== ev.titulo ? `<span>• ${escHtml(ev.titulo)}</span>` : ''}</div>` +
             '</div>' +
             `<span class="pill-badge pill-green" style="font-size: 0.72rem;">${escHtml(formatSimilarityPct(ev.similarity))}</span>` +
           '</div>' +
-          `<p class="oraculo-evidence-snippet">${buildHighlightedSnippet(ev.chunk_texto, query)}</p>` +
+          `<blockquote class="oraculo-literal-quote">${buildHighlightedSnippet(trecho, query)}</blockquote>` +
           '<div class="oraculo-evidence-foot">' +
             `<span>Fonte: <code>${escHtml(ev.fonte_id)}</code></span>` +
-            linkHtml +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              `<button type="button" class="btn btn-ghost btn-sm" data-oraculo-copy-idx="${idx}">Copiar citação</button>` +
+              linkHtml +
+            '</div>' +
           '</div>' +
         '</article>'
       );
     })
     .join('');
+
+  if (!(container as any)._boundF14Copy) {
+    (container as any)._boundF14Copy = true;
+    container.addEventListener('click', (ev: Event) => {
+      const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-oraculo-copy-idx]');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-oraculo-copy-idx'));
+      const item = Number.isInteger(idx) ? ultimasEvidenciasRenderizadas[idx] : undefined;
+      if (!item) return;
+      const texto = montarCitacaoVerificavelTexto(item);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(texto).catch(() => {});
+      }
+      (window as any).OlymposApp?.showToast?.('Citação verificável copiada!');
+    });
+  }
 }
 
 export function renderSynthesisCard(genMode: any): void {
@@ -256,7 +310,9 @@ export function renderSynthesisCard(genMode: any): void {
     const citHtml = citations
       .map((c) => {
         const safeUrl = sanitizarUrlOraculo(c.url_fonte);
-        const tag = `[${Number(c.indice || 0)}] ${escHtml(c.titulo || c.fonte_id || '')}`;
+        const dtInfo = formatarDataFonteOficial(c.data_fonte);
+        const dtSuffix = dtInfo.origem === 'DATA_FONTE' ? ` • ${dtInfo.texto}` : '';
+        const tag = `[${Number(c.indice || 0)}] ${escHtml(c.documento_rotulo || c.titulo || c.fonte_id || '')}${escHtml(dtSuffix)}`;
         return safeUrl
           ? `<a href="${escHtml(safeUrl)}" ${/^https?:\/\//i.test(safeUrl) ? 'target="_blank" rel="noopener noreferrer"' : ''} class="folder-chip" style="font-size:0.74rem;">${tag} ↗</a>`
           : `<span class="folder-chip" style="font-size:0.74rem;">${tag}</span>`;
@@ -310,6 +366,21 @@ export function renderSynthesisCard(genMode: any): void {
   }
 }
 
+function renderVerdictBanner(veredito: 'FUNDAMENTADA' | 'BASE_INSUFICIENTE', motivo: string): void {
+  const banner = document.getElementById('oraculoVerdictBanner');
+  if (!banner) return;
+  if (veredito === 'BASE_INSUFICIENTE') {
+    banner.className = 'oraculo-verdict-insufficient';
+    banner.innerHTML =
+      '<strong>Base normativa insuficiente no acervo autorizado</strong>' +
+      `<p style="margin:4px 0 0;">${escHtml(motivo)}</p>`;
+  } else {
+    banner.className = 'oraculo-verdict-ok';
+    banner.innerHTML =
+      `<strong>Fontes verificáveis localizadas:</strong> ${escHtml(motivo)}`;
+  }
+}
+
 async function executarBuscaOraculo(query: string): Promise<void> {
   if (isSearching) return;
   const clean = String(query || '').trim();
@@ -318,6 +389,7 @@ async function executarBuscaOraculo(query: string): Promise<void> {
   const btn = document.getElementById('oraculoSubmitBtn') as HTMLButtonElement | null;
   const modeBadge = document.getElementById('oraculoModeBadge');
   const piiAlert = document.getElementById('oraculoPiiAlert');
+  const verdictBanner = document.getElementById('oraculoVerdictBanner');
   const personaBox = document.getElementById('oraculoPersonaContainer');
   const synthBox = document.getElementById('oraculoSynthesisContainer');
   const resultsEl = document.getElementById('oraculoResultsContainer');
@@ -330,6 +402,10 @@ async function executarBuscaOraculo(query: string): Promise<void> {
   if (synthBox) {
     synthBox.classList.add('hidden');
     synthBox.replaceChildren();
+  }
+  if (verdictBanner) {
+    verdictBanner.className = 'hidden';
+    verdictBanner.textContent = '';
   }
   if (resultsEl) {
     resultsEl.innerHTML = '<div class="surface-card" style="padding: 24px; text-align: center;">Consultando base institucional ($0)...</div>';
@@ -366,6 +442,9 @@ async function executarBuscaOraculo(query: string): Promise<void> {
       throw new Error(data?.mensagem || 'Erro no Oráculo');
     }
 
+    const evidencias: OraculoEvidenceItem[] = Array.isArray(data.evidencias) ? data.evidencias : [];
+    const avaliacao = avaliarVereditoBaseOraculo(data, evidencias);
+
     if (modeBadge) {
       const modo = String(data.modoBusca || 'FTS_FALLBACK');
       modeBadge.textContent = modo === 'HIBRIDO_RRF_VETORIAL'
@@ -380,8 +459,10 @@ async function executarBuscaOraculo(query: string): Promise<void> {
       piiAlert.classList.remove('hidden');
     }
 
+    renderVerdictBanner(avaliacao.veredito, avaliacao.motivo);
+
     if (personaBox) {
-      if (data.personaRoteada) {
+      if (data.personaRoteada && avaliacao.veredito === 'FUNDAMENTADA') {
         personaBox.innerHTML = renderPersonaCardHtml(data.personaRoteada);
         personaBox.classList.remove('hidden');
       } else {
@@ -390,15 +471,23 @@ async function executarBuscaOraculo(query: string): Promise<void> {
       }
     }
 
-    renderSynthesisCard(data.generativeMode);
-    renderEvidencesList(data.evidencias || [], data.query || clean);
+    // Sem base suficiente: suprime qualquer síntese generativa para evitar inferência sem lastro.
+    if (avaliacao.veredito === 'BASE_INSUFICIENTE') {
+      renderSynthesisCard(null);
+      renderEvidencesList([], data.query || clean);
+    } else {
+      renderSynthesisCard(data.generativeMode);
+      renderEvidencesList(evidencias, data.query || clean);
+    }
   } catch (err) {
     console.warn('[Oraculo] Edge Function indisponível, executando fallback local:', err);
     const fb = await executarFallbackLocalSupabase(clean);
+    const avaliacao = avaliarVereditoBaseOraculo(null, fb.evidencias);
     if (modeBadge) modeBadge.textContent = 'Fallback FTS Local ($0)';
     if (personaBox) personaBox.classList.add('hidden');
+    renderVerdictBanner(avaliacao.veredito, avaliacao.motivo);
     renderSynthesisCard(null);
-    renderEvidencesList(fb.evidencias, clean);
+    renderEvidencesList(avaliacao.veredito === 'BASE_INSUFICIENTE' ? [] : fb.evidencias, clean);
   } finally {
     isSearching = false;
     if (btn) {
@@ -435,6 +524,33 @@ function bindOraculoEvents(): void {
       });
       if (input && input.value.trim()) {
         void executarBuscaOraculo(input.value.trim());
+      }
+    });
+  }
+
+  const quickBox = document.getElementById('oraculoQuickQuestions') as (HTMLElement & { _boundF14Quick?: boolean }) | null;
+  if (quickBox && !quickBox._boundF14Quick) {
+    quickBox._boundF14Quick = true;
+    quickBox.addEventListener('click', (ev: Event) => {
+      const target = ev.target as HTMLElement | null;
+      const temaBtn = target?.closest<HTMLButtonElement>('[data-oraculo-tema]');
+      if (temaBtn) {
+        const tema = temaBtn.getAttribute('data-oraculo-tema') || '';
+        activeTemaRapido = activeTemaRapido === tema ? '' : tema;
+        quickBox.querySelectorAll<HTMLButtonElement>('[data-oraculo-tema]').forEach((el) => {
+          const isAct = (el.getAttribute('data-oraculo-tema') || '') === activeTemaRapido;
+          el.classList.toggle('active', isAct);
+          el.setAttribute('aria-pressed', String(isAct));
+        });
+        return;
+      }
+
+      const pergBtn = target?.closest<HTMLButtonElement>('[data-oraculo-pergunta]');
+      if (pergBtn) {
+        const pergunta = pergBtn.getAttribute('data-oraculo-pergunta') || '';
+        const composed = activeTemaRapido ? `${activeTemaRapido}: ${pergunta}` : pergunta;
+        if (input) input.value = composed;
+        void executarBuscaOraculo(composed);
       }
     });
   }

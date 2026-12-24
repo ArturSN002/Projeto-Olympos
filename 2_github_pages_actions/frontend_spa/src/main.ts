@@ -14,6 +14,10 @@ import './styles/diario.css';
 import './styles/modulos.css';
 import './styles/componentes.css';
 import './styles/revisao-interface.css';
+import './styles/ds/00-tokens.css';
+import './styles/ds/01-app-shell.css';
+import './styles/ds/02-surfaces-primitives.css';
+import './styles/ds/03-core-pages.css';
 
 import { registerOlymposToastStack } from './components/olymposToastStack';
 import { registerOlymposCopyChip } from './components/olymposCopyChip';

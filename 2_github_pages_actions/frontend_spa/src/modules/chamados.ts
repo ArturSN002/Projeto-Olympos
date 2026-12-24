@@ -1,8 +1,9 @@
 import '../styles/onda2.css';
 import '../styles/f13Integracao.css';
+import '../styles/f14Integracao.css';
 import chamadosHtml from '../templates/pages/chamados.html?raw';
 import './chamadosView';
-import { mountChamadosKanban, renderKanbanBoard, setKanbanViewMode } from './chamadosKanban';
+import { deactivateKanbanForExternalView, mountChamadosKanban, renderKanbanBoard, setKanbanViewMode } from './chamadosKanban';
 import { openChamadoTimelineDrawer } from './chamadosTimelineDrawer';
 import {
   ESCOLA360_PREFILL_STORAGE_KEY,
@@ -15,9 +16,37 @@ import { setButtonBusy } from '../core/uiStates';
 export const routeId = 'chamados';
 export const htmlTemplate = chamadosHtml;
 
+function ativarVisaoExternaChamados(modo: 'setor' | 'pdde'): void {
+  deactivateKanbanForExternalView();
+  const btnSetor = document.getElementById('btnChamadosViewSetor');
+  const btnPdde = document.getElementById('btnChamadosViewPdde');
+  const setorRoot = document.getElementById('chamadosPrazosSetorRoot');
+  const pddeRoot = document.getElementById('chamadosPddeRoot');
+
+  if (btnSetor) {
+    btnSetor.classList.toggle('is-active', modo === 'setor');
+    btnSetor.setAttribute('aria-pressed', modo === 'setor' ? 'true' : 'false');
+  }
+  if (btnPdde) {
+    btnPdde.classList.toggle('is-active', modo === 'pdde');
+    btnPdde.setAttribute('aria-pressed', modo === 'pdde' ? 'true' : 'false');
+  }
+  if (setorRoot) setorRoot.classList.toggle('hidden', modo !== 'setor');
+  if (pddeRoot) pddeRoot.classList.toggle('hidden', modo !== 'pdde');
+
+  const alvo = modo === 'setor' ? setorRoot : pddeRoot;
+  if (!alvo) return;
+  void import('./chamados/visaoSetorialPrazosPdde').then((m) => {
+    if (modo === 'setor') void m.renderVisaoPrazosSetor(alvo);
+    else void m.renderVisaoProgramasPdde(alvo);
+  });
+}
+
 function bindChamadosOnda2Events(): void {
   const btnTabela = document.getElementById('btnChamadosViewTabela') as any;
   const btnKanban = document.getElementById('btnChamadosViewKanban') as any;
+  const btnSetor = document.getElementById('btnChamadosViewSetor') as any;
+  const btnPdde = document.getElementById('btnChamadosViewPdde') as any;
 
   if (btnTabela && !btnTabela._boundOnda2) {
     btnTabela._boundOnda2 = true;
@@ -30,6 +59,20 @@ function bindChamadosOnda2Events(): void {
     btnKanban._boundOnda2 = true;
     btnKanban.addEventListener('click', () => {
       setKanbanViewMode('kanban');
+    });
+  }
+
+  if (btnSetor && !btnSetor._boundF14) {
+    btnSetor._boundF14 = true;
+    btnSetor.addEventListener('click', () => {
+      ativarVisaoExternaChamados('setor');
+    });
+  }
+
+  if (btnPdde && !btnPdde._boundF14) {
+    btnPdde._boundF14 = true;
+    btnPdde.addEventListener('click', () => {
+      ativarVisaoExternaChamados('pdde');
     });
   }
 
@@ -203,7 +246,12 @@ function aplicarFiltrosHashChamados(): void {
   const inepParam = (params.get('inep') || '').trim();
   const escolaParam = (params.get('escola') || '').trim();
   const protoParam = (params.get('protocolo') || '').trim();
+  const visaoParam = (params.get('visao') || '').trim().toLowerCase();
   const sig = window.OlymposSignals;
+  if (visaoParam === 'setor' || visaoParam === 'pdde') {
+    ativarVisaoExternaChamados(visaoParam);
+    return;
+  }
   if (!sig) return;
 
   let mudou = false;

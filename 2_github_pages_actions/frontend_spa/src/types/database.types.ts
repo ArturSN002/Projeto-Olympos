@@ -1512,12 +1512,15 @@ export type Database = {
           chunk_index: number
           chunk_texto: string
           conteudo_hash: string
+          data_fonte: string | null
+          documento_rotulo: string | null
           embedding: string | null
           fonte_id: string
           fonte_tipo: string
           id: string
           persona_tag: string | null
           rbac_min_role: string
+          secao_referencia: string | null
           titulo: string
           url_fonte: string | null
         }
@@ -1526,12 +1529,15 @@ export type Database = {
           chunk_index?: number
           chunk_texto: string
           conteudo_hash: string
+          data_fonte?: string | null
+          documento_rotulo?: string | null
           embedding?: string | null
           fonte_id: string
           fonte_tipo: string
           id?: string
           persona_tag?: string | null
           rbac_min_role?: string
+          secao_referencia?: string | null
           titulo: string
           url_fonte?: string | null
         }
@@ -1540,14 +1546,98 @@ export type Database = {
           chunk_index?: number
           chunk_texto?: string
           conteudo_hash?: string
+          data_fonte?: string | null
+          documento_rotulo?: string | null
           embedding?: string | null
           fonte_id?: string
           fonte_tipo?: string
           id?: string
           persona_tag?: string | null
           rbac_min_role?: string
+          secao_referencia?: string | null
           titulo?: string
           url_fonte?: string | null
+        }
+        Relationships: []
+      }
+      programas_adesao_escolas: {
+        Row: {
+          ciclo_id: string
+          codigo_inep: string
+          comprovante_url: string | null
+          enviado_em: string | null
+          escola_id: string | null
+          id: string
+          motivo_elegibilidade: string | null
+          motivo_excecao: string | null
+          protocolo_envio: string | null
+          status_adesao: string
+          status_elegibilidade: string
+        }
+        Insert: {
+          ciclo_id: string
+          codigo_inep: string
+          comprovante_url?: string | null
+          enviado_em?: string | null
+          escola_id?: string | null
+          id?: string
+          motivo_elegibilidade?: string | null
+          motivo_excecao?: string | null
+          protocolo_envio?: string | null
+          status_adesao?: string
+          status_elegibilidade: string
+        }
+        Update: {
+          ciclo_id?: string
+          codigo_inep?: string
+          comprovante_url?: string | null
+          enviado_em?: string | null
+          escola_id?: string | null
+          id?: string
+          motivo_elegibilidade?: string | null
+          motivo_excecao?: string | null
+          protocolo_envio?: string | null
+          status_adesao?: string
+          status_elegibilidade?: string
+        }
+        Relationships: []
+      }
+      programas_ciclos_prazos: {
+        Row: {
+          ativo: boolean
+          documento_comprobatorio_exigido: string | null
+          exercicio_ano: number
+          fonte_oficial_rotulo: string | null
+          fonte_oficial_url: string | null
+          id: string
+          prazo_limite: string | null
+          programa_sigla: string
+          setor_responsavel_codigo: string | null
+          titulo: string
+        }
+        Insert: {
+          ativo?: boolean
+          documento_comprobatorio_exigido?: string | null
+          exercicio_ano: number
+          fonte_oficial_rotulo?: string | null
+          fonte_oficial_url?: string | null
+          id?: string
+          prazo_limite?: string | null
+          programa_sigla: string
+          setor_responsavel_codigo?: string | null
+          titulo: string
+        }
+        Update: {
+          ativo?: boolean
+          documento_comprobatorio_exigido?: string | null
+          exercicio_ano?: number
+          fonte_oficial_rotulo?: string | null
+          fonte_oficial_url?: string | null
+          id?: string
+          prazo_limite?: string | null
+          programa_sigla?: string
+          setor_responsavel_codigo?: string | null
+          titulo?: string
         }
         Relationships: []
       }
@@ -1720,8 +1810,13 @@ export type Database = {
           carimbo_data_hora: string
           categoria_operacional: string
           codigo_inep: string | null
+          comprovante_drive_file_id: string | null
+          comprovante_entrega_url: string | null
+          comprovante_validado_em: string | null
+          comprovante_validado_por: string | null
           criado_em: string
           data_limite_entrega: string | null
+          dedup_origem_hash: string | null
           dia_entrega: string | null
           documento_vinculado_id: number | null
           documento_vinculado_numero: string | null
@@ -1729,6 +1824,10 @@ export type Database = {
           email: string
           escola_id: string | null
           finalizado_em: string | null
+          fonte_oficial_data: string | null
+          fonte_oficial_rotulo: string | null
+          fonte_oficial_tipo: string | null
+          fonte_oficial_url: string | null
           id: number
           justificativa: string
           lido_em: string | null
@@ -1739,12 +1838,14 @@ export type Database = {
           planilha_origem_id: string
           promovido_urgencia_em: string | null
           protocolo_entrada_id: string | null
+          publicacao_diario_id: string | null
           resolvido_por: string | null
           responsavel_id: string | null
           setor: string
           sla_estimado_entrega: string | null
           sla_estimado_minutos: number
           status: string
+          trecho_origem_diario: string | null
           triagem_confianca: number | null
           triagem_executada_em: string | null
           triagem_setor_sugerido: string | null
@@ -1764,8 +1865,13 @@ export type Database = {
           carimbo_data_hora?: string
           categoria_operacional?: string
           codigo_inep?: string | null
+          comprovante_drive_file_id?: string | null
+          comprovante_entrega_url?: string | null
+          comprovante_validado_em?: string | null
+          comprovante_validado_por?: string | null
           criado_em?: string
           data_limite_entrega?: string | null
+          dedup_origem_hash?: string | null
           dia_entrega?: string | null
           documento_vinculado_id?: number | null
           documento_vinculado_numero?: string | null
@@ -1773,6 +1879,10 @@ export type Database = {
           email: string
           escola_id?: string | null
           finalizado_em?: string | null
+          fonte_oficial_data?: string | null
+          fonte_oficial_rotulo?: string | null
+          fonte_oficial_tipo?: string | null
+          fonte_oficial_url?: string | null
           id?: number
           justificativa: string
           lido_em?: string | null
@@ -1783,12 +1893,14 @@ export type Database = {
           planilha_origem_id?: string
           promovido_urgencia_em?: string | null
           protocolo_entrada_id?: string | null
+          publicacao_diario_id?: string | null
           resolvido_por?: string | null
           responsavel_id?: string | null
           setor: string
           sla_estimado_entrega?: string | null
           sla_estimado_minutos?: number
           status?: string
+          trecho_origem_diario?: string | null
           triagem_confianca?: number | null
           triagem_executada_em?: string | null
           triagem_setor_sugerido?: string | null
@@ -1808,8 +1920,13 @@ export type Database = {
           carimbo_data_hora?: string
           categoria_operacional?: string
           codigo_inep?: string | null
+          comprovante_drive_file_id?: string | null
+          comprovante_entrega_url?: string | null
+          comprovante_validado_em?: string | null
+          comprovante_validado_por?: string | null
           criado_em?: string
           data_limite_entrega?: string | null
+          dedup_origem_hash?: string | null
           dia_entrega?: string | null
           documento_vinculado_id?: number | null
           documento_vinculado_numero?: string | null
@@ -1817,6 +1934,10 @@ export type Database = {
           email?: string
           escola_id?: string | null
           finalizado_em?: string | null
+          fonte_oficial_data?: string | null
+          fonte_oficial_rotulo?: string | null
+          fonte_oficial_tipo?: string | null
+          fonte_oficial_url?: string | null
           id?: number
           justificativa?: string
           lido_em?: string | null
@@ -1827,12 +1948,14 @@ export type Database = {
           planilha_origem_id?: string
           promovido_urgencia_em?: string | null
           protocolo_entrada_id?: string | null
+          publicacao_diario_id?: string | null
           resolvido_por?: string | null
           responsavel_id?: string | null
           setor?: string
           sla_estimado_entrega?: string | null
           sla_estimado_minutos?: number
           status?: string
+          trecho_origem_diario?: string | null
           triagem_confianca?: number | null
           triagem_executada_em?: string | null
           triagem_setor_sugerido?: string | null
@@ -3698,6 +3821,8 @@ export type Database = {
           atualizado_em: string
           chunk_index: number
           chunk_texto: string
+          data_fonte: string | null
+          documento_rotulo: string | null
           fonte_id: string
           fonte_tipo: string
           fts_rank: number
@@ -3705,6 +3830,7 @@ export type Database = {
           persona_tag: string
           rbac_min_role: string
           rrf_score: number
+          secao_referencia: string | null
           similarity: number
           titulo: string
           url_fonte: string
@@ -3938,12 +4064,24 @@ export type Database = {
         Args: { p_busca?: string; p_ente?: string; p_status?: string }
         Returns: Json
       }
+      rpc_diario_criar_pendencia_de_ato: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
       rpc_obter_contexto_acesso_atual: { Args: never; Returns: Json }
       rpc_obter_ficha_escola_360: {
         Args: { p_codigo_inep: string | null; p_escola_id?: string | null }
         Returns: Json
       }
       rpc_obter_status_cotas_ia: { Args: never; Returns: Json }
+      rpc_pendencias_painel_setorial_prazos: {
+        Args: { p_setor_codigo?: string | null }
+        Returns: Json
+      }
+      rpc_programa_resumo_excecoes: {
+        Args: { p_ciclo_id: string }
+        Returns: Json
+      }
       rpc_protocolo_abrir_chamados_vinculados: {
         Args: { p_payload: Json }
         Returns: Json

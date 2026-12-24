@@ -219,12 +219,35 @@ function bindGlobalElements(): void {
     definirMenuMovel(!document.body.classList.contains('nav-drawer-open'));
   });
 
+  const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
+  if (sidebarCollapseBtn) {
+    try {
+      if (localStorage.getItem('olympos_sidebar_collapsed') === '1' && window.innerWidth >= 1024) {
+        document.body.classList.add('sidebar-collapsed');
+        sidebarCollapseBtn.setAttribute('aria-expanded', 'false');
+        sidebarCollapseBtn.setAttribute('aria-label', 'Expandir menu lateral');
+      }
+    } catch {
+      // ignora localStorage indisponível
+    }
+    sidebarCollapseBtn.addEventListener('click', () => {
+      const collapsed = document.body.classList.toggle('sidebar-collapsed');
+      sidebarCollapseBtn.setAttribute('aria-expanded', String(!collapsed));
+      sidebarCollapseBtn.setAttribute('aria-label', collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral');
+      try {
+        localStorage.setItem('olympos_sidebar_collapsed', collapsed ? '1' : '0');
+      } catch {
+        // ignora localStorage indisponível
+      }
+    });
+  }
+
   document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
     definirMenuMovel(false);
   });
 
   document.querySelector('#mobileSidebar .drawer-close-btn')?.addEventListener('click', () => definirMenuMovel(false));
-  window.matchMedia('(max-width: 860px)').addEventListener('change', (e) => {
+  window.matchMedia('(max-width: 1023px)').addEventListener('change', (e) => {
     if (!e.matches) definirMenuMovel(false);
   });
 
@@ -284,7 +307,7 @@ function bindGlobalElements(): void {
         parent.classList.add('open');
         trigger.setAttribute('aria-expanded', 'true');
         const menuEl = parent.querySelector('.dropdown-menu') as HTMLElement | null;
-        if (menuEl) {
+        if (menuEl && !parent.closest('.masthead-nav-rail') && !parent.closest('#mobileSidebar')) {
           void attachFloatingDropdown(trigger as HTMLElement, menuEl).catch(() => {});
         }
       }
@@ -428,6 +451,37 @@ function bindGlobalElements(): void {
     mobileResetBtnEl._boundReset = true;
     mobileResetBtnEl.addEventListener('click', () => {
       void resetMobileApp();
+    });
+  }
+
+  const docTagged = document as unknown as { _boundMoreActions?: boolean };
+  if (!docTagged._boundMoreActions) {
+    docTagged._boundMoreActions = true;
+    document.addEventListener('click', (evt: MouseEvent) => {
+      const target = evt.target as Element | null;
+      if (!target) return;
+      const clickedBtn = target.closest('.ol-more-actions-panel button');
+      if (clickedBtn) {
+        const parentMenu = clickedBtn.closest('details.ol-more-actions[open]');
+        if (parentMenu) parentMenu.removeAttribute('open');
+        return;
+      }
+      document.querySelectorAll<HTMLDetailsElement>('details.ol-more-actions[open]').forEach((menu) => {
+        if (!menu.contains(target)) {
+          menu.removeAttribute('open');
+        }
+      });
+    });
+    document.addEventListener('keydown', (evt: KeyboardEvent) => {
+      if (evt.key !== 'Escape') return;
+      const openMenus = document.querySelectorAll<HTMLDetailsElement>('details.ol-more-actions[open]');
+      openMenus.forEach((menu) => {
+        const activeInside = document.activeElement && menu.contains(document.activeElement);
+        menu.removeAttribute('open');
+        if (activeInside) {
+          menu.querySelector<HTMLElement>('summary.ol-more-actions-trigger')?.focus();
+        }
+      });
     });
   }
 

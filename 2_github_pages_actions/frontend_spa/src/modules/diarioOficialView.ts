@@ -1,6 +1,7 @@
 /**
  * Hub Olympos V5.9 — Página Modular 6: Diário Oficial FEMURN (Fogo de Prometheus — 2 Frentes)
  */
+import '../styles/f14Integracao.css';
 import { enhanceSearchableSelect, syncSearchableSelect } from '../core/searchableSelect';
 import { sanitizeHref } from '../core/safeUrl';
 import {
@@ -12,6 +13,7 @@ import {
 import { renderTableEmptyState } from '../core/uiStates';
 
 export interface PublicacaoUnificadaItem {
+  id?: string;
   data: string;
   setor: string;
   categoria: string;
@@ -19,6 +21,8 @@ export interface PublicacaoUnificadaItem {
   secretariaOrigem?: string;
   relevanciaSmeb?: boolean;
   resumoIa?: string;
+  textoResumoOrigem?: string;
+  prazosIa?: Array<Record<string, any> | string>;
   tagsIa?: string[];
   modeloIa?: string;
   titulo: string;
@@ -30,6 +34,17 @@ export interface PublicacaoUnificadaItem {
   urlMateria?: string;
   origem?: string;
   planilhaNome?: string;
+}
+
+const pendenciasCriadasPorCodigo = new Map<string, string>();
+let ultimosItensPaginados: PublicacaoUnificadaItem[] = [];
+
+function usuarioPodeGerarPendenciaDiario(): boolean {
+  const sess = window.OlymposApp?.getSession?.();
+  if (!sess || !sess.perfil) return false;
+  const rbac = window.OlymposRbac;
+  if (!rbac || typeof rbac.can !== 'function') return true;
+  return Boolean(rbac.can('chamados.criar') || rbac.can('diario_oficial.gerir'));
 }
 
 interface BoundElement extends HTMLElement {
@@ -338,6 +353,7 @@ function integrarPublicacoesSupabase(lista: Array<Record<string, any>>): void {
     if (codigo) codigosVistos.add(codigo);
 
     publicacoesUnificadas.push({
+      id: item.id ? String(item.id) : undefined,
       data: String(item.data_publicacao || item.data || '--'),
       setor,
       categoria: cat,
@@ -345,6 +361,12 @@ function integrarPublicacoesSupabase(lista: Array<Record<string, any>>): void {
       secretariaOrigem,
       relevanciaSmeb: Boolean(relevanciaSmeb),
       resumoIa: String(item.resumo_ia || ner.resumo_ia || ''),
+      textoResumoOrigem: String(item.resumo || item.resumo_ia || ner.resumo_ia || ''),
+      prazosIa: Array.isArray(item.prazos_ia)
+        ? item.prazos_ia
+        : Array.isArray(ner.prazos_detectados)
+          ? ner.prazos_detectados
+          : [],
       tagsIa: Array.isArray(item.tags_ia) ? item.tags_ia : [],
       modeloIa: String(item.modelo_ia || ''),
       titulo: String(item.titulo || 'Publicação FEMURN'),
@@ -780,7 +802,10 @@ function renderizarTabela(): void {
       : `${pag.inicio}–${pag.fim} de ${filtered.length} publicações`;
   }
 
-  pag.items.forEach((item: PublicacaoUnificadaItem) => {
+  ultimosItensPaginados = pag.items;
+  const podeGerarPendencia = usuarioPodeGerarPendenciaDiario();
+
+  pag.items.forEach((item: PublicacaoUnificadaItem, idx: number) => {
     const tr = document.createElement('tr');
     const escFn = window.OlymposApp.escapeHtml;
     const origem = nomeOrgao(item.secretariaOrigem || item.setor);
@@ -801,6 +826,14 @@ function renderizarTabela(): void {
     const resumo = item.resumoIa
       ? `<div class="diario-resumo-details"><strong>Resumo por IA</strong><p>${escFn(item.resumoIa)}</p>${item.modeloIa ? `<small>Modelo · ${escFn(item.modeloIa)}</small>` : ''}</div>`
       : '';
+    const chaveAto = item.codigo || item.id || '';
+    const protocoloVinculado = chaveAto ? pendenciasCriadasPorCodigo.get(chaveAto) : undefined;
+    const pendenciaActionHtml = protocoloVinculado
+      ? `<a href="#chamados?visao=setor" class="diario-pendencia-chip" title="Acompanhada na Central de Pendências">Acompanhado (${escFn(protocoloVinculado)})</a>`
+      : podeGerarPendencia
+        ? `<button type="button" class="btn btn-ghost btn-sm diario-gerar-pendencia-btn" data-diario-idx="${idx}" aria-label="Gerar pendência — ${escFn(item.titulo)}">Gerar pendência</button>`
+        : '';
+
     tr.className = 'diario-ato';
     tr.innerHTML = `
       <td data-label="Data">
@@ -820,10 +853,33 @@ function renderizarTabela(): void {
       ${detalhes.length || resumo || tags.length ? '</details>' : ''}
       </td>
       <td data-label="Documento" class="text-right">
-        ${href ? `<a href="${escFn(href)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="${acao} — ${escFn(item.titulo)}">${acao} ↗</a>` : '<span class="text-muted">Sem link</span>'}
+        <div class="diario-doc-actions">
+          ${href ? `<a href="${escFn(href)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" aria-label="${acao} — ${escFn(item.titulo)}">${acao} ↗</a>` : '<span class="text-muted">Sem link</span>'}
+          ${pendenciaActionHtml}
+        </div>
       </td>`;
     tbody.appendChild(tr);
   });
+
+  if (!(tbody as BoundElement & { _boundF14Diario?: boolean })._boundF14Diario) {
+    (tbody as BoundElement & { _boundF14Diario?: boolean })._boundF14Diario = true;
+    tbody.addEventListener('click', (ev: Event) => {
+      const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-diario-idx]');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-diario-idx'));
+      const item = Number.isInteger(idx) ? ultimosItensPaginados[idx] : undefined;
+      if (!item) return;
+      void import('./diarioPrazoBridge').then((m) => {
+        m.abrirModalPendenciaDoDiario(item, (res) => {
+          const chave = item.codigo || item.id || '';
+          if (chave) {
+            pendenciasCriadasPorCodigo.set(chave, res.numero_protocolo || String(res.pendencia_id || 'OK'));
+          }
+          renderizarTabela();
+        });
+      });
+    });
+  }
 
   if (window.OlymposPagination && typeof window.OlymposPagination.renderizarControles === 'function') {
     const pagRes = window.OlymposPagination.renderizarControles({

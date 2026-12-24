@@ -450,13 +450,49 @@ function bindKanbanInteractions(root: HTMLElement): void {
   });
 }
 
-export function setKanbanViewMode(mode: 'tabela' | 'kanban'): void {
-  kanbanActive = mode === 'kanban';
+export function deactivateKanbanForExternalView(): void {
+  kanbanActive = false;
   const btnTabela = document.getElementById('btnChamadosViewTabela');
   const btnKanban = document.getElementById('btnChamadosViewKanban');
   const listaEl = document.getElementById('chamadosListaContainer');
   const pagBar = document.getElementById('chamadosPaginacaoBar');
   const kanbanRoot = document.getElementById(activeContainerId);
+
+  if (btnTabela) {
+    btnTabela.classList.remove('is-active');
+    btnTabela.setAttribute('aria-pressed', 'false');
+  }
+  if (btnKanban) {
+    btnKanban.classList.remove('is-active');
+    btnKanban.setAttribute('aria-pressed', 'false');
+  }
+  if (listaEl) listaEl.classList.add('hidden');
+  if (pagBar) pagBar.classList.add('hidden');
+  if (kanbanRoot) kanbanRoot.classList.add('hidden');
+}
+
+export function setKanbanViewMode(mode: 'tabela' | 'kanban'): void {
+  kanbanActive = mode === 'kanban';
+  const btnTabela = document.getElementById('btnChamadosViewTabela');
+  const btnKanban = document.getElementById('btnChamadosViewKanban');
+  const btnSetor = document.getElementById('btnChamadosViewSetor');
+  const btnPdde = document.getElementById('btnChamadosViewPdde');
+  const listaEl = document.getElementById('chamadosListaContainer');
+  const pagBar = document.getElementById('chamadosPaginacaoBar');
+  const kanbanRoot = document.getElementById(activeContainerId);
+  const setorRoot = document.getElementById('chamadosPrazosSetorRoot');
+  const pddeRoot = document.getElementById('chamadosPddeRoot');
+
+  if (btnSetor) {
+    btnSetor.classList.remove('is-active');
+    btnSetor.setAttribute('aria-pressed', 'false');
+  }
+  if (btnPdde) {
+    btnPdde.classList.remove('is-active');
+    btnPdde.setAttribute('aria-pressed', 'false');
+  }
+  if (setorRoot) setorRoot.classList.add('hidden');
+  if (pddeRoot) pddeRoot.classList.add('hidden');
 
   if (btnTabela) {
     btnTabela.classList.toggle('is-active', !kanbanActive);

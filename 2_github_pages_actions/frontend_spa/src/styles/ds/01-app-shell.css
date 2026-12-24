@@ -1,0 +1,484 @@
+/* ==========================================================================
+   OLYMPOS DESIGN SYSTEM V2 — APP SHELL MINIMALISTA
+   Topbar única 56px + Sidebar esquerda colapsável (>=1024px) + Drawer mobile
+   ========================================================================== */
+
+/* Topbar Única Limpa (56px) */
+html {
+  scroll-padding-top: calc(var(--ol-topbar-h, 56px) + 16px);
+}
+
+.top-masthead {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--ol-topbar-h, 56px);
+  background: var(--ol-surface);
+  border-bottom: 1px solid var(--ol-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.top-masthead .masthead-upper {
+  height: var(--ol-topbar-h, 56px);
+  max-width: none;
+  margin: 0;
+  padding: 0 clamp(12px, 2vw, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.masthead-brand-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.top-masthead .brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.top-masthead .brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #0B1120;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #F59E0B;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.top-masthead .brand-mark svg {
+  width: 19px;
+  height: 19px;
+}
+
+html[data-contrast="high"] .top-masthead .brand-mark,
+html[data-theme="high-contrast"] .top-masthead .brand-mark {
+  border: 2px solid #FFDF00;
+  color: #FFDF00;
+}
+
+.top-masthead .brand-wordmark {
+  font-family: var(--ol-font-sans);
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: -0.025em;
+  color: var(--ol-ink);
+  white-space: nowrap;
+}
+
+.top-masthead .brand-edition-pill {
+  font-family: var(--ol-font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: var(--ol-r-sm);
+  color: var(--ol-gold);
+  background: var(--ol-gold-soft);
+  border: 1px solid var(--ol-gold-border);
+  white-space: nowrap;
+}
+
+.masthead-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.top-masthead .icon-capsule-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  color: var(--ol-ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.top-masthead .icon-capsule-btn:hover {
+  background: var(--ol-surface-subtle);
+  color: var(--ol-ink);
+  border-color: var(--ol-border-strong);
+}
+
+/* Remove borda multicolorida do botão Workspace para visual calmo e institucional */
+#topWorkspaceBtn.btn-workspace-companion {
+  background: var(--ol-surface);
+  border: 1px solid var(--ol-border);
+  border-radius: var(--ol-r-md);
+  color: var(--ol-ink);
+  box-shadow: none;
+  min-height: 36px;
+  padding: 0 11px;
+  font-family: var(--ol-font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+#topWorkspaceBtn.btn-workspace-companion::before,
+#topWorkspaceBtn.btn-workspace-companion::after {
+  display: none;
+  content: none;
+}
+
+#topWorkspaceBtn.btn-workspace-companion:hover {
+  background: var(--ol-surface-subtle);
+  border-color: var(--ol-border-strong);
+}
+
+.top-masthead .user-capsule-btn {
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  min-height: 36px;
+  padding: 3px 10px 3px 5px;
+  box-shadow: none;
+}
+
+.top-masthead .user-capsule-btn:hover {
+  background: var(--ol-surface-subtle);
+  border-color: var(--ol-border-strong);
+}
+
+.top-masthead .user-avatar-dot {
+  width: 26px;
+  height: 26px;
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
+  font-family: var(--ol-font-sans);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.top-masthead .user-capsule-name {
+  font-family: var(--ol-font-sans);
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--ol-ink);
+}
+
+.top-masthead .user-capsule-role {
+  font-family: var(--ol-font-sans);
+  font-size: 0.7rem;
+  color: var(--ol-ink-muted);
+}
+
+body.is-visitante .masthead-controls #userSessionBtn.user-capsule-btn {
+  border-radius: var(--ol-r-md) !important;
+  min-height: 36px;
+  background: var(--ol-primary) !important;
+  border-color: transparent;
+}
+
+body.is-visitante #userSessionBtn #userBadgeName {
+  color: var(--ol-on-primary);
+  font-weight: 500;
+  font-size: 0.84rem;
+}
+
+.sidebar-collapse-btn {
+  display: none;
+}
+
+/* ==========================================================================
+   DESKTOP (>= 1024px): Sidebar Esquerda Fixa e Colapsável
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .top-masthead #mobileMenuToggleBtn,
+  .top-masthead .mobile-menu-btn {
+    display: none !important;
+  }
+
+  .top-masthead #sidebarCollapseBtn {
+    display: inline-flex;
+  }
+
+  .masthead-nav-rail {
+    position: fixed;
+    top: var(--ol-topbar-h, 56px);
+    left: 0;
+    bottom: 0;
+    width: var(--ol-sidebar-w, 236px);
+    z-index: 90;
+    background: var(--ol-surface);
+    border-top: 0;
+    border-right: 1px solid var(--ol-border);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 10px 24px;
+    transition: transform 0.2s ease, visibility 0.2s ease;
+    scrollbar-width: thin;
+  }
+
+  .masthead-nav-rail .nav-rail-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 2px;
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    flex-wrap: nowrap;
+  }
+
+  .masthead-nav-rail .nav-divider-dot {
+    width: auto;
+    height: 1px;
+    border-radius: 0;
+    margin: 8px 10px;
+    background: var(--ol-border);
+    opacity: 1;
+    flex-shrink: 0;
+  }
+
+  .masthead-nav-rail .nav-link,
+  .masthead-nav-rail button.nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--ol-r-md);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ol-ink-secondary);
+    font-family: var(--ol-font-sans);
+    font-size: 0.855rem;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    text-align: left;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .masthead-nav-rail .nav-link:hover,
+  .masthead-nav-rail button.nav-link:hover {
+    background: var(--ol-surface-subtle);
+    color: var(--ol-ink);
+  }
+
+  .masthead-nav-rail .nav-link.active,
+  .masthead-nav-rail .dropdown-item[aria-current="page"] {
+    background: var(--ol-primary-soft);
+    color: var(--ol-link);
+    font-weight: 600;
+    border-color: transparent;
+  }
+
+  html[data-contrast="high"] .masthead-nav-rail .nav-link.active,
+  html[data-contrast="high"] .masthead-nav-rail .dropdown-item[aria-current="page"] {
+    background: #FFDF00;
+    color: #000000;
+    border-color: #FFDF00;
+  }
+
+  .masthead-nav-rail .nav-dropdown {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .masthead-nav-rail .nav-dropdown-trigger {
+    justify-content: space-between;
+  }
+
+  .masthead-nav-rail .nav-dropdown.active > .nav-dropdown-trigger {
+    color: var(--ol-link);
+    background: transparent;
+    font-weight: 600;
+    border-color: transparent;
+  }
+
+  .masthead-nav-rail .dropdown-caret {
+    transition: transform 0.16s ease;
+  }
+
+  .masthead-nav-rail .nav-dropdown.open > .nav-dropdown-trigger .dropdown-caret {
+    transform: rotate(180deg);
+  }
+
+  .masthead-nav-rail .dropdown-menu {
+    display: none;
+  }
+
+  .masthead-nav-rail .nav-dropdown.open > .dropdown-menu {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: 2px;
+    width: auto;
+    min-width: 0;
+    margin: 3px 0 6px 12px;
+    padding: 2px 0 2px 8px;
+    border: 0;
+    border-left: 1px solid var(--ol-border-strong);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .masthead-nav-rail .dropdown-menu .dropdown-item {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 0.83rem;
+    border-radius: var(--ol-r-md);
+  }
+
+  .editorial-shell {
+    margin-left: var(--ol-sidebar-w, 236px);
+    min-width: 0;
+    transition: margin-left 0.2s ease;
+  }
+
+  body.sidebar-collapsed .masthead-nav-rail {
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  body.sidebar-collapsed .editorial-shell,
+  body.kiosk-mode-active .editorial-shell {
+    margin-left: 0;
+  }
+
+  body.kiosk-mode-active .masthead-nav-rail {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   TABLET & MOBILE (< 1024px): Drawer Lateral Unificado
+   ========================================================================== */
+@media (max-width: 1023px) {
+  .masthead-nav-rail {
+    display: none !important;
+  }
+
+  .top-masthead #sidebarCollapseBtn {
+    display: none !important;
+  }
+
+  .top-masthead #mobileMenuToggleBtn,
+  .top-masthead .mobile-menu-btn {
+    display: inline-flex !important;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+
+  .editorial-shell {
+    margin-left: 0;
+  }
+
+  #mobileSidebar {
+    background: var(--ol-surface);
+    border-right: 1px solid var(--ol-border);
+    box-shadow: var(--ol-shadow-float);
+    font-family: var(--ol-font-sans);
+  }
+
+  #mobileSidebar .drawer-header {
+    background: var(--ol-surface);
+    border-bottom: 1px solid var(--ol-border);
+    min-height: 56px;
+  }
+
+  #mobileSidebar .drawer-title {
+    font-family: var(--ol-font-sans);
+    font-weight: 600;
+    font-size: 0.94rem;
+    color: var(--ol-ink);
+  }
+
+  #mobileSidebar .drawer-close-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--ol-r-md);
+    border: 1px solid var(--ol-border);
+    background: var(--ol-surface);
+    color: var(--ol-ink);
+  }
+
+  #mobileSidebar .mobile-nav-inner .nav-link,
+  #mobileSidebar .mobile-nav-inner button.nav-link {
+    min-height: 44px;
+    border-radius: var(--ol-r-md);
+    font-family: var(--ol-font-sans);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  #mobileSidebar .mobile-nav-inner .nav-link.active,
+  #mobileSidebar .mobile-nav-inner .dropdown-item[aria-current="page"] {
+    background: var(--ol-primary-soft);
+    color: var(--ol-link);
+    font-weight: 600;
+  }
+
+  html[data-contrast="high"] #mobileSidebar .mobile-nav-inner .nav-link.active,
+  html[data-contrast="high"] #mobileSidebar .mobile-nav-inner .dropdown-item[aria-current="page"] {
+    background: #FFDF00;
+    color: #000000;
+  }
+
+  #mobileSidebar .mobile-dropdown-menu {
+    background: transparent;
+    border-left: 1px solid var(--ol-border-strong);
+    border-radius: 0;
+    margin-left: 12px;
+    padding-left: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .top-masthead .brand-edition-pill {
+    display: none;
+  }
+}
+
+/* Foco visível consistente em todo o Shell */
+:is(.top-masthead, .masthead-nav-rail, #mobileSidebar) :is(a, button):focus-visible {
+  outline: 2px solid var(--ol-focus);
+  outline-offset: -2px;
+}
+
+@media print {
+  .top-masthead,
+  .masthead-nav-rail,
+  #mobileSidebar,
+  #sidebarBackdrop {
+    display: none !important;
+  }
+
+  .editorial-shell {
+    margin-left: 0 !important;
+  }
+}

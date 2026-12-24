@@ -1,0 +1,454 @@
+/* ==========================================================================
+   ONDA F14 (Ciclo 02 Frontend) — Prazos/PDDE, Diário → Pendências e Oráculo
+   Carregado exclusivamente de forma lazy nos módulos #chamados, #diario-oficial e #oraculo.
+   ========================================================================== */
+
+.chamados-view-toggle {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.f14-panel-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.f14-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--ol-r-lg, 12px);
+  background: var(--ol-surface, var(--bg-surface));
+  border: 1px solid var(--ol-border, var(--border-hairline));
+}
+
+.f14-toolbar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  flex: 1 1 220px;
+}
+
+.f14-toolbar-field label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ol-ink-secondary, var(--text-secondary));
+}
+
+.f14-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 960px) {
+  .f14-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .f14-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.f14-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--ol-r-lg, 12px);
+  background: var(--ol-surface, var(--bg-surface));
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  border-top: 2px solid var(--ol-border-strong, var(--border-strong));
+  min-width: 0;
+}
+
+.f14-kpi-card--danger { border-top-color: #ef4444; }
+.f14-kpi-card--warn { border-top-color: #f59e0b; }
+.f14-kpi-card--ok { border-top-color: #10b981; }
+.f14-kpi-card--info { border-top-color: #3b82f6; }
+.f14-kpi-card--neutral { border-top-color: var(--ol-ink-muted, var(--text-muted)); }
+
+.f14-kpi-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ol-ink-secondary, var(--text-secondary));
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.f14-kpi-value {
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ol-ink, var(--text-primary));
+  font-variant-numeric: tabular-nums;
+}
+
+.f14-kpi-hint {
+  font-size: 0.75rem;
+  color: var(--ol-ink-muted, var(--text-muted));
+}
+
+.f14-excecoes-card {
+  padding: 16px;
+  border-radius: var(--ol-r-lg, 12px);
+  background: var(--ol-surface, var(--bg-surface));
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  border-left: 3px solid #f59e0b;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.f14-excecoes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.f14-excecao-chip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--ol-r-md, 8px);
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  background: var(--ol-surface-subtle, var(--bg-base));
+  color: var(--ol-ink, var(--text-primary));
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.f14-excecao-chip-btn:hover,
+.f14-excecao-chip-btn.is-active {
+  border-color: var(--ol-primary, var(--accent-primary, #203887));
+  background: var(--ol-primary-soft, var(--bg-tonal));
+}
+
+.f14-excecao-count {
+  font-family: var(--ol-font-mono, var(--font-mono));
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--ol-r-sm, 6px);
+  background: rgba(245, 158, 11, 0.18);
+  color: var(--ol-ink, var(--text-primary));
+  flex-shrink: 0;
+}
+
+.f14-meta-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--ol-r-md, 8px);
+  background: var(--ol-surface-subtle, var(--bg-base));
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  font-size: 0.82rem;
+  color: var(--ol-ink-secondary, var(--text-secondary));
+}
+
+.f14-notice-box {
+  padding: 18px 20px;
+  border-radius: var(--ol-r-lg, 12px);
+  background: var(--ol-surface, var(--bg-surface));
+  border: 1px dashed var(--ol-border-strong, var(--border-strong));
+  color: var(--ol-ink-secondary, var(--text-secondary));
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.f14-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--ol-r-sm, 6px);
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  background: var(--ol-surface-subtle, var(--bg-base));
+  color: var(--ol-ink, var(--text-primary));
+  white-space: nowrap;
+}
+
+.f14-status-badge--ok { border-color: #10b981; color: #047857; background: rgba(16, 185, 129, 0.12); }
+.f14-status-badge--warn { border-color: #f59e0b; color: #92400e; background: rgba(245, 158, 11, 0.14); }
+.f14-status-badge--danger { border-color: #ef4444; color: #b91c1c; background: rgba(239, 68, 68, 0.12); }
+.f14-status-badge--muted { border-color: var(--border-strong); color: var(--text-secondary); background: var(--bg-base); }
+.f14-status-badge--info { border-color: #3b82f6; color: #1d4ed8; background: rgba(59, 130, 246, 0.12); }
+
+:root[data-theme="dark"] .f14-status-badge--ok { color: #6ee7b7; }
+:root[data-theme="dark"] .f14-status-badge--warn { color: #fcd34d; }
+:root[data-theme="dark"] .f14-status-badge--danger { color: #fca5a5; }
+:root[data-theme="dark"] .f14-status-badge--info { color: #93c5fd; }
+
+:root[data-theme="high-contrast"] .f14-status-badge--ok,
+:root[data-theme="high-contrast"] .f14-status-badge--warn,
+:root[data-theme="high-contrast"] .f14-status-badge--danger,
+:root[data-theme="high-contrast"] .f14-status-badge--info {
+  background: #000000;
+  color: #ffffff;
+  border-width: 2px;
+}
+
+.f14-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--ol-r-lg, 12px);
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  background: var(--ol-surface, var(--bg-surface));
+}
+
+.f14-table-wrap .clean-table {
+  width: 100%;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .f14-table-wrap table,
+  .f14-table-wrap thead,
+  .f14-table-wrap tbody,
+  .f14-table-wrap tr,
+  .f14-table-wrap td {
+    display: block;
+    width: 100%;
+  }
+
+  .f14-table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .f14-table-wrap tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .f14-table-wrap td {
+    padding: 4px 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+
+  .f14-table-wrap td::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+}
+
+/* Ponte Diário Oficial ↔ Pendências */
+.diario-doc-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+@media (max-width: 760px) {
+  .diario-doc-actions {
+    align-items: stretch;
+  }
+}
+
+.diario-gerar-pendencia-btn {
+  min-height: 36px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.diario-pendencia-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--ol-r-sm, 6px);
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid #10b981;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+:root[data-theme="dark"] .diario-pendencia-chip { color: #6ee7b7; }
+:root[data-theme="high-contrast"] .diario-pendencia-chip {
+  background: #000000;
+  color: #ffffff;
+  border-width: 2px;
+}
+
+.f14-diario-origin-box {
+  padding: 12px 14px;
+  border-radius: var(--ol-r-md, 8px);
+  background: var(--ol-surface-subtle, var(--bg-base));
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  border-left: 3px solid var(--ol-primary, var(--accent-primary, #203887));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.f14-prazo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.f14-prazo-chip-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: var(--ol-r-md, 8px);
+  border: 1px solid var(--ol-border-strong, var(--border-strong));
+  background: var(--ol-surface, var(--bg-surface));
+  color: var(--ol-ink, var(--text-primary));
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.f14-prazo-chip-btn:hover {
+  background: var(--ol-surface-subtle, var(--bg-tonal));
+  border-color: var(--ol-primary, var(--accent-primary, #203887));
+}
+
+/* Oráculo com Fontes Verificáveis */
+.oraculo-quick-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.oraculo-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.oraculo-quick-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.oraculo-context-chips .filter-pill,
+.oraculo-quick-row .btn {
+  min-height: 38px;
+}
+
+@media (max-width: 640px) {
+  .oraculo-context-chips .filter-pill,
+  .oraculo-quick-row .btn,
+  .f14-prazo-chip-btn,
+  .chamados-view-btn,
+  .diario-gerar-pendencia-btn {
+    min-height: 44px;
+  }
+}
+
+.oraculo-source-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.oraculo-literal-quote {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--ol-gold-emblem, var(--accent-gold, #f59e0b));
+  border-radius: 0 var(--ol-r-md, 8px) var(--ol-r-md, 8px) 0;
+  background: var(--ol-surface-subtle, var(--bg-base));
+  font-size: 0.89rem;
+  line-height: 1.55;
+  color: var(--ol-ink, var(--text-primary));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.oraculo-literal-quote mark {
+  background: rgba(245, 158, 11, 0.25);
+  color: inherit;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.oraculo-verdict-ok {
+  padding: 12px 14px;
+  border-radius: var(--ol-r-md, 8px);
+  border: 1px solid #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--ol-ink, var(--text-primary));
+  font-size: 0.85rem;
+}
+
+.oraculo-verdict-insufficient {
+  padding: 14px 16px;
+  border-radius: var(--ol-r-md, 8px);
+  border: 1px solid #f59e0b;
+  border-left-width: 3px;
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--ol-ink, var(--text-primary));
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+:root[data-theme="high-contrast"] .oraculo-verdict-ok,
+:root[data-theme="high-contrast"] .oraculo-verdict-insufficient {
+  background: #000000;
+  color: #ffffff;
+  border-width: 2px;
+}
+
+.oraculo-readonly-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--ol-r-sm, 6px);
+  background: var(--ol-surface-subtle, var(--bg-base));
+  border: 1px solid var(--ol-border, var(--border-hairline));
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ol-ink-secondary, var(--text-secondary));
+}

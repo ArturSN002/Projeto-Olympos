@@ -523,6 +523,7 @@ export async function setupOlymposE2EContext(
 
   const mockTranspMaestroLotes: Array<Record<string, unknown>> = [];
   const mockProtocolosEntrada: Array<Record<string, any>> = [];
+  const mockDiarioDedupKeys = new Set<string>();
   let nextMockTicketSeq = 100;
 
   await page.route(`${SUPABASE_HOST}/**`, async (route) => {
@@ -606,6 +607,54 @@ export async function setupOlymposE2EContext(
         return jsonOk({ ok: true, revoked: true });
       }
       return jsonOk({ ok: true });
+    }
+
+    if (pathname === '/functions/v1/oraculo-busca') {
+      const reqBody = (req.postDataJSON?.() || {}) as { query?: string; filtroFonte?: string | null };
+      const q = String(reqBody.query || '').toLowerCase();
+      if (q.includes('xyz_sem_base') || q.includes('inexistente') || q.includes('alien')) {
+        return jsonOk({
+          ok: true,
+          query: reqBody.query || '',
+          modoBusca: 'HIBRIDO_RRF_VETORIAL',
+          vereditoBase: 'BASE_INSUFICIENTE',
+          limiarAplicado: 0.62,
+          motivoBaseInsuficiente:
+            'Não há base normativa suficiente no acervo autorizado do Olympos para responder com segurança a esta pergunta.',
+          evidencias: [],
+          personaRoteada: null,
+          generativeMode: null,
+        });
+      }
+      return jsonOk({
+        ok: true,
+        query: reqBody.query || '',
+        modoBusca: 'HIBRIDO_RRF_VETORIAL',
+        modelUsed: 'gemini-embedding-2-preview',
+        vereditoBase: 'FUNDAMENTADA',
+        limiarAplicado: 0.62,
+        evidencias: [
+          {
+            id: 'chunk-pdde-1',
+            fonte_tipo: 'RESOLUCAO_FNDE_MEC',
+            fonte_id: 'RES-FNDE-15-2021',
+            titulo: 'Resolução CD/FNDE nº 15/2021 — Prestação de Contas PDDE',
+            documento_rotulo: 'Resolução CD/FNDE nº 15/2021',
+            secao_referencia: 'Art. 12',
+            data_fonte: '2021-09-16',
+            url_fonte: 'https://www.gov.br/fnde/pt-br/acesso-a-informacao/legislacao/resolucoes/2021/resolucao-no-15',
+            persona_tag: 'demeter',
+            trecho_literal:
+              'O prazo de envio da prestação de contas do PDDE pelas Unidades Executoras encerra-se até 30 de abril do exercício subsequente, mediante recibo do SiGPC.',
+            chunk_texto:
+              'O prazo de envio da prestação de contas do PDDE pelas Unidades Executoras encerra-se até 30 de abril do exercício subsequente, mediante recibo do SiGPC.',
+            similarity: 0.89,
+            fts_rank: 0.8,
+          },
+        ],
+        personaRoteada: null,
+        generativeMode: null,
+      });
     }
 
     if (pathname === '/functions/v1/gas-gateway') {
@@ -1314,6 +1363,175 @@ export async function setupOlymposE2EContext(
           texto: `Escola INEP ${t.codigo_inep}: status ${t.status}${t.parecer_tecnico ? ` — ${t.parecer_tecnico}` : ''}`,
         })),
         pendencias_abertas_count: abertasCount,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_pendencias_painel_setorial_prazos') {
+      const reqBody = (req.postDataJSON?.() || {}) as { p_setor_codigo?: string | null };
+      const filtro = String(reqBody.p_setor_codigo || '').toUpperCase();
+      const base = [
+        {
+          id: 9101,
+          numero_protocolo: 'DIARIO-2026-001',
+          assunto_tipo: 'Prestação de Contas PDDE Básico 2026',
+          setor: 'FINANCEIRO',
+          setor_codigo: 'FINANCEIRO',
+          responsavel_nome: 'Coordenação Financeira E2E',
+          status: 'EM_ANALISE',
+          data_limite_entrega: new Date(Date.now() - 24 * 3600 * 1000).toISOString().slice(0, 10),
+          fonte_oficial_tipo: 'RESOLUCAO_FNDE_MEC',
+          fonte_oficial_rotulo: 'Resolução FNDE nº 15/2021',
+          fonte_oficial_url: 'https://www.gov.br/fnde',
+          fonte_oficial_data: '2021-09-16',
+          comprovante_entrega_url: null,
+          urgencia_prazo: 'VENCIDA',
+        },
+        {
+          id: 9102,
+          numero_protocolo: 'INT-2026-002',
+          assunto_tipo: 'Relatório de Transporte Escolar',
+          setor: 'TRANSPORTE_ESCOLAR',
+          setor_codigo: 'TRANSPORTE_ESCOLAR',
+          responsavel_nome: 'Equipe Transporte E2E',
+          status: 'RESOLVIDO',
+          data_limite_entrega: new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString().slice(0, 10),
+          fonte_oficial_tipo: 'PORTARIA_SMEB',
+          fonte_oficial_rotulo: 'Portaria SMEB nº 045/2026',
+          fonte_oficial_url: 'https://drive.google.com/file/d/mock-portaria/view',
+          fonte_oficial_data: '2026-12-01',
+          comprovante_entrega_url: 'https://drive.google.com/file/d/mock-comprovante/view',
+          comprovante_validado_em: '2026-12-20T12:00:00Z',
+          urgencia_prazo: 'CONCLUIDA',
+        },
+      ];
+      const itens = filtro && filtro !== 'TODOS' ? base.filter((i) => i.setor_codigo === filtro) : base;
+      return jsonOk({
+        totais: {
+          total: itens.length,
+          vencidas: itens.filter((i) => i.urgencia_prazo === 'VENCIDA').length,
+          vencendo_72h: itens.filter((i) => i.urgencia_prazo === 'VENCENDO_72H').length,
+          aguardando_comprovante: itens.filter((i) => !i.comprovante_entrega_url && i.urgencia_prazo !== 'CONCLUIDA').length,
+          concluidas_com_evidencia: itens.filter((i) => i.comprovante_entrega_url && i.urgencia_prazo === 'CONCLUIDA').length,
+        },
+        por_setor: [
+          { setor: 'FINANCEIRO', total: 1, vencidas: 1, vencendo_72h: 0, aguardando_comprovante: 1, concluidas_com_evidencia: 0 },
+          { setor: 'TRANSPORTE_ESCOLAR', total: 1, vencidas: 0, vencendo_72h: 0, aguardando_comprovante: 0, concluidas_com_evidencia: 1 },
+        ],
+        itens,
+      });
+    }
+
+    if (pathname === '/rest/v1/programas_ciclos_prazos') {
+      return jsonOk([
+        {
+          id: 'ciclo-pdde-2026',
+          programa_sigla: 'PDDE_BASICO',
+          exercicio_ano: 2026,
+          titulo: 'Adesão e Prestação de Contas PDDE Básico',
+          setor_responsavel_codigo: 'FINANCEIRO',
+          prazo_limite: '2027-04-30',
+          fonte_oficial_rotulo: 'Resolução CD/FNDE nº 15/2021',
+          fonte_oficial_url: 'https://www.gov.br/fnde',
+          documento_comprobatorio_exigido: 'Recibo de envio no SiGPC',
+          ativo: true,
+        },
+      ]);
+    }
+
+    if (pathname === '/rest/v1/programas_adesao_escolas') {
+      return jsonOk([
+        {
+          id: 'pae-1',
+          ciclo_id: 'ciclo-pdde-2026',
+          codigo_inep: '24052248',
+          escola_id: 'esc_001',
+          escola_nome: 'E.M. Adele de Oliveira',
+          status_elegibilidade: 'ELEGIVEL',
+          status_adesao: 'ENVIADO_COMPROVADO',
+          comprovante_url: 'https://drive.google.com/file/d/mock-sigpc-1/view',
+          protocolo_envio: 'SIGPC-2026-101',
+          enviado_em: '2026-12-15T10:00:00Z',
+        },
+        {
+          id: 'pae-2',
+          ciclo_id: 'ciclo-pdde-2026',
+          codigo_inep: '24086029',
+          escola_id: 'esc_002',
+          escola_nome: 'E.M. Prof. Alberto Nicácio',
+          status_elegibilidade: 'ELEGIVEL',
+          status_adesao: 'PENDENTE_ACAO',
+          motivo_excecao: 'Falta ata assinada da UEx',
+        },
+        {
+          id: 'pae-3',
+          ciclo_id: 'ciclo-pdde-2026',
+          codigo_inep: '24077305',
+          escola_id: 'esc_040',
+          escola_nome: 'E.M. Roberto de Freire Teixeira',
+          status_elegibilidade: 'IMPEDIDA_UEX',
+          status_adesao: 'EXCECAO_BLOQUEADA',
+          motivo_excecao: 'Mandato da diretoria UEx vencido',
+        },
+        {
+          id: 'pae-4',
+          ciclo_id: 'ciclo-pdde-2026',
+          codigo_inep: '24052426',
+          escola_id: 'esc_041',
+          escola_nome: 'Unidade Não Elegível E2E',
+          status_elegibilidade: 'INELEGIVEL',
+          motivo_elegibilidade: 'Sem matrícula no Censo do exercício',
+          status_adesao: 'NAO_APLICAVEL',
+        },
+      ]);
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_programa_resumo_excecoes') {
+      return jsonOk({
+        ciclo_id: 'ciclo-pdde-2026',
+        contadores: {
+          total_rede: 4,
+          elegiveis: 2,
+          inelegiveis: 1,
+          impedidas_uex: 1,
+          enviados_comprovados: 1,
+          pendentes_acao: 1,
+          excecoes_bloqueadas: 0,
+        },
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_diario_criar_pendencia_de_ato') {
+      const reqBody = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = reqBody.p_payload || {};
+      const dedupKey = `${String(p.codigo_femurn || '').trim()}::${String(p.trecho_origem || '').trim().toLowerCase()}`;
+      if (mockDiarioDedupKeys.has(dedupKey)) {
+        return jsonErr(409, '23505', 'Já existe uma pendência ativa registrada para este ato e trecho.');
+      }
+      mockDiarioDedupKeys.add(dedupKey);
+      const id = ++nextMockTicketSeq;
+      const proto = `DO-2026-${id}`;
+      mockPendencias.push({
+        id,
+        numero_protocolo: proto,
+        status: 'RECEBIDO',
+        setor: String(p.setor_responsavel || 'GABINETE'),
+        setor_codigo: String(p.setor_responsavel || 'GABINETE'),
+        assunto_tipo: String(p.assunto_tipo || 'Prazo do Diário Oficial'),
+        justificativa: String(p.trecho_origem || ''),
+        data_limite_entrega: p.data_limite_entrega || null,
+        categoria_operacional: 'DIARIO_OFICIAL',
+        fonte_oficial_tipo: 'DIARIO_FEMURN',
+        fonte_oficial_rotulo: `FEMURN ${String(p.codigo_femurn || '')}`,
+        fonte_oficial_url: p.link_ato || null,
+        trecho_origem_diario: String(p.trecho_origem || ''),
+        criado_em: new Date().toISOString(),
+        atualizado_em: new Date().toISOString(),
+      });
+      return jsonOk({
+        pendencia_id: id,
+        numero_protocolo: proto,
+        codigo_femurn: String(p.codigo_femurn || ''),
+        status: 'RECEBIDO',
       });
     }
 

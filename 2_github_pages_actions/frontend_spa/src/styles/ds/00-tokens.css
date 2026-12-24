@@ -1,0 +1,229 @@
+/* ==========================================================================
+   OLYMPOS DESIGN SYSTEM V2 — TOKENS CANÔNICOS UNIFICADOS (HUB + HERMES)
+   Tipografia: Google Sans / Google Sans Flex + Google Sans Code
+   Regra cromática: 90% Neutros · 8% Cobalto Institucional · 2% Ouro da Marca
+   ========================================================================== */
+
+:root,
+html[data-theme="light"],
+html.light-theme,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* 90% Neutros & Superfícies (Scientific Daylight) */
+  --ol-bg: #F8F9FA;
+  --ol-surface: #FFFFFF;
+  --ol-surface-subtle: #F1F5F9;
+  --ol-surface-hover: #F3F5F8;
+  --ol-border: #E2E6EC;
+  --ol-border-strong: #CBD5E1;
+
+  /* Tipografia */
+  --ol-ink: #111318;
+  --ol-ink-secondary: #4B5563;
+  --ol-ink-muted: #475569;
+
+  /* 8% Cobalto Institucional Olympos */
+  --ol-primary: #203887;
+  --ol-primary-hover: #162863;
+  --ol-on-primary: #FFFFFF;
+  --ol-link: #1A56C4;
+  --ol-focus: #1A73E8;
+  --ol-primary-soft: rgba(32, 56, 135, 0.08);
+  --ol-primary-border: rgba(32, 56, 135, 0.24);
+
+  /* 2% Ouro de Marca (Olympos & Hermes) */
+  --ol-gold: #7A5000;
+  --ol-gold-emblem: #F59E0B;
+  --ol-gold-soft: rgba(122, 80, 0, 0.10);
+  --ol-gold-border: rgba(122, 80, 0, 0.28);
+
+  /* Semânticas Operacionais */
+  --ol-ok: #047857;
+  --ol-ok-soft: rgba(5, 150, 105, 0.10);
+  --ol-warn: #B45309;
+  --ol-warn-soft: rgba(217, 119, 6, 0.12);
+  --ol-danger: #B91C1C;
+  --ol-danger-soft: rgba(220, 38, 38, 0.10);
+
+  /* Elevação Minimalista */
+  --ol-shadow-xs: 0 1px 2px rgba(17, 19, 24, 0.04);
+  --ol-shadow-sm: 0 4px 16px -4px rgba(17, 19, 24, 0.06);
+  --ol-shadow-float: 0 16px 40px -12px rgba(17, 19, 24, 0.14);
+
+  /* Tipografia Exclusiva Google Sans */
+  --ol-font-sans: 'Google Sans', 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ol-font-mono: 'Google Sans Code', ui-monospace, SFMono-Regular, monospace;
+
+  /* Geometria Sóbria */
+  --ol-r-sm: 6px;
+  --ol-r-md: 8px;
+  --ol-r-lg: 12px;
+  --ol-r-pill: 9999px;
+
+  /* Layout Canônico */
+  --ol-topbar-h: 56px;
+  --ol-sidebar-w: 236px;
+  --ol-content-max: 1280px;
+
+  /* Ponte de Aliases Compatíveis (Camada 1 + Camada 3 -> v2) */
+  --bg-base: var(--ol-bg);
+  --bg-canvas: var(--ol-bg);
+  --bg-main: var(--ol-bg);
+  --bg-ambient: transparent;
+  --bg-surface: var(--ol-surface);
+  --bg-surface-hover: var(--ol-surface-hover);
+  --bg-tonal: var(--ol-surface-subtle);
+  --bg-elevated: var(--ol-surface);
+  --surface-secondary: var(--ol-surface-subtle);
+  --bg-glass: var(--ol-surface);
+  --nav-glass: var(--ol-surface);
+  --border-hairline: var(--ol-border);
+  --border-strong: var(--ol-border-strong);
+  --text-primary: var(--ol-ink);
+  --text-main: var(--ol-ink);
+  --text-secondary: var(--ol-ink-secondary);
+  --text-muted: var(--ol-ink-muted);
+  --cta-primary-bg: var(--ol-primary);
+  --cta-primary-text: var(--ol-on-primary);
+  --cta-primary-hover: var(--ol-primary-hover);
+  --accent-primary: var(--ol-primary);
+  --accent: var(--ol-primary);
+  --accent-hover: var(--ol-primary-hover);
+  --accent-contrast: var(--ol-on-primary);
+  --accent-link: var(--ol-link);
+  --accent-link-soft: var(--ol-primary-soft);
+  --accent-gold: var(--ol-gold);
+  --accent-gold-bright: var(--ol-gold-emblem);
+  --accent-gold-soft: var(--ol-gold-soft);
+  --accent-gold-border: var(--ol-gold-border);
+  --brand-gold: var(--ol-gold);
+  --border-focus: var(--ol-focus);
+  --focus-ring: var(--ol-focus);
+  --success: var(--ol-ok);
+  --success-soft: var(--ol-ok-soft);
+  --warning: var(--ol-warn);
+  --danger: var(--ol-danger);
+  --danger-soft: var(--ol-danger-soft);
+  --accent-red: var(--ol-danger);
+  --hero-mesh: none;
+  --spotlight-color: transparent;
+  --spotlight-border: var(--ol-border-strong);
+  --shadow-subtle: var(--ol-shadow-xs);
+  --shadow-sm: var(--ol-shadow-xs);
+  --shadow-card: var(--ol-shadow-xs);
+  --shadow-modal: var(--ol-shadow-float);
+  --font-display: var(--ol-font-sans);
+  --font-body: var(--ol-font-sans);
+  --font-sans: var(--ol-font-sans);
+  --font-mono: var(--ol-font-mono);
+  --radius-card: var(--ol-r-lg);
+  --radius-lg: var(--ol-r-lg);
+  --radius-md: var(--ol-r-md);
+  --radius-sm: var(--ol-r-sm);
+  --radius-pill: var(--ol-r-pill);
+}
+
+html[data-theme="dark"],
+html.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ol-bg: #0B0D12;
+  --ol-surface: #131720;
+  --ol-surface-subtle: #181D29;
+  --ol-surface-hover: #1E2433;
+  --ol-border: #222938;
+  --ol-border-strong: #313B4F;
+
+  --ol-ink: #F1F3F5;
+  --ol-ink-secondary: #B0B8C5;
+  --ol-ink-muted: #8490A3;
+
+  --ol-primary: #8AB4F8;
+  --ol-primary-hover: #A8C7FA;
+  --ol-on-primary: #0B1120;
+  --ol-link: #8AB4F8;
+  --ol-focus: #8AB4F8;
+  --ol-primary-soft: rgba(138, 180, 248, 0.12);
+  --ol-primary-border: rgba(138, 180, 248, 0.28);
+
+  --ol-gold: #F5B942;
+  --ol-gold-emblem: #F59E0B;
+  --ol-gold-soft: rgba(245, 185, 66, 0.12);
+  --ol-gold-border: rgba(245, 185, 66, 0.30);
+
+  --ol-ok: #34D399;
+  --ol-ok-soft: rgba(52, 211, 153, 0.13);
+  --ol-warn: #FBBF24;
+  --ol-warn-soft: rgba(251, 191, 36, 0.14);
+  --ol-danger: #F87171;
+  --ol-danger-soft: rgba(248, 113, 113, 0.14);
+
+  --ol-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --ol-shadow-sm: 0 8px 24px -8px rgba(0, 0, 0, 0.50);
+  --ol-shadow-float: 0 20px 48px -12px rgba(0, 0, 0, 0.72);
+}
+
+html[data-contrast="high"],
+html[data-theme="high-contrast"],
+[data-theme="high-contrast"] {
+  color-scheme: dark;
+
+  --ol-bg: #000000;
+  --ol-surface: #000000;
+  --ol-surface-subtle: #0D0D0D;
+  --ol-surface-hover: #1A1A1A;
+  --ol-border: #FFFFFF;
+  --ol-border-strong: #FFFFFF;
+
+  --ol-ink: #FFFFFF;
+  --ol-ink-secondary: #FFFFFF;
+  --ol-ink-muted: #E5E7EB;
+
+  --ol-primary: #FFDF00;
+  --ol-primary-hover: #FFE84D;
+  --ol-on-primary: #000000;
+  --ol-link: #FFDF00;
+  --ol-focus: #FFDF00;
+  --ol-primary-soft: #1A1A1A;
+  --ol-primary-border: #FFDF00;
+
+  --ol-gold: #FFDF00;
+  --ol-gold-emblem: #FFDF00;
+  --ol-gold-soft: #000000;
+  --ol-gold-border: #FFDF00;
+
+  --ol-ok: #5CFF9D;
+  --ol-ok-soft: #000000;
+  --ol-warn: #FFDF00;
+  --ol-warn-soft: #000000;
+  --ol-danger: #FF7A7A;
+  --ol-danger-soft: #000000;
+
+  --ol-shadow-xs: none;
+  --ol-shadow-sm: none;
+  --ol-shadow-float: none;
+}
+
+/* Aliases legados de hub-tokens.css sincronizados ao v2 */
+body,
+html[data-theme="dark"] body,
+html[data-contrast="high"] body,
+html[data-theme="high-contrast"] body {
+  --hub-display: var(--ol-font-sans);
+  --hub-body: var(--ol-font-sans);
+  --hub-gap: clamp(12px, 2.5vw, 28px);
+  --hub-width: min(1240px, 100% - 2 * var(--hub-gap));
+  --hub-panel: var(--ol-surface);
+  --hub-card: var(--ol-surface-subtle);
+  --hub-line: var(--ol-border);
+  --hub-link: var(--ol-link);
+  --hub-gold: var(--ol-gold);
+  --hub-cta: var(--ol-primary);
+  --hub-on-cta: var(--ol-on-primary);
+  --font-display: var(--ol-font-sans);
+  --font-body: var(--ol-font-sans);
+  --font-sans: var(--ol-font-sans);
+  --font-mono: var(--ol-font-mono);
+}

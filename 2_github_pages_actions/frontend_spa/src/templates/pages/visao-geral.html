@@ -54,7 +54,7 @@
               <div>
                 <h2 id="operacoesModularesTitle" class="section-title">Acessos do setor</h2>
               </div>
-              <div class="header-actions" id="operacoesModularesDriveActions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <div class="header-actions ol-action-strip" id="operacoesModularesDriveActions">
                 <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympos <span class="external-arrow">↗</span></a>
                 <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="edit"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
               </div>
@@ -142,17 +142,17 @@
             <div class="card-header-row">
               <div>
                 <span class="section-eyebrow">AGENDA DO SETOR</span>
-                <h3 class="section-title" style="font-size: 1.15rem;">Compromissos pendentes</h3>
+                <h3 class="section-title ol-agenda-title">Compromissos pendentes</h3>
                 <p id="widgetAgendaDesc" class="section-desc">Acompanhe as tarefas da agenda intersetorial.</p>
               </div>
               <div class="header-actions">
-                <a href="#calendario" class="btn btn-secondary btn-sm" style="font-size: 12px; display: inline-flex; align-items: center; gap: 4px;">
+                <a href="#calendario" class="btn btn-secondary btn-sm ol-agenda-btn">
                   <span class="svg-icon-inline" data-icon="calendar"></span> <span>Abrir Calendário Completo</span>
                 </a>
               </div>
             </div>
-            <div id="listaEventosExternosVisaoGeral" style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
-              <div class="output-panel" style="font-size: 12.5px;">Carregando compromissos da agenda externa...</div>
+            <div id="listaEventosExternosVisaoGeral" class="ol-agenda-list">
+              <div class="output-panel ol-agenda-loading">Carregando compromissos da agenda externa...</div>
             </div>
           </div>
 

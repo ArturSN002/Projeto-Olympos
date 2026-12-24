@@ -1,7 +1,7 @@
         <section class="page-view hidden hub-workspace" id="page-configuracoes">
           <div class="surface-card">
             <div class="hub-actions">
-              <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <div class="header-actions ol-action-strip">
                 <button type="button" id="btnModoKiosk" class="btn btn-primary btn-sm hidden" data-requires-auth="true" title="Painel de Gabinete (Modo TV)" aria-label="Modo TV — Painel de Gabinete">Modo TV</button>
                 <a href="https://drive.google.com/drive/folders/1W9mGmQCrX8BRPsGcK_vqUwfXw1dRmSya" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="folderDrive"></span> Pasta Central Olympos <span class="external-arrow">↗</span></a>
                 <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener" class="folder-chip hidden" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE"><span class="svg-icon-inline" data-icon="fileText"></span> Memórias Operacionais <span class="external-arrow">↗</span></a>
@@ -32,43 +32,43 @@
 
             <!-- SUB-ABA 1: CONECTIVIDADE & GATEWAY -->
             <div id="subpaneAjustesConexao" class="subtab-pane">
-              <div class="surface-card" style="border: 1px solid var(--border-hairline);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <div class="ol-settings-section">
+                <div class="ol-settings-head">
                   <div>
-                    <span class="section-eyebrow" style="font-size: 10px;">Diagnóstico do serviço</span>
-                    <h3 style="font-size: 1.05rem; margin: 0;">Conexão com o sistema</h3>
+                    <span class="ol-settings-eyebrow">Diagnóstico do serviço</span>
+                    <h3 class="ol-settings-title">Conexão com o sistema</h3>
                   </div>
                   <div id="apiStatusPill" class="status-pill" title="Conectividade com o Edge Gateway Olympos">
                     <span>Verificando conexão…</span>
                   </div>
                 </div>
-                <p class="section-desc" style="font-size: 13px; margin-bottom: 16px;">
+                <p class="section-desc ol-settings-desc">
                   Verifique a disponibilidade do serviço e o tempo de resposta da última consulta.
                 </p>
 
-                <div class="controls-grid config-gateway-metrics" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 16px;">
-                  <div class="output-panel" style="padding: 12px 14px;">
-                    <div class="stat-label" style="font-size: 10px; margin-bottom: 4px;">Status Atual</div>
-                    <strong id="configGwStatusMetric" style="font-size: 0.95rem;">Aguardando verificação</strong>
+                <div class="controls-grid config-gateway-metrics ol-settings-actions-gap">
+                  <div class="ol-metric-tile">
+                    <div class="ol-metric-tile-label">Status Atual</div>
+                    <strong id="configGwStatusMetric" class="ol-metric-tile-value">Aguardando verificação</strong>
                   </div>
-                  <div class="output-panel" style="padding: 12px 14px;">
-                    <div class="stat-label" style="font-size: 10px; margin-bottom: 4px;">Tempo de Resposta</div>
-                    <strong id="configGwLatencyMetric" style="font-size: 0.95rem; font-family: var(--font-mono);">-- ms</strong>
+                  <div class="ol-metric-tile">
+                    <div class="ol-metric-tile-label">Tempo de Resposta</div>
+                    <strong id="configGwLatencyMetric" class="ol-metric-tile-value ol-metric-tile-mono">-- ms</strong>
                   </div>
-                  <div class="output-panel" style="padding: 12px 14px;">
-                    <div class="stat-label" style="font-size: 10px; margin-bottom: 4px;">Disponibilidade</div>
-                    <strong id="configGwStabilityMetric" style="font-size: 0.95rem;">Não aferida</strong>
+                  <div class="ol-metric-tile">
+                    <div class="ol-metric-tile-label">Disponibilidade</div>
+                    <strong id="configGwStabilityMetric" class="ol-metric-tile-value">Não aferida</strong>
                   </div>
-                  <div class="output-panel" style="padding: 12px 14px;">
-                    <div class="stat-label" style="font-size: 10px; margin-bottom: 4px;">Rota Segura</div>
-                    <strong id="configGwRouteMetric" style="font-size: 0.92rem;">Edge Gateway Supabase</strong>
+                  <div class="ol-metric-tile">
+                    <div class="ol-metric-tile-label">Rota Segura</div>
+                    <strong id="configGwRouteMetric" class="ol-metric-tile-value">Edge Gateway Supabase</strong>
                   </div>
                 </div>
 
-                <div class="button-group" style="margin-bottom: 14px;">
+                <div class="button-group ol-settings-actions-gap">
                   <button type="button" id="configTestarApiBtn" class="btn btn-primary btn-sm">Testar conexão</button>
                 </div>
-                <div id="configTestResult" class="output-panel" style="font-size: 12.5px;">
+                <div id="configTestResult" class="output-panel ol-settings-output">
                   Clique em <strong>Verificar Estabilidade</strong> para aferir o tempo de resposta do Gateway.
                 </div>
               </div>
@@ -76,54 +76,56 @@
 
             <!-- SUB-ABA 2: APARÊNCIA & TEMA -->
             <div id="subpaneAjustesAparencia" class="subtab-pane">
-              <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px;">
-                <div>
-                  <h3 style="font-size: 1.05rem; margin-bottom: 12px;">Sessão e aparência</h3>
-                  <div class="output-panel" style="margin-bottom: 16px;">
-                    <div style="margin-bottom: 6px;">Operador Autenticado: <strong id="configUserLabel">Visitante (não autenticado)</strong></div>
-                    <div style="margin-bottom: 6px;">Perfil de Acesso: <strong id="configUserRole">Acesso Público</strong></div>
-                    <div style="margin-bottom: 12px; font-size: 12px; color: var(--text-muted);">Páginas Habilitadas: <span id="configUserTabs">Páginas públicas</span></div>
-                    <button id="configLogoutBtn" class="btn btn-secondary btn-sm">Trocar Usuário / Encerrar Sessão</button>
+              <div class="ol-settings-grid-2">
+                <div class="ol-settings-section">
+                  <h3 class="ol-settings-title ol-settings-actions-gap">Sessão e aparência</h3>
+                  <div class="ol-settings-meta-list">
+                    <div>Operador Autenticado: <strong id="configUserLabel">Visitante (não autenticado)</strong></div>
+                    <div>Perfil de Acesso: <strong id="configUserRole">Acesso Público</strong></div>
+                    <div class="ol-settings-meta-muted">Páginas Habilitadas: <span id="configUserTabs">Páginas públicas</span></div>
                   </div>
+                  <button id="configLogoutBtn" class="btn btn-secondary btn-sm">Trocar Usuário / Encerrar Sessão</button>
 
-                  <div class="surface-card" style="margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--border-hairline); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-                    <div>
-                      <strong style="font-size: 0.9rem; display: block;">Controles Rápidos de Tema e Contraste</strong>
-                      <span class="stat-label" style="font-size: 11.5px;">Alterne entre Modo Claro/Escuro e Alto Contraste WCAG 2.2 AA/AAA.</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                      <button id="themeToggleBtn" type="button" class="icon-capsule-btn" title="Alternar Modo Claro / Modo Escuro" aria-label="Alternar Tema"></button>
-                      <button type="button" id="btnAltoContrasteHeader" class="icon-capsule-btn" title="Alternar Modo Alto Contraste (WCAG 2.2)" aria-label="Alternar modo alto contraste" aria-pressed="false">◐</button>
-                    </div>
-                  </div>
-
-                  <div class="field-group">
-                    <label for="configTemaSelect">Tema Visual do Sistema</label>
-                    <select id="configTemaSelect" class="input-clean">
-                      <option value="light">Modo Claro — Padrão Oficial (Fundo Claro com Detalhes em Ouro)</option>
-                      <option value="dark">Modo Escuro — Conforto Noturno (Fundo Escuro com Alto Contraste)</option>
-                    </select>
-                  </div>
-
-                  <div class="field-group" style="margin-top: 12px;">
-                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                      <input type="checkbox" id="configAltoContrasteToggle" switch role="switch" aria-checked="false" />
-                      <span>Modo Alto Contraste (WCAG 2.2 AA / AAA — 7:1)</span>
-                    </label>
-                  </div>
-
-                  <div class="field-group" style="margin-top: 10px;">
-                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-                      <input type="checkbox" id="configDensidadeCompactaToggle" switch role="switch" aria-checked="false" />
-                      <span>Densidade Compacta em Tabelas e Cards (Desktop)</span>
-                    </label>
-                  </div>
-
-                  <div class="surface-card" style="margin-top: 16px; border: 1px solid var(--border-hairline); padding: 14px 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                  <div class="ol-settings-block">
+                    <div class="ol-settings-row">
                       <div>
-                        <strong style="font-size: 0.92rem;">Onboarding &amp; Tour Guiado</strong>
-                        <p class="section-desc" style="margin: 2px 0 0; font-size: 12px;">Reveja a apresentação interativa dos módulos liberados para o seu perfil.</p>
+                        <strong class="ol-settings-row-title">Controles Rápidos de Tema e Contraste</strong>
+                        <span class="ol-settings-row-desc">Alterne entre Modo Claro/Escuro e Alto Contraste WCAG 2.2 AA/AAA.</span>
+                      </div>
+                      <div class="ol-action-strip">
+                        <button id="themeToggleBtn" type="button" class="icon-capsule-btn" title="Alternar Modo Claro / Modo Escuro" aria-label="Alternar Tema"></button>
+                        <button type="button" id="btnAltoContrasteHeader" class="icon-capsule-btn" title="Alternar Modo Alto Contraste (WCAG 2.2)" aria-label="Alternar modo alto contraste" aria-pressed="false">◐</button>
+                      </div>
+                    </div>
+
+                    <div class="field-group ol-settings-field-gap">
+                      <label for="configTemaSelect">Tema Visual do Sistema</label>
+                      <select id="configTemaSelect" class="input-clean">
+                        <option value="light">Modo Claro — Padrão Oficial (Fundo Claro com Detalhes em Ouro)</option>
+                        <option value="dark">Modo Escuro — Conforto Noturno (Fundo Escuro com Alto Contraste)</option>
+                      </select>
+                    </div>
+
+                    <div class="field-group ol-settings-field-gap">
+                      <label class="ol-check-row">
+                        <input type="checkbox" id="configAltoContrasteToggle" switch role="switch" aria-checked="false" />
+                        <span>Modo Alto Contraste (WCAG 2.2 AA / AAA — 7:1)</span>
+                      </label>
+                    </div>
+
+                    <div class="field-group ol-settings-field-gap">
+                      <label class="ol-check-row">
+                        <input type="checkbox" id="configDensidadeCompactaToggle" switch role="switch" aria-checked="false" />
+                        <span>Densidade Compacta em Tabelas e Cards (Desktop)</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="ol-settings-block">
+                    <div class="ol-settings-row">
+                      <div>
+                        <strong class="ol-settings-row-title">Onboarding &amp; Tour Guiado</strong>
+                        <p class="ol-muted-note">Reveja a apresentação interativa dos módulos liberados para o seu perfil.</p>
                       </div>
                       <div class="button-group">
                         <button type="button" id="btnAbrirMapaAtalhosConfig" class="btn btn-ghost btn-sm"><span class="svg-icon-inline" data-icon="keyboard"></span><span>Atalhos (?)</span></button>
@@ -134,36 +136,36 @@
                 </div>
 
                 <!-- Painel Segurança, Verificação em Duas Etapas & Gestão de Sessões Ativas -->
-                <div class="surface-card" id="cardSegurancaMfaSessoes" style="border: 1px solid var(--border-hairline);">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+                <div class="ol-settings-section" id="cardSegurancaMfaSessoes">
+                  <div class="ol-settings-head">
                     <div>
-                      <span class="section-eyebrow" style="font-size: 10px;">SEGURANÇA DA CONTA • 2FA &amp; SESSÕES</span>
-                      <h3 style="font-size: 1.05rem; margin: 0;">Segurança da conta e dispositivos</h3>
+                      <span class="ol-settings-eyebrow">Segurança da conta · 2FA e sessões</span>
+                      <h3 class="ol-settings-title">Segurança da conta e dispositivos</h3>
                     </div>
                     <span id="configMfaAalBadge" class="pill-badge pill-gold">2FA Padrão</span>
                   </div>
-                  <p class="section-desc" style="font-size: 12.5px; margin-bottom: 12px;">
+                  <p class="section-desc ol-settings-desc">
                     Perfis de governança (Moderador, Gabinete e Encarregados de áreas sensíveis) exigem verificação em duas etapas (2FA) e encerramento automático por inatividade.
                   </p>
-                  <div class="button-group" style="margin-bottom: 14px; flex-wrap: wrap;">
+                  <div class="button-group ol-settings-actions-gap">
                     <button type="button" id="btnAtivarMfaConfig" class="btn btn-secondary btn-sm">Configurar 2FA (TOTP)</button>
                     <button type="button" id="btnAtualizarSessoesConfig" class="btn btn-ghost btn-sm">Atualizar Sessões</button>
                     <button type="button" id="btnEncerrarTodasSessoesConfig" class="btn btn-danger btn-sm">Encerrar em todos os dispositivos</button>
                   </div>
-                  <div id="listaSessoesAtivasConfig" class="output-panel" style="font-size: 12px; overflow-wrap: anywhere;">
+                  <div id="listaSessoesAtivasConfig" class="output-panel ol-settings-output">
                     Faça login para consultar sessões ativas registradas.
                   </div>
-                  <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-hairline);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-                      <strong style="font-size: 0.9rem;">Aparelhos Confiáveis (Janela de 15 min pós-logout)</strong>
+                  <div class="ol-settings-block">
+                    <div class="ol-settings-row ol-settings-actions-gap">
+                      <strong class="ol-settings-row-title">Aparelhos Confiáveis (Janela de 15 min pós-logout)</strong>
                       <button type="button" id="btnRevogarTodosDispositivosConfig" class="btn btn-ghost btn-sm">Revogar todos</button>
                     </div>
-                    <div id="listaDispositivosConfiaveisConfig" class="output-panel" style="font-size: 12px;">
+                    <div id="listaDispositivosConfiaveisConfig" class="output-panel ol-settings-output">
                       Autentique-se para visualizar ou revogar aparelhos confiáveis.
                     </div>
                   </div>
-                  <div style="margin-top: 12px;" data-access-roles="MODERADOR">
-                    <a href="#auditoria" class="btn btn-primary btn-sm" data-page="auditoria" style="display: inline-flex; align-items: center; gap: 6px;">
+                  <div class="ol-settings-audit-cta" data-access-roles="MODERADOR">
+                    <a href="#auditoria" class="btn btn-primary btn-sm ol-settings-audit-link" data-page="auditoria">
                       <span class="svg-icon-inline" data-icon="shieldCheck"></span>
                       <span>Abrir trilha de auditoria</span>
                     </a>
@@ -175,32 +177,32 @@
             <!-- SUB-ABA 3: USUÁRIOS & RBAC (GESTÃO EXCLUSIVA MODERADOR) -->
             <div id="subpaneAjustesUsuarios" class="subtab-pane">
               <!-- Aviso para operadores que não possuem perfil MODERADOR -->
-              <div id="avisoAcessoUsuariosRestrito" class="surface-card hidden" style="border: 1px solid var(--border-hairline); padding: 32px 24px; text-align: center; margin-bottom: 16px;">
-                <div class="svg-icon-inline" data-icon="lock" style="width: 36px; height: 36px; margin-bottom: 12px; color: var(--text-muted); display: inline-flex;"></div>
-                <h4 style="margin: 0 0 8px; font-size: 1.1rem; color: var(--text-primary);">Gestão de Usuários Restrita ao Moderador</h4>
-                <p class="section-desc" style="max-width: 480px; margin: 0 auto; color: var(--text-secondary);">A criação e alteração de contas de acesso e permissões por setor são centralizadas no Moderador do Sistema. Caso precise de novos acessos ou ajustes na sua equipe, solicite ao Moderador.</p>
+              <div id="avisoAcessoUsuariosRestrito" class="ol-settings-section ol-restricted-notice hidden">
+                <div class="svg-icon-inline ol-restricted-icon" data-icon="lock"></div>
+                <h4 class="ol-restricted-title">Gestão de Usuários Restrita ao Moderador</h4>
+                <p class="section-desc ol-restricted-desc">A criação e alteração de contas de acesso e permissões por setor são centralizadas no Moderador do Sistema. Caso precise de novos acessos ou ajustes na sua equipe, solicite ao Moderador.</p>
               </div>
 
-              <div id="blocoGestaoUsuarios" class="surface-card" style="border: 1px solid var(--border-hairline); background: var(--bg-surface);">
-                <div class="card-header-row" style="margin-bottom: 16px;">
+              <div id="blocoGestaoUsuarios" class="ol-settings-section">
+                <div class="card-header-row">
                   <div>
-                    <span class="section-eyebrow">MODERAÇÃO DE ACESSOS • PERFIL MODERADOR</span>
-                    <h3 class="section-title" style="font-size: 1.15rem;">Usuários e permissões</h3>
-                    <p class="section-desc" style="margin-bottom: 0;">Consulte, cadastre, edite perfis e gerencie operadores autorizados do Hub Olympos.</p>
+                    <span class="ol-settings-eyebrow">Moderação de acessos · Perfil Moderador</span>
+                    <h3 class="section-title ol-settings-title">Usuários e permissões</h3>
+                    <p class="section-desc ol-no-margin">Consulte, cadastre, edite perfis e gerencie operadores autorizados do Hub Olympos.</p>
                   </div>
-                  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                  <div class="ol-users-toolbar">
                     <input id="buscarOperadores" type="search" class="input-clean" placeholder="Nome, setor ou situação" aria-label="Buscar por nome, setor ou situação" />
-                    <select id="usuariosSortSelect" class="input-clean" style="min-width: 175px; font-size: 12.5px; padding: 6px 10px;" aria-label="Ordenar operadores">
+                    <select id="usuariosSortSelect" class="input-clean ol-users-sort" aria-label="Ordenar operadores">
                       <option value="nome_asc" selected>Operador (A → Z)</option>
                       <option value="nome_desc">Operador (Z → A)</option>
                       <option value="role_asc">Perfil de Acesso (A → Z)</option>
                       <option value="setor_asc">Lotação / Setor (A → Z)</option>
                       <option value="status_asc">Status (Ativos primeiro)</option>
                     </select>
-                    <button type="button" id="btnRecarregarUsuarios" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btnRecarregarUsuarios" class="btn btn-secondary btn-sm ol-icon-btn">
                       <span class="svg-icon-inline" data-icon="refreshSync"></span><span>Atualizar Lista</span>
                     </button>
-                    <button type="button" id="btnAbrirModalNovoUsuario" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btnAbrirModalNovoUsuario" class="btn btn-primary btn-sm ol-icon-btn">
                       <span class="svg-icon-inline" data-icon="users"></span><span>+ Novo Usuário</span>
                     </button>
                   </div>
@@ -214,11 +216,11 @@
                         <th>Email</th>
                         <th>Perfil de Acesso</th>
                         <th>Departamento</th>
-                        <th class="text-right" style="width: 140px;">Ações</th>
+                        <th class="text-right ol-users-actions-col">Ações</th>
                       </tr>
                     </thead>
                     <tbody id="tabelaUsuariosBody">
-                      <tr><td colspan="5" class="text-muted text-center" style="padding: 24px;">Carregando operadores do Supabase...</td></tr>
+                      <tr><td colspan="5" class="text-muted text-center ol-table-empty-cell">Carregando operadores do Supabase...</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -227,25 +229,30 @@
                   <div id="usuariosPaginacaoControles" class="olympos-pagination-controls"></div>
                 </div>
                 <div id="rbacAdminPanelRoot"></div>
-                <div id="onboardingSetorialRoot" style="margin-top: 20px;"></div>
+                <div id="onboardingSetorialRoot" class="ol-onboarding-root"></div>
               </div>
             </div>
 
             <!-- SUB-ABA 4: PERSONAS & MEMÓRIAS OPERACIONAIS -->
             <div id="subpaneAjustesPersonas" class="subtab-pane">
-              <div class="card-header-row" style="margin-bottom: 14px;">
+              <div class="card-header-row">
                 <div>
-                  <span class="section-eyebrow">Administração · SMEB</span>
-                  <h3 class="section-title" style="font-size: 1.15rem;">Personas e memórias</h3>
-                  <p class="section-desc" style="margin-bottom: 6px;">Consulte as memórias abaixo. Abra o documento no Google Docs para editar o original. A sincronização de Apolo atualiza a memória compartilhada.</p>
+                  <span class="ol-settings-eyebrow">Administração · SMEB</span>
+                  <h3 class="section-title ol-settings-title">Personas e memórias</h3>
+                  <p class="section-desc ol-settings-desc">Consulte as memórias abaixo. Abra o documento no Google Docs para editar o original. A sincronização de Apolo atualiza a memória compartilhada.</p>
                   <span id="memoriasSyncStatus" class="memorias-sync-status" data-status="local">Consultando memórias…</span>
                 </div>
-                <div class="button-group">
-                  <button id="refreshMemoriasBtn" type="button" class="btn btn-ghost btn-sm">Recarregar documentos</button>
-                  <button id="syncDocsToSupabaseBtn" type="button" class="btn btn-secondary btn-sm">Importar do Google Docs para o Hub</button>
-                  <button id="snapshotDedaloBtn" type="button" class="btn btn-secondary btn-sm">Criar cópia no Drive</button>
-                  <button id="copyGeminiContextBtn" type="button" class="btn btn-secondary btn-sm">Copiar contexto para o Gemini</button>
+                <div class="ol-action-strip">
                   <button id="syncApoloBtn" type="button" class="btn btn-primary btn-sm">Atualizar memória de Apolo no Docs</button>
+                  <details class="ol-more-actions" id="personasMaisAcoesMenu">
+                    <summary class="ol-more-actions-trigger">Mais ações <span aria-hidden="true">▾</span></summary>
+                    <div class="ol-more-actions-panel">
+                      <button id="refreshMemoriasBtn" type="button" class="btn btn-ghost btn-sm">Recarregar documentos</button>
+                      <button id="syncDocsToSupabaseBtn" type="button" class="btn btn-ghost btn-sm">Importar do Google Docs para o Hub</button>
+                      <button id="snapshotDedaloBtn" type="button" class="btn btn-ghost btn-sm">Criar cópia no Drive</button>
+                      <button id="copyGeminiContextBtn" type="button" class="btn btn-ghost btn-sm">Copiar contexto para o Gemini</button>
+                    </div>
+                  </details>
                 </div>
               </div>
 
@@ -260,9 +267,9 @@
               </div>
 
               <div class="hub-memoria-tools">
-                <input type="search" aria-label="Filtrar personas" id="memoriaSearchInput" class="input-clean" style="max-width: 260px;" placeholder="Filtrar persona, domínio ou ID..." autocomplete="off" />
-                <div class="quick-alert-bar quick-alert-bar-responsive" style="display: flex; gap: 8px; flex: 1; min-width: 0; width: 100%; flex-wrap: wrap;">
-                  <select id="quickAlertTargetSelect" class="input-clean" style="max-width: 220px;" aria-label="Destinatário do Alerta">
+                <input type="search" aria-label="Filtrar personas" id="memoriaSearchInput" class="input-clean ol-memoria-search" placeholder="Filtrar persona, domínio ou ID..." autocomplete="off" />
+                <div class="quick-alert-bar quick-alert-bar-responsive ol-quick-alert-bar">
+                  <select id="quickAlertTargetSelect" class="input-clean ol-quick-alert-select" aria-label="Destinatário do Alerta">
                     <option value="_memoria_afrodite.md">Afrodite (Clima &amp; RH)</option>
                     <option value="_memoria_apolo.md">Apolo (Numeração 2026)</option>
                     <option value="_memoria_ares.md">Ares (Sindicâncias)</option>
@@ -286,7 +293,7 @@
                     <option value="_memoria_temis.md">Têmis (Jurídico)</option>
                     <option value="_memoria_zeus.md">Zeus (Direção Executiva)</option>
                   </select>
-                  <input type="text" id="quickAlertMessageInput" class="input-clean" style="flex: 1; min-width: min(100%, 180px);" placeholder="Mensagem para a persona" autocomplete="off" aria-label="Mensagem do Alerta" />
+                  <input type="text" id="quickAlertMessageInput" class="input-clean ol-quick-alert-input" placeholder="Mensagem para a persona" autocomplete="off" aria-label="Mensagem do Alerta" />
                   <button id="quickAlertSendBtn" class="btn btn-primary btn-sm">Registrar recado</button>
                 </div>
               </div>
@@ -295,14 +302,14 @@
                 <div class="output-panel">Carregando ecossistema de personas e memórias Google Docs...</div>
               </div>
 
-              <div id="homeMemoriasPanel" class="surface-card hidden" data-requires-auth="true" data-perm="memorias.ler" data-access-roles="MODERADOR,ADMIN_GABINETE" style="margin-top: 20px;">
-                <div class="card-header-row" style="margin-bottom: 14px;">
+              <div id="homeMemoriasPanel" class="ol-settings-section ol-home-memorias-panel hidden" data-requires-auth="true" data-perm="memorias.ler" data-access-roles="MODERADOR,ADMIN_GABINETE">
+                <div class="card-header-row">
                   <div>
-                    <span class="section-eyebrow">MEMÓRIAS OPERACIONAIS • GOOGLE DOCS</span>
-                    <h3 class="section-title" style="font-size: 1.15rem;">Diretrizes operacionais</h3>
-                    <p class="section-desc" style="margin-bottom: 0;">Bloco complementar de acesso rápido: clique em qualquer card para visualizar/editar ou abra o Documento padrão no Google Docs.</p>
+                    <span class="ol-settings-eyebrow">Memórias operacionais · Google Docs</span>
+                    <h3 class="section-title ol-settings-title">Diretrizes operacionais</h3>
+                    <p class="section-desc ol-no-margin">Bloco complementar de acesso rápido: clique em qualquer card para visualizar/editar ou abra o Documento padrão no Google Docs.</p>
                   </div>
-                  <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                  <div class="header-actions ol-action-strip">
                     <a href="https://drive.google.com/drive/folders/1ObCWTjpzrT06n5gIW2Px8QM9nQ0SoQdu" target="_blank" rel="noopener noreferrer" class="folder-chip">Pasta Memórias ↗</a>
                     <button type="button" id="homeOpenAllMemoriasBtn" class="btn btn-secondary btn-sm">Voltar ao Catálogo ↑</button>
                   </div>
@@ -313,25 +320,25 @@
 
             <!-- SUB-ABA 5: AUTOMAÇÕES & NOTIFICAÇÕES -->
             <div id="subpaneAjustesAutomacoes" class="subtab-pane">
-              <div class="surface-card" style="border: 1px solid var(--border-hairline);">
-                <div class="card-header-row" style="margin-bottom: 12px;">
+              <div class="ol-settings-section">
+                <div class="card-header-row">
                   <div>
-                    <span class="section-eyebrow">Diário Oficial · FEMURN</span>
-                    <h3 class="section-title" style="font-size: 1.15rem;">Destinatários do resumo por e-mail</h3>
-                    <p class="section-desc" style="margin-bottom: 0;">Informe os endereços institucionais que devem receber o resumo diário dos atos e os links dos documentos.</p>
+                    <span class="ol-settings-eyebrow">Diário Oficial · FEMURN</span>
+                    <h3 class="section-title ol-settings-title">Destinatários do resumo por e-mail</h3>
+                    <p class="section-desc ol-no-margin">Informe os endereços institucionais que devem receber o resumo diário dos atos e os links dos documentos.</p>
                   </div>
                 </div>
-                <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: end;">
+                <div class="controls-grid ol-boletim-grid">
                   <div class="field-group">
                     <label for="configBoletimEmailInput">E-mails separados por vírgula</label>
-                    <textarea id="configBoletimEmailInput" class="input-clean" rows="4" spellcheck="false" inputmode="email" style="height:auto; overflow-wrap:anywhere; resize:vertical" placeholder="gabinete@exemplo.org, assessoria@exemplo.org"></textarea>
+                    <textarea id="configBoletimEmailInput" class="input-clean ol-boletim-textarea" rows="4" spellcheck="false" inputmode="email" placeholder="gabinete@exemplo.org, assessoria@exemplo.org"></textarea>
                   </div>
                   <div class="button-group">
                     <button type="button" id="configSalvarBoletimEmailBtn" class="btn btn-primary btn-sm">Salvar Destinatários</button>
                     <button type="button" id="configTestarBoletimEmailBtn" class="btn btn-secondary btn-sm">Enviar Teste</button>
                   </div>
                 </div>
-                <div id="configBoletimEmailFeedback" class="stat-label" style="margin-top: 8px; font-size: 12px;"></div>
+                <div id="configBoletimEmailFeedback" class="stat-label ol-boletim-feedback"></div>
               </div>
 
               <div id="configTelegramRoot"></div>

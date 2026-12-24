@@ -10,10 +10,10 @@
               </div>
             </div>
 
-            <div id="oficioDispatchContextBanner" class="output-panel hidden" style="margin-bottom: 16px; border-left: 4px solid var(--accent-primary); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div id="oficioDispatchContextBanner" class="output-panel hidden ol-dispatch-banner">
               <div>
                 <strong id="oficioDispatchBannerTitle">Despacho vinculado à Pendência</strong>
-                <div id="oficioDispatchBannerMeta" style="font-size: 12px; color: var(--text-secondary);"></div>
+                <div id="oficioDispatchBannerMeta" class="ol-dispatch-meta"></div>
               </div>
               <button type="button" id="btnLimparOficioDispatchCtx" class="btn btn-ghost btn-sm">Desvincular Pendência</button>
             </div>
@@ -66,12 +66,12 @@
                 <input type="text" id="oficioAssuntoInput" class="input-clean" placeholder="Ex. Manutenção predial da escola" />
               </div>
               <div class="field-group">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
-                  <label for="oficioCorpoInput" style="margin: 0;">Texto do ofício</label>
+                <div class="ol-field-head">
+                  <label for="oficioCorpoInput">Texto do ofício</label>
                   <button type="button" id="btnOficioInserirSnippet" class="btn btn-secondary btn-sm">Inserir da biblioteca</button>
                 </div>
                 <div id="oficioRichEditorHost"></div>
-                <textarea id="oficioCorpoInput" rows="6" class="input-clean" style="resize: vertical;" placeholder="Redija os parágrafos objetivos do expediente..."></textarea>
+                <textarea id="oficioCorpoInput" rows="6" class="input-clean" placeholder="Redija os parágrafos objetivos do expediente..."></textarea>
               </div>
             </div>
 
@@ -86,15 +86,15 @@
             </div>
 
             <div id="oficioRapidoOutput" class="job-result-card hidden"></div>
-            <div id="oficioDocsEmbedWrap" class="surface-card hidden" style="margin-top: 16px; border: 1px solid var(--border-hairline);">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <div id="oficioDocsEmbedWrap" class="surface-card hidden ol-docs-embed-wrap">
+              <div class="ol-docs-embed-head">
                 <div>
                   <strong>Editor Google Docs Embutido (Experimental)</strong>
-                  <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Caso o navegador bloqueie cookies de terceiros ou exija login Google, use "Editar no Google Docs (Nova Aba)".</p>
+                  <p class="ol-muted-note">Caso o navegador bloqueie cookies de terceiros ou exija login Google, use "Editar no Google Docs (Nova Aba)".</p>
                 </div>
                 <button type="button" id="oficioFecharEmbedBtn" class="btn btn-ghost btn-sm">Fechar Painel Embutido</button>
               </div>
-              <iframe id="oficioDocsEmbedIframe" title="Editor Google Docs Embutido" style="width: 100%; height: clamp(420px, 68dvh, 720px); border: 1px solid var(--border-hairline); border-radius: 10px; background: #fff;"></iframe>
+              <iframe id="oficioDocsEmbedIframe" title="Editor Google Docs Embutido" class="ol-docs-embed-iframe"></iframe>
             </div>
           </div>
 

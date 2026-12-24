@@ -1,0 +1,946 @@
+/* ==========================================================================
+   OLYMPOS DESIGN SYSTEM V2 — FASE 2: LIMPEZA DAS 6 PÁGINAS CENTRAIS
+   Visão Geral, Pendências (+F14), Ofícios, Diário Oficial, Escolas e Ajustes/Oráculo
+   ========================================================================== */
+
+/* Utilitários semânticos compartilhados (substituem inline styles) */
+.ol-action-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ol-page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.ol-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+
+.ol-check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--ol-ink);
+}
+
+.ol-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.ol-field-head > label {
+  margin: 0;
+}
+
+.ol-empty-state {
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.ol-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  margin-bottom: 8px;
+  color: var(--ol-ink-muted);
+}
+
+.ol-table-empty-cell {
+  padding: 28px 16px;
+}
+
+.ol-muted-note {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ol-ink-muted);
+}
+
+/* Menu "Mais ações" baseado em <details> nativo acessível */
+.ol-more-actions {
+  position: relative;
+  display: inline-block;
+}
+
+.ol-more-actions-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  color: var(--ol-ink-secondary);
+  font-family: var(--ol-font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.ol-more-actions-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.ol-more-actions-trigger::marker {
+  content: "";
+}
+
+.ol-more-actions-trigger:hover,
+.ol-more-actions[open] > .ol-more-actions-trigger {
+  background: var(--ol-surface-subtle);
+  color: var(--ol-ink);
+  border-color: var(--ol-border-strong);
+}
+
+.ol-more-actions-trigger:focus-visible {
+  outline: 2px solid var(--ol-focus);
+  outline-offset: 2px;
+}
+
+.ol-more-actions-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 220px;
+  z-index: 40;
+  padding: 6px;
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  box-shadow: var(--ol-shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ol-more-actions-panel :is(.btn, button, a) {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: var(--ol-r-md);
+}
+
+.ol-more-actions-panel .btn-ghost {
+  color: var(--ol-ink);
+}
+
+@media (max-width: 639px) {
+  .ol-more-actions {
+    width: auto;
+  }
+
+  .ol-more-actions-trigger {
+    min-height: 44px;
+  }
+
+  .ol-more-actions[open] {
+    width: 100%;
+  }
+
+  .ol-more-actions-panel {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+}
+
+/* ==========================================================================
+   1. VISÃO GERAL (#page-visao-geral)
+   ========================================================================== */
+body[data-active-page="visao-geral"] .editorial-hero {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  padding: clamp(16px, 2.2vw, 24px) !important;
+  box-shadow: none;
+}
+
+#heroDualActions > :is(.hub-task, .hub-service),
+.hub-metric,
+#datasEscolaresPublicas article,
+#page-visao-geral .quick-module-card {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  box-shadow: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+#heroDualActions > .hub-task {
+  border-radius: var(--ol-r-md);
+}
+
+#heroDualActions > .hub-task[href="#chamados"] {
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
+  border-color: transparent;
+}
+
+#heroDualActions > .hub-task[href="#chamados"]:hover {
+  background: var(--ol-primary-hover);
+  border-color: transparent;
+}
+
+#heroDualActions > :not([href="#chamados"]):hover,
+.hub-metric:hover,
+#page-visao-geral .quick-module-card:hover {
+  background: var(--ol-surface-hover);
+  border-color: var(--ol-border-strong);
+  box-shadow: none;
+}
+
+#page-visao-geral #visaoGeralAuthStatsGrid .stat-card {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  box-shadow: none;
+}
+
+#page-visao-geral #visaoGeralAuthStatsGrid .stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.ol-agenda-title {
+  font-size: 1.15rem;
+}
+
+.ol-agenda-btn {
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ol-agenda-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ol-agenda-loading {
+  font-size: 0.8rem;
+}
+
+/* ==========================================================================
+   2. CENTRAL DE PENDÊNCIAS (#page-chamados)
+   ========================================================================== */
+.agenda-metrics > div,
+#page-chamados :is(.chamados-toolbar, .chamado-card) {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  box-shadow: none;
+}
+
+#page-chamados .agenda-queue-filters {
+  border-top: 1px solid var(--ol-border);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+
+#page-chamados :is(#chamadosBuscaInput, #chamadosSetorSelect) {
+  background-color: var(--ol-surface);
+  border: 1px solid var(--ol-border-strong);
+  border-radius: var(--ol-r-md);
+}
+
+#page-chamados .filter-pills-group {
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-subtle);
+}
+
+#page-chamados .filter-pill {
+  border-radius: var(--ol-r-sm);
+}
+
+#page-chamados .filter-pill.active {
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
+  border-color: transparent;
+}
+
+#page-chamados .chamados-view-btn {
+  border-radius: var(--ol-r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ol-ink-secondary);
+}
+
+#page-chamados .chamados-view-btn.is-active,
+#page-chamados .chamados-view-btn[aria-pressed="true"] {
+  background: var(--ol-surface);
+  color: var(--ol-ink);
+  border-color: var(--ol-border-strong);
+  box-shadow: var(--ol-shadow-xs);
+}
+
+html[data-contrast="high"] #page-chamados .chamados-view-btn.is-active,
+html[data-contrast="high"] #page-chamados .chamados-view-btn[aria-pressed="true"],
+html[data-contrast="high"] #page-chamados .filter-pill.active {
+  background: #FFDF00;
+  color: #000000;
+  border-color: #FFDF00;
+}
+
+#page-chamados .chamado-card[data-urgente="true"] {
+  border-left: 3px solid var(--ol-danger);
+}
+
+/* ==========================================================================
+   3. OFÍCIOS (#page-oficios)
+   ========================================================================== */
+@media screen {
+  .docs-view > .surface-card {
+    border-radius: var(--ol-r-lg);
+    border: 1px solid var(--ol-border);
+    background: var(--ol-surface);
+    box-shadow: none;
+  }
+
+  #oficioSerieBanner {
+    background: var(--ol-surface-subtle);
+    border: 1px solid var(--ol-border);
+    border-radius: var(--ol-r-md);
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+
+  #page-oficios .field-group :is(.input-clean, select, textarea) {
+    background-color: var(--ol-surface);
+    border: 1px solid var(--ol-border-strong);
+    border-radius: var(--ol-r-md);
+  }
+
+  #oficioCorpoInput {
+    resize: vertical;
+  }
+
+  #oficioRichToolbar {
+    background: var(--ol-surface-subtle);
+    border-bottom: 1px solid var(--ol-border);
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  #oficioRichToolbar .oficio-toolbar-group {
+    border-color: var(--ol-border);
+  }
+
+  #oficioRichToolbar .editor-tool-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    border-radius: var(--ol-r-sm);
+    color: var(--ol-ink-secondary);
+  }
+
+  #oficioRichToolbar .editor-tool-btn:hover {
+    background: var(--ol-surface-hover);
+    color: var(--ol-ink);
+  }
+
+  #oficioRichToolbar .editor-tool-btn.is-active {
+    background: var(--ol-primary-soft);
+    color: var(--ol-link);
+    border-color: var(--ol-primary-border);
+  }
+
+  .ol-dispatch-banner {
+    margin-bottom: 16px;
+    border-left: 3px solid var(--ol-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: var(--ol-surface-subtle);
+    border-radius: var(--ol-r-md);
+  }
+
+  .ol-dispatch-meta {
+    font-size: 0.78rem;
+    color: var(--ol-ink-secondary);
+  }
+
+  .ol-docs-embed-wrap {
+    margin-top: 16px;
+    border: 1px solid var(--ol-border);
+    border-radius: var(--ol-r-lg);
+    background: var(--ol-surface-subtle);
+  }
+
+  .ol-docs-embed-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .ol-docs-embed-iframe {
+    width: 100%;
+    height: clamp(420px, 68dvh, 720px);
+    border: 1px solid var(--ol-border);
+    border-radius: var(--ol-r-md);
+    background: #FFFFFF;
+  }
+}
+
+/* ==========================================================================
+   4. DIÁRIO OFICIAL (#page-diario-oficial)
+   ========================================================================== */
+@media screen {
+  #page-diario-oficial .diario-busca {
+    border-radius: var(--ol-r-lg);
+    border: 1px solid var(--ol-border);
+    background: var(--ol-surface);
+    box-shadow: none;
+  }
+
+  #page-diario-oficial .diario-controls-toolbar :is(.input-clean, .ts-control) {
+    background-color: var(--ol-surface);
+    border: 1px solid var(--ol-border-strong);
+    border-radius: var(--ol-r-md);
+  }
+}
+
+@media screen and (min-width: 769px) {
+  #page-diario-oficial .diario-lista {
+    border: 1px solid var(--ol-border);
+    border-radius: var(--ol-r-lg);
+    background: var(--ol-surface);
+    overflow: hidden;
+  }
+
+  #page-diario-oficial .diario-lista table {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  #page-diario-oficial .diario-lista thead th {
+    background: var(--ol-surface-subtle);
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--ol-border);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ol-ink-muted);
+  }
+
+  #prometheusTableBody tr td {
+    padding: 14px;
+    border: 0;
+    border-bottom: 1px solid var(--ol-border);
+    border-radius: 0 !important;
+    background: var(--ol-surface);
+  }
+
+  #prometheusTableBody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  #prometheusTableBody tr:hover td {
+    background: var(--ol-surface-hover);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  #prometheusTableBody tr.diario-ato {
+    border-radius: var(--ol-r-lg);
+    border: 1px solid var(--ol-border);
+    background: var(--ol-surface);
+  }
+}
+
+/* ==========================================================================
+   5. ESCOLAS (#page-escolas)
+   ========================================================================== */
+#page-escolas .hub-actions {
+  margin-bottom: 14px;
+}
+
+#page-escolas .hub-actions .ol-escolas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+@media screen and (max-width: 768px) {
+  #page-escolas .hub-actions .ol-escolas-toolbar {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  #page-escolas .hub-actions .ol-escolas-toolbar .btn {
+    width: auto;
+    min-height: 44px;
+  }
+}
+
+.ol-escolas-kpis {
+  margin: 14px 0 18px;
+}
+
+#page-escolas .stat-card {
+  padding: 14px 16px;
+  border-radius: var(--ol-r-lg);
+}
+
+.ol-escolas-submeta {
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+#page-escolas .escolas-filter-toolbar {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  box-shadow: none;
+}
+
+#page-escolas .escolas-filter-toolbar :is(.input-clean, .ts-control) {
+  background-color: var(--ol-surface);
+  border-color: var(--ol-border-strong);
+  border-radius: var(--ol-r-md);
+}
+
+.ol-map-frame {
+  margin: 18px 0;
+  border: 1px solid var(--ol-border);
+  border-radius: var(--ol-r-lg);
+  overflow: hidden;
+  background: var(--ol-surface);
+}
+
+.ol-map-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--ol-surface-subtle);
+  border-bottom: 1px solid var(--ol-border);
+  font-size: 0.78rem;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ol-map-title {
+  font-weight: 600;
+  color: var(--ol-ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ol-map-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10B981;
+  flex-shrink: 0;
+}
+
+.ol-map-coords {
+  font-family: var(--ol-font-mono);
+  font-size: 0.72rem;
+  color: var(--ol-ink-muted);
+}
+
+.ol-map-legend-row {
+  display: flex;
+  gap: 12px;
+  font-size: 0.74rem;
+  color: var(--ol-ink-secondary);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ol-map-legend-label {
+  font-weight: 600;
+  color: var(--ol-ink);
+}
+
+.ol-map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ol-map-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ol-map-dot--mun-urb { background: #22C55E; }
+.ol-map-dot--mun-rur { background: #166534; }
+.ol-map-dot--est-urb { background: #FACC15; }
+.ol-map-dot--est-rur { background: #EA580C; }
+.ol-map-dot--fed-urb { background: #38BDF8; }
+.ol-map-dot--fed-rur { background: #1E40AF; }
+.ol-map-dot--priv-urb { background: #EF4444; }
+.ol-map-dot--priv-rur { background: #EC4899; }
+
+.ol-map-legend-icons {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  font-size: 0.72rem;
+  color: var(--ol-ink-muted);
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px solid var(--ol-border);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ol-map-canvas {
+  height: 440px;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.col-esc-rede { width: 110px; }
+.col-esc-seg { width: 200px; }
+.col-esc-zona { width: 90px; }
+.col-esc-bairro { width: 140px; }
+.col-esc-coord { width: 160px; }
+.col-esc-acoes { width: 150px; }
+
+/* ==========================================================================
+   6. AJUSTES & ORÁCULO (#page-configuracoes, #page-oraculo)
+   ========================================================================== */
+#page-configuracoes .hub-actions {
+  margin-bottom: 12px;
+}
+
+#page-configuracoes .hub-actions :is(.btn, .folder-chip) {
+  min-height: 36px;
+  font-size: 0.8rem;
+  padding: 6px 12px;
+  border-radius: var(--ol-r-md);
+}
+
+@media (max-width: 639px) {
+  #page-configuracoes .hub-actions :is(.btn, .folder-chip) {
+    min-height: 44px;
+  }
+}
+
+#page-configuracoes .olympos-ui5-tabs-wrap {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  margin-bottom: 16px;
+}
+
+.ol-settings-section {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  padding: clamp(16px, 2vw, 22px);
+  min-width: 0;
+}
+
+.ol-settings-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.ol-settings-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ol-settings-eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ol-link);
+  margin-bottom: 2px;
+}
+
+.ol-settings-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--ol-ink);
+}
+
+.ol-settings-desc {
+  font-size: 0.84rem;
+  margin: 0 0 14px;
+  color: var(--ol-ink-secondary);
+}
+
+.ol-settings-block {
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--ol-border);
+}
+
+.ol-settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ol-settings-row-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  display: block;
+  color: var(--ol-ink);
+}
+
+.ol-settings-row-desc {
+  font-size: 0.78rem;
+  color: var(--ol-ink-muted);
+  display: block;
+  margin-top: 2px;
+}
+
+.ol-settings-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 0.86rem;
+}
+
+.ol-settings-meta-muted {
+  font-size: 0.78rem;
+  color: var(--ol-ink-muted);
+}
+
+.ol-settings-field-gap {
+  margin-top: 12px;
+}
+
+.ol-metric-tile {
+  background: var(--ol-surface-subtle);
+  border: 1px solid var(--ol-border);
+  border-radius: var(--ol-r-md);
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.ol-metric-tile-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ol-ink-muted);
+  margin-bottom: 4px;
+}
+
+.ol-metric-tile-value {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ol-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ol-metric-tile-mono {
+  font-family: var(--ol-font-mono);
+}
+
+.ol-settings-output {
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.ol-settings-actions-gap {
+  margin-bottom: 12px;
+}
+
+.ol-settings-audit-cta {
+  margin-top: 14px;
+}
+
+.ol-settings-audit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ol-restricted-notice {
+  padding: 32px 24px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.ol-restricted-icon {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  color: var(--ol-ink-muted);
+  display: inline-flex;
+}
+
+.ol-restricted-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  color: var(--ol-ink);
+}
+
+.ol-restricted-desc {
+  max-width: 480px;
+  margin: 0 auto;
+  color: var(--ol-ink-secondary);
+}
+
+.ol-users-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.ol-users-sort {
+  min-width: 175px;
+  font-size: 0.8rem;
+}
+
+.ol-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ol-users-actions-col {
+  width: 140px;
+}
+
+.ol-onboarding-root {
+  margin-top: 20px;
+}
+
+.ol-memoria-search {
+  max-width: 260px;
+}
+
+.ol-quick-alert-bar {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.ol-quick-alert-select {
+  max-width: 220px;
+}
+
+.ol-quick-alert-input {
+  flex: 1;
+  min-width: min(100%, 180px);
+}
+
+.ol-home-memorias-panel {
+  margin-top: 20px;
+}
+
+.ol-boletim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.ol-boletim-textarea {
+  height: auto;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+
+.ol-boletim-feedback {
+  margin-top: 8px;
+  font-size: 0.78rem;
+}
+
+.ol-oraculo-head {
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ol-oraculo-gap {
+  margin-top: 16px;
+}
+
+.ol-oraculo-alert {
+  margin-top: 12px;
+}
+
+.ol-oraculo-initial {
+  padding: 28px;
+  text-align: center;
+}
+
+.ol-oraculo-initial-title {
+  margin: 6px 0 8px;
+}
+
+.ol-oraculo-initial-desc {
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.ol-oraculo-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ol-oraculo-footer-title {
+  font-size: 0.86rem;
+}
+
+.ol-no-margin {
+  margin-bottom: 0;
+}

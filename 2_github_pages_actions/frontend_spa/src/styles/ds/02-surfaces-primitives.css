@@ -1,0 +1,310 @@
+/* ==========================================================================
+   OLYMPOS DESIGN SYSTEM V2 — SUPERFÍCIES, TIPOGRAFIA E PRIMITIVOS MINIMALISTAS
+   Elimina caixas aninhadas, glows sintéticos, bordas pesadas e raios 24px.
+   ========================================================================== */
+
+body {
+  font-family: var(--ol-font-sans);
+  background: var(--ol-bg);
+  color: var(--ol-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--ol-font-sans);
+}
+
+code,
+kbd,
+pre,
+.font-mono,
+.code-badge,
+.chamado-id,
+.chamado-inep-pill {
+  font-family: var(--ol-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Remove atmosfera artificial (glows/grades decorativas) */
+.ambient-glow,
+.subtle-grid::before,
+.editorial-hero::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Área Principal e Cabeçalho de Página Calmos */
+.editorial-shell {
+  background: var(--ol-bg);
+}
+
+body.hub-module :is(.editorial-hero, .app-main),
+body[data-active-page="visao-geral"] :is(.editorial-hero, .app-main) {
+  width: min(var(--ol-content-max, 1280px), 100% - 2 * clamp(14px, 2.5vw, 32px));
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: 0 !important;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+body.hub-module .editorial-hero {
+  margin-block: 0 20px;
+  padding: clamp(18px, 2.2vw, 28px) 0 16px !important;
+  border-bottom: 1px solid var(--ol-border);
+  text-align: left;
+}
+
+body.hub-module .editorial-hero .hero-eyebrow-pill {
+  font-family: var(--ol-font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ol-link);
+  margin: 0 0 6px;
+}
+
+body.hub-module #pageHeaderTitle,
+body[data-active-page="visao-geral"] #pageHeaderTitle {
+  font-family: var(--ol-font-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--ol-ink);
+}
+
+body.hub-module #pageHeaderTitle {
+  font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+  line-height: 1.2;
+}
+
+body.hub-module #pageHeaderSubtitle {
+  font-family: var(--ol-font-sans);
+  font-size: 0.9rem;
+  color: var(--ol-ink-secondary);
+  margin: 4px 0 0;
+}
+
+body.hub-module .app-main,
+body[data-active-page="visao-geral"] .app-main {
+  padding-top: 0 !important;
+  padding-bottom: 56px !important;
+}
+
+/* Superfícies Minimalistas (12px, borda fina, zero caixote pesado) */
+.surface-card,
+.stat-card,
+.chamado-card,
+.mural-card,
+.quick-module-card,
+.f14-kpi-card,
+.f14-excecoes-card,
+.oraculo-evidence-card,
+.oraculo-hero-card,
+.oraculo-persona-card,
+.oraculo-synthesis-card {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  box-shadow: none;
+}
+
+.surface-card {
+  padding: clamp(16px, 2.2vw, 24px);
+  margin-bottom: 18px;
+}
+
+/* Reduz o efeito "caixa dentro de caixa" em superfícies aninhadas */
+.surface-card .surface-card {
+  background: var(--ol-surface-subtle);
+  border-color: var(--ol-border);
+  box-shadow: none;
+}
+
+.stat-card:hover,
+.quick-module-card:hover,
+.chamado-card:hover,
+.mural-card:hover {
+  transform: none;
+  border-color: var(--ol-border-strong);
+}
+
+.stat-value,
+.f14-kpi-value,
+.kpi-value,
+.agenda-metrics strong {
+  font-family: var(--ol-font-sans);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.section-title {
+  font-family: var(--ol-font-sans);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ol-ink);
+}
+
+.section-desc {
+  font-family: var(--ol-font-sans);
+  color: var(--ol-ink-secondary);
+}
+
+/* Botões e Controles Sóbrios (8px) */
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-accent,
+.btn-mini,
+.chamados-view-btn,
+.ficha360-tab-btn {
+  border-radius: var(--ol-r-md);
+  font-family: var(--ol-font-sans);
+  font-weight: 500;
+  box-shadow: none;
+  transform: none !important;
+}
+
+.btn-primary {
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
+  border-color: transparent;
+}
+
+.btn-primary:hover {
+  background: var(--ol-primary-hover);
+}
+
+.btn-secondary {
+  background: var(--ol-surface);
+  color: var(--ol-ink);
+  border: 1px solid var(--ol-border);
+}
+
+.btn-secondary:hover {
+  background: var(--ol-surface-subtle);
+  border-color: var(--ol-border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ol-ink-secondary);
+}
+
+.btn-ghost:hover {
+  background: var(--ol-surface-subtle);
+  color: var(--ol-ink);
+}
+
+.input-clean,
+.form-input,
+select.input-clean,
+textarea.form-input,
+.ts-control {
+  border-radius: var(--ol-r-md);
+  border-color: var(--ol-border);
+  font-family: var(--ol-font-sans);
+  box-shadow: none;
+}
+
+.input-clean:focus,
+.form-input:focus,
+select.input-clean:focus,
+textarea.form-input:focus {
+  border-color: var(--ol-focus);
+  box-shadow: 0 0 0 3px var(--ol-primary-soft);
+  outline: none;
+}
+
+/* Alternadores e Abas em Segmentação Limpa */
+.chamados-view-toggle {
+  border-radius: var(--ol-r-md);
+  padding: 3px;
+  gap: 2px;
+  background: var(--ol-surface-subtle);
+  border: 1px solid var(--ol-border);
+}
+
+.chamados-view-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  color: var(--ol-ink-secondary);
+}
+
+.chamados-view-btn.is-active,
+.chamados-view-btn[aria-pressed="true"] {
+  background: var(--ol-surface);
+  color: var(--ol-ink);
+  font-weight: 600;
+  box-shadow: var(--ol-shadow-xs);
+}
+
+html[data-contrast="high"] .chamados-view-btn.is-active,
+html[data-contrast="high"] .chamados-view-btn[aria-pressed="true"] {
+  background: #FFDF00;
+  color: #000000;
+}
+
+/* Tabelas Limpas */
+.clean-table th {
+  font-family: var(--ol-font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ol-ink-muted);
+  border-bottom: 1px solid var(--ol-border);
+}
+
+.clean-table td {
+  border-bottom: 1px solid var(--ol-border);
+}
+
+.clean-table tbody tr:hover {
+  background: var(--ol-surface-hover);
+}
+
+/* Badges Discretos */
+.pill-badge,
+.badge-status,
+.f14-status-badge {
+  border-radius: var(--ol-r-sm);
+  font-family: var(--ol-font-sans);
+  font-weight: 500;
+}
+
+/* Diálogos e Modais Limpos */
+.olympos-native-dialog .modal-card,
+.olympos-cmdk-card {
+  border-radius: var(--ol-r-lg);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface);
+  box-shadow: var(--ol-shadow-float);
+}
+
+.hub-footer {
+  font-family: var(--ol-font-sans);
+  font-size: 0.8rem;
+  color: var(--ol-ink-muted);
+  border-top: 1px solid var(--ol-border);
+  padding: 16px 20px;
+}
+
+/* Alvos de toque móveis >= 44px em telas estreitas */
+@media (max-width: 639px) {
+  .btn,
+  .chamados-view-btn,
+  .filter-pill,
+  .input-clean,
+  .form-input {
+    min-height: 44px;
+  }
+}
