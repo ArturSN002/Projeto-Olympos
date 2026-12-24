@@ -31,6 +31,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
@@ -158,30 +159,73 @@ def _normalize_supabase_url(raw_url: str | None) -> str:
     return clean.rstrip("/")
 
 
-def fetch_existing_chunk_hashes(
+SOURCE_FIELDS = ("data_fonte", "documento_rotulo", "secao_referencia", "trecho_literal")
+FEMURN_URL = "https://www.diariomunicipal.com.br/femurn/materia/"
+
+
+def source_date(value: Any) -> str | None:
+    raw = str(value or "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        return None
+    try:
+        return date.fromisoformat(raw).isoformat()
+    except ValueError:
+        return None
+
+
+def source_https(value: Any) -> str | None:
+    raw = str(value or "").strip()
+    if not re.fullmatch(r"https://[^\s]+", raw):
+        return None
+    try:
+        parsed = urllib.parse.urlsplit(raw)
+        return raw if parsed.hostname and not parsed.username and not parsed.password else None
+    except ValueError:
+        return None
+
+
+def declared_source(text: str) -> tuple[str | None, str | None]:
+    """Lê cabeçalhos deliberados da fonte, sem inferir a data pela edição do arquivo."""
+    header = "\n".join(text.splitlines()[:12])
+    published = re.search(r"^(?:Data da fonte|Data de publicação):\s*([^\n]+)", header, re.I | re.M)
+    link = re.search(r"^Fonte oficial:\s*(https://\S+)\s*$", header, re.I | re.M)
+    return source_date(published.group(1) if published else None), source_https(link.group(1) if link else None)
+
+
+def fetch_existing_chunks(
     supabase_url: str,
     service_key: str,
     *,
     http_fn: Callable[..., tuple[int, Any]] = default_http_json,
-) -> dict[tuple[str, str, int], str]:
-    """Busca o mapa (fonte_tipo, fonte_id, chunk_index) -> conteudo_hash já persistido."""
+) -> dict[tuple[str, str, int], dict[str, Any]]:
+    """Busca o hash, o vetor e os metadados para reutilizar o vetor quando o texto não mudar."""
     supabase_url = _normalize_supabase_url(supabase_url)
-    existing: dict[tuple[str, str, int], str] = {}
+    existing: dict[tuple[str, str, int], dict[str, Any]] = {}
     url = (
         f"{supabase_url}/rest/v1/olympos_knowledge_chunks"
-        "?select=fonte_tipo,fonte_id,chunk_index,conteudo_hash,embedding"
-        "&limit=5000"
+        "?select=fonte_tipo,fonte_id,chunk_index,conteudo_hash,embedding,url_fonte,titulo,persona_tag,rbac_min_role,"
+        + ",".join(SOURCE_FIELDS) + "&order=id.asc"
     )
-    status, data = http_fn("GET", url, headers=_supabase_headers(service_key), timeout=25)
-    if status == 200 and isinstance(data, list):
+    offset = 0
+    page_size = 1000
+    while True:
+        status, data = http_fn(
+            "GET", f"{url}&limit={page_size}&offset={offset}",
+            headers=_supabase_headers(service_key), timeout=25,
+        )
+        if status != 200 or not isinstance(data, list):
+            log_ingest_http_error("metadados dos trechos", status, data)
+            raise RuntimeError("Não foi possível ler os trechos armazenados. Aplique a migração do Oráculo antes da ingestão.")
         for row in data:
             ft = str(row.get("fonte_tipo") or "")
             fid = str(row.get("fonte_id") or "")
             cidx = int(row.get("chunk_index") or 0)
             chash = str(row.get("conteudo_hash") or "")
             if ft and fid and chash:
-                # Se ainda não há embedding mas há chave Gemini disponível hoje, mantém hash como marcador
-                existing[(ft, fid, cidx)] = chash
+                existing[(ft, fid, cidx)] = row
+        if len(data) < page_size:
+            break
+        offset += len(data)
     return existing
 
 
@@ -197,26 +241,22 @@ def collect_documents_from_supabase(
     hdrs = _supabase_headers(service_key)
 
     # 1. Publicações FEMURN públicas -> VISITANTE (com enriquecimento IA Onda 8 quando disponível)
-    st_diario, diario_rows = http_fn(
-        "GET",
-        f"{supabase_url}/rest/v1/publicacoes_diario"
-        "?select=id,codigo_femurn,data_publicacao,titulo,ato_tipo,orgao,secretaria_origem,resumo_ia,tags_ia,relevancia_smeb,conteudo_ner"
-        "&order=data_publicacao.desc&limit=250",
-        headers=hdrs,
-        timeout=25,
-    )
-    if st_diario != 200:
-        st_diario, diario_rows = http_fn(
-            "GET",
-            f"{supabase_url}/rest/v1/publicacoes_diario"
-            "?select=id,codigo_femurn,data_publicacao,titulo,ato_tipo,conteudo_ner"
-            "&order=data_publicacao.desc&limit=250",
-            headers=hdrs,
-            timeout=25,
+    campos_diario = "id,codigo_femurn,data_publicacao,titulo,ato_tipo,conteudo_ner"
+    select_diario = campos_diario + ",orgao,secretaria_origem,resumo_ia,tags_ia,relevancia_smeb"
+    offset_diario = 0
+    page_size = 250
+    while True:
+        diario_url = (
+            f"{supabase_url}/rest/v1/publicacoes_diario?order=data_publicacao.desc,id.asc"
+            f"&limit={page_size}&offset={offset_diario}"
         )
-    if st_diario != 200:
-        log_ingest_http_error("publicacoes_diario", st_diario, diario_rows)
-    if st_diario == 200 and isinstance(diario_rows, list):
+        st_diario, diario_rows = http_fn("GET", f"{diario_url}&select={select_diario}", headers=hdrs, timeout=25)
+        if st_diario != 200 and offset_diario == 0:
+            select_diario = campos_diario
+            st_diario, diario_rows = http_fn("GET", f"{diario_url}&select={select_diario}", headers=hdrs, timeout=25)
+        if st_diario != 200 or not isinstance(diario_rows, list):
+            log_ingest_http_error("publicacoes_diario", st_diario, diario_rows)
+            break
         for r in diario_rows:
             fid = str(r.get("codigo_femurn") or r.get("id") or "").strip()
             ner = r.get("conteudo_ner") if isinstance(r.get("conteudo_ner"), dict) else {}
@@ -231,6 +271,11 @@ def collect_documents_from_supabase(
             if not fid or not body:
                 continue
             titulo = str(r.get("titulo") or f"Ato FEMURN {fid}").strip()
+            official_url = FEMURN_URL + fid if re.fullmatch(r"[0-9A-F]{8}", fid) else None
+            data_fonte = source_date(r.get("data_publicacao"))
+            # O scraper grava em resumo_texto um prefixo do texto publicado.
+            literal = str(ner.get("resumo_texto") or "").strip()
+            verificavel = bool(data_fonte and official_url and ner.get("url_materia") == official_url and literal)
             sec_orig = str(r.get("secretaria_origem") or r.get("orgao") or ner.get("secretaria_origem") or "SMEB").strip()
             resumo_ia = str(r.get("resumo_ia") or ner.get("resumo_ia") or "").strip()
             tags_ia = r.get("tags_ia") if isinstance(r.get("tags_ia"), list) else (ner.get("tags_ia") if isinstance(ner.get("tags_ia"), list) else [])
@@ -245,12 +290,19 @@ def collect_documents_from_supabase(
                     "fonte_tipo": "FEMURN",
                     "fonte_id": fid,
                     "titulo": titulo[:220],
-                    "url_fonte": "#diario-oficial",
+                    "url_fonte": official_url or "#diario-oficial",
+                    "data_fonte": data_fonte,
+                    "documento_rotulo": f"FEMURN · {titulo[:220]} ({fid})" if official_url else None,
+                    "texto_fonte": literal if verificavel else None,
                     "persona_tag": "nike",
                     "rbac_min_role": "VISITANTE",
-                    "texto": f"{titulo}\nData: {r.get('data_publicacao') or ''}\nTipo: {r.get('ato_tipo') or ''}\nSecretaria: {sec_orig}{bloco_extra}\n\n{body}",
+                    "texto": literal if verificavel else f"{titulo}\nData: {r.get('data_publicacao') or ''}\nTipo: {r.get('ato_tipo') or ''}\nSecretaria: {sec_orig}{bloco_extra}\n\n{body}",
                 }
             )
+
+        if len(diario_rows) < page_size:
+            break
+        offset_diario += len(diario_rows)
 
     # 2. Documentos Emitidos (Ofícios / Portarias) -> PEDAGOGICO_EVENTOS
     st_docs, emitted_rows = http_fn(
@@ -291,6 +343,7 @@ def collect_documents_from_supabase(
                         "fonte_tipo": fonte_tipo,
                         "fonte_id": fid,
                         "titulo": titulo[:220],
+                        "documento_rotulo": f"{fonte_tipo} {num_label} · {titulo[:220]}",
                         "url_fonte": str(r.get("drive_url") or ("#portarias" if fonte_tipo == "PORTARIA" else "#oficios")),
                         "persona_tag": "apolo",
                         "rbac_min_role": "PEDAGOGICO_EVENTOS",
@@ -396,12 +449,18 @@ def collect_memorias_from_supabase(
         rbac = str(m.get("rbac_min_role") or "").strip().upper()
         if not slug or not conteudo or len(conteudo) < 20:
             continue
+        data_fonte, link_oficial = declared_source(conteudo)
+        canonica = source_https(m.get("google_doc_url"))
+        verificavel = bool(data_fonte and canonica and link_oficial == canonica)
         docs.append(
             {
                 "fonte_tipo": "MEMORIA_OLYMPOS",
                 "fonte_id": f"memoria_{slug}",
                 "titulo": f"Memória Operacional {nome} (v{m.get('versao') or 1})",
                 "url_fonte": str(m.get("google_doc_url") or "#personas"),
+                "data_fonte": data_fonte if verificavel else None,
+                "documento_rotulo": nome if verificavel else None,
+                "texto_fonte": conteudo if verificavel else None,
                 "persona_tag": slug,
                 "rbac_min_role": rbac if rbac in MEMORIA_ROLES else "MODERADOR",
                 "texto": conteudo,
@@ -482,12 +541,17 @@ def collect_local_normas(normas_dir: Path = DEFAULT_NORMAS_DIR) -> list[dict[str
         txt = p.read_text(encoding="utf-8", errors="replace").strip()
         if not txt:
             continue
+        data_fonte, link_oficial = declared_source(txt)
+        titulo = p.stem.replace("_", " ").title()[:220]
         docs.append(
             {
                 "fonte_tipo": "NORMA_MUNICIPAL",
                 "fonte_id": p.stem,
-                "titulo": p.stem.replace("_", " ").title()[:220],
-                "url_fonte": "#oraculo",
+                "titulo": titulo,
+                "url_fonte": link_oficial or "#oraculo",
+                "data_fonte": data_fonte,
+                "documento_rotulo": titulo if link_oficial else None,
+                "texto_fonte": txt if data_fonte and link_oficial else None,
                 "persona_tag": "temis",
                 "rbac_min_role": "VISITANTE",
                 "texto": txt,
@@ -513,7 +577,7 @@ def run_incremental_ingestion(
     bloqueados por PII e chamadas realizadas à API Gemini.
     """
     supabase_url = _normalize_supabase_url(supabase_url)
-    existing_hashes = fetch_existing_chunk_hashes(supabase_url, service_key, http_fn=http_fn)
+    existing_chunks = fetch_existing_chunks(supabase_url, service_key, http_fn=http_fn)
 
     all_docs = list(documents) if documents is not None else []
     if documents is None:
@@ -565,6 +629,10 @@ def run_incremental_ingestion(
             stats["chunks_bloqueados_pii"] += 1
             continue
 
+        literal_source = " ".join(str(doc.get("texto_fonte") or "").split())
+        data_fonte = source_date(doc.get("data_fonte"))
+        documento_rotulo = str(doc.get("documento_rotulo") or "").strip() or None
+        literal_enabled = bool(literal_source and data_fonte and documento_rotulo and source_https(url_fonte))
         chunks = chunk_text(texto)
         for ch in chunks:
             stats["chunks_totais"] += 1
@@ -577,12 +645,33 @@ def run_incremental_ingestion(
                 stats["chunks_bloqueados_pii"] += 1
                 continue
 
-            if existing_hashes.get((fonte_tipo, fonte_id, c_idx)) == c_hash:
+            literal = c_txt if literal_enabled and " ".join(c_txt.split()) in literal_source else None
+            artigo = re.search(r"(?im)^\s*(art\.\s*\d+[º°]?(?:-[A-Z])?)\b", literal or "")
+            source_fields = {
+                "data_fonte": data_fonte,
+                "documento_rotulo": documento_rotulo,
+                "secao_referencia": artigo.group(1) if artigo else None,
+                "trecho_literal": literal,
+            }
+            search_fields = {
+                "url_fonte": url_fonte,
+                "titulo": titulo[:220],
+                "persona_tag": persona_tag,
+                "rbac_min_role": rbac_min_role,
+            }
+            key = (fonte_tipo, fonte_id, c_idx)
+            anterior = existing_chunks.get(key, {})
+            mesmo_texto = anterior.get("conteudo_hash") == c_hash
+            if (
+                mesmo_texto
+                and all(anterior.get(k) == v for k, v in source_fields.items())
+                and all(anterior.get(k, v) == v for k, v in search_fields.items())
+            ):
                 stats["chunks_ignorados_hash"] += 1
                 continue
 
-            emb_vec: list[float] | None = None
-            if gemini_api_key and stats["chamadas_gemini_embedding"] < EMBEDDING_SOFT_CAP_RPD:
+            emb_vec = anterior.get("embedding") if mesmo_texto else None
+            if not mesmo_texto and gemini_api_key and stats["chamadas_gemini_embedding"] < EMBEDDING_SOFT_CAP_RPD:
                 tokens_est = max(1, (len(c_txt) + 3) // 4)
                 agora = time.monotonic()
                 if (agora - inicio_janela) >= 60.0:
@@ -609,16 +698,14 @@ def run_incremental_ingestion(
                     "fonte_tipo": fonte_tipo,
                     "fonte_id": fonte_id,
                     "chunk_index": c_idx,
-                    "titulo": titulo[:220],
-                    "url_fonte": url_fonte,
-                    "persona_tag": persona_tag,
                     "chunk_texto": c_txt,
                     "conteudo_hash": c_hash,
                     "embedding": emb_vec,
-                    "rbac_min_role": rbac_min_role,
+                    **search_fields,
+                    **source_fields,
                 }
             )
-            existing_hashes[(fonte_tipo, fonte_id, c_idx)] = c_hash
+            existing_chunks[key] = batch_rows[-1]
 
     # Deduplica conflitos potenciais na mesma execução antes do upsert em lotes de 50 linhas
     dedup_rows: dict[tuple[str, str, int], dict[str, Any]] = {}
