@@ -7,6 +7,7 @@
  */
 import '../../styles/f16Integracao.css';
 import { closeModal, openModal } from '../../core/modalManager';
+import type { RotaCatalogoDTO } from '../../shared/transporte/muralRotasEngine';
 import type { CalendarioEvento } from './icsExport';
 import {
   type AvisoTransportePublicadoRes,
@@ -17,17 +18,8 @@ import {
   traduzirErroSqlB5,
 } from '../f16Contratos';
 
-interface RotaAtivaRow {
-  id: string;
-  codigo: string;
-  nome: string;
-  turnos?: string[];
-  ativa?: boolean;
-}
-
 const MODAL_ID = 'modalF16AvisoTransporte';
 let eventoAtivo: CalendarioEvento | null = null;
-let rotasCarregadas: RotaAtivaRow[] = [];
 
 function esc(v: unknown): string {
   return String(v ?? '')
@@ -144,24 +136,27 @@ function garantirModal(): HTMLDialogElement {
 async function carregarRotasAtivas(): Promise<void> {
   const host = document.getElementById('f16AvisoTranspRotasList');
   if (!host) return;
+  host.innerHTML = '<p class="section-desc" style="margin:0;">Carregando rotas ativas...</p>';
   const sb = getSb();
   if (!sb) {
     host.innerHTML = '<p class="section-desc" style="margin:0;">Conecte-se ao Supabase para carregar as rotas ativas.</p>';
     return;
   }
   try {
-    const { data, error } = await sb
-      .from('transporte_rotas')
-      .select('id, codigo, nome, turnos, ativa')
-      .eq('ativa', true)
-      .order('codigo');
+    const { data, error } = await sb.functions.invoke('transporte-publico', {
+      body: { action: 'obterCatalogoRotasEMural', payload: {} },
+    });
     if (error) throw error;
-    rotasCarregadas = Array.isArray(data) ? (data as RotaAtivaRow[]) : [];
-    if (rotasCarregadas.length === 0) {
+    if (data?.ok !== true || !Array.isArray(data.rotas)) {
+      throw new Error('Resposta inválida do catálogo de rotas.');
+    }
+    const rotas: Pick<RotaCatalogoDTO, 'id' | 'codigo' | 'nome' | 'turnos'>[] = [...data.rotas];
+    if (rotas.length === 0) {
       host.innerHTML = '<p class="section-desc" style="margin:0;">Nenhuma rota ativa cadastrada no momento.</p>';
       return;
     }
-    host.innerHTML = rotasCarregadas
+    host.innerHTML = rotas
+      .sort((a, b) => a.codigo.localeCompare(b.codigo, 'pt-BR'))
       .map(
         (r) => `
       <label class="f16-rota-check-item">

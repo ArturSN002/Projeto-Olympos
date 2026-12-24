@@ -139,6 +139,8 @@ export interface OlymposE2EContextOptions {
   simulateB4Pending?: boolean;
   simulateB5Pending?: boolean;
   calendarioAgenda?: Array<Record<string, unknown>>;
+  agendaSemAcessoAoTransporte?: boolean;
+  transporteRotas?: Array<Record<string, unknown>>;
   pssEditais?: Array<Record<string, unknown>>;
   deviceTrustDevices?: Array<Record<string, unknown>>;
   failRestCalls?: boolean;
@@ -366,7 +368,7 @@ export async function setupOlymposE2EContext(
       observacoes: 'Semestre piloto E2E',
     },
   ];
-  const mockTranspRotas: Array<Record<string, unknown>> = [
+  const mockTranspRotas: Array<Record<string, unknown>> = options.transporteRotas ?? [
     {
       id: 'rota-natal-1',
       instituicao_codigo: 'SMEB_CEARA_MIRIM',
@@ -611,6 +613,20 @@ export async function setupOlymposE2EContext(
         });
       }
       return jsonOk({ ok: true });
+    }
+
+    if (pathname === '/functions/v1/transporte-publico' && req.method() === 'POST') {
+      const { action } = (req.postDataJSON?.() || {}) as { action?: string };
+      if (action === 'obterCatalogoRotasEMural') {
+        return jsonOk({
+          ok: true,
+          rotas: mockTranspRotas
+            .filter((rota) => rota.ativa)
+            .map(({ id, codigo, nome, turnos }) => ({ id, codigo, nome, turnos })),
+          paradas: [],
+          avisos: [],
+        });
+      }
     }
 
     if (pathname === '/functions/v1/formacoes-certificados' && req.method() === 'POST') {
@@ -1111,7 +1127,7 @@ export async function setupOlymposE2EContext(
         mockTranspRotas.push(novo);
         return jsonOk([novo]);
       }
-      return jsonOk(mockTranspRotas);
+      return jsonOk(options.agendaSemAcessoAoTransporte ? [] : mockTranspRotas);
     }
     if (pathname === '/rest/v1/transporte_frota') {
       if (req.method() === 'POST') {
@@ -1349,6 +1365,7 @@ export async function setupOlymposE2EContext(
           : 'OPERACIONAL_TRANSPORTE';
       const avisoId = `mural-cal-${mockTranspMuralAvisos.length + 1}`;
       const retornoIso = String(p.operacao_volta_normal_em || new Date(Date.now() + 86400000).toISOString());
+      const statusModeracao = options.agendaSemAcessoAoTransporte ? 'PENDENTE_MODERACAO' : 'APROVADA';
       const rotasObjs = mockTranspRotas
         .filter((r) => rotasIds.includes(String(r.id)))
         .map((r) => ({ id: r.id, codigo: r.codigo, nome: r.nome }));
@@ -1366,7 +1383,7 @@ export async function setupOlymposE2EContext(
         texto: String(p.texto || ''),
         autor_papel: 'STAFF_SMEB',
         autor_exibicao: 'Calendário SMEB',
-        status_moderacao: 'APROVADA',
+        status_moderacao: statusModeracao,
         fixado: false,
         ativo: true,
         votos_positivos: 0,
@@ -1378,7 +1395,7 @@ export async function setupOlymposE2EContext(
       return jsonOk({
         ok: true,
         aviso_id: avisoId,
-        status_moderacao: 'APROVADA',
+        status_moderacao: statusModeracao,
         expira_em: retornoIso.slice(0, 10),
         operacao_volta_normal_em: retornoIso,
         duplicado: false,

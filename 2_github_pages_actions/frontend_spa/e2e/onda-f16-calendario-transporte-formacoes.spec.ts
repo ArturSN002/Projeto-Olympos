@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { setupOlymposE2EContext } from './helpers/olymposMock';
 
 test.describe('Onda F16 (Ciclo 4) — Calendário ↔ Transporte/Mural & Formações ↔ Certificados', () => {
-  test('Interação 5: evento com impacto publica aviso revisado multi-rotas sem alterar rotas permanentes', async ({ page }) => {
-    const rotasMutations: string[] = [];
+  test('Interação 5: Agenda sem transporte.ver seleciona rotas públicas e envia aviso para moderação', async ({ page }) => {
+    const rotasRequests: string[] = [];
     const muralInternoMutations: string[] = [];
 
     const hoje = new Date();
@@ -13,6 +13,13 @@ test.describe('Onda F16 (Ciclo 4) — Calendário ↔ Transporte/Mural & Formaç
     const dataAmanhaIso = amanha.toISOString().slice(0, 10);
 
     await setupOlymposE2EContext(page, {
+      role: 'PEDAGOGICO_EVENTOS',
+      agendaSemAcessoAoTransporte: true,
+      transporteRotas: [
+        { id: 'rota-f16-1', codigo: 'QA-01', nome: 'Rota teste um', turnos: ['MATUTINO'], ativa: true },
+        { id: 'rota-f16-2', codigo: 'QA-02', nome: 'Rota teste dois', turnos: ['NOTURNO'], ativa: true },
+        { id: 'rota-f16-3', codigo: 'QA-03', nome: 'Rota teste desativada', ativa: false },
+      ],
       calendarioAgenda: [
         {
           id: 'age_f16_feriado',
@@ -36,8 +43,8 @@ test.describe('Onda F16 (Ciclo 4) — Calendário ↔ Transporte/Mural & Formaç
     page.on('request', (req) => {
       const m = req.method();
       const url = req.url();
-      if (m !== 'GET' && url.includes('/rest/v1/transporte_rotas')) {
-        rotasMutations.push(`${m} ${url}`);
+      if (url.includes('/rest/v1/transporte_rotas')) {
+        rotasRequests.push(`${m} ${url}`);
       }
       if (m !== 'GET' && url.includes('/rest/v1/mural_publicacoes')) {
         muralInternoMutations.push(`${m} ${url}`);
@@ -64,14 +71,16 @@ test.describe('Onda F16 (Ciclo 4) — Calendário ↔ Transporte/Mural & Formaç
     await expect(modalAviso).toBeVisible();
     await expect(modalAviso).toContainText('As rotas permanentes não serão alteradas');
 
-    // Seleciona todas as rotas ativas e publica o aviso revisado
+    await expect(modalAviso.getByRole('checkbox')).toHaveCount(2);
+    await expect(modalAviso.getByText('QA-03')).toHaveCount(0);
     await modalAviso.locator('#f16BtnSelecionarTodasRotas').click();
+    const envio = page.waitForRequest((req) => req.url().endsWith('/rpc_calendario_publicar_aviso_transporte_revisado'));
     await modalAviso.locator('#f16AvisoTranspSubmitBtn').click();
 
-    await expect(modalAviso.locator('#f16TranspStatus')).toContainText('publicado', { timeout: 10000 });
+    expect((await envio).postDataJSON().p_payload.rotas_afetadas_ids).toEqual(['rota-f16-1', 'rota-f16-2']);
+    await expect(modalAviso.locator('#f16TranspStatus')).toContainText('PENDENTE_MODERACAO');
 
-    // Guardrail: zero mutações em transporte_rotas ou mural_publicacoes
-    expect(rotasMutations).toEqual([]);
+    expect(rotasRequests).toEqual([]);
     expect(muralInternoMutations).toEqual([]);
   });
 
