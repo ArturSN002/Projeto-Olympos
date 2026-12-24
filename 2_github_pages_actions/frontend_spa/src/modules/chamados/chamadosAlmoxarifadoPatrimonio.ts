@@ -113,9 +113,14 @@ function deveAbrirPorPadrao(ticket: Record<string, any>): boolean {
   );
 }
 
+export interface PainelAlmoxarifadoOptions {
+  onMutated?: () => Promise<void> | void;
+}
+
 export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
   host: HTMLElement,
   ticket: Record<string, any>,
+  opts: PainelAlmoxarifadoOptions = {},
 ): Promise<void> {
   if (!ticket || ticket.id === undefined || ticket.id === null) {
     host.classList.add('hidden');
@@ -255,6 +260,11 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
                 const codigo = m.codigo_lote || lt?.codigo_lote || m.lote_id;
                 const nome = m.nome_item || lt?.nome_item || 'Material de almoxarifado';
                 const un = m.unidade_medida || lt?.unidade_medida || 'UN';
+                const saldoDisp = lt ? calcularSaldoDisponivelLote(lt).saldo_disponivel : 0;
+                const podePromoverFalta =
+                  podeReservar &&
+                  m.status_material === 'FALTA_ESTOQUE' &&
+                  saldoDisp >= m.quantidade_solicitada;
                 const podeSaidaItem = podeEfetivarSaida && m.status_material === 'RESERVADO';
                 return `
                   <article class="f15-item-card" data-f15-mat-id="${esc(m.id)}">
@@ -268,6 +278,7 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
                     <div class="f15-item-meta">
                       <span>Solicitado: <strong>${esc(m.quantidade_solicitada)} ${esc(un)}</strong></span>
                       ${m.status_material === 'RESERVADO' ? `<span>Reservado: <strong>${esc(m.quantidade_reservada)} ${esc(un)}</strong></span>` : ''}
+                      ${m.status_material === 'FALTA_ESTOQUE' && lt ? `<span>Disponível agora: <strong>${esc(saldoDisp)} ${esc(un)}</strong></span>` : ''}
                       ${m.status_material === 'SAIDA_EFETIVADA' ? `<span>Entregue: <strong>${esc(m.quantidade_entregue ?? m.quantidade_solicitada)} ${esc(un)}</strong></span>` : ''}
                       ${m.remessa_codigo ? `<span>Remessa: <code class="font-mono">${esc(m.remessa_codigo)}</code></span>` : ''}
                       ${m.recebido_por_nome ? `<span>Recebido por: ${esc(m.recebido_por_nome)}</span>` : ''}
@@ -275,9 +286,16 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
                     </div>
                     ${m.observacao ? `<div style="font-size:0.77rem;color:var(--ol-ink-secondary,var(--text-secondary));">${esc(m.observacao)}</div>` : ''}
                     ${
+                      podePromoverFalta
+                        ? `<div class="f15-actions-row">
+                            <button type="button" class="btn btn-secondary btn-sm f15-btn-promover-falta" data-lote-id="${esc(m.lote_id)}" data-qtd="${esc(m.quantidade_solicitada)}" data-obs="${esc(m.observacao || '')}">Tentar Reservar Agora</button>
+                          </div>`
+                        : ''
+                    }
+                    ${
                       podeSaidaItem
                         ? `<div class="f15-actions-row">
-                            <input type="text" class="input-clean f15-saida-recebedor" placeholder="Recebido por (nome)" aria-label="Nome de quem recebeu ${esc(nome)}" style="flex:1;min-width:160px;" />
+                            <input type="text" class="input-clean f15-saida-recebedor" minlength="3" maxlength="150" placeholder="Recebido por (nome)" aria-label="Nome de quem recebeu ${esc(nome)}" style="flex:1;min-width:160px;" />
                             <button type="button" class="btn btn-primary btn-sm f15-btn-efetivar-saida" data-registro-id="${esc(m.id)}">Efetivar Saída</button>
                           </div>`
                         : ''
@@ -312,7 +330,7 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
             </div>
             <div class="f15-field">
               <label for="f15MatObs">Observação (opcional)</label>
-              <input type="text" id="f15MatObs" class="input-clean" maxlength="200" placeholder="Ex.: Para reparo do quadro elétrico" />
+              <input type="text" id="f15MatObs" class="input-clean" maxlength="500" placeholder="Ex.: Para reparo do quadro elétrico" />
             </div>
           </div>
           <div id="f15MatPreview" class="f15-preview-hint" aria-live="polite">Selecione um material para conferir o saldo disponível.</div>
@@ -361,6 +379,7 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
                             <div class="f15-actions-row">
                               <button type="button" class="btn btn-danger btn-sm f15-btn-desfecho" data-troca-id="${esc(t.id)}" data-decisao="CONFIRMAR_BAIXA">Confirmar Baixa Definitiva</button>
                               <button type="button" class="btn btn-secondary btn-sm f15-btn-desfecho" data-troca-id="${esc(t.id)}" data-decisao="RETORNAR_ESTOQUE">Retornar ao Estoque</button>
+                              <button type="button" class="btn btn-ghost btn-sm f15-btn-desfecho" data-troca-id="${esc(t.id)}" data-decisao="CANCELAR">Cancelar Troca</button>
                             </div>
                           </div>`
                         : t.status_confirmacao === 'PENDENTE_CONFIRMACAO'
@@ -513,15 +532,59 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
         return;
       }
       const st = String((data as any)?.status_material || '');
-      showToast(
-        st === 'RESERVADO'
-          ? 'Material reservado para este chamado (saída física ainda pendente).'
-          : 'Falta de estoque registrada para acompanhamento do almoxarifado.',
-      );
-      await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket);
+      const duplicado = Boolean((data as any)?.duplicado);
+      if (duplicado) {
+        showToast('Pedido equivalente já está ativo neste chamado.');
+      } else {
+        showToast(
+          st === 'RESERVADO'
+            ? 'Material reservado para este chamado (saída física ainda pendente).'
+            : 'Falta de estoque registrada para acompanhamento do almoxarifado.',
+        );
+      }
+      await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket, opts);
+      await opts.onMutated?.();
     } finally {
       if (btn) setButtonBusy(btn, false);
     }
+  });
+
+  // Click: Promover Falta -> Reserva em 1 clique (quando houver saldo disponível)
+  host.querySelectorAll<HTMLButtonElement>('.f15-btn-promover-falta').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const loteId = btn.getAttribute('data-lote-id') || '';
+      const qtd = Math.floor(Number(btn.getAttribute('data-qtd') || 0));
+      const obsRaw = btn.getAttribute('data-obs') || '';
+      if (!loteId || qtd <= 0) return;
+      setButtonBusy(btn, true, 'Reservando...');
+      try {
+        const { data, error } = await client.rpc('rpc_chamado_reservar_ou_apontar_falta_material', {
+          p_payload: {
+            pendencia_id: pendenciaId,
+            lote_id: loteId,
+            quantidade: qtd,
+            observacao: obsRaw.trim() || null,
+          },
+        });
+        if (error) {
+          showToast(traduzirErroSqlB4(error, 'materiais').mensagem, true);
+          return;
+        }
+        const st = String((data as any)?.status_material || '');
+        const duplicado = Boolean((data as any)?.duplicado);
+        if (st === 'RESERVADO' && !duplicado) {
+          showToast('Falta promovida para reserva ativa neste chamado.');
+        } else if (duplicado) {
+          showToast('Pedido equivalente já está ativo neste chamado.');
+        } else {
+          showToast('Saldo ainda insuficiente para reservar a quantidade solicitada.', true);
+        }
+        await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket, opts);
+        await opts.onMutated?.();
+      } finally {
+        setButtonBusy(btn, false);
+      }
+    });
   });
 
   // Click: Efetivar Saída Física
@@ -533,7 +596,7 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
         (card?.querySelector('.f15-saida-recebedor') as HTMLInputElement | null)?.value.trim() || '';
       if (!registroId) return;
       if (recebidoPor.length < 3) {
-        showToast('Informe o nome de quem recebeu o material antes de efetivar a saída.', true);
+        showToast('Informe o nome de quem recebeu o material (mínimo 3 caracteres) antes de efetivar a saída.', true);
         return;
       }
       setButtonBusy(btn, true, 'Efetivando...');
@@ -547,8 +610,13 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
           return;
         }
         const remessa = String((data as any)?.remessa_codigo || '');
-        showToast(remessa ? `Saída efetivada! Remessa ${remessa} gerada.` : 'Saída física efetivada.');
-        await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket);
+        if ((data as any)?.duplicado) {
+          showToast(remessa ? `Saída já havia sido efetivada (Remessa ${remessa}).` : 'Saída já havia sido efetivada.');
+        } else {
+          showToast(remessa ? `Saída efetivada! Remessa ${remessa} gerada.` : 'Saída física efetivada.');
+        }
+        await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket, opts);
+        await opts.onMutated?.();
       } finally {
         setButtonBusy(btn, false);
       }
@@ -603,7 +671,8 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
         return;
       }
       showToast('Troca registrada: bem defeituoso movido para Em Manutenção (aguardando confirmação de baixa).');
-      await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket);
+      await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket, opts);
+      await opts.onMutated?.();
     } finally {
       if (btn) setButtonBusy(btn, false);
     }
@@ -623,7 +692,7 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
       }
       setButtonBusy(btn, true, 'Confirmando...');
       try {
-        const { error } = await client.rpc('rpc_chamado_confirmar_desfecho_patrimonial', {
+        const { data, error } = await client.rpc('rpc_chamado_confirmar_desfecho_patrimonial', {
           p_troca_id: trocaId,
           p_decisao: decisao,
           p_laudo: laudo,
@@ -632,12 +701,17 @@ export async function renderPainelAlmoxarifadoPatrimonioNoChamado(
           showToast(traduzirErroSqlB4(error, 'desfecho').mensagem, true);
           return;
         }
-        showToast(
-          decisao === 'CONFIRMAR_BAIXA'
-            ? 'Baixa patrimonial definitiva confirmada com laudo.'
-            : 'Equipamento retornado ao estoque com laudo.',
-        );
-        await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket);
+        if ((data as any)?.duplicado) {
+          showToast('Este desfecho patrimonial já havia sido confirmado.');
+        } else if (decisao === 'CONFIRMAR_BAIXA') {
+          showToast('Baixa patrimonial definitiva confirmada com laudo.');
+        } else if (decisao === 'CANCELAR') {
+          showToast('Troca cancelada: lotação original restaurada e substituto devolvido ao depósito.');
+        } else {
+          showToast('Equipamento retornado ao estoque com laudo.');
+        }
+        await renderPainelAlmoxarifadoPatrimonioNoChamado(host, ticket, opts);
+        await opts.onMutated?.();
       } finally {
         setButtonBusy(btn, false);
       }

@@ -342,16 +342,42 @@
           <select id="invDesfechoDecisao" class="form-input" required>
             <option value="CONFIRMAR_BAIXA">Confirmar Baixa Patrimonial Definitiva</option>
             <option value="RETORNAR_ESTOQUE">Retornar Equipamento ao Estoque</option>
+            <option value="CANCELAR">Cancelar troca (restaurar lotação e devolver substituto)</option>
           </select>
         </div>
         <div class="f15-field">
           <label for="invDesfechoLaudo">Laudo técnico obrigatório *</label>
-          <textarea id="invDesfechoLaudo" class="form-input" rows="3" required minlength="5" maxlength="1000" placeholder="Descreva a constatação técnica que fundamenta a baixa definitiva ou o retorno ao estoque..."></textarea>
+          <textarea id="invDesfechoLaudo" class="form-input" rows="3" required minlength="5" maxlength="4000" placeholder="Descreva a constatação técnica que fundamenta a baixa definitiva, o retorno ao estoque ou o cancelamento..."></textarea>
         </div>
         <div id="invDesfechoFeedback" class="f15-preview-hint f15-preview-hint--falta hidden" role="status"></div>
         <div class="modal-footer modal-footer-end">
           <button type="button" class="btn btn-secondary" data-inv-close-modal="modalInvConfirmarDesfecho">Cancelar</button>
           <button type="submit" id="btnInvDesfechoSubmit" class="btn btn-primary">Confirmar Desfecho</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal nativo Onda F15: Efetivação de Saída Física de Material Reservado -->
+  <dialog id="modalInvEfetivarSaidaChamado" class="olympos-native-dialog olympos-modal-dialog" closedby="any" aria-labelledby="invSaidaChamadoModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-context">Almoxarifado ↔ Chamados (Onda F15)</span>
+          <h3 id="invSaidaChamadoModalTitle" class="modal-title">Efetivar Saída Física</h3>
+        </div>
+        <button type="button" class="modal-close-btn" data-inv-close-modal="modalInvEfetivarSaidaChamado" aria-label="Fechar modal">&times;</button>
+      </div>
+      <form id="formInvEfetivarSaidaChamado" class="modal-body modal-fields">
+        <div id="invSaidaChamadoResumo" class="f15-notice"></div>
+        <div class="f15-field">
+          <label for="invSaidaChamadoRecebedor">Nome de quem recebeu o material *</label>
+          <input type="text" id="invSaidaChamadoRecebedor" class="form-input" required minlength="3" maxlength="150" placeholder="Ex.: Carlos Técnico (Engenharia)" />
+        </div>
+        <div id="invSaidaChamadoFeedback" class="f15-preview-hint f15-preview-hint--falta hidden" role="status"></div>
+        <div class="modal-footer modal-footer-end">
+          <button type="button" class="btn btn-secondary" data-inv-close-modal="modalInvEfetivarSaidaChamado">Cancelar</button>
+          <button type="submit" id="btnInvSaidaChamadoSubmit" class="btn btn-primary">Confirmar Saída Física</button>
         </div>
       </form>
     </div>

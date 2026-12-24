@@ -858,11 +858,32 @@ export async function setupOlymposE2EContext(
       const lote = mockInvLotes.find((l) => l.id === p.lote_id);
       if (!lote) return jsonErr(404, 'P0002', 'Lote não encontrado.');
       const qtd = Math.max(1, Math.floor(Number(p.quantidade || 1)));
+      const obsNorm = String(p.observacao || '').trim();
       const disp = Math.max(0, Number(lote.saldo_atual_deposito || 0) - Number(lote.saldo_reservado_deposito || 0));
       const reserva = disp >= qtd;
+
+      // Espelha a regra da migração 092: dedup ativo e promoção in-place FALTA_ESTOQUE -> RESERVADO.
+      const existente = mockChamadosMateriais.find(
+        (m) =>
+          String(m.pendencia_id) === String(p.pendencia_id) &&
+          m.lote_id === lote.id &&
+          Number(m.quantidade_solicitada) === qtd &&
+          String(m.observacao || '').trim() === obsNorm &&
+          (m.status_material === 'FALTA_ESTOQUE' || m.status_material === 'RESERVADO'),
+      );
+      if (existente && (existente.status_material === 'RESERVADO' || !reserva)) {
+        return jsonOk({ ...existente, duplicado: true });
+      }
+
       if (reserva) {
         lote.saldo_reservado_deposito = Number(lote.saldo_reservado_deposito || 0) + qtd;
       }
+      if (existente) {
+        existente.status_material = 'RESERVADO';
+        existente.quantidade_reservada = qtd;
+        return jsonOk({ ...existente, duplicado: false });
+      }
+
       const novo = {
         id: `mat-f15-${nextF15Seq++}`,
         pendencia_id: p.pendencia_id,
@@ -874,11 +895,37 @@ export async function setupOlymposE2EContext(
         quantidade_reservada: reserva ? qtd : 0,
         quantidade_entregue: 0,
         status_material: reserva ? 'RESERVADO' : 'FALTA_ESTOQUE',
-        observacao: p.observacao || null,
+        observacao: obsNorm || null,
         solicitado_em: new Date().toISOString(),
       };
       mockChamadosMateriais.push(novo);
-      return jsonOk(novo);
+      return jsonOk({ ...novo, duplicado: false });
+    }
+    if (pathname === '/rest/v1/rpc/rpc_inventario_movimentar_consumivel') {
+      const body = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = body.p_payload || {};
+      const lote = mockInvLotes.find((l) => l.id === p.lote_id);
+      if (!lote) return jsonErr(404, 'P0002', 'Lote não encontrado.');
+      const qtd = Math.max(1, Math.floor(Number(p.quantidade || 1)));
+      const tipo = String(p.tipo_movimentacao || 'SAIDA_ESCOLA').toUpperCase();
+      if (tipo === 'REPOSICAO_CONSUMIVEL') {
+        lote.saldo_atual_deposito = Number(lote.saldo_atual_deposito || 0) + qtd;
+        lote.quantidade_entrada = Number(lote.quantidade_entrada || 0) + qtd;
+      } else {
+        const disp = Number(lote.saldo_atual_deposito || 0) - Number(lote.saldo_reservado_deposito || 0);
+        if (disp < qtd) {
+          return jsonErr(400, '22023', `Saldo insuficiente no depósito (disponível: ${disp}, solicitado: ${qtd}).`);
+        }
+        lote.saldo_atual_deposito = Number(lote.saldo_atual_deposito || 0) - qtd;
+      }
+      const remessa = `REM-2026-CON-${String(nextF15Seq++).padStart(3, '0')}`;
+      return jsonOk({
+        ok: true,
+        remessa_codigo: remessa,
+        lote_id: lote.id,
+        saldo_atual_deposito: lote.saldo_atual_deposito,
+        quantidade: qtd,
+      });
     }
     if (pathname === '/rest/v1/rpc/rpc_chamado_efetivar_saida_material') {
       if (options.simulateB4Pending) {
@@ -887,6 +934,9 @@ export async function setupOlymposE2EContext(
       const body = (req.postDataJSON?.() || {}) as { p_registro_id?: string; p_recebido_por?: string };
       const reg = mockChamadosMateriais.find((m) => m.id === body.p_registro_id);
       if (!reg) return jsonErr(404, 'P0002', 'Registro de material não encontrado.');
+      if (reg.status_material === 'SAIDA_EFETIVADA') {
+        return jsonOk({ ...reg, duplicado: true });
+      }
       if (reg.status_material !== 'RESERVADO') {
         return jsonErr(400, '23514', 'Apenas reservas ativas podem ter saída física efetivada.');
       }
@@ -964,16 +1014,24 @@ export async function setupOlymposE2EContext(
       const troca = mockChamadosTrocas.find((t) => t.id === body.p_troca_id);
       if (!troca) return jsonErr(404, 'P0002', 'Troca patrimonial não encontrada.');
       const def = mockInvItens.find((i) => i.id === troca.item_defeituoso_id);
+      const sub = troca.item_substituto_id ? mockInvItens.find((i) => i.id === troca.item_substituto_id) : null;
       if (body.p_decisao === 'CONFIRMAR_BAIXA') {
         troca.status_confirmacao = 'BAIXA_CONFIRMADA';
         if (def) def.status_item = 'BAIXADO';
+      } else if (body.p_decisao === 'CANCELAR') {
+        troca.status_confirmacao = 'CANCELADA';
+        if (def) def.status_item = 'ALOCADO';
+        if (sub) {
+          sub.status_item = 'EM_ESTOQUE';
+          sub.lotacao_atual_nome = 'Depósito Central SMEB';
+        }
       } else {
         troca.status_confirmacao = 'RETORNADO_ESTOQUE';
         if (def) def.status_item = 'EM_ESTOQUE';
       }
       troca.laudo_tecnico = String(body.p_laudo || '');
       troca.confirmado_em = new Date().toISOString();
-      return jsonOk({ ...troca });
+      return jsonOk({ ...troca, duplicado: false });
     }
     if (pathname === '/rest/v1/pss_editais') {
       return jsonOk(mockPssEditais);

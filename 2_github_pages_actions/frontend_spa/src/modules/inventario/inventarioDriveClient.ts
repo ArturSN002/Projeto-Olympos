@@ -45,6 +45,8 @@ export interface GerarTermoEntregaParams {
   recebidoPorCargo?: string;
   motivoObservacao?: string;
   operadorNome?: string;
+  pendenciaId?: number | string | null;
+  chamadoProtocolo?: string;
   itens: Array<{
     modo?: 'UNITARIO' | 'CONSUMIVEL';
     codigoUnico: string;
@@ -306,6 +308,8 @@ export async function gerarTermoEntregaDrive(params: GerarTermoEntregaParams): P
     recebidoPorCargo: params.recebidoPorCargo || '',
     motivoObservacao: params.motivoObservacao || '',
     operadorNome: params.operadorNome || '',
+    pendenciaId: params.pendenciaId ?? null,
+    chamadoProtocolo: params.chamadoProtocolo || '',
     itens: params.itens || []
   });
 

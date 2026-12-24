@@ -822,8 +822,29 @@ function ensureTimelineDrawerDom(): HTMLDialogElement {
 }
 
 export async function openChamadoTimelineDrawer(ticketOrId: any): Promise<void> {
-  const resolved = resolverTicketAtual(ticketOrId);
-  if (!resolved) return;
+  let resolved = resolverTicketAtual(ticketOrId);
+  if (!resolved && ticketOrId !== null && ticketOrId !== undefined && ticketOrId !== '') {
+    const client = getSupabaseClient();
+    const idParam = typeof ticketOrId === 'object' ? ticketOrId.id : ticketOrId;
+    if (client && idParam !== undefined && idParam !== null && String(idParam).trim() !== '') {
+      try {
+        const { data, error } = await client
+          .from('pendencias_solicitacoes')
+          .select('*')
+          .eq('id', idParam)
+          .maybeSingle();
+        if (!error && data && typeof data === 'object') {
+          resolved = data;
+        }
+      } catch (err) {
+        console.warn('[TimelineDrawer] Falha ao buscar chamado por ID:', err);
+      }
+    }
+  }
+  if (!resolved) {
+    (window as any).OlymposApp?.showToast?.('Chamado não localizado ou indisponível para o seu perfil.', true);
+    return;
+  }
   activeTicket = resolved;
 
   const backdrop = ensureTimelineDrawerDom();
@@ -847,7 +868,14 @@ export async function openChamadoTimelineDrawer(ticketOrId: any): Promise<void> 
   const f15Host = document.getElementById('timelineF15AlmoxarifadoHost');
   if (f15Host) {
     void import('./chamados/chamadosAlmoxarifadoPatrimonio')
-      .then((m) => m.renderPainelAlmoxarifadoPatrimonioNoChamado(f15Host, resolved))
+      .then((m) =>
+        m.renderPainelAlmoxarifadoPatrimonioNoChamado(f15Host, resolved, {
+          onMutated: async () => {
+            await carregarComentariosPendencia(resolved.id);
+            renderTimelineFeed();
+          },
+        }),
+      )
       .catch((err) => {
         console.warn('[TimelineDrawer] Painel F15 indisponível:', err);
       });

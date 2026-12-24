@@ -211,6 +211,7 @@ const state = {
   materiaisChamados: [] as ChamadoMaterialRegistro[],
   f15BackendNotice: '' as string,
   desfechoTarget: null as ChamadoTrocaPatrimonialRegistro | null,
+  saidaChamadoTarget: null as ChamadoMaterialRegistro | null,
   escolas: [] as EscolaRef[],
   selectedIds: new Set<string>(),
   cartUnitarioIds: [] as string[],
@@ -934,14 +935,37 @@ function renderTabelaPendenciasChamados(): void {
   const loteById = new Map(state.lotes.map((l) => [l.id, l]));
   const podeBaixar = temPerm('inventario.baixar_ajustar');
   const podeMovimentar = temPerm('inventario.movimentar');
+  const podeReservar = temPerm('inventario.reservar_chamado') || podeMovimentar;
+  const q = ((document.getElementById('invSearchInput') as HTMLInputElement | null)?.value || '').trim().toLowerCase();
+
+  const trocasFiltradas = state.trocasChamados.filter((t) => {
+    if (!q) return true;
+    const def = itemById.get(t.item_defeituoso_id);
+    const sub = t.item_substituto_id ? itemById.get(t.item_substituto_id) : undefined;
+    const hay = [
+      t.pendencia_id,
+      t.codigo_inep,
+      t.item_defeituoso_codigo || def?.codigo_unico,
+      t.item_defeituoso_nome || def?.nome_detalhado,
+      t.item_substituto_codigo || sub?.codigo_unico,
+      t.item_substituto_nome || sub?.nome_detalhado,
+      t.motivo_troca,
+      t.laudo_tecnico,
+      labelStatusTrocaPatrimonial(t.status_confirmacao),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
 
   const trocasBody = document.getElementById('invTrocasPendentesTbody');
   if (trocasBody) {
-    if (state.trocasChamados.length === 0) {
+    if (trocasFiltradas.length === 0) {
       trocasBody.innerHTML =
-        '<tr><td colspan="6" style="text-align:center;padding:1.25rem;color:var(--text-muted);">Nenhuma troca patrimonial vinculada a chamados.</td></tr>';
+        `<tr><td colspan="6" style="text-align:center;padding:1.25rem;color:var(--text-muted);">${q ? 'Nenhuma troca encontrada para a busca atual.' : 'Nenhuma troca patrimonial vinculada a chamados.'}</td></tr>`;
     } else {
-      trocasBody.innerHTML = state.trocasChamados
+      trocasBody.innerHTML = trocasFiltradas
         .map((t) => {
           const def = itemById.get(t.item_defeituoso_id);
           const sub = t.item_substituto_id ? itemById.get(t.item_substituto_id) : undefined;
@@ -985,16 +1009,35 @@ function renderTabelaPendenciasChamados(): void {
     }
   }
 
+  const materiaisFiltrados = state.materiaisChamados.filter((m) => {
+    if (!q) return true;
+    const lt = loteById.get(m.lote_id);
+    const hay = [
+      m.pendencia_id,
+      m.codigo_lote || lt?.codigo_lote,
+      m.nome_item || lt?.nome_item,
+      m.remessa_codigo,
+      m.recebido_por_nome,
+      m.observacao,
+      labelStatusMaterialChamado(m.status_material),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+
   const matBody = document.getElementById('invMateriaisChamadosTbody');
   if (matBody) {
-    if (state.materiaisChamados.length === 0) {
+    if (materiaisFiltrados.length === 0) {
       matBody.innerHTML =
-        '<tr><td colspan="6" style="text-align:center;padding:1.25rem;color:var(--text-muted);">Nenhuma reserva ou falta de material registrada em chamados.</td></tr>';
+        `<tr><td colspan="6" style="text-align:center;padding:1.25rem;color:var(--text-muted);">${q ? 'Nenhuma reserva ou falta encontrada para a busca atual.' : 'Nenhuma reserva ou falta de material registrada em chamados.'}</td></tr>`;
     } else {
-      matBody.innerHTML = state.materiaisChamados
+      matBody.innerHTML = materiaisFiltrados
         .map((m) => {
           const lt = loteById.get(m.lote_id);
           const un = m.unidade_medida || lt?.unidade_medida || 'UN';
+          const saldoDisp = lt ? calcularSaldoDisponivelLote(lt).saldo_disponivel : 0;
           const badgeCls =
             m.status_material === 'FALTA_ESTOQUE'
               ? 'f15-badge--falta'
@@ -1004,6 +1047,10 @@ function renderTabelaPendenciasChamados(): void {
                   ? 'f15-badge--saida'
                   : 'f15-badge--muted';
           const podeSaida = podeMovimentar && m.status_material === 'RESERVADO';
+          const podePromover =
+            podeReservar &&
+            m.status_material === 'FALTA_ESTOQUE' &&
+            saldoDisp >= m.quantidade_solicitada;
           return `
             <tr>
               <td>
@@ -1011,13 +1058,15 @@ function renderTabelaPendenciasChamados(): void {
                 <div class="inv-submeta">${esc(m.nome_item || lt?.nome_item || 'Material')}</div>
               </td>
               <td><button type="button" class="btn btn-ghost btn-sm inv-btn-abrir-chamado" data-pendencia-id="${esc(m.pendencia_id)}">Abrir Chamado #${esc(m.pendencia_id)}</button></td>
-              <td>${esc(m.quantidade_solicitada)} ${esc(un)}</td>
+              <td>${esc(m.quantidade_solicitada)} ${esc(un)}${m.status_material === 'FALTA_ESTOQUE' && lt ? `<div class="inv-submeta">Disp.: ${esc(saldoDisp)} ${esc(un)}</div>` : ''}</td>
               <td><span class="f15-badge ${badgeCls}">${esc(labelStatusMaterialChamado(m.status_material))}</span></td>
               <td>${m.remessa_codigo ? `<span class="inv-code-pill">${esc(m.remessa_codigo)}</span>` : '—'}${m.recebido_por_nome ? `<div class="inv-submeta">${esc(m.recebido_por_nome)}</div>` : ''}</td>
               <td>${
                 podeSaida
                   ? `<button type="button" class="btn btn-primary btn-sm inv-btn-efetivar-saida-fila" data-registro-id="${esc(m.id)}">Efetivar Saída</button>`
-                  : '<span class="inv-submeta">—</span>'
+                  : podePromover
+                    ? `<button type="button" class="btn btn-secondary btn-sm inv-btn-promover-falta-fila" data-registro-id="${esc(m.id)}">Promover p/ Reserva</button>`
+                    : '<span class="inv-submeta">—</span>'
               }</td>
             </tr>
           `;
@@ -1477,7 +1526,8 @@ function abrirModalConsumivel(loteId: string): void {
   (document.getElementById('invConsLoteId') as HTMLInputElement).value = lote.id;
   const resEl = document.getElementById('invConsResumoText');
   if (resEl) {
-    resEl.textContent = `${lote.codigo_lote} — ${lote.nome_item} (Saldo atual: ${lote.saldo_atual_deposito} ${lote.unidade_medida})`;
+    const s = calcularSaldoDisponivelLote(lote);
+    resEl.textContent = `${lote.codigo_lote} — ${lote.nome_item} (Disponível: ${s.saldo_disponivel} | Físico: ${s.saldo_fisico} | Reservado: ${s.saldo_reservado} ${lote.unidade_medida})`;
   }
   openModal('modalInventarioConsumivelMov');
 }
@@ -1492,6 +1542,18 @@ async function handleSubmitConsumivel(e: Event): Promise<void> {
   const destNome = (document.getElementById('invConsDestinoNome') as HTMLInputElement).value.trim();
   const recebedor = (document.getElementById('invConsRecebedor') as HTMLInputElement).value.trim();
   const obs = (document.getElementById('invConsObs') as HTMLTextAreaElement).value.trim();
+
+  const lote = state.lotes.find((l) => l.id === loteId);
+  if (lote && tipo !== 'REPOSICAO_CONSUMIVEL') {
+    const saldo = calcularSaldoDisponivelLote(lote);
+    if (qtd > saldo.saldo_disponivel) {
+      toast(
+        `Saldo disponível insuficiente (disponível: ${saldo.saldo_disponivel}; físico: ${saldo.saldo_fisico}; reservado em chamados: ${saldo.saldo_reservado}).`,
+        true,
+      );
+      return;
+    }
+  }
 
   if (btn) btn.disabled = true;
   try {
@@ -1885,6 +1947,19 @@ async function gerarTermoRetroativoPorRemessa(remessaCodigo: string, triggerBtn?
 
   if (triggerBtn) triggerBtn.disabled = true;
   try {
+    const pendenciaIdVinculada = first.pendencia_id ?? null;
+    const ticketsMem = (window as any).OlymposSignals?.tickets?.peek?.() || [];
+    const chamadoRef = pendenciaIdVinculada
+      ? ticketsMem.find((t: any) => String(t.id) === String(pendenciaIdVinculada))
+      : null;
+    const chamadoProtocolo = pendenciaIdVinculada
+      ? String(chamadoRef?.numero_protocolo || `#${pendenciaIdVinculada}`)
+      : '';
+    const motivoBase = first.motivo_observacao || '';
+    const motivoComProtocolo = chamadoProtocolo
+      ? `${motivoBase ? `${motivoBase} — ` : ''}[Vínculo Chamado ${chamadoProtocolo}]`
+      : motivoBase;
+
     const termoRes = await gerarTermoEntregaDrive({
       remessaCodigo,
       tipoMovimentacao: MOV_LABELS[first.tipo_movimentacao] || first.tipo_movimentacao,
@@ -1894,8 +1969,10 @@ async function gerarTermoRetroativoPorRemessa(remessaCodigo: string, triggerBtn?
       destinoAmbiente: first.destino_ambiente || '',
       recebidoPorNome: first.recebido_por_nome || '',
       recebidoPorCargo: first.recebido_por_cargo || '',
-      motivoObservacao: first.motivo_observacao || '',
+      motivoObservacao: motivoComProtocolo,
       operadorNome: session?.nome || session?.email || 'Servidor SMEB',
+      pendenciaId: pendenciaIdVinculada,
+      chamadoProtocolo,
       itens: itensDocs
     });
     toast(`Termo Docs gerado e vinculado à remessa ${remessaCodigo}!`);
@@ -1935,16 +2012,21 @@ async function exportarInventarioXlsx(): Promise<void> {
     const consRows = sanitizeRowsForExport(
       state.lotes
         .filter((l) => l.modo_rastreio === 'CONSUMIVEL_QUANTITATIVO')
-        .map((l) => ({
-          'Código Lote': l.codigo_lote,
-          Material: l.nome_item,
-          Categoria: CATEGORIA_LABELS[l.categoria] || l.categoria,
-          Unidade: l.unidade_medida,
-          'Qtd. Entrada': l.quantidade_entrada,
-          'Saldo Depósito': l.saldo_atual_deposito,
-          'Estoque Mínimo': l.estoque_minimo,
-          'Data Entrada': fmtDataBr(l.data_entrada_deposito)
-        }))
+        .map((l) => {
+          const s = calcularSaldoDisponivelLote(l);
+          return {
+            'Código Lote': l.codigo_lote,
+            Material: l.nome_item,
+            Categoria: CATEGORIA_LABELS[l.categoria] || l.categoria,
+            Unidade: l.unidade_medida,
+            'Qtd. Entrada': l.quantidade_entrada,
+            'Saldo Depósito': s.saldo_fisico,
+            'Reservado em Chamados': s.saldo_reservado,
+            'Saldo Disponível': s.saldo_disponivel,
+            'Estoque Mínimo': s.estoque_minimo,
+            'Data Entrada': fmtDataBr(l.data_entrada_deposito)
+          };
+        })
     );
 
     const wb = XLSX.utils.book_new();
@@ -2021,8 +2103,17 @@ function bindEventsOnce(): void {
   document.querySelectorAll<HTMLElement>('[data-inv-close-modal]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.getAttribute('data-inv-close-modal');
+      if (target === 'modalInvEfetivarSaidaChamado') state.saidaChamadoTarget = null;
+      if (target === 'modalInvConfirmarDesfecho') state.desfechoTarget = null;
       if (target) closeModal(target);
     });
+  });
+
+  document.getElementById('modalInvEfetivarSaidaChamado')?.addEventListener('close', () => {
+    state.saidaChamadoTarget = null;
+  });
+  document.getElementById('modalInvConfirmarDesfecho')?.addEventListener('close', () => {
+    state.desfechoTarget = null;
   });
 
   document.getElementById('btnInvPublicEntrar')?.addEventListener('click', () => {
@@ -2132,29 +2223,102 @@ function bindEventsOnce(): void {
     if (saidaBtn?.dataset.registroId) {
       const registroId = saidaBtn.dataset.registroId;
       const mat = state.materiaisChamados.find((m) => m.id === registroId);
-      const session = (window as any).OlymposApp?.getSession?.();
-      const recebedor = String(mat?.recebido_por_nome || session?.nome || 'Setor de Engenharia').trim();
+      if (!mat) return;
+      state.saidaChamadoTarget = mat;
+      const lt = state.lotes.find((l) => l.id === mat.lote_id);
+      const resumo = document.getElementById('invSaidaChamadoResumo');
+      const recebedorInp = document.getElementById('invSaidaChamadoRecebedor') as HTMLInputElement | null;
+      const fb = document.getElementById('invSaidaChamadoFeedback');
+      if (resumo) {
+        resumo.innerHTML =
+          `<strong>Material:</strong> ${esc(mat.codigo_lote || lt?.codigo_lote || mat.lote_id)} — ${esc(mat.nome_item || lt?.nome_item || 'Material')}<br/>` +
+          `<strong>Chamado:</strong> #${esc(mat.pendencia_id)} • <strong>Quantidade reservada:</strong> ${esc(mat.quantidade_solicitada)} ${esc(mat.unidade_medida || lt?.unidade_medida || 'UN')}`;
+      }
+      if (recebedorInp) recebedorInp.value = mat.recebido_por_nome || '';
+      if (fb) {
+        fb.textContent = '';
+        fb.classList.add('hidden');
+      }
+      openModal('modalInvEfetivarSaidaChamado');
+      recebedorInp?.focus();
+      return;
+    }
+
+    const promoverBtn = target.closest('.inv-btn-promover-falta-fila') as HTMLButtonElement | null;
+    if (promoverBtn?.dataset.registroId) {
+      const registroId = promoverBtn.dataset.registroId;
+      const mat = state.materiaisChamados.find((m) => m.id === registroId);
+      if (!mat) return;
       void (async () => {
-        saidaBtn.disabled = true;
+        promoverBtn.disabled = true;
         try {
           const sb = getSb();
-          const { data, error } = await sb.rpc('rpc_chamado_efetivar_saida_material', {
-            p_registro_id: registroId,
-            p_recebido_por: recebedor,
+          const { data, error } = await sb.rpc('rpc_chamado_reservar_ou_apontar_falta_material', {
+            p_payload: {
+              pendencia_id: mat.pendencia_id,
+              lote_id: mat.lote_id,
+              quantidade: mat.quantidade_solicitada,
+              observacao: mat.observacao || null,
+            },
           });
           if (error) throw error;
-          toast(
-            (data as any)?.remessa_codigo
-              ? `Saída efetivada — Remessa ${(data as any).remessa_codigo}.`
-              : 'Saída física efetivada.',
-          );
+          if ((data as any)?.status_material === 'RESERVADO' && !(data as any)?.duplicado) {
+            toast(`Falta do chamado #${mat.pendencia_id} promovida para reserva ativa.`);
+          } else if ((data as any)?.duplicado) {
+            toast('Pedido equivalente já está ativo neste chamado.');
+          } else {
+            toast('Saldo ainda insuficiente para reservar este pedido.', true);
+          }
           await carregarDadosCompletos();
         } catch (err: any) {
-          toast(traduzirErroSqlB4(err, 'saida').mensagem, true);
+          toast(traduzirErroSqlB4(err, 'materiais').mensagem, true);
         } finally {
-          saidaBtn.disabled = false;
+          promoverBtn.disabled = false;
         }
       })();
+    }
+  });
+
+  document.getElementById('formInvEfetivarSaidaChamado')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const mat = state.saidaChamadoTarget;
+    if (!mat) return;
+    const recebedor = (document.getElementById('invSaidaChamadoRecebedor') as HTMLInputElement | null)?.value.trim() || '';
+    const fb = document.getElementById('invSaidaChamadoFeedback');
+    const btn = document.getElementById('btnInvSaidaChamadoSubmit') as HTMLButtonElement | null;
+    if (recebedor.length < 3 || recebedor.length > 150) {
+      if (fb) {
+        fb.textContent = 'Informe o nome do recebedor com 3 a 150 caracteres.';
+        fb.classList.remove('hidden');
+      }
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const sb = getSb();
+      const { data, error } = await sb.rpc('rpc_chamado_efetivar_saida_material', {
+        p_registro_id: mat.id,
+        p_recebido_por: recebedor,
+      });
+      if (error) throw error;
+      state.saidaChamadoTarget = null;
+      closeModal('modalInvEfetivarSaidaChamado');
+      const remessa = String((data as any)?.remessa_codigo || '');
+      if ((data as any)?.duplicado) {
+        toast(remessa ? `Saída já havia sido efetivada (Remessa ${remessa}).` : 'Saída já havia sido efetivada.');
+      } else {
+        toast(remessa ? `Saída efetivada — Remessa ${remessa}.` : 'Saída física efetivada.');
+      }
+      await carregarDadosCompletos();
+    } catch (err: any) {
+      const msg = traduzirErroSqlB4(err, 'saida').mensagem;
+      if (fb) {
+        fb.textContent = msg;
+        fb.classList.remove('hidden');
+      }
+      toast(msg, true);
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
@@ -2176,7 +2340,7 @@ function bindEventsOnce(): void {
     if (btn) btn.disabled = true;
     try {
       const sb = getSb();
-      const { error } = await sb.rpc('rpc_chamado_confirmar_desfecho_patrimonial', {
+      const { data, error } = await sb.rpc('rpc_chamado_confirmar_desfecho_patrimonial', {
         p_troca_id: troca.id,
         p_decisao: decisao,
         p_laudo: laudo,
@@ -2184,11 +2348,15 @@ function bindEventsOnce(): void {
       if (error) throw error;
       state.desfechoTarget = null;
       closeModal('modalInvConfirmarDesfecho');
-      toast(
-        decisao === 'CONFIRMAR_BAIXA'
-          ? 'Baixa patrimonial definitiva confirmada com laudo.'
-          : 'Equipamento retornado ao estoque com laudo.',
-      );
+      if ((data as any)?.duplicado) {
+        toast('Este desfecho patrimonial já havia sido confirmado.');
+      } else if (decisao === 'CONFIRMAR_BAIXA') {
+        toast('Baixa patrimonial definitiva confirmada com laudo.');
+      } else if (decisao === 'CANCELAR') {
+        toast('Troca patrimonial cancelada: bem devolvido à lotação de origem e substituto ao depósito.');
+      } else {
+        toast('Equipamento retornado ao estoque com laudo.');
+      }
       await carregarDadosCompletos();
     } catch (err: any) {
       const msg = traduzirErroSqlB4(err, 'desfecho').mensagem;
@@ -2204,8 +2372,8 @@ function bindEventsOnce(): void {
 
   restaurarFiltrosInventario();
 
-  ['invSearchInput', 'invFilterStatus', 'invFilterCategoria', 'invFilterLotacao', 'invFilterEstado'].forEach((id) => {
-    document.getElementById(id)?.addEventListener('input', () => renderAllTables());
+  document.getElementById('invSearchInput')?.addEventListener('input', () => renderAllTables());
+  ['invFilterStatus', 'invFilterCategoria', 'invFilterLotacao', 'invFilterEstado'].forEach((id) => {
     document.getElementById(id)?.addEventListener('change', () => renderAllTables());
   });
 

@@ -222,4 +222,174 @@ test.describe('Onda F15 (Ciclo 3) — Chamados ↔ Almoxarifado e Inventário', 
 
     expect(pageErrors).toEqual([]);
   });
+
+  test('4. Alinhamento à 092: reposição, promoção 1-clique Falta → Reserva, saída via modal e abertura fria do chamado', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await setupOlymposE2EContext(page, {
+      pendenciasChamados: [
+        {
+          id: 7004,
+          numero_protocolo: 'MAN-2026-7004',
+          setor: 'ENGENHARIA',
+          setor_codigo: 'ENGENHARIA',
+          status: 'EM_ANALISE',
+          categoria_operacional: 'MANUTENCAO_ESCOLAR',
+          assunto_tipo: 'Reposição de cabo elétrico bloco B',
+          justificativa: 'Aguardando chegada de rolos no almoxarifado.',
+          codigo_inep: '24052248',
+          escola_id: 'esc_001',
+          criado_em: '2026-12-21T09:00:00Z',
+        },
+      ],
+      inventarioLotes: [
+        {
+          id: 'lote-f15-4',
+          codigo_lote: 'CON-2026-0404',
+          nome_item: 'Cabo Elétrico 4mm (Rolo 100m)',
+          categoria: 'FERRAMENTA',
+          modo_rastreio: 'CONSUMIVEL_QUANTITATIVO',
+          unidade_medida: 'RL',
+          quantidade_entrada: 2,
+          saldo_atual_deposito: 2,
+          saldo_reservado_deposito: 0,
+          estoque_minimo: 1,
+          data_entrada_deposito: '2026-12-01',
+        },
+      ],
+    });
+
+    // Registra FALTA_ESTOQUE (solicitado 5 > disponível 2)
+    await page.goto('/#chamados');
+    await page.evaluate(async () => {
+      await (window as any).OlymposChamadosTimeline?.open(7004);
+    });
+    await page.selectOption('#f15MatLoteSelect', 'lote-f15-4');
+    await page.fill('#f15MatQuantidade', '5');
+    await page.click('#f15BtnSolicitarMat');
+    await expect(page.locator('#f15KpiFalta')).toHaveText('1');
+    await page.keyboard.press('Escape');
+
+    // Repõe +5 unidades no Inventário (saldo físico vai a 7) e promove a falta pela aba Trocas e reservas
+    await page.goto('/#inventario');
+    await page.click('[data-inv-tab="consumiveis"]');
+    await page.locator('.inv-btn-cons-mov').first().click();
+    await page.selectOption('#invConsTipo', 'REPOSICAO_CONSUMIVEL');
+    await page.fill('#invConsQuantidade', '5');
+    await page.click('#btnInvConsSubmit');
+    await expect(page.locator('#invLotesTbody')).toContainText('7 RL disponível');
+
+    await page.click('[data-inv-tab="pendencias-chamados"]');
+    await page.fill('#invSearchInput', '7004');
+    await expect(page.locator('#invMateriaisChamadosTbody')).toContainText('Em Falta');
+    await page.locator('.inv-btn-promover-falta-fila').first().click();
+    await expect(page.locator('#invMateriaisChamadosTbody')).toContainText('Reservado p/ Chamado');
+
+    // Cancelar o modal preserva a reserva; reabrir e confirmar com nome manual conclui a saída
+    await page.locator('.inv-btn-efetivar-saida-fila').first().click();
+    const modalSaida = page.locator('#modalInvEfetivarSaidaChamado');
+    await expect(modalSaida).toBeVisible();
+    await modalSaida.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(modalSaida).not.toBeVisible();
+    await expect(page.locator('#invMateriaisChamadosTbody')).toContainText('Reservado p/ Chamado');
+
+    await page.locator('.inv-btn-efetivar-saida-fila').first().click();
+    await expect(modalSaida).toBeVisible();
+    await page.fill('#invSaidaChamadoRecebedor', 'Mariana Engenharia');
+    await page.click('#btnInvSaidaChamadoSubmit');
+    await expect(modalSaida).not.toBeVisible();
+    await expect(page.locator('#invMateriaisChamadosTbody')).toContainText('Saída Efetivada');
+    await expect(page.locator('#invMateriaisChamadosTbody')).toContainText('Mariana Engenharia');
+
+    // Abertura fria do chamado diretamente da aba Trocas e reservas
+    await page.reload();
+    await page.goto('/#inventario');
+    await page.click('[data-inv-tab="pendencias-chamados"]');
+    await page.locator('.inv-btn-abrir-chamado').first().click();
+    await expect(page.locator('#chamadoTimelineDrawer')).toBeVisible();
+    await expect(page.locator('#timelineDrawerProtocolo')).toContainText('MAN-2026-7004');
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('5. Aceite B4 (093): cancelar troca patrimonial com laudo restaura lotação de origem e devolve substituto ao depósito', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await setupOlymposE2EContext(page, {
+      pendenciasChamados: [
+        {
+          id: 7005,
+          numero_protocolo: 'MAN-2026-7005',
+          setor: 'ENGENHARIA',
+          setor_codigo: 'ENGENHARIA',
+          status: 'EM_ANALISE',
+          categoria_operacional: 'MANUTENCAO_ESCOLAR',
+          assunto_tipo: 'Troca de impressora da secretaria',
+          codigo_inep: '24052248',
+          escola_id: 'esc_001',
+          criado_em: '2026-12-22T09:00:00Z',
+        },
+      ],
+      inventarioItens: [
+        {
+          id: 'item-def-5',
+          codigo_unico: 'SMEB-PAT-2026-00701',
+          nome_detalhado: 'Impressora Laser Sala Secretaria',
+          categoria: 'INFORMATICA',
+          estado_conservacao: 'BOM',
+          status_item: 'ALOCADO',
+          lotacao_atual_escola_id: 'esc_001',
+          lotacao_atual_nome: 'E.M. Adele de Oliveira',
+        },
+        {
+          id: 'item-sub-5',
+          codigo_unico: 'SMEB-PAT-2026-00702',
+          nome_detalhado: 'Impressora Laser Reserva',
+          categoria: 'INFORMATICA',
+          estado_conservacao: 'NOVO',
+          status_item: 'EM_ESTOQUE',
+          lotacao_atual_escola_id: null,
+          lotacao_atual_nome: 'Depósito Central SMEB',
+        },
+      ],
+    });
+
+    await page.goto('/#chamados');
+    await page.evaluate(async () => {
+      await (window as any).OlymposChamadosTimeline?.open(7005);
+    });
+    await page.selectOption('#f15TrocaDefeituosoSelect', 'item-def-5');
+    await page.selectOption('#f15TrocaSubstitutoSelect', 'item-sub-5');
+    await page.fill('#f15TrocaMotivo', 'Suspeita de falha de fusor em teste');
+    await page.click('#f15BtnRegistrarTroca');
+    await expect(page.locator('#f15DrawerDetails')).toContainText('Pendente de Confirmação');
+    await expect(page.locator('.f15-btn-desfecho[data-decisao="CANCELAR"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.goto('/#inventario');
+    await page.click('[data-inv-tab="pendencias-chamados"]');
+    await page.locator('.inv-btn-confirmar-desfecho').first().click();
+    const modal = page.locator('#modalInvConfirmarDesfecho');
+    await expect(modal).toBeVisible();
+    await page.selectOption('#invDesfechoDecisao', 'CANCELAR');
+    await page.fill('#invDesfechoLaudo', 'Falha era apenas cabo de energia; troca cancelada após teste.');
+    await page.click('#btnInvDesfechoSubmit');
+    await expect(modal).not.toBeVisible();
+    await expect(page.locator('#invTrocasPendentesTbody')).toContainText('Cancelada');
+
+    await page.click('[data-inv-tab="itens"]');
+    const rowDef = page.locator('#invItensTbody tr', { hasText: 'SMEB-PAT-2026-00701' });
+    const rowSub = page.locator('#invItensTbody tr', { hasText: 'SMEB-PAT-2026-00702' });
+    await expect(rowDef).toContainText('Alocado');
+    await expect(rowSub).toContainText('Em Estoque');
+    await expect(rowSub).toContainText('Depósito Central SMEB');
+
+    expect(pageErrors).toEqual([]);
+  });
 });
