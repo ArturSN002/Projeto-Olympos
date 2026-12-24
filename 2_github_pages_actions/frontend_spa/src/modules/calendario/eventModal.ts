@@ -22,6 +22,14 @@ import {
   salvarListaAgendaCustom,
 } from './grid';
 import { closeModal, openModal } from '../../core/modalManager';
+import {
+  TipoImpactoOperacional,
+  isEventoFormacao,
+  isImpactoTransporte,
+  normalizarTipoImpacto,
+  parseCodigosInepTexto,
+  rotuloTipoImpacto,
+} from '../f16Contratos';
 
 export interface AgendaFormInput {
   id?: string;
@@ -38,6 +46,20 @@ export interface AgendaFormInput {
   icone?: string;
   status?: string;
   concluidoEm?: string | null;
+  tipoImpactoOperacional?: TipoImpactoOperacional | string;
+  cargaHorariaHoras?: number | string | null;
+  dataRetornoNormal?: string | null;
+  codigosInepAfetados?: string[] | string;
+}
+
+export function sincronizarCamposImpactoForm(): void {
+  const tipo = (document.getElementById('agendaTipoImpacto') as HTMLSelectElement | null)?.value || 'NENHUM';
+  const chWrap = document.getElementById('agendaCargaHorariaWrap');
+  const retWrap = document.getElementById('agendaDataRetornoNormalWrap');
+  const ehForm = isEventoFormacao(tipo);
+  const ehTransp = isImpactoTransporte(tipo);
+  chWrap?.classList.toggle('hidden', !ehForm);
+  retWrap?.classList.toggle('hidden', !ehTransp);
 }
 
 export function fecharModalFormAgenda(): void {
@@ -73,6 +95,10 @@ export function abrirModalFormAgenda(state: CalendarioState, evOuData?: string |
   const catIn = document.getElementById('agendaCategoria') as HTMLSelectElement | null;
   const localIn = document.getElementById('agendaLocal') as HTMLInputElement | null;
   const descIn = document.getElementById('agendaDescricao') as HTMLTextAreaElement | null;
+  const impactIn = document.getElementById('agendaTipoImpacto') as HTMLSelectElement | null;
+  const retornoIn = document.getElementById('agendaDataRetornoNormal') as HTMLInputElement | null;
+  const chIn = document.getElementById('agendaCargaHoraria') as HTMLInputElement | null;
+  const inepIn = document.getElementById('agendaCodigosInep') as HTMLInputElement | null;
 
   let eventoEncontrado: CalendarioEvento | null | undefined = null;
   if (typeof evOuData === 'string' && evOuData.indexOf('age_') === 0) {
@@ -97,6 +123,19 @@ export function abrirModalFormAgenda(state: CalendarioState, evOuData?: string |
     if (catIn && eventoEncontrado.categoria) catIn.value = eventoEncontrado.categoria;
     if (localIn) localIn.value = eventoEncontrado.local || '';
     if (descIn) descIn.value = eventoEncontrado.descricao || '';
+    if (impactIn) impactIn.value = normalizarTipoImpacto(eventoEncontrado.tipoImpactoOperacional);
+    if (retornoIn) retornoIn.value = eventoEncontrado.dataRetornoNormal || '';
+    if (chIn) {
+      chIn.value =
+        eventoEncontrado.cargaHorariaHoras !== null && eventoEncontrado.cargaHorariaHoras !== undefined
+          ? String(eventoEncontrado.cargaHorariaHoras)
+          : '';
+    }
+    if (inepIn) {
+      inepIn.value = Array.isArray(eventoEncontrado.codigosInepAfetados)
+        ? eventoEncontrado.codigosInepAfetados.join(', ')
+        : '';
+    }
   } else {
     if (tituloModal) tituloModal.textContent = 'Novo Evento da Agenda Intersetorial';
     if (btnExcluir) {
@@ -112,7 +151,12 @@ export function abrirModalFormAgenda(state: CalendarioState, evOuData?: string |
     if (dataInicioIn) dataInicioIn.value = dataPadrao;
     if (dataFimIn) dataFimIn.value = dataPadrao;
     if (horarioIn) horarioIn.value = '09:00 - 11:30';
+    if (impactIn) impactIn.value = 'NENHUM';
+    if (retornoIn) retornoIn.value = '';
+    if (chIn) chIn.value = '';
+    if (inepIn) inepIn.value = '';
   }
+  sincronizarCamposImpactoForm();
 
   if (!(document.getElementById('agendaEventoId') as HTMLInputElement | null)?.value) {
     window.OlymposDraftGuard?.bindFormDraft?.({
@@ -229,8 +273,13 @@ export function abrirModalDetalhesDia(state: CalendarioState, dataStr: string): 
       html += '    <span class="cal-modal-event-icon">' + evIconSvg + '</span>';
       html += '    <div style="flex:1;">';
       html += '      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">';
-      html += '        <div><span class="cal-pill-badge ' + ev.categoria + '">' + formatarCategoriaLabel(ev.categoria) + '</span>' + statusBadge + '</div>';
-      html += '        <div style="display:flex; gap:6px;">';
+      const impactNorm = normalizarTipoImpacto(ev.tipoImpactoOperacional);
+      const impactBadge =
+        impactNorm !== 'NENHUM'
+          ? '<span class="f16-cal-impact-badge">' + escapeHtml(rotuloTipoImpacto(impactNorm)) + '</span>'
+          : '';
+      html += '        <div><span class="cal-pill-badge ' + ev.categoria + '">' + formatarCategoriaLabel(ev.categoria) + '</span>' + statusBadge + impactBadge + '</div>';
+      html += '        <div style="display:flex; gap:6px; flex-wrap:wrap;">';
       if (isCustom) {
         if (isConcluido) {
           html +=
@@ -265,7 +314,25 @@ export function abrirModalDetalhesDia(state: CalendarioState, dataStr: string): 
       if (ev.horario) html += '    <div><strong>Horário:</strong> ' + escapeHtml(ev.horario) + '</div>';
       if (ev.local) html += '    <div><strong>Local:</strong> ' + escapeHtml(ev.local) + '</div>';
       if (ev.bimestre) html += '    <div><strong>Bimestre:</strong> ' + ev.bimestre + 'º Bimestre</div>';
+      if (ev.cargaHorariaHoras) html += '    <div><strong>Carga horária:</strong> ' + escapeHtml(String(ev.cargaHorariaHoras)) + 'h</div>';
+      if (ev.dataRetornoNormal) html += '    <div><strong>Retorno normal:</strong> ' + escapeHtml(ev.dataRetornoNormal) + '</div>';
       html += '  </div>';
+      if (isCustom && (isImpactoTransporte(impactNorm) || isEventoFormacao(impactNorm))) {
+        html += '  <div class="f16-cal-bridge-actions" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">';
+        if (isImpactoTransporte(impactNorm)) {
+          html +=
+            '    <button type="button" class="btn btn-secondary btn-sm btn-f16-notificar-transporte" data-evento-id="' +
+            escapeAttr(ev.id) +
+            '" style="font-size:11.5px; padding:4px 10px;">Notificar Transporte (Mural)</button>';
+        }
+        if (isEventoFormacao(impactNorm)) {
+          html +=
+            '    <button type="button" class="btn btn-secondary btn-sm btn-f16-abrir-formacao" data-evento-id="' +
+            escapeAttr(ev.id) +
+            '" style="font-size:11.5px; padding:4px 10px;">Presenças e Certificados</button>';
+        }
+        html += '  </div>';
+      }
       html += '</div>';
     });
   }
@@ -305,6 +372,32 @@ export function abrirModalDetalhesDia(state: CalendarioState, dataStr: string): 
   html += '</div>';
 
   bodyEl.innerHTML = html;
+  bodyEl.querySelectorAll<HTMLButtonElement>('.btn-f16-notificar-transporte').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const evtId = btn.dataset.eventoId || '';
+      const alvo = obterEventosAgendaCustom().find((e) => e.id === evtId);
+      if (!alvo) return;
+      void import('./calendarioTransporteMuralBridge')
+        .then((m) => m.abrirModalAvisoTransporteCalendario(alvo))
+        .catch((err) => {
+          console.warn('[Calendario] Falha ao abrir ponte Transporte/Mural:', err);
+          window.OlymposApp?.showToast?.('Não foi possível abrir o assistente do Mural do Transporte.', true);
+        });
+    });
+  });
+  bodyEl.querySelectorAll<HTMLButtonElement>('.btn-f16-abrir-formacao').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const evtId = btn.dataset.eventoId || '';
+      if (!evtId) return;
+      try {
+        sessionStorage.setItem('olympos_f16_evento_formacao_id', evtId);
+      } catch {
+        // Ignora restrição de sessionStorage
+      }
+      fecharModalDetalhesDia(state);
+      window.location.hash = '#certificados';
+    });
+  });
   if (!modal.dataset.calCloseBound) {
     modal.dataset.calCloseBound = '1';
     modal.addEventListener('close', () => {
@@ -363,6 +456,14 @@ export function salvarEventoAgenda(
   const catNorm = evento.categoria || 'agenda_intersetorial';
   const corCategoria = obterCorCategoriaEvento(catNorm);
   const corFinal = evento.cor && evento.cor !== '#8B5CF6' ? evento.cor : corCategoria;
+  const impactoNorm = normalizarTipoImpacto(evento.tipoImpactoOperacional);
+  const chNum =
+    evento.cargaHorariaHoras !== null && evento.cargaHorariaHoras !== undefined && String(evento.cargaHorariaHoras).trim() !== ''
+      ? Math.round(Number(String(evento.cargaHorariaHoras).replace(',', '.')) * 10) / 10
+      : null;
+  const inepArr = Array.isArray(evento.codigosInepAfetados)
+    ? parseCodigosInepTexto(evento.codigosInepAfetados.join(','))
+    : parseCodigosInepTexto(evento.codigosInepAfetados);
 
   const dadosNormalizados: CalendarioEvento = {
     id: id || 'age_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
@@ -383,6 +484,10 @@ export function salvarEventoAgenda(
     status: evento.status || 'PENDENTE',
     concluidoEm: evento.concluidoEm || null,
     updated_at: agoraIso,
+    tipoImpactoOperacional: impactoNorm,
+    cargaHorariaHoras: isEventoFormacao(impactoNorm) && chNum && Number.isFinite(chNum) && chNum > 0 ? chNum : null,
+    dataRetornoNormal: isImpactoTransporte(impactoNorm) && evento.dataRetornoNormal ? String(evento.dataRetornoNormal).trim() : null,
+    codigosInepAfetados: inepArr,
   };
 
   const idx = lista.findIndex((e) => e.id === dadosNormalizados.id);
@@ -413,6 +518,13 @@ export function salvarEventoAgenda(
 
   if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
     window.OlymposApp.showToast('Evento "' + dadosNormalizados.titulo + '" registrado com sucesso na Agenda!');
+  }
+  if (isImpactoTransporte(dadosNormalizados.tipoImpactoOperacional)) {
+    void import('./calendarioTransporteMuralBridge')
+      .then((m) => m.abrirModalAvisoTransporteCalendario(dadosNormalizados))
+      .catch((err) => {
+        console.warn('[Calendario] Falha ao abrir assistente de aviso ao Transporte:', err);
+      });
   }
   return true;
 }

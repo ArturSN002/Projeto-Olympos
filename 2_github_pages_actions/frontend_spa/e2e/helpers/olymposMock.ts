@@ -137,6 +137,8 @@ export interface OlymposE2EContextOptions {
   inventarioItens?: Array<Record<string, unknown>>;
   inventarioLotes?: Array<Record<string, unknown>>;
   simulateB4Pending?: boolean;
+  simulateB5Pending?: boolean;
+  calendarioAgenda?: Array<Record<string, unknown>>;
   pssEditais?: Array<Record<string, unknown>>;
   deviceTrustDevices?: Array<Record<string, unknown>>;
   failRestCalls?: boolean;
@@ -522,6 +524,12 @@ export async function setupOlymposE2EContext(
 
   const mockTranspNotificacoesLog: Array<Record<string, unknown>> = [];
 
+  const mockCalendarioAgenda: Array<Record<string, unknown>> = options.calendarioAgenda
+    ? options.calendarioAgenda.map((e) => ({ ...e }))
+    : [];
+  const mockFormacaoParticipacoes: Array<Record<string, any>> = [];
+  const mockFormacaoCertificados: Map<string, Record<string, any>> = new Map();
+
   const mockTranspLgpdTitulares: Array<Record<string, unknown>> = [
     {
       estudante_id: 'est-aud-1',
@@ -603,6 +611,57 @@ export async function setupOlymposE2EContext(
         });
       }
       return jsonOk({ ok: true });
+    }
+
+    if (pathname === '/functions/v1/formacoes-certificados' && req.method() === 'POST') {
+      if (options.simulateB5Pending) {
+        return jsonErr(404, '404', 'Function formacoes-certificados not found');
+      }
+      const body = (req.postDataJSON?.() || {}) as {
+        evento_calendario_id?: string;
+        certificados?: Array<{ participacao_id: string; cert_token_ecdsa: string; pdf_base64: string }>;
+      };
+      const evtId = String(body.evento_calendario_id || '');
+      const evt = mockCalendarioAgenda.find((e) => String(e.id) === evtId);
+      const lista = Array.isArray(body.certificados) ? body.certificados : [];
+      if (!evt) return jsonErr(404, 'P0002', 'Evento de formação não encontrado.');
+      if (lista.length === 0 || lista.length > 15) {
+        return jsonErr(422, '22023', 'Envie entre 1 e 15 certificados por lote.');
+      }
+      const out: Array<Record<string, unknown>> = [];
+      for (const c of lista) {
+        const part = mockFormacaoParticipacoes.find((p) => p.id === c.participacao_id);
+        if (!part || part.status_inscricao !== 'INSCRITO' || part.status_presenca !== 'PRESENTE_VALIDADO') {
+          return jsonErr(422, '22023', 'Participante não elegível para emissão.');
+        }
+        const certId = `SMEB-FORM-${String(part.id).replace(/-/g, '')}`;
+        if (mockFormacaoCertificados.has(certId)) {
+          const prev = mockFormacaoCertificados.get(certId)!;
+          out.push({ participacao_id: part.id, cert_id: certId, pdf_sha256: prev.pdf_sha256, emitido_em: prev.emitido_em, duplicado: true });
+          continue;
+        }
+        const emitidoEm = new Date().toISOString();
+        const rec = {
+          cert_id: certId,
+          participacao_id: part.id,
+          cert_token_ecdsa: c.cert_token_ecdsa,
+          pdf_base64: c.pdf_base64,
+          pdf_sha256: `sha256-${certId.slice(-8)}`,
+          evento: {
+            id: evt.id,
+            titulo: evt.titulo,
+            data_inicio: evt.data_inicio,
+            data_fim: evt.data_fim,
+            carga_horaria_horas: Number(evt.carga_horaria_horas || 0),
+          },
+          emitido_em: emitidoEm,
+        };
+        mockFormacaoCertificados.set(certId, rec);
+        part.cert_id = certId;
+        part.emitido_em = emitidoEm;
+        out.push({ participacao_id: part.id, cert_id: certId, pdf_sha256: rec.pdf_sha256, emitido_em: emitidoEm, duplicado: false });
+      }
+      return jsonOk({ ok: true, certificados: out });
     }
 
     if (pathname === '/functions/v1/device-trust') {
@@ -1236,6 +1295,207 @@ export async function setupOlymposE2EContext(
         ],
       });
     }
+    if (pathname === '/rest/v1/calendario_agenda') {
+      if (req.method() === 'POST' || req.method() === 'PATCH') {
+        const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+        const idx = mockCalendarioAgenda.findIndex((e) => String(e.id) === String(body.id));
+        if (idx >= 0) {
+          mockCalendarioAgenda[idx] = { ...mockCalendarioAgenda[idx], ...body };
+          return jsonOk([mockCalendarioAgenda[idx]]);
+        }
+        mockCalendarioAgenda.push(body);
+        return jsonOk([body]);
+      }
+      let out = [...mockCalendarioAgenda];
+      const anoFilter = url.searchParams.get('ano');
+      if (anoFilter?.startsWith('eq.')) {
+        const ano = Number(anoFilter.slice(3));
+        out = out.filter((e) => Number(e.ano) === ano);
+      }
+      const impactFilter = url.searchParams.get('tipo_impacto_operacional');
+      if (impactFilter?.startsWith('eq.')) {
+        const imp = impactFilter.slice(3);
+        out = out.filter((e) => String(e.tipo_impacto_operacional || 'NENHUM') === imp);
+      }
+      return jsonOk(out);
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_calendario_publicar_aviso_transporte_revisado') {
+      if (options.simulateB5Pending) {
+        return jsonErr(404, '42883', 'function rpc_calendario_publicar_aviso_transporte_revisado does not exist');
+      }
+      const raw = (req.postDataJSON?.() || {}) as { p_payload?: Record<string, any> };
+      const p = raw.p_payload || {};
+      const rotasIds = Array.isArray(p.rotas_afetadas_ids) ? p.rotas_afetadas_ids.map(String) : [];
+      if (rotasIds.length === 0) {
+        return jsonErr(400, '22023', 'Selecione ao menos uma rota afetada.');
+      }
+      const existente = mockTranspMuralAvisos.find((a) => String(a.evento_calendario_id || '') === String(p.evento_calendario_id || ''));
+      if (existente) {
+        return jsonOk({
+          ok: true,
+          aviso_id: existente.id,
+          status_moderacao: existente.status_moderacao,
+          expira_em: existente.expira_em,
+          operacao_volta_normal_em: existente.operacao_volta_normal_em,
+          duplicado: true,
+        });
+      }
+      const evt = mockCalendarioAgenda.find((e) => String(e.id) === String(p.evento_calendario_id || ''));
+      const origem = evt?.tipo_impacto_operacional === 'CALENDARIO_UNIVERSITARIO'
+        ? 'UNIVERSITARIO'
+        : evt?.tipo_impacto_operacional === 'FERIADO_MUNICIPAL'
+          ? 'FERIADO_MUNICIPAL'
+          : 'OPERACIONAL_TRANSPORTE';
+      const avisoId = `mural-cal-${mockTranspMuralAvisos.length + 1}`;
+      const retornoIso = String(p.operacao_volta_normal_em || new Date(Date.now() + 86400000).toISOString());
+      const rotasObjs = mockTranspRotas
+        .filter((r) => rotasIds.includes(String(r.id)))
+        .map((r) => ({ id: r.id, codigo: r.codigo, nome: r.nome }));
+      mockTranspMuralAvisos.unshift({
+        id: avisoId,
+        evento_calendario_id: p.evento_calendario_id,
+        origem_calendario: origem,
+        rota_id: rotasIds[0] || null,
+        rota_nome: rotasObjs[0]?.nome || null,
+        rotas_afetadas_ids: rotasIds,
+        rotas_afetadas: rotasObjs,
+        semana_id: '2026-W52',
+        categoria: 'CALENDARIO',
+        titulo: String(p.titulo || ''),
+        texto: String(p.texto || ''),
+        autor_papel: 'STAFF_SMEB',
+        autor_exibicao: 'Calendário SMEB',
+        status_moderacao: 'APROVADA',
+        fixado: false,
+        ativo: true,
+        votos_positivos: 0,
+        votos_negativos: 0,
+        expira_em: retornoIso.slice(0, 10),
+        operacao_volta_normal_em: retornoIso,
+        criado_em: new Date().toISOString(),
+      });
+      return jsonOk({
+        ok: true,
+        aviso_id: avisoId,
+        status_moderacao: 'APROVADA',
+        expira_em: retornoIso.slice(0, 10),
+        operacao_volta_normal_em: retornoIso,
+        duplicado: false,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_formacao_registrar_inscricoes_lote') {
+      if (options.simulateB5Pending) {
+        return jsonErr(404, '42883', 'function rpc_formacao_registrar_inscricoes_lote does not exist');
+      }
+      const raw = (req.postDataJSON?.() || {}) as { p_evento_id?: string; p_inscricoes?: Array<Record<string, any>> };
+      const evtId = String(raw.p_evento_id || '');
+      const itens = Array.isArray(raw.p_inscricoes) ? raw.p_inscricoes : [];
+      for (const it of itens) {
+        const idx = mockFormacaoParticipacoes.findIndex((p) => p.id === it.id);
+        const rec = {
+          id: String(it.id),
+          evento_calendario_id: evtId,
+          nome_participante: String(it.nome_participante || ''),
+          email_institucional_ou_contato: it.email_institucional_ou_contato || null,
+          codigo_inep_lotacao: it.codigo_inep_lotacao || null,
+          status_inscricao: String(it.status_inscricao || 'INSCRITO'),
+          status_presenca: 'PENDENTE_VALIDACAO',
+          frequencia_percentual: null,
+          identificador_hash: `HASH_${String(it.id).slice(0, 8).toUpperCase()}`,
+          cert_id: null,
+          emitido_em: null,
+        };
+        if (idx >= 0) mockFormacaoParticipacoes[idx] = { ...mockFormacaoParticipacoes[idx], ...rec };
+        else mockFormacaoParticipacoes.push(rec);
+      }
+      return jsonOk({ ok: true, processadas: itens.length });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_formacao_listar_participacoes') {
+      if (options.simulateB5Pending) {
+        return jsonErr(404, '42883', 'function rpc_formacao_listar_participacoes does not exist');
+      }
+      const raw = (req.postDataJSON?.() || {}) as { p_evento_id?: string };
+      const evtId = String(raw.p_evento_id || '');
+      return jsonOk({
+        ok: true,
+        participacoes: mockFormacaoParticipacoes.filter((p) => p.evento_calendario_id === evtId),
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_formacao_validar_presenca_lote') {
+      if (options.simulateB5Pending) {
+        return jsonErr(404, '42883', 'function rpc_formacao_validar_presenca_lote does not exist');
+      }
+      const raw = (req.postDataJSON?.() || {}) as { p_evento_id?: string; p_participacoes?: Array<Record<string, any>> };
+      const evtId = String(raw.p_evento_id || '');
+      const lista = Array.isArray(raw.p_participacoes) ? raw.p_participacoes : [];
+      for (const it of lista) {
+        const part = mockFormacaoParticipacoes.find((p) => p.id === it.id && p.evento_calendario_id === evtId);
+        if (!part || part.status_inscricao !== 'INSCRITO') {
+          return jsonErr(400, '22023', 'Não é permitido validar presença para lista de espera ou cancelados.');
+        }
+        if (part.cert_id) {
+          return jsonErr(400, '23514', 'Presença bloqueada porque o certificado já foi emitido.');
+        }
+      }
+      for (const it of lista) {
+        const part = mockFormacaoParticipacoes.find((p) => p.id === it.id && p.evento_calendario_id === evtId);
+        if (part) {
+          part.status_presenca = String(it.status_presenca || 'PENDENTE_VALIDACAO');
+          part.frequencia_percentual = it.frequencia_percentual ?? null;
+        }
+      }
+      return jsonOk({ ok: true, atualizadas: lista.length });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_formacao_preparar_emissao_certificados') {
+      if (options.simulateB5Pending) {
+        return jsonErr(404, '42883', 'function rpc_formacao_preparar_emissao_certificados does not exist');
+      }
+      const raw = (req.postDataJSON?.() || {}) as { p_evento_id?: string };
+      const evtId = String(raw.p_evento_id || '');
+      const evt = mockCalendarioAgenda.find((e) => String(e.id) === evtId);
+      if (!evt) return jsonErr(404, 'P0002', 'Formação não encontrada.');
+      const participantes = mockFormacaoParticipacoes
+        .filter(
+          (p) =>
+            p.evento_calendario_id === evtId &&
+            p.status_inscricao === 'INSCRITO' &&
+            p.status_presenca === 'PRESENTE_VALIDADO' &&
+            !p.cert_id,
+        )
+        .map((p) => ({
+          participacao_id: p.id,
+          cert_id: `SMEB-FORM-${String(p.id).replace(/-/g, '')}`,
+          nome_participante: p.nome_participante,
+          identificador_hash: p.identificador_hash,
+        }));
+      return jsonOk({
+        ok: true,
+        evento: {
+          id: evt.id,
+          titulo: evt.titulo,
+          data_inicio: evt.data_inicio,
+          data_fim: evt.data_fim,
+          carga_horaria_horas: Number(evt.carga_horaria_horas || 0),
+        },
+        participantes,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_formacao_obter_certificado') {
+      if (options.simulateB5Pending) {
+        return jsonErr(404, '42883', 'function rpc_formacao_obter_certificado does not exist');
+      }
+      const raw = (req.postDataJSON?.() || {}) as { p_cert_id?: string };
+      const rec = mockFormacaoCertificados.get(String(raw.p_cert_id || ''));
+      if (!rec) return jsonErr(404, 'P0002', 'Certificado não encontrado.');
+      return jsonOk({ ok: true, ...rec });
+    }
+
     if (pathname === '/rest/v1/rpc/rpc_transporte_staff_listar_mural') {
       const raw = (req.postDataJSON?.() || {}) as { p_status?: string; p_busca?: string };
       const st = String(raw.p_status || '').trim().toUpperCase();

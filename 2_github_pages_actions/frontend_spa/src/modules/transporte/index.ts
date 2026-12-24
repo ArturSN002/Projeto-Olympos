@@ -1672,15 +1672,30 @@ async function carregarMuralStaff(): Promise<void> {
     const canMod = temPerm('transporte.operar') || temPerm('transporte.auditar');
     tbody.innerHTML = rows
       .map(
-        (m) => `
+        (m) => {
+          const origemBadge =
+            m.origem_calendario === 'UNIVERSITARIO'
+              ? 'Calendário Universitário'
+              : m.origem_calendario === 'FERIADO_MUNICIPAL'
+                ? 'Feriado Municipal'
+                : m.origem_calendario === 'OPERACIONAL_TRANSPORTE'
+                  ? 'Calendário Transporte'
+                  : '';
+          const qtdRotas = Array.isArray(m.rotas_afetadas_ids) ? m.rotas_afetadas_ids.length : 0;
+          const retornoTxt = m.operacao_volta_normal_em
+            ? `Retorno: ${new Date(m.operacao_volta_normal_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+            : '';
+          return `
       <tr>
         <td>
-          <strong>${m.fixado ? '[FIXADO] ' : ''}${escapeHtml(m.titulo)}</strong><br />
+          <strong>${m.fixado ? '[FIXADO] ' : ''}${escapeHtml(m.titulo)}</strong>
+          ${origemBadge ? ` <span class="badge badge-info">${escapeHtml(origemBadge)}</span>` : ''}<br />
           <span class="transp-submeta">${escapeHtml(m.categoria)} • ${escapeHtml(String(m.texto || '').slice(0, 70))}</span>
+          ${retornoTxt ? `<br /><span class="transp-submeta">${escapeHtml(retornoTxt)}</span>` : ''}
         </td>
         <td>
           ${escapeHtml(m.autor_exibicao)}<br />
-          <span class="transp-submeta">${escapeHtml(m.rota_nome || 'Geral')}</span>
+          <span class="transp-submeta">${qtdRotas > 0 ? `${qtdRotas} rota(s) afetada(s)` : escapeHtml(m.rota_nome || 'Geral')}</span>
         </td>
         <td>
           <span class="badge ${m.status_moderacao === 'APROVADA' ? 'badge-success' : m.status_moderacao === 'REJEITADA' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(m.status_moderacao)}</span>
@@ -1698,7 +1713,8 @@ async function carregarMuralStaff(): Promise<void> {
           }
         </td>
       </tr>
-    `
+    `;
+        }
       )
       .join('');
 

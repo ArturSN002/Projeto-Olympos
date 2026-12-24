@@ -64,6 +64,13 @@ function coletarCertificadosParaBundle(): BundleDocumentItem[] {
 }
 
 export async function mount(): Promise<void> {
+  const isValidacaoPublica = /[?&](?:v|cert_token|token|cert|id)=/i.test(location.hash);
+  if (!isValidacaoPublica) {
+    void import('./certificados/formacoesAgendaBridge')
+      .then((m) => m.initFormacoesAgendaBridge())
+      .catch((err) => console.warn('[Certificados] Ponte Formações F16 indisponível:', err));
+  }
+
   // certificados_crypto + certificados + liraOrfeu + Importador Inteligente (ORFEU) + ZIP Bundler
   const batchRoot = document.getElementById('certificadosBatchImporterRoot');
   if (batchRoot && !batchRoot.dataset.batchMounted) {

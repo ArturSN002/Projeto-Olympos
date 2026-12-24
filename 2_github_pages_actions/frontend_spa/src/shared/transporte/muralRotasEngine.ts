@@ -57,6 +57,12 @@ export function paradaTemCoordenadasValidas(
   );
 }
 
+export interface RotaAfetadaMuralDTO {
+  id: string;
+  codigo: string;
+  nome: string;
+}
+
 export interface AvisoMuralDTO {
   id: string;
   rota_id?: string | null;
@@ -73,6 +79,62 @@ export interface AvisoMuralDTO {
   votos_negativos: number;
   expira_em?: string | null;
   criado_em: string;
+  evento_calendario_id?: string | null;
+  origem_calendario?: 'UNIVERSITARIO' | 'FERIADO_MUNICIPAL' | 'OPERACIONAL_TRANSPORTE' | string | null;
+  rotas_afetadas_ids?: string[];
+  rotas_afetadas?: RotaAfetadaMuralDTO[];
+  operacao_volta_normal_em?: string | null;
+}
+
+function dataHojeFortaleza(agora: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Fortaleza',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(agora);
+  } catch {
+    return new Date(agora.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  }
+}
+
+export function rotuloOrigemCalendarioAviso(origem?: string | null): string {
+  const norm = String(origem || '').trim().toUpperCase();
+  if (norm === 'UNIVERSITARIO') return 'Calendário Universitário';
+  if (norm === 'FERIADO_MUNICIPAL') return 'Feriado Municipal';
+  if (norm === 'OPERACIONAL_TRANSPORTE') return 'Operacional Transporte';
+  return '';
+}
+
+export function isAvisoMuralVigente(
+  aviso: Pick<AvisoMuralDTO, 'operacao_volta_normal_em' | 'expira_em'> | null | undefined,
+  agora: Date = new Date(),
+): boolean {
+  if (!aviso) return false;
+  const retornoRaw = String(aviso.operacao_volta_normal_em || '').trim();
+  if (retornoRaw) {
+    const ts = Date.parse(retornoRaw);
+    if (Number.isFinite(ts)) return ts > agora.getTime();
+  }
+  const expiraRaw = String(aviso.expira_em || '').trim();
+  if (expiraRaw) {
+    const dataExp = expiraRaw.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dataExp)) {
+      return dataExp >= dataHojeFortaleza(agora);
+    }
+    const tsExp = Date.parse(expiraRaw);
+    if (Number.isFinite(tsExp)) return tsExp > agora.getTime();
+  }
+  return true;
+}
+
+export function filtrarAvisosMuralVigentes<T extends Pick<AvisoMuralDTO, 'operacao_volta_normal_em' | 'expira_em'>>(
+  avisos: readonly T[],
+  agora: Date = new Date(),
+): T[] {
+  if (!Array.isArray(avisos)) return [];
+  return avisos.filter((a) => isAvisoMuralVigente(a, agora));
 }
 
 /**

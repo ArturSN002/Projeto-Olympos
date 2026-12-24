@@ -793,7 +793,16 @@ export async function carregarAgendaEventos(ano: number | string): Promise<any[]
           icone: ev.icone || '🗓️',
           isCustom: true,
           status: ev.status || 'PENDENTE',
-          concluidoEm: ev.concluido_em || null
+          concluidoEm: ev.concluido_em || null,
+          tipoImpactoOperacional: ev.tipo_impacto_operacional || 'NENHUM',
+          cargaHorariaHoras:
+            ev.carga_horaria_horas !== null && ev.carga_horaria_horas !== undefined
+              ? Number(ev.carga_horaria_horas)
+              : null,
+          dataRetornoNormal: ev.data_retorno_normal || null,
+          codigosInepAfetados: Array.isArray(ev.codigos_inep_afetados)
+            ? ev.codigos_inep_afetados.map(String)
+            : []
         }));
       }
     } catch (err) {
@@ -809,7 +818,7 @@ export async function salvarAgendaEvento(evento: any): Promise<boolean> {
   if (!client) return false;
   const sess = await getSession();
   if (!sess) return false;
-  const payload = {
+  const basePayload = {
     id: evento.id,
     ano: parseInt(String(evento.ano), 10) || 2026,
     titulo: evento.titulo,
@@ -827,9 +836,25 @@ export async function salvarAgendaEvento(evento: any): Promise<boolean> {
     status: evento.status || 'PENDENTE',
     concluido_em: evento.concluidoEm || null
   };
+  const payload = {
+    ...basePayload,
+    tipo_impacto_operacional: evento.tipoImpactoOperacional || 'NENHUM',
+    carga_horaria_horas:
+      evento.cargaHorariaHoras !== null && evento.cargaHorariaHoras !== undefined && Number(evento.cargaHorariaHoras) > 0
+        ? Math.round(Number(evento.cargaHorariaHoras) * 10) / 10
+        : null,
+    data_retorno_normal: evento.dataRetornoNormal || null,
+    codigos_inep_afetados: Array.isArray(evento.codigosInepAfetados) ? evento.codigosInepAfetados : []
+  };
   try {
     const { error } = await client.from('calendario_agenda').upsert(payload);
-    return !error;
+    if (!error) return true;
+    const code = String((error as any)?.code || '').toUpperCase();
+    if (code === '42703' || code === 'PGRST204') {
+      const retry = await client.from('calendario_agenda').upsert(basePayload);
+      return !retry.error;
+    }
+    return false;
   } catch {
     return false;
   }

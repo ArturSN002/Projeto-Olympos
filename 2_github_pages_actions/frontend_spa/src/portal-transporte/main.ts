@@ -44,9 +44,11 @@ import {
 } from '../shared/transporte/cartorioFiscalEngine';
 import {
   agruparParadasPorRota,
+  filtrarAvisosMuralVigentes,
   filtrarRotasCatalogo,
   OFFLINE_ROTAS_MURAL_KEY,
   ordenarAvisosMural,
+  rotuloOrigemCalendarioAviso,
   sanitizarTextoMural,
   type AvisoMuralDTO,
   type ParadaCatalogoDTO,
@@ -2683,7 +2685,10 @@ function lerCatalogoMuralOffline(): SnapshotCatalogoMural | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SnapshotCatalogoMural;
     if (!parsed || !Array.isArray(parsed.rotas)) return null;
-    return parsed;
+    return {
+      ...parsed,
+      avisos: filtrarAvisosMuralVigentes(Array.isArray(parsed.avisos) ? parsed.avisos : []),
+    };
   } catch {
     return null;
   }
@@ -3440,7 +3445,8 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
   const turnoFiltro = ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value || '';
   const busca = ($('rotasMuralBusca') as HTMLInputElement | null)?.value || '';
 
-  const avisosOrdenados = filtrarAvisosPorCategoria(ordenarAvisosMural(snap.avisos), portalState.muralCategoriaFiltro);
+  const avisosVigentes = filtrarAvisosMuralVigentes(snap.avisos);
+  const avisosOrdenados = filtrarAvisosPorCategoria(ordenarAvisosMural(avisosVigentes), portalState.muralCategoriaFiltro);
   if (avisosBox) {
     if (avisosOrdenados.length === 0) {
       avisosBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('megaphone')}</span><p>Nenhum aviso publicado no mural no momento.</p></div>`;
@@ -3452,14 +3458,30 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
             <span class="portal-badge badge-info">${avisosOrdenados.length} ${avisosOrdenados.length === 1 ? 'aviso' : 'avisos'}</span>
           </div>
           ${avisosOrdenados
-            .map(
-              (a) => `
+            .map((a) => {
+              const origemRotulo = rotuloOrigemCalendarioAviso(a.origem_calendario);
+              const rotasAfetadas = Array.isArray(a.rotas_afetadas) ? a.rotas_afetadas : [];
+              const retornoLabel = a.operacao_volta_normal_em && Number.isFinite(Date.parse(a.operacao_volta_normal_em))
+                ? new Date(a.operacao_volta_normal_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                : '';
+              return `
             <article class="mural-aviso-card ${a.fixado ? 'mural-fixado' : ''}" data-aviso-id="${escapeHtmlPortal(a.id)}">
               <div class="mural-aviso-head">
                 <strong class="mural-aviso-title">${a.fixado ? '[FIXADO] ' : ''}${escapeHtmlPortal(a.titulo)}</strong>
-                <span class="portal-badge ${a.categoria === 'URGENTE' ? 'badge-err' : 'badge-ok'}">${escapeHtmlPortal(a.categoria)}</span>
+                <div class="portal-inline-actions">
+                  ${origemRotulo ? `<span class="portal-badge badge-info" data-origem-calendario="${escapeHtmlPortal(a.origem_calendario || '')}">${escapeHtmlPortal(origemRotulo)}</span>` : ''}
+                  <span class="portal-badge ${a.categoria === 'URGENTE' ? 'badge-err' : 'badge-ok'}">${escapeHtmlPortal(a.categoria)}</span>
+                </div>
               </div>
               <p class="mural-aviso-body">${escapeHtmlPortal(a.texto)}</p>
+              ${
+                rotasAfetadas.length > 0 || retornoLabel
+                  ? `<div class="portal-inline-actions" style="flex-wrap:wrap; margin-top:6px;">
+                      ${rotasAfetadas.map((r) => `<span class="portal-code-pill" data-rota-afetada="${escapeHtmlPortal(r.codigo)}">${escapeHtmlPortal(r.codigo)} • ${escapeHtmlPortal(r.nome)}</span>`).join('')}
+                      ${retornoLabel ? `<span class="portal-muted" style="font-size:0.78rem;">Retorno previsto: ${escapeHtmlPortal(retornoLabel)}</span>` : ''}
+                    </div>`
+                  : ''
+              }
               <div class="mural-aviso-foot">
                 <span class="portal-muted mural-aviso-meta">${escapeHtmlPortal(a.autor_exibicao)}${a.rota_nome ? ` • ${escapeHtmlPortal(a.rota_nome)}` : ''}</span>
                 <div class="portal-inline-actions">
@@ -3468,8 +3490,8 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
                 </div>
               </div>
             </article>
-          `,
-            )
+          `;
+            })
             .join('')}
         </div>
       `;
@@ -3563,7 +3585,7 @@ async function carregarCatalogoRotasEMural(forcarRede = false): Promise<void> {
         atualizadoEm: String(res.atualizado_em || new Date().toISOString()),
         rotas: Array.isArray(res.rotas) ? res.rotas : [],
         paradas: Array.isArray(res.paradas) ? res.paradas : [],
-        avisos: Array.isArray(res.avisos) ? res.avisos : [],
+        avisos: filtrarAvisosMuralVigentes(Array.isArray(res.avisos) ? res.avisos : []),
       };
       catalogoMuralMemoria = snap;
       let salvo = false;

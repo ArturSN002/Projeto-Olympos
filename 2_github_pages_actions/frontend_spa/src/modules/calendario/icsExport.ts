@@ -48,6 +48,16 @@ export interface CalendarioEvento {
   status?: string;
   concluidoEm?: string | null;
   updated_at?: string;
+  tipoImpactoOperacional?:
+    | 'NENHUM'
+    | 'MUDANCA_HORARIO'
+    | 'DIA_SEM_AULA'
+    | 'FERIADO_MUNICIPAL'
+    | 'CALENDARIO_UNIVERSITARIO'
+    | 'FORMACAO_PEDAGOGICA';
+  cargaHorariaHoras?: number | null;
+  dataRetornoNormal?: string | null;
+  codigosInepAfetados?: string[];
 }
 
 export interface CalendarioAnoData {

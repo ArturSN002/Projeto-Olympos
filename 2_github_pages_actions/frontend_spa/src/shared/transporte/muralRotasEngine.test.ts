@@ -4,10 +4,13 @@ import {
   calcularSemanaIsoAtual,
   construirNosDiagramaParadas,
   construirPathSvgTrajeto,
+  filtrarAvisosMuralVigentes,
   filtrarRotasCatalogo,
+  isAvisoMuralVigente,
   OFFLINE_ROTAS_MURAL_KEY,
   ordenarAvisosMural,
   paradaTemCoordenadasValidas,
+  rotuloOrigemCalendarioAviso,
   sanitizarTextoMural,
   type AvisoMuralDTO,
   type ParadaCatalogoDTO,
@@ -139,5 +142,21 @@ describe('muralRotasEngine (Onda 30)', () => {
     expect(
       paradaTemCoordenadasValidas({ id: 'p-oor', rota_id: 'r1', nome: 'Inválida', latitude: -95, longitude: 10, ordem_rota: 3 }),
     ).toBe(false);
+  });
+
+  it('filtra avisos expirados por operacao_volta_normal_em e rotula origem de calendário (Onda F16)', () => {
+    const agora = new Date('2026-12-24T12:00:00-03:00');
+    expect(rotuloOrigemCalendarioAviso('UNIVERSITARIO')).toBe('Calendário Universitário');
+    expect(rotuloOrigemCalendarioAviso('FERIADO_MUNICIPAL')).toBe('Feriado Municipal');
+    expect(isAvisoMuralVigente({ operacao_volta_normal_em: '2026-12-24T11:00:00-03:00' }, agora)).toBe(false);
+    expect(isAvisoMuralVigente({ operacao_volta_normal_em: '2026-12-24T13:00:00-03:00' }, agora)).toBe(true);
+    const filtrados = filtrarAvisosMuralVigentes(
+      [
+        { id: '1', operacao_volta_normal_em: '2026-12-20T07:00:00-03:00', expira_em: '2026-12-30' },
+        { id: '2', operacao_volta_normal_em: '2026-12-28T07:00:00-03:00', expira_em: '2026-12-28' },
+      ],
+      agora,
+    );
+    expect(filtrados.map((a) => a.id)).toEqual(['2']);
   });
 });

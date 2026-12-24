@@ -27,6 +27,7 @@ import {
   fecharModalFormAgenda as fecharModalFormImpl,
   reabrirEventoAgenda as reabrirEventoImpl,
   salvarEventoAgenda as salvarEventoImpl,
+  sincronizarCamposImpactoForm,
   sincronizarUiAgendaGlobal as sincronizarUiImpl,
 } from './eventModal';
 
@@ -398,6 +399,11 @@ function bindEvents(): void {
     });
   }
 
+  const impactSel = document.getElementById('agendaTipoImpacto') as HTMLSelectElement | null;
+  if (impactSel) {
+    impactSel.addEventListener('change', sincronizarCamposImpactoForm);
+  }
+
   const formAgenda = document.getElementById('formAgendaEventoCalendario');
   if (formAgenda) {
     formAgenda.addEventListener('submit', (e: Event) => {
@@ -413,6 +419,10 @@ function bindEvents(): void {
         categoria: val('agendaCategoria'),
         local: val('agendaLocal'),
         descricao: val('agendaDescricao'),
+        tipoImpactoOperacional: val('agendaTipoImpacto'),
+        dataRetornoNormal: val('agendaDataRetornoNormal'),
+        cargaHorariaHoras: val('agendaCargaHoraria'),
+        codigosInepAfetados: val('agendaCodigosInep'),
       });
     });
   }

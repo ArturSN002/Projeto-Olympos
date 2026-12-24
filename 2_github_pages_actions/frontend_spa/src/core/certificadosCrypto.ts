@@ -107,20 +107,20 @@ function getSubtleCrypto(): SubtleCrypto {
 
 function extrairHorasNumericas(valor: unknown, fallback: unknown): number {
   if (typeof valor === 'number' && !isNaN(valor)) {
-    return Math.round(valor);
+    return Math.round(valor * 10) / 10;
   }
   if (valor) {
-    const match = String(valor).match(/\d+/);
+    const match = String(valor).match(/\d+(?:[.,]\d+)?/);
     if (match) {
-      const parsed = parseInt(match[0], 10);
-      if (!isNaN(parsed) && parsed > 0) return parsed;
+      const parsed = parseFloat(match[0].replace(',', '.'));
+      if (!isNaN(parsed) && parsed > 0) return Math.round(parsed * 10) / 10;
     }
   }
   if (fallback) {
-    const matchFb = String(fallback).match(/\d+/);
+    const matchFb = String(fallback).match(/\d+(?:[.,]\d+)?/);
     if (matchFb) {
-      const parsedFb = parseInt(matchFb[0], 10);
-      if (!isNaN(parsedFb) && parsedFb > 0) return parsedFb;
+      const parsedFb = parseFloat(matchFb[0].replace(',', '.'));
+      if (!isNaN(parsedFb) && parsedFb > 0) return Math.round(parsedFb * 10) / 10;
     }
   }
   return 40;

@@ -155,13 +155,16 @@ export type Database = {
       calendario_agenda: {
         Row: {
           ano: number
+          carga_horaria_horas: number | null
           categoria: string
+          codigos_inep_afetados: string[]
           concluido_em: string | null
           cor: string | null
           created_at: string
           criado_por: string | null
           data_fim: string
           data_inicio: string
+          data_retorno_normal: string | null
           descricao: string | null
           horario: string | null
           icone: string | null
@@ -171,18 +174,22 @@ export type Database = {
           publico_alvo: string | null
           setor: string
           status: string
+          tipo_impacto_operacional: string
           titulo: string
           updated_at: string
         }
         Insert: {
           ano?: number
+          carga_horaria_horas?: number | null
           categoria?: string
+          codigos_inep_afetados?: string[]
           concluido_em?: string | null
           cor?: string | null
           created_at?: string
           criado_por?: string | null
           data_fim: string
           data_inicio: string
+          data_retorno_normal?: string | null
           descricao?: string | null
           horario?: string | null
           icone?: string | null
@@ -192,18 +199,22 @@ export type Database = {
           publico_alvo?: string | null
           setor: string
           status?: string
+          tipo_impacto_operacional?: string
           titulo: string
           updated_at?: string
         }
         Update: {
           ano?: number
+          carga_horaria_horas?: number | null
           categoria?: string
+          codigos_inep_afetados?: string[]
           concluido_em?: string | null
           cor?: string | null
           created_at?: string
           criado_por?: string | null
           data_fim?: string
           data_inicio?: string
+          data_retorno_normal?: string | null
           descricao?: string | null
           horario?: string | null
           icone?: string | null
@@ -213,6 +224,7 @@ export type Database = {
           publico_alvo?: string | null
           setor?: string
           status?: string
+          tipo_impacto_operacional?: string
           titulo?: string
           updated_at?: string
         }
@@ -4336,6 +4348,30 @@ export type Database = {
           p_cargo_setor: string
           p_setor_codigo: string
         }
+        Returns: Json
+      }
+      rpc_calendario_publicar_aviso_transporte_revisado: {
+        Args: { p_payload: Json }
+        Returns: Json
+      }
+      rpc_formacao_listar_participacoes: {
+        Args: { p_evento_id: string }
+        Returns: Json
+      }
+      rpc_formacao_obter_certificado: {
+        Args: { p_cert_id: string }
+        Returns: Json
+      }
+      rpc_formacao_preparar_emissao_certificados: {
+        Args: { p_evento_id: string }
+        Returns: Json
+      }
+      rpc_formacao_registrar_inscricoes_lote: {
+        Args: { p_evento_id: string; p_inscricoes: Json }
+        Returns: Json
+      }
+      rpc_formacao_validar_presenca_lote: {
+        Args: { p_evento_id: string; p_participacoes: Json }
         Returns: Json
       }
       rpc_status_saude_dr_pipelines: { Args: never; Returns: Json }

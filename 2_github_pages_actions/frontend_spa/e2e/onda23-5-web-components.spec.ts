@@ -51,7 +51,10 @@ test.describe('Onda 23.5 — Web Components Nativos (<olympos-*>) e Vanilla UI L
       chip.id = 'e2eCopyChipProbe';
       chip.setAttribute('value', 'SMEB-PAT-2026-9999');
       chip.setAttribute('label', 'SMEB-PAT-2026-9999');
-      document.body.appendChild(chip);
+      chip.style.display = 'inline-block';
+      chip.style.margin = '12px 0';
+      const host = document.getElementById('page-visao-geral') || document.querySelector('main') || document.body;
+      host.appendChild(chip);
     });
 
     await expect(page.locator('olympos-toast-stack .olympos-toast-item').last()).toContainText('Toast empilhado Onda 23.5');
