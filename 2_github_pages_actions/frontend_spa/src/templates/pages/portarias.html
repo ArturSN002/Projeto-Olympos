@@ -1,9 +1,9 @@
         <section class="page-view hidden docs-view" id="page-portarias" aria-labelledby="pageHeaderTitle">
           <div class="surface-card">
-            <div id="portariasDispatchContextBanner" class="output-panel hidden" style="margin-bottom: 16px; border-left: 4px solid var(--accent-primary); display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div id="portariasDispatchContextBanner" class="output-panel hidden ol-dispatch-banner" style="display: none;">
               <div>
                 <strong id="portariasDispatchBannerTitle">Despacho vinculado à Pendência</strong>
-                <div id="portariasDispatchBannerMeta" style="font-size: 12px; color: var(--text-secondary);"></div>
+                <div id="portariasDispatchBannerMeta" class="ol-dispatch-meta"></div>
               </div>
               <button type="button" id="btnLimparPortariasDispatchCtx" class="btn btn-ghost btn-sm">Desvincular Pendência</button>
             </div>
@@ -62,10 +62,10 @@
                 <button id="pincelStopBtn" class="btn btn-danger hidden">Interromper lote</button>
               </div>
 
-              <div id="pincelProgressBox" class="output-panel hidden" style="margin-bottom: 16px;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12.5px; font-weight: 600;">
+              <div id="pincelProgressBox" class="output-panel hidden ol-mb-16">
+                <div class="ol-portaria-progress-head">
                   <span id="pincelProgressLabel">Processando portarias no Google Drive...</span>
-                  <span id="pincelProgressNumbers" style="font-family: var(--font-mono);">0 / 0</span>
+                  <span id="pincelProgressNumbers" class="ol-portaria-progress-num">0 / 0</span>
                 </div>
                 <div class="progress-track-clean">
                   <div id="pincelProgressFill" class="progress-fill-clean" style="width: 0%;"></div>
@@ -84,7 +84,7 @@
                     <button id="closeJobResultBtn" class="btn btn-ghost btn-sm">Fechar</button>
                   </div>
                 </div>
-                <div id="jobResultSummary" style="font-size: 13.5px; color: var(--text-secondary);"></div>
+                <div id="jobResultSummary" class="ol-portaria-summary"></div>
                 <div class="job-links-list" id="jobLinksList"></div>
               </div>
 
@@ -135,7 +135,7 @@
                   </div>
                 </div>
 
-                <div class="controls-grid" style="margin-top: 16px;">
+                <div class="controls-grid ol-mt-16">
                   <div class="field-group" id="grpLicPeriodoAquisitivo">
                     <label for="licPeriodoInput">Período Aquisitivo (Nº do quinquênio ou intervalo)</label>
                     <input type="text" id="licPeriodoInput" class="input-clean" placeholder="Ex: 1 (ou 2019/2024)" />
@@ -170,35 +170,35 @@
                   </div>
                 </div>
 
-                <div class="controls-grid" style="margin-top: 16px; align-items: end;">
+                <div class="controls-grid ol-portaria-grid-end">
                   <div class="field-group">
                     <label for="licNumPortariaInput">Nº da Portaria · AUTO ou número manual</label>
                     <input type="text" id="licNumPortariaInput" class="input-clean" value="AUTO" placeholder="Automático (Próximo número oficial)" />
                   </div>
 
                   <div class="field-group">
-                    <label style="display: flex; align-items: center; gap: 9px; cursor: pointer; padding: 10px 0;">
+                    <label class="ol-portaria-check">
                       <input type="checkbox" id="licRepublicadoCheck" />
                       <span>Republicação por incorreção</span>
                     </label>
                   </div>
 
                   <div class="field-group">
-                    <label style="display: flex; align-items: center; gap: 9px; cursor: pointer; padding: 10px 0;">
+                    <label class="ol-portaria-check">
                       <input type="checkbox" id="licRetroativoCheck" />
                       <span>Efeitos retroativos à data inicial</span>
                     </label>
                   </div>
 
                   <div class="field-group">
-                    <label style="display: flex; align-items: center; gap: 9px; cursor: pointer; padding: 10px 0; color: var(--accent-gold); font-weight: 700;">
+                    <label class="ol-portaria-check ol-portaria-check-gold">
                       <input type="checkbox" id="licGerarAgoraCheck" checked />
                       <span>Emitir documento Google Docs agora</span>
                     </label>
                   </div>
                 </div>
 
-                <div class="button-group" style="margin-top: 20px;">
+                <div class="button-group ol-mt-20">
                   <button type="submit" id="btnSalvarLicenca" class="btn btn-primary" data-perm="portarias.licencas_cadastrar">Registrar Licença e Gerar Ato</button>
                   <button type="reset" class="btn btn-secondary">Limpar Campos</button>
                 </div>
@@ -215,7 +215,7 @@
                   <h2 class="section-title">Acervo de portarias</h2>
                   <p class="section-desc">Consulte portarias expedidas e publicações da SMEB e de outras secretarias.</p>
                 </div>
-                <div class="header-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <div class="header-actions ol-action-strip">
                   <a href="https://drive.google.com/drive/folders/1QEewN0R3bCksLxLhmOSFq20EQYI3g64Q" target="_blank" rel="noopener noreferrer" class="folder-chip">
                     Expedidas (Docs) ↗
                   </a>
@@ -225,7 +225,7 @@
                 </div>
               </div>
               <div id="portariasAcervoRoot"></div>
-              <div id="portariasAcervoBundleExportRoot" style="margin-top: 14px;"></div>
+              <div id="portariasAcervoBundleExportRoot" class="ol-mt-16"></div>
             </div>
 
             <!-- SUB-ABA 4: LOTE INTELIGENTE (CSV/XLSX • HOMERO) -->

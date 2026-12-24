@@ -112,9 +112,9 @@
             <section id="servidoresActiveFilterChips" class="olympos-filter-chips-bar hidden" role="region" aria-label="Filtros ativos de Servidores" style="display: none;"></section>
 
             <!-- CONTAGEM DE RESULTADOS E STATUS -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-              <span id="servidoresContagemStatus" role="status" style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Carregando quadro de servidores...</span>
-              <div id="servidoresPaginacaoTopo" class="pagination-controls" style="display: flex; gap: 6px; align-items: center;"></div>
+            <div class="ol-serv-bar-top">
+              <span id="servidoresContagemStatus" role="status" class="ol-serv-count">Carregando quadro de servidores...</span>
+              <div id="servidoresPaginacaoTopo" class="pagination-controls ol-serv-pagination"></div>
             </div>
 
             <!-- VISUALIZAÇÃO EM TABELA SINTÉTICA -->
@@ -133,15 +133,15 @@
                   </tr>
                 </thead>
                 <tbody id="tabelaServidoresGeralBody">
-                  <tr><td colspan="8" class="text-muted text-center" style="padding: 24px;">Carregando servidores...</td></tr>
+                  <tr><td colspan="8" class="text-muted text-center ol-table-empty-cell">Carregando servidores...</td></tr>
                 </tbody>
               </table>
             </div>
 
             <!-- CONTROLES DE PAGINAÇÃO INFERIOR -->
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-hairline); flex-wrap: wrap; gap: 10px;">
-              <span id="servidoresInfoPaginacao" style="font-size: 12px; color: var(--text-muted);">Página 1 de 1</span>
-              <div id="servidoresPaginacaoRodape" class="pagination-controls" style="display: flex; gap: 6px; align-items: center;"></div>
+            <div class="ol-serv-bar-bottom">
+              <span id="servidoresInfoPaginacao" class="ol-serv-page-info">Página 1 de 1</span>
+              <div id="servidoresPaginacaoRodape" class="pagination-controls ol-serv-pagination"></div>
             </div>
           </div>
         </section>

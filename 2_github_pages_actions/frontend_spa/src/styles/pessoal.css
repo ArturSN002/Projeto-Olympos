@@ -8,9 +8,9 @@
   .people-view > .surface-card, .people-view .pss-panel .surface-card {
     min-width: 0;
     padding: var(--people-pad);
-    border-radius: 18px;
-    border: 1px solid var(--hub-line);
-    background: var(--hub-panel);
+    border-radius: var(--ol-r-lg);
+    border: 1px solid var(--ol-border);
+    background: var(--ol-surface);
     box-shadow: none;
     scroll-margin-top: 145px;
   }
@@ -66,9 +66,9 @@
     min-height: 44px;
     padding: 10px 12px;
     font: 400 .89rem/1.4 var(--font-body);
-    background-color: var(--hub-card);
-    border: 1px solid var(--hub-line);
-    border-radius: 10px;
+    background-color: var(--ol-surface);
+    border: 1px solid var(--ol-border-strong);
+    border-radius: var(--ol-r-md);
     color: var(--text-main);
   }
   .people-view .input-clean::placeholder { color: var(--text-secondary); opacity: 1; }
@@ -83,10 +83,10 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 8px;
-    background: var(--hub-card);
-    border: 1px solid var(--hub-line);
+    background: var(--ol-surface-subtle);
+    border: 1px solid var(--ol-border);
     padding: var(--people-gap);
-    border-radius: 14px;
+    border-radius: var(--ol-r-lg);
   }
   .people-stats span { color: var(--text-main); font: 600 .87rem/1.35 var(--font-body); }
   .people-stats strong { font: 400 1.86rem/1.14 var(--font-display); color: var(--hub-link); }

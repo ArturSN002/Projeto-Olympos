@@ -205,13 +205,13 @@ function renderEvidencesList(evidences: OraculoEvidenceItem[], query: string): v
   if (!container) return;
 
   if (!Array.isArray(evidences) || evidences.length === 0) {
-    void import('../core/ui5Bridge')
-      .then((m) => m.ensureUi5IllustratedMessage())
-      .catch(() => {});
     container.innerHTML =
-      '<div class="surface-card olympos-ui5-empty-wrap">' +
-        '<ui5-illustrated-message id="oraculoUi5EmptyState" name="NoSearchResults" title-text="Nenhuma evidência literal encontrada" subtitle-text="Tente termos mais amplos ou remova o filtro de fonte selecionado."></ui5-illustrated-message>' +
+      '<div id="oraculoUi5EmptyState" class="surface-card ol-empty-card" role="status">' +
+        '<span class="ol-empty-card-icon svg-icon-inline" data-icon="search" aria-hidden="true"></span>' +
+        '<h3 class="ol-empty-card-title">Nenhuma evidência literal encontrada</h3>' +
+        '<p class="ol-empty-card-desc">Tente termos mais amplos ou remova o filtro de fonte selecionado.</p>' +
       '</div>';
+    window.OlymposApp?.hydrateVectorIcons?.(container);
     return;
   }
 

@@ -235,9 +235,9 @@
   #notificacoesDrawer .notif-filter-btn { padding-inline: 10px; }
   #notificacoesDrawer .notif-item { background: var(--hub-panel); border-color: var(--hub-line); }
   #notificacoesDrawer .notif-item.is-unread { background: var(--hub-card); border-inline-start: 3px solid var(--hub-gold); }
-  #page-kiosk .kiosk-shell { font-family: 'Instrument Sans', 'Segoe UI', sans-serif; }
+  #page-kiosk .kiosk-shell { font-family: var(--ol-font-sans); }
   #page-kiosk :is(.kiosk-quadrant,.kiosk-topbar,.kiosk-kpi-box) { border-radius: 16px; background: #171923; border: 1px solid #32374a; }
-  #page-kiosk :is(.kiosk-brand-title,.kiosk-quadrant-title) { font-family: 'Alata','Segoe UI',sans-serif; color: #f8fafc; }
+  #page-kiosk :is(.kiosk-brand-title,.kiosk-quadrant-title) { font-family: var(--ol-font-sans); color: #f8fafc; }
 }
 @media screen and (max-width: 960px) {
   .hub-workspace :is(.stats-grid,.inv-kpi-grid,.transp-kpi-grid,.config-gateway-metrics) {
@@ -332,14 +332,6 @@
   }
   #page-configuracoes .rbac-lock-badge, #page-configuracoes .pill-gold { color: var(--hub-gold) !important; }
   html:not([data-contrast="high"]) #page-configuracoes .subnav-tabs-bar button[aria-selected=true] span { color: var(--hub-link); }
-  html[data-contrast="high"] #configSubtabsUi5 {
-    --_ui5_tc_headerItem_color: #fff;
-    --_ui5_tc_mixedMode_itemText_color: #fff;
-    --sapTextColor: #fff;
-    --sapContent_LabelColor: #fff;
-    --sapSelectedColor: #ffdf00;
-    --sapButton_TextColor: #fff;
-  }
   :is(#page-configuracoes,dialog.olympos-native-dialog) .btn-danger {
     background: #9f243a;
     color: white;

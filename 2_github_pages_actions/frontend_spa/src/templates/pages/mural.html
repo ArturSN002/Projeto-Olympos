@@ -56,7 +56,7 @@
       </div>
     </div>
 
-    <div id="muralStatusInfo" class="page-subtitle" style="margin-bottom: 12px;" aria-live="polite"></div>
+    <div id="muralStatusInfo" class="page-subtitle ol-mb-12" aria-live="polite"></div>
     <div id="muralFeedGrid" class="mural-feed-grid" aria-live="polite"></div>
   </div>
 </section>
@@ -89,7 +89,7 @@
         />
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+      <div class="ol-form-grid-2">
         <div>
           <label for="muralSelectTipo" class="form-label">Tipo *</label>
           <select id="muralSelectTipo" class="form-input">
@@ -173,12 +173,12 @@
         </olympos-dropzone>
       </div>
 
-      <div id="muralGabineteFlagsWrap" class="hidden" style="display: flex; flex-wrap: wrap; gap: 16px;">
-        <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+      <div id="muralGabineteFlagsWrap" class="hidden ol-mural-flags">
+        <label class="ol-check-row">
           <input type="checkbox" id="muralCheckFixado" />
           <span>Fixar publicação no topo do Mural</span>
         </label>
-        <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+        <label class="ol-check-row">
           <input type="checkbox" id="muralCheckKiosk" />
           <span>Refletir no Painel TV / Kiosk (somente Geral SMEB, Zero-PII)</span>
         </label>

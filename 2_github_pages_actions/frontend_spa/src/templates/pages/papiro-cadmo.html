@@ -15,41 +15,41 @@
               </div>
             </div>
 
-            <div class="cadmo-toolbar-filtros" style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px; margin-bottom: 16px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div class="cadmo-toolbar-filtros ol-papiro-toolbar">
+              <div class="ol-papiro-toolbar-row">
                 <!-- Campo de Busca em Tempo Real -->
-                <div class="cadmo-search-wrap" style="position: relative; flex: 1; min-width: 240px; max-width: 520px;">
-                  <span class="svg-icon-inline" data-icon="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text-muted); pointer-events: none;" aria-hidden="true"></span>
-                  <input type="search" id="cadmoBuscaServidorInput" class="input-clean" style="padding-left: 34px; padding-right: 32px; font-size: 13px; width: 100%; border-radius: var(--radius-md, 8px);" placeholder="Nome, matrícula ou município" autocomplete="off" aria-label="Buscar servidor por nome, matrícula, cargo, escola ou município" />
+                <div class="cadmo-search-wrap ol-papiro-search-wrap">
+                  <span class="svg-icon-inline ol-papiro-search-icon" data-icon="search" aria-hidden="true"></span>
+                  <input type="search" id="cadmoBuscaServidorInput" class="input-clean ol-papiro-search-input" placeholder="Nome, matrícula ou município" autocomplete="off" aria-label="Buscar servidor por nome, matrícula, cargo, escola ou município" />
                   <button type="button" id="btnLimparBuscaServidor" class="icon-btn-sm hidden" title="Limpar busca" aria-label="Limpar busca"><span class="svg-icon-inline" data-icon="close"></span></button>
                 </div>
 
                 <!-- Abas de Visualização (Permutas Recíprocas, Acúmulos CF/88 e Base Geral) -->
                 <div class="cadmo-tabs-group" role="group" aria-label="Listas de pessoal">
-                  <button type="button" id="tabAbaPermutasVigentes" class="btn btn-secondary btn-sm active" style="font-size: 12px; font-weight: 600;">
+                  <button type="button" id="tabAbaPermutasVigentes" class="btn btn-secondary btn-sm active ol-papiro-tab-btn">
                     <span class="svg-icon-inline" data-icon="refresh"></span> <span>Permutas</span>
                   </button>
-                  <button type="button" id="tabAbaPermutas" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
+                  <button type="button" id="tabAbaPermutas" class="btn btn-secondary btn-sm ol-papiro-tab-btn">
                     <span class="svg-icon-inline" data-icon="users"></span> <span>Compatibilidade</span>
                   </button>
-                  <button type="button" id="tabAbaVinculos" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
+                  <button type="button" id="tabAbaVinculos" class="btn btn-secondary btn-sm ol-papiro-tab-btn">
                     <span class="svg-icon-inline" data-icon="olymposLogo"></span> <span>Vínculos</span>
                   </button>
-                  <button type="button" id="tabAbaDocentesGeral" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 600;">
+                  <button type="button" id="tabAbaDocentesGeral" class="btn btn-secondary btn-sm ol-papiro-tab-btn">
                     <span class="svg-icon-inline" data-icon="clipboard"></span> <span>Docentes</span>
                   </button>
                 </div>
               </div>
 
               <!-- Resumo da Pesquisa Ativa -->
-              <div id="cadmoResumoBuscaRow" class="hidden" style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 6px 12px; background: var(--bg-tonal); border-radius: var(--radius-sm, 6px); border: 1px solid var(--border-hairline);">
-                <span id="cadmoResumoBuscaTexto" style="color: var(--text-secondary);">Exibindo resultados filtrados</span>
-                <button type="button" id="btnRemoverFiltroPesquisa" class="btn btn-ghost btn-sm" style="font-size: 11px; padding: 2px 8px; color: var(--accent-gold);">Limpar busca</button>
+              <div id="cadmoResumoBuscaRow" class="hidden ol-papiro-resumo-row">
+                <span id="cadmoResumoBuscaTexto" class="ol-papiro-resumo-text">Exibindo resultados filtrados</span>
+                <button type="button" id="btnRemoverFiltroPesquisa" class="btn btn-ghost btn-sm ol-papiro-clear-btn">Limpar busca</button>
               </div>
             </div>
 
             <!-- CONTÊINER PRINCIPAL DE RESULTADOS: SEMPRE VISÍVEL -->
-            <div id="resultadoMatchingHera" class="resultado-matching-container" style="min-height: 200px; padding-right: 4px;">
+            <div id="resultadoMatchingHera" class="resultado-matching-container ol-papiro-results">
               <!-- Tabela ou Cards de Matching Injetados via JS -->
             </div>
           </div>
@@ -76,12 +76,12 @@
 
             <div class="architecture-banner">
               <div class="arch-front-col">
-                <span class="pill-badge pill-gold" style="align-self: flex-start;">ÚLTIMA COMPETÊNCIA CONSOLIDADA</span>
-                <strong style="font-size: 15px;" id="cadmoLastCompetencia">Verificando acervo no Drive...</strong>
-                <span style="font-size: 12.5px; color: var(--text-secondary);" id="cadmoLastUploadMeta">Consumo direto por Cadmo (busca cadastral) e Hera (auditoria de permutas).</span>
+                <span class="pill-badge pill-gold ol-papiro-badge-start">ÚLTIMA COMPETÊNCIA CONSOLIDADA</span>
+                <strong class="ol-papiro-comp-title" id="cadmoLastCompetencia">Verificando acervo no Drive...</strong>
+                <span class="ol-papiro-comp-meta" id="cadmoLastUploadMeta">Consumo direto por Cadmo (busca cadastral) e Hera (auditoria de permutas).</span>
               </div>
               <div class="arch-front-col" id="cadmoEsquemaCanonicoCol" style="display: none !important;">
-                <span class="pill-badge pill-blue" style="align-self: flex-start;">PADRÃO UNIFICADO DE CADASTRO FUNCIONAL</span>
+                <span class="pill-badge pill-blue ol-papiro-badge-start">PADRÃO UNIFICADO DE CADASTRO FUNCIONAL</span>
                 <div class="schema-chips-row">
                   <span class="schema-chip">ente_origem</span>
                   <span class="schema-chip">competencia</span>
@@ -96,31 +96,31 @@
             </div>
 
             <!-- BASES CSV CONSOLIDADAS NO GOOGLE DRIVE -->
-            <div id="cadmoCsvFilesSection" style="margin-bottom: 24px;">
-              <strong style="font-family: var(--font-display); font-size: 15px; display: block; margin-bottom: 10px;">Arquivos no Drive</strong>
+            <div id="cadmoCsvFilesSection" class="ol-mb-24">
+              <strong class="ol-papiro-subhead">Arquivos no Drive</strong>
               <div id="cadmoCsvFilesList" class="output-panel">Consultando pasta do Setor Pessoal...</div>
             </div>
 
-            <div class="cadmo-portais-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-              <strong style="font-family: var(--font-display); font-size: 15px; color: var(--text-main);">Portais de transparência</strong>
-              <input type="search" id="cadmoPortalFilterInput" class="input-clean" style="flex: 1 1 200px; max-width: 100%; padding: 7px 12px; font-size: 13px;" placeholder="Filtrar município ou tecnologia..." aria-label="Filtrar município ou tecnologia" />
+            <div class="cadmo-portais-header ol-papiro-portais-head">
+              <strong class="ol-papiro-subhead">Portais de transparência</strong>
+              <input type="search" id="cadmoPortalFilterInput" class="input-clean ol-papiro-portal-filter" placeholder="Filtrar município ou tecnologia..." aria-label="Filtrar município ou tecnologia" />
             </div>
 
-            <div id="cadmoPortaisGrid" class="controls-grid cadmo-portais-grid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;"></div>
+            <div id="cadmoPortaisGrid" class="controls-grid cadmo-portais-grid ol-papiro-portais-grid"></div>
           </div>
 
           <!-- =========================================================================
                PAINEL GEORREFERENCIADO DE PERMUTAS (CADMO & HERA)
                ========================================================================= -->
-          <div id="painelPermutasCadmo" tabindex="-1" class="surface-card cadmo-permutas-panel" style="margin-top: 24px; border: 1px solid var(--border-hairline);">
+          <div id="painelPermutasCadmo" tabindex="-1" class="surface-card cadmo-permutas-panel ol-papiro-panel">
             <div class="card-header-row">
               <div>
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                <div class="ol-papiro-eyebrow-row">
                   <span class="section-eyebrow">INTELIGÊNCIA GEORREFERENCIADA • PERSONA HERA</span>
                   <span class="selo-hera-badge" title="Algoritmo de Matching e Parecer Funcional Hera"><span class="svg-icon-inline" data-icon="boltZeus"></span> Selo Hera</span>
                 </div>
-                <h3 class="section-title" style="font-size: 1.28rem; margin: 0 0 6px 0;">Consulta e intenção de permuta</h3>
-                <p class="section-desc" style="margin: 0;">Localize escolas, consulte o cadastro e registre o interesse em uma troca.</p>
+                <h3 class="section-title ol-papiro-panel-title">Consulta e intenção de permuta</h3>
+                <p class="section-desc ol-m-0">Localize escolas, consulte o cadastro e registre o interesse em uma troca.</p>
               </div>
               <div class="button-group">
                 <button type="button" id="btnAlternarFormPermuta" class="btn btn-secondary btn-sm" aria-expanded="false">
@@ -129,7 +129,7 @@
                 <button type="button" id="btnCarregarCsvTransparencia" class="btn btn-secondary btn-sm" title="Carregar planilha CSV de servidores da transparência">
                   <span class="svg-icon-inline" data-icon="folderDrive"></span> <span>Importar CSV</span>
                 </button>
-                <input type="file" id="cadmoUploadCsvInput" accept=".csv" style="display: none;" />
+                <input type="file" id="cadmoUploadCsvInput" accept=".csv" hidden />
                 <button type="button" id="btnRecalcularMatchesHera" class="btn btn-primary btn-sm">
                   <span class="svg-icon-inline" data-icon="boltZeus"></span> <span>Recalcular compatibilidade</span>
                 </button>
@@ -137,43 +137,43 @@
             </div>
 
             <!-- STATUS DA BASE DE REFERÊNCIA DA TRANSPARÊNCIA -->
-            <div id="cadmoStatusTransparencia" style="margin: 14px 0; padding: 10px 16px; background: var(--bg-tonal); border: 1px solid var(--border-hairline); border-radius: var(--radius-md, 12px); display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; flex-wrap: wrap; gap: 8px;">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981;"></span>
-                <strong style="color: var(--text-main);">Base de Referência Transparência:</strong>
-                <span id="cadmoBadgeBaseRef" style="color: var(--text-secondary);">Ceará-Mirim</span>
+            <div id="cadmoStatusTransparencia" class="ol-papiro-status-bar">
+              <div class="ol-papiro-status-left">
+                <span class="ol-map-live-dot" aria-hidden="true"></span>
+                <strong>Base de Referência Transparência:</strong>
+                <span id="cadmoBadgeBaseRef" class="ol-papiro-resumo-text">Ceará-Mirim</span>
               </div>
-              <div style="display: flex; align-items: center; gap: 12px; font-size: 11.5px; color: var(--text-muted); flex-wrap: wrap;">
+              <div class="ol-papiro-status-right">
                 <span><span class="svg-icon-inline" data-icon="olymposLogo"></span> Cruzamento CF/88 Art. 37, XVI Ativo</span>
                 <span><span class="svg-icon-inline" data-icon="shieldOfThemis"></span> Teto Máx: 60h</span>
-                <button type="button" id="btnSincronizarCadmoServidores" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 3px 10px; margin-left: 8px;" title="Sincronizar base de servidores com o catálogo unificado Olympos">
+                <button type="button" id="btnSincronizarCadmoServidores" class="btn btn-secondary btn-sm ol-papiro-sync-btn" title="Sincronizar base de servidores com o catálogo unificado Olympos">
                   <span class="svg-icon-inline" data-icon="refresh"></span> <span>Sincronizar Servidores</span>
                 </button>
               </div>
             </div>
 
             <!-- CONTÊINER DO MAPA INTERATIVO (LEAFLET.JS) - COLAPSÁVEL -->
-            <div class="cadmo-map-outer" style="margin: 18px 0; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg, 16px); overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-subtle);">
-              <div id="cadmoMapCollapsibleHeader" style="display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: var(--bg-tonal); border-bottom: 1px solid var(--border-hairline); font-size: 12.5px; cursor: pointer; user-select: none;">
-                <span style="font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
-                  <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981;"></span>
+            <div class="cadmo-map-outer ol-map-frame">
+              <div id="cadmoMapCollapsibleHeader" class="ol-papiro-map-header">
+                <span class="ol-map-title">
+                  <span class="ol-map-live-dot" aria-hidden="true"></span>
                   <span class="svg-icon-inline" data-icon="compass"></span> Mapa Interativo de Polos &amp; Escolas Polo — Ceará-Mirim &amp; Grande Natal
                 </span>
-                <div style="display: flex; gap: 14px; font-size: 11.5px; color: var(--text-muted); align-items: center; flex-wrap: wrap;">
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #D4AF37;"></span> SMEB Sede</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #38BDF8;"></span> Escolas Ceará-Mirim</span>
-                  <span style="display: flex; align-items: center; gap: 4px;"><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10B981;"></span> Polos Parceiros</span>
-                  <button type="button" id="btnGerenciarSecretarias" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px; margin-left: 6px;" title="Gerenciar secretarias municipais parceiras" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
+                <div class="ol-papiro-map-legend">
+                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-papiro-dot-gold"></span> SMEB Sede</span>
+                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-papiro-dot-sky"></span> Escolas Ceará-Mirim</span>
+                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-papiro-dot-green"></span> Polos Parceiros</span>
+                  <button type="button" id="btnGerenciarSecretarias" class="btn btn-secondary btn-sm ol-papiro-map-btn" title="Gerenciar secretarias municipais parceiras" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
                     <span class="svg-icon-inline" data-icon="olymposLogo"></span> <span>Secretarias Parceiras</span>
                   </button>
-                  <button type="button" id="btnToggleMapaCadmo" aria-expanded="false" aria-controls="cadmoMapCollapsibleBody" class="btn btn-ghost btn-sm" style="font-size: 11px; padding: 2px 8px; display: inline-flex; align-items: center; gap: 4px;">
+                  <button type="button" id="btnToggleMapaCadmo" aria-expanded="false" aria-controls="cadmoMapCollapsibleBody" class="btn btn-ghost btn-sm ol-papiro-map-btn">
                     <span id="mapaCadmoToggleLabel">Expandir Mapa</span>
                     <span id="mapaCadmoChevronIcon" class="svg-icon-inline" data-icon="chevronDown"></span>
                   </button>
                 </div>
               </div>
               <div id="cadmoMapCollapsibleBody" class="hera-collapsible-body is-collapsed" style="display: none;">
-                <div id="mapaPermutasCadmo" style="height: 420px; width: 100%; border-radius: 0; position: relative; z-index: 1;"></div>
+                <div id="mapaPermutasCadmo" class="ol-papiro-map-canvas"></div>
               </div>
             </div>
 
@@ -221,8 +221,8 @@
             </div>
 
             <!-- FORMULÁRIO DE INTENÇÃO DE PERMUTA (ALTERNÁVEL SOB DEMANDA) -->
-            <div id="wrapperFormPermuta" class="hidden" style="margin-bottom: 24px;" role="tabpanel" aria-labelledby="btnModoIntencaoPermuta">
-              <form id="formPermutaCadmo" class="controls-grid permuta-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; padding: 18px; background: var(--bg-surface); border-radius: var(--radius-md, 12px); border: 1px solid var(--border-hairline);">
+            <div id="wrapperFormPermuta" class="hidden ol-mb-24" role="tabpanel" aria-labelledby="btnModoIntencaoPermuta">
+              <form id="formPermutaCadmo" class="controls-grid permuta-form-grid ol-papiro-form-grid">
                 <div class="field-group">
                   <label for="permutaNome">Nome do(a) Servidor(a)</label>
                   <input type="text" id="permutaNome" name="permutaNome" list="listaServidoresCearaMirim" class="input-clean" placeholder="Digite ou selecione o professor(a)..." required autocomplete="off" />
@@ -307,7 +307,7 @@
                     <option value="Macaíba">Macaíba (SME Macaíba)</option>
                   </select>
                 </div>
-                <div class="button-group" style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px;">
+                <div class="button-group ol-papiro-form-actions">
                   <button type="button" id="btnLimparFormPermuta" class="btn btn-secondary btn-sm">Limpar</button>
                   <button type="submit" id="btnSalvarIntencaoPermuta" class="btn btn-primary btn-sm">
                     <span>Gravar Intenção de Permuta</span>
@@ -317,7 +317,7 @@
             </div>
 
             <!-- PAINEL AUXILIAR COLAPSÁVEL: AUDITORIA FUNCIONAL & ALGORITMO HERA -->
-            <div id="heraMatchingCollapsibleCard" class="surface-card hera-collapsible-card" style="margin-top: 20px; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg, 16px); overflow: hidden; background: var(--bg-surface); box-shadow: var(--shadow-subtle);">
+            <div id="heraMatchingCollapsibleCard" class="surface-card hera-collapsible-card ol-papiro-hera-card">
               <!-- CABEÇALHO / TRIGGER DO DROPDOWN COLAPSÁVEL -->
               <button type="button" id="heraCollapsibleHeader" class="hera-collapsible-header" aria-expanded="false" aria-controls="heraCollapsibleBody">
                 <strong>Critérios de compatibilidade da Hera</strong>
@@ -326,25 +326,25 @@
               </button>
 
               <!-- CORPO RECOLHIDO POR PADRÃO -->
-              <div id="heraCollapsibleBody" class="hera-collapsible-body is-collapsed" style="display: none; padding: 18px 20px; transition: all 0.3s ease;">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
-                  <div class="output-panel" style="padding: 12px 14px;">
-                    <strong style="color: var(--accent-gold); font-size: 12.5px; display: flex; align-items: center; gap: 6px;">
+              <div id="heraCollapsibleBody" class="hera-collapsible-body is-collapsed ol-papiro-hera-body" style="display: none;">
+                <div class="ol-papiro-hera-grid">
+                  <div class="output-panel ol-papiro-hera-tile">
+                    <strong class="ol-papiro-hera-tile-head ol-papiro-hera-tile-head--gold">
                       <span class="svg-icon-inline" data-icon="compass"></span> 40% Proximidade Territorial
                     </strong>
-                    <p style="font-size: 12px; color: var(--text-secondary); margin: 6px 0 0 0;">Cálculo geodésico Haversine entre as unidades escolares e polos conveniados na Grande Natal e Litoral Norte.</p>
+                    <p>Cálculo geodésico Haversine entre as unidades escolares e polos conveniados na Grande Natal e Litoral Norte.</p>
                   </div>
-                  <div class="output-panel" style="padding: 12px 14px;">
-                    <strong style="color: var(--accent-link); font-size: 12.5px; display: flex; align-items: center; gap: 6px;">
+                  <div class="output-panel ol-papiro-hera-tile">
+                    <strong class="ol-papiro-hera-tile-head ol-papiro-hera-tile-head--link">
                       <span class="svg-icon-inline" data-icon="clipboard"></span> 30% Habilitação Curricular
                     </strong>
-                    <p style="font-size: 12px; color: var(--text-secondary); margin: 6px 0 0 0;">Convergência estrita de cargo, disciplina e segmento de ensino (Anos Iniciais, Finais, Ed. Infantil ou Especialista).</p>
+                    <p>Convergência estrita de cargo, disciplina e segmento de ensino (Anos Iniciais, Finais, Ed. Infantil ou Especialista).</p>
                   </div>
-                  <div class="output-panel" style="padding: 12px 14px;">
-                    <strong style="color: var(--success); font-size: 12.5px; display: flex; align-items: center; gap: 6px;">
+                  <div class="output-panel ol-papiro-hera-tile">
+                    <strong class="ol-papiro-hera-tile-head ol-papiro-hera-tile-head--ok">
                       <span class="svg-icon-inline" data-icon="clock"></span> 30% Turno e Carga Horária
                     </strong>
-                    <p style="font-size: 12px; color: var(--text-secondary); margin: 6px 0 0 0;">Equivalência de regime funcional (30h padrão SMEB) e compatibilidade de turno sem sobreposição constitucional.</p>
+                    <p>Equivalência de regime funcional (30h padrão SMEB) e compatibilidade de turno sem sobreposição constitucional.</p>
                   </div>
                 </div>
               </div>
@@ -364,29 +364,29 @@
                 <form id="formEdicaoSecretaria">
                   <input type="hidden" id="editSecId" name="editSecId" />
                   <div class="modal-body modal-body-scroll">
-                    <p class="section-desc" style="margin-top: 0; margin-bottom: 14px; font-size: 12px; color: var(--text-secondary);">
+                    <p class="section-desc ol-papiro-modal-note">
                       Edite as informações cadastrais e as coordenadas georreferenciadas dos polos parceiros da rede intermunicipal de permutas. Os dados são salvos localmente e podem ser restaurados a qualquer momento.
                     </p>
 
                     <!-- Seleção rápida entre os polos ou criar novo -->
-                    <div class="field-group" style="margin-bottom: 14px;">
-                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <label for="editSecSelectPonto" style="margin-bottom: 0;">Selecionar Município / Polo Parceiro</label>
-                        <button type="button" id="btnNovaSecretaria" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 8px;">
+                    <div class="field-group ol-mb-14">
+                      <div class="ol-field-head">
+                        <label for="editSecSelectPonto">Selecionar Município / Polo Parceiro</label>
+                        <button type="button" id="btnNovaSecretaria" class="btn btn-secondary btn-sm ol-papiro-map-btn">
                           <span>+ Novo Município</span>
                         </button>
                       </div>
-                      <select id="editSecSelectPonto" class="input-clean" style="font-weight: 600;"></select>
+                      <select id="editSecSelectPonto" class="input-clean ol-papiro-select-strong"></select>
                     </div>
 
                     <!-- Nome da Secretaria -->
-                    <div class="field-group" style="margin-bottom: 12px;">
+                    <div class="field-group ol-mb-12">
                       <label for="editSecNome">Nome da Secretaria / Unidade *</label>
                       <input type="text" id="editSecNome" name="editSecNome" class="input-clean" placeholder="Ex: SME Natal (Polo Natal)" required />
                     </div>
 
                     <!-- Grid: Município e Responsável / Contato -->
-                    <div class="sec-edit-grid" style="margin-bottom: 12px;">
+                    <div class="sec-edit-grid ol-mb-12">
                       <div class="field-group">
                         <label for="editSecMunicipio">Município *</label>
                         <input type="text" id="editSecMunicipio" name="editSecMunicipio" class="input-clean" placeholder="Ex: Natal" required />
@@ -399,11 +399,11 @@
 
                     <!-- Bloco de Coordenadas Georreferenciadas -->
                     <div class="sec-edit-coords-box">
-                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <strong style="font-size: 12.5px; color: var(--text-main); display: flex; align-items: center; gap: 6px;">
+                      <div class="ol-papiro-coords-head">
+                        <strong class="ol-papiro-coords-title">
                           <span class="svg-icon-inline" data-icon="mapPin"></span> Coordenadas Cartográficas (Graus Decimais WGS84)
                         </strong>
-                        <span style="font-size: 11px; color: var(--text-muted);">Precisão GPS</span>
+                        <span class="ol-papiro-coords-hint">Precisão GPS</span>
                       </div>
                       <div class="sec-edit-grid">
                         <div class="field-group">
@@ -419,15 +419,15 @@
                   </div>
 
                   <div class="modal-footer">
-                    <div style="display: flex; gap: 8px;">
-                      <button type="button" id="btnRestaurarPadraoSecretarias" class="btn btn-ghost btn-sm" style="color: var(--text-muted);">
+                    <div class="ol-action-strip">
+                      <button type="button" id="btnRestaurarPadraoSecretarias" class="btn btn-ghost btn-sm ol-papiro-btn-muted">
                         <span class="svg-icon-inline" data-icon="refresh"></span> Restaurar Padrões
                       </button>
-                      <button type="button" id="btnExcluirSecretaria" class="btn btn-ghost btn-sm" style="color: var(--danger); border-color: var(--danger-soft);">
+                      <button type="button" id="btnExcluirSecretaria" class="btn btn-ghost btn-sm ol-papiro-btn-danger">
                         <span class="svg-icon-inline" data-icon="trash"></span> Excluir Município
                       </button>
                     </div>
-                    <div style="display: flex; gap: 10px; align-items: center;">
+                    <div class="ol-papiro-footer-actions">
                       <button type="button" id="btnCancelarEdicaoSecretaria" class="btn btn-secondary btn-sm">Cancelar</button>
                       <button type="submit" id="btnSalvarSecretaria" class="btn btn-primary btn-sm">Salvar Alterações</button>
                     </div>

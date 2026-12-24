@@ -95,7 +95,7 @@ test('PSS permite percorrer as oito abas no celular e alternar o assistente', as
   await expect(page.locator('#pssWizardHost')).toBeHidden();
   await page.locator('#btnPssToggleWizard').click();
   await expect(page.locator('#pssUi5Wizard')).toBeVisible();
-  await expect(page.locator('#pssUi5Wizard ui5-wizard-step[selected] .pss-tip')).toHaveCount(1);
+  await expect(page.locator('#pssUi5Wizard [data-pss-step][selected] .pss-tip')).toHaveCount(1);
   await page.locator('#btnPssToggleWizard').click();
   const modulo = page.locator('#page-processos-seletivos');
   const tabs = modulo.getByRole('tab');
@@ -106,7 +106,7 @@ test('PSS permite percorrer as oito abas no celular e alternar o assistente', as
     await expect(tabs.nth(i)).toBeFocused();
     await expect(tabs.nth(i)).toHaveAttribute('aria-selected', 'true');
     const etapa = ['editais', 'mapeamento', 'mapeamento', 'mapeamento', 'notas', 'notas', 'notas', 'publicacoes'][i];
-    await expect(page.locator('#pssUi5Wizard ui5-wizard-step[selected]')).toHaveAttribute('data-pss-step', etapa);
+    await expect(page.locator('#pssUi5Wizard [data-pss-step][selected]')).toHaveAttribute('data-pss-step', etapa);
     await expect(modulo.getByRole('tabpanel')).toHaveCount(1);
     await expect(modulo.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', await tabs.nth(i).getAttribute('id') || '');
     await conferirLargura(page);

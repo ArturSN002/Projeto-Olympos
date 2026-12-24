@@ -3,7 +3,7 @@
     <!-- ══ MODO PÚBLICO / LEITURA DE QR SEM AUTENTICAÇÃO PATRIMONIAL ══════════ -->
     <div id="invPublicQrSection" class="hidden">
       <div class="glass-card inv-public-card">
-        <div class="onda6-page-head onda6-compact-head" style="margin-bottom: 1rem;">
+        <div class="onda6-page-head onda6-compact-head ol-mb-16">
           <div>
             <span class="eyebrow">Conferência Patrimonial Pública • SMEB Ceará-Mirim/RN</span>
             <h2 id="invPublicQrTitle" class="page-title">Consulta via QR Code</h2>
@@ -18,13 +18,13 @@
           </div>
         </div>
 
-        <form id="invPublicQrSearchForm" style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem;">
+        <form id="invPublicQrSearchForm" class="ol-inv-qr-form">
           <label for="invPublicQrInput" class="sr-only">Código patrimonial ou QR Code</label>
           <input
             type="search"
             id="invPublicQrInput"
             class="form-input"
-            style="flex: 1 1 240px;"
+            class="input-clean ol-flex-1"
             placeholder="Digite ou leia o código (ex.: SMEB-PAT-2026-00001)"
             autocomplete="off"
           />
@@ -109,7 +109,7 @@
       </div>
 
       <!-- Abas + Status -->
-      <div class="glass-card" style="padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 1rem;">
+      <div class="glass-card ol-inv-card">
         <div class="inv-tabs-bar">
           <div class="inv-tabs-group" role="tablist" aria-label="Visões do Inventário">
             <button type="button" class="inv-tab-btn active" data-inv-tab="itens" role="tab" aria-selected="true">
@@ -122,7 +122,7 @@
               Histórico e termos
             </button>
           </div>
-          <span id="invViewModeBadge" class="page-subtitle" style="margin: 0;"></span>
+          <span id="invViewModeBadge" class="page-subtitle ol-m-0"></span>
         </div>
 
         <!-- Filtros da Aba Principal -->
@@ -182,7 +182,7 @@
         <div id="invBatchBar" class="inv-batch-bar hidden">
           <div>
             <strong id="invBatchCountText">0 item(ns) selecionado(s)</strong>
-            <span class="inv-submeta" style="margin-left: 0.5rem;">Ações em lote com código de remessa único.</span>
+            <span class="inv-submeta ol-inv-submeta-gap">Ações em lote com código de remessa único.</span>
           </div>
           <div class="inv-header-actions">
             <button
@@ -209,7 +209,7 @@
             <table id="invItensTable" class="clean-table table-responsive-cards">
               <thead>
                 <tr>
-                  <th style="width: 38px;">
+                  <th class="ol-w-38">
                     <input type="checkbox" id="invCheckAll" aria-label="Selecionar todos os itens visíveis" />
                   </th>
                   <th>Código</th>

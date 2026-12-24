@@ -12,7 +12,7 @@
               </div>
             </div>
 
-            <div class="controls-grid form-grid-3 doc-source-grid" style="margin-bottom: 18px;">
+            <div class="controls-grid form-grid-3 doc-source-grid ol-mb-18">
               <div class="field-group">
                 <label for="liraModalidadeSelect">1. Documento</label>
                 <select id="liraModalidadeSelect" class="input-clean">
@@ -36,7 +36,7 @@
               <button id="liraGerarPdfsBtn" class="btn btn-primary" title="Gera PDFs e QR Codes sem envio de e-mails" data-perm="certificados.operar">Gerar PDFs</button>
               <button id="liraEnviarEmailsBtn" class="btn btn-secondary" title="Envia e-mails exclusivamente para participantes com PDF gerado" data-perm="certificados.operar">Enviar e-mails</button>
               <button id="liraExecutarBtn" class="btn btn-secondary" title="Gera os PDFs e envia os documentos por e-mail" data-perm="certificados.operar">Gerar e enviar PDFs</button>
-              <span id="liraCotaBadge" class="pill-badge pill-blue" style="margin-left: auto;">Consultando limite de envio…</span>
+              <span id="liraCotaBadge" class="pill-badge pill-blue ol-ml-auto">Consultando limite de envio…</span>
             </div>
 
             <p id="liraProximaAcao" class="section-desc" role="status">Escolha uma planilha e uma aba com participantes.</p>
@@ -51,7 +51,7 @@
               <div class="card-header-row">
                 <div>
                   <h2 class="section-title">Participantes</h2>
-                  <span id="liraParticipantesContagem" style="font-size: 12.5px; color: var(--text-muted);">Nenhuma aba carregada</span>
+                  <span id="liraParticipantesContagem" class="ol-cert-count">Nenhuma aba carregada</span>
                 </div>
                 <div class="button-group doc-participant-tools">
                   <select id="liraSortParticipantesSelect" class="input-clean" aria-label="Ordenar participantes">
@@ -95,7 +95,7 @@
               </form>
 
               <!-- Grade de Participantes -->
-              <div class="table-wrapper table-responsive" style="max-height: 440px; overflow-y: auto;">
+              <div class="table-wrapper table-responsive ol-cert-table-scroll">
                 <table class="clean-table table-responsive-cards" id="liraTabelaParticipantes" data-custom-sort="true">
                   <thead>
                     <tr>
@@ -109,7 +109,7 @@
                     </tr>
                   </thead>
                   <tbody id="liraTabelaParticipantesBody">
-                    <tr><td colspan="7" class="text-muted text-center" style="padding: 24px;">Selecione uma planilha e aba para carregar os participantes.</td></tr>
+                    <tr><td colspan="7" class="text-muted text-center ol-table-empty-cell">Selecione uma planilha e aba para carregar os participantes.</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -120,7 +120,7 @@
             </div>
           </div>
 
-          <section id="certificadosLoteInteligenteSection" class="surface-card" style="margin-top: 22px;">
+          <section id="certificadosLoteInteligenteSection" class="surface-card ol-mt-22">
             <div class="card-header-row">
               <div>
                 <span class="section-eyebrow">IMPORTAÇÃO INTELIGENTE &amp; EMPACOTAMENTO • A LIRA DE ORFEU</span>
@@ -129,6 +129,6 @@
               </div>
             </div>
             <div id="certificadosBatchImporterRoot"></div>
-            <div id="certificadosBundleExportRoot" style="margin-top: 16px;"></div>
+            <div id="certificadosBundleExportRoot" class="ol-mt-16"></div>
           </section>
         </section>

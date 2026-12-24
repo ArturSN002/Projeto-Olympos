@@ -641,6 +641,23 @@ html[data-contrast="high"] #page-chamados .filter-pill.active {
 .col-esc-coord { width: 160px; }
 .col-esc-acoes { width: 150px; }
 
+.btn-map-action {
+  background: var(--ol-surface);
+  border: 1px solid var(--ol-border-strong);
+  color: var(--ol-ink);
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  border-radius: var(--ol-r-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-map-action:hover {
+  background: var(--ol-surface-subtle);
+  border-color: var(--ol-primary);
+}
+
 /* ==========================================================================
    6. AJUSTES & ORÁCULO (#page-configuracoes, #page-oraculo)
    ========================================================================== */

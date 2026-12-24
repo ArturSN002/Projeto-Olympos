@@ -66,6 +66,14 @@ html.light-theme,
   --ol-sidebar-w: 236px;
   --ol-content-max: 1280px;
 
+  /* Aliases legados adicionais (aposentadoria de 01-tokens.css) */
+  --bg-surface-tint: rgba(15, 23, 42, 0.04);
+  --brand-gold-glow: rgba(122, 80, 0, 0.12);
+  --aurora-start: #203887;
+  --aurora-end: #1A56C4;
+  --ease-deepmind: cubic-bezier(0.16, 1, 0.3, 1);
+  --container-max: 1280px;
+
   /* Ponte de Aliases Compatíveis (Camada 1 + Camada 3 -> v2) */
   --bg-base: var(--ol-bg);
   --bg-canvas: var(--ol-bg);
@@ -163,6 +171,11 @@ html.dark,
   --ol-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
   --ol-shadow-sm: 0 8px 24px -8px rgba(0, 0, 0, 0.50);
   --ol-shadow-float: 0 20px 48px -12px rgba(0, 0, 0, 0.72);
+
+  --bg-surface-tint: rgba(255, 255, 255, 0.04);
+  --brand-gold-glow: rgba(245, 185, 66, 0.16);
+  --aurora-start: #8AB4F8;
+  --aurora-end: #A8C7FA;
 }
 
 html[data-contrast="high"],
@@ -204,6 +217,11 @@ html[data-theme="high-contrast"],
   --ol-shadow-xs: none;
   --ol-shadow-sm: none;
   --ol-shadow-float: none;
+
+  --bg-surface-tint: #0D0D0D;
+  --brand-gold-glow: transparent;
+  --aurora-start: #FFDF00;
+  --aurora-end: #FFDF00;
 }
 
 /* Aliases legados de hub-tokens.css sincronizados ao v2 */

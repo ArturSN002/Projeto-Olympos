@@ -162,12 +162,19 @@ function bindEvents(): void {
   const mcbSeg = document.getElementById('escolaFiltroSegmentosUi5') as BoundElement | null;
   if (mcbSeg && !mcbSeg._bound) {
     mcbSeg._bound = true;
-    mcbSeg.addEventListener('selection-change', (ev: Event) => {
-      const detail = (ev as CustomEvent<{ items?: Array<HTMLElement & { text?: string }> }>).detail;
-      const selected = Array.isArray(detail?.items)
-        ? detail.items.map((it) => String(it.getAttribute('text') || it.text || '').trim()).filter(Boolean)
-        : [];
+    mcbSeg.addEventListener('change', () => {
+      const selected = Array.from(mcbSeg.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked'))
+        .map((cb) => String(cb.value || '').trim())
+        .filter(Boolean);
       escolasState.activeSegmentsMulti = selected;
+      const labelEl = mcbSeg.querySelector<HTMLElement>('.ol-multiselect-label');
+      if (labelEl) {
+        labelEl.textContent = selected.length === 0
+          ? 'Um ou mais segmentos'
+          : selected.length === 1
+            ? selected[0]
+            : `${selected.length} segmentos selecionados`;
+      }
       if (selected.length > 0) {
         const segSel = document.getElementById('escolaFiltroSegmentoSelect') as HTMLSelectElement | null;
         if (segSel) segSel.value = 'todos';
@@ -275,14 +282,6 @@ function bindEvents(): void {
   window.addEventListener('resize', () => invalidarTamanhoMapa());
 }
 
-function mountEscolasUi5MultiCombo(): void {
-  if (typeof window === 'undefined' || typeof customElements === 'undefined') return;
-  if (!document.getElementById('escolaFiltroSegmentosUi5')) return;
-  void import('../../core/ui5Bridge')
-    .then((m) => m.ensureUi5MultiComboBox())
-    .catch(() => {});
-}
-
 function init(): void {
   const filtros = document.querySelector<HTMLDetailsElement>('#page-escolas .hub-school-filters');
   if (filtros && !filtros.dataset.inicializado) {
@@ -291,7 +290,6 @@ function init(): void {
   }
   garantirBancoInicial();
   bindEvents();
-  mountEscolasUi5MultiCombo();
   inicializarMapa(validarCoordenadasForm);
   atualizarPermissoesMapa();
   renderizarInterface();
@@ -309,10 +307,14 @@ function setFiltroRede(rede: string): void {
 function limparSegmentosCombinados(): void {
   if (!escolasState.activeSegmentsMulti?.length) return;
   escolasState.activeSegmentsMulti = [];
-  document.querySelectorAll<HTMLElement>('#escolaFiltroSegmentosUi5 [selected]').forEach(item => {
-    item.removeAttribute('selected');
-    (item as HTMLElement & { selected: boolean }).selected = false;
-  });
+  const mcbSeg = document.getElementById('escolaFiltroSegmentosUi5');
+  if (mcbSeg) {
+    mcbSeg.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked').forEach((cb) => {
+      cb.checked = false;
+    });
+    const labelEl = mcbSeg.querySelector<HTMLElement>('.ol-multiselect-label');
+    if (labelEl) labelEl.textContent = 'Um ou mais segmentos';
+  }
 }
 
 function setFiltroSegmento(seg: string): void {

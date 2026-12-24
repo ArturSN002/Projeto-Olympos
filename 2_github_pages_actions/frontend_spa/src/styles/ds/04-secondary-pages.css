@@ -1,0 +1,611 @@
+/* ==========================================================================
+   OLYMPOS DESIGN SYSTEM V2 — FASE 3: MÓDULOS SECUNDÁRIOS
+   Harmonização visual + classes utilitárias (eliminam inline styles)
+   ========================================================================== */
+
+@media screen {
+  /* Harmonização de raios, bordas e inputs nos módulos secundários */
+  :is(#page-portarias, #page-certificados, #page-relatorios, #page-inventario, #page-transporte, #page-chat, #page-mural, #page-processos-seletivos, #page-auditoria, #page-busca)
+    :is(.surface-card, .glass-card, .stat-card, .inv-kpi-card, .transp-kpi-card, .relatorios-kpi-card, .relatorios-chart-card, .mural-calendar-strip, .mural-post-card, .chat-layout-shell, .transp-section-card) {
+    border-radius: var(--ol-r-lg);
+    border-color: var(--ol-border);
+    box-shadow: none;
+  }
+
+  :is(#page-portarias, #page-certificados, #page-relatorios, #page-inventario, #page-transporte, #page-chat, #page-mural, #page-processos-seletivos, #page-auditoria, #page-busca)
+    :is(.input-clean, .form-input, .ts-control) {
+    background-color: var(--ol-surface);
+    border-color: var(--ol-border-strong);
+    border-radius: var(--ol-r-md);
+  }
+
+  :is(#page-inventario, #page-transporte, #page-relatorios, #page-servidores, #page-papiro-cadmo)
+    :is(.inv-kpi-value, .transp-kpi-value, .relatorios-kpi-value, .people-stats strong) {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  /* Portarias & Certificados & Relatórios */
+  #page-portarias .subnav-tabs-bar {
+    border-radius: var(--ol-r-md);
+    background: var(--ol-surface-subtle);
+    border: 1px solid var(--ol-border);
+  }
+
+  #page-portarias .subnav-tab {
+    border-radius: var(--ol-r-sm);
+  }
+
+  #page-certificados .doc-event-actions {
+    border-radius: var(--ol-r-md);
+    background: var(--ol-surface-subtle);
+    border: 1px solid var(--ol-border);
+  }
+
+  #page-relatorios .relatorios-toolbar {
+    border-radius: var(--ol-r-lg);
+    background: var(--ol-surface);
+    border: 1px solid var(--ol-border);
+  }
+}
+
+/* Painel TV (#page-kiosk) — preserva paleta escura e limite estrito de 720p */
+#page-kiosk .kiosk-shell {
+  font-family: var(--ol-font-sans);
+}
+
+#page-kiosk :is(.kiosk-brand-title, .kiosk-quadrant-title) {
+  font-family: var(--ol-font-sans);
+}
+
+/* Utilitários gerais para templates secundários */
+.ol-mb-12 { margin-bottom: 12px; }
+.ol-mb-14 { margin-bottom: 14px; }
+.ol-mb-16 { margin-bottom: 16px; }
+.ol-mb-18 { margin-bottom: 18px; }
+.ol-mb-24 { margin-bottom: 24px; }
+.ol-mt-16 { margin-top: 16px; }
+.ol-mt-20 { margin-top: 20px; }
+.ol-mt-22 { margin-top: 22px; }
+.ol-mt-24 { margin-top: 24px; }
+.ol-m-0 { margin: 0; }
+.ol-flex-1 { flex: 1 1 240px; min-width: 0; }
+.ol-flex-260 { flex: 1 1 260px; min-width: 0; }
+.ol-ml-auto { margin-left: auto; }
+.ol-w-38 { width: 38px; }
+
+/* Busca Global (#page-busca) */
+.ol-busca-grid {
+  align-items: end;
+  margin-bottom: 14px;
+}
+
+.ol-busca-btn {
+  min-height: 41px;
+}
+
+.ol-busca-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ol-busca-status {
+  font-size: 0.82rem;
+  color: var(--ol-ink-secondary);
+  margin-bottom: 12px;
+}
+
+.ol-busca-col-ano { width: 85px; }
+.ol-busca-col-setor { width: 240px; }
+.ol-busca-col-data { width: 115px; }
+.ol-busca-col-acesso { width: 150px; }
+
+/* Certificados (#page-certificados) */
+.ol-cert-count {
+  font-size: 0.78rem;
+  color: var(--ol-ink-muted);
+}
+
+.ol-cert-table-scroll {
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+/* Relatórios (#page-relatorios) */
+.ol-rel-empty {
+  font-size: 0.78rem;
+}
+
+.ol-rel-empty-cell {
+  padding: 18px;
+}
+
+/* Chat (#page-chat) */
+.ol-chat-filter {
+  max-width: 190px;
+  height: 34px;
+}
+
+.ol-block-label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* Inventário (#page-inventario) */
+.ol-inv-qr-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.ol-inv-card {
+  padding: 1.1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ol-inv-submeta-gap {
+  margin-left: 0.5rem;
+}
+
+/* Mural (#page-mural) */
+.ol-mural-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* PSS (#page-processos-seletivos) */
+.ol-pss-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* Servidores (#page-servidores) */
+.ol-serv-bar-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ol-serv-count {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ol-ink-secondary);
+}
+
+.ol-serv-pagination {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.ol-serv-bar-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ol-border);
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ol-serv-page-info {
+  font-size: 0.78rem;
+  color: var(--ol-ink-muted);
+}
+
+/* Calendário (#page-calendario) */
+.ol-cal-bim-title {
+  font-size: 1.2rem;
+}
+
+.ol-cal-modal-grid {
+  margin-bottom: 12px;
+}
+
+/* Portarias (#page-portarias) */
+.ol-portaria-progress-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ol-portaria-progress-num {
+  font-family: var(--ol-font-mono);
+}
+
+.ol-portaria-summary {
+  font-size: 0.84rem;
+  color: var(--ol-ink-secondary);
+}
+
+.ol-portaria-grid-end {
+  margin-top: 16px;
+  align-items: end;
+}
+
+.ol-portaria-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 10px 0;
+}
+
+.ol-portaria-check-gold {
+  color: var(--ol-gold);
+  font-weight: 600;
+}
+
+/* Auditoria (#page-auditoria) */
+.ol-audit-denied {
+  padding: 28px;
+  text-align: center;
+  border: 1px solid var(--ol-border);
+}
+
+.ol-audit-denied-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.ol-audit-denied-title {
+  margin: 8px 0 4px;
+}
+
+.ol-audit-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ol-audit-eyebrow {
+  font-size: 0.7rem;
+}
+
+.ol-audit-dr-title {
+  margin: 2px 0 0;
+  font-size: 1.08rem;
+}
+
+.ol-audit-kpi-label {
+  font-size: 0.72rem;
+  color: var(--ol-ink-muted);
+  text-transform: uppercase;
+}
+
+.ol-audit-kpi-value {
+  font-size: 0.96rem;
+  font-weight: 600;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Papiro de Cadmo / Permutas (#page-papiro-cadmo) */
+.ol-papiro-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.ol-papiro-toolbar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ol-papiro-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+  max-width: 520px;
+}
+
+.ol-papiro-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.82rem;
+  color: var(--ol-ink-muted);
+  pointer-events: none;
+}
+
+.ol-papiro-search-input {
+  padding-left: 34px;
+  padding-right: 32px;
+  font-size: 0.84rem;
+  width: 100%;
+  border-radius: var(--ol-r-md);
+}
+
+.ol-papiro-tab-btn {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ol-papiro-resumo-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  padding: 6px 12px;
+  background: var(--ol-surface-subtle);
+  border-radius: var(--ol-r-sm);
+  border: 1px solid var(--ol-border);
+}
+
+.ol-papiro-resumo-text {
+  color: var(--ol-ink-secondary);
+}
+
+.ol-papiro-clear-btn {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  color: var(--ol-gold);
+}
+
+.ol-papiro-results {
+  min-height: 200px;
+  padding-right: 4px;
+}
+
+.ol-papiro-badge-start {
+  align-self: flex-start;
+}
+
+.ol-papiro-comp-title {
+  font-size: 0.94rem;
+}
+
+.ol-papiro-comp-meta {
+  font-size: 0.78rem;
+  color: var(--ol-ink-secondary);
+}
+
+.ol-papiro-subhead {
+  font-family: var(--ol-font-sans);
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ol-ink);
+  display: block;
+  margin-bottom: 10px;
+}
+
+.ol-papiro-portais-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ol-papiro-portais-head .ol-papiro-subhead {
+  margin-bottom: 0;
+}
+
+.ol-papiro-portal-filter {
+  flex: 1 1 200px;
+  max-width: 100%;
+  padding: 7px 12px;
+  font-size: 0.84rem;
+}
+
+.ol-papiro-portais-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.ol-papiro-panel {
+  margin-top: 24px;
+  border: 1px solid var(--ol-border);
+}
+
+.ol-papiro-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.ol-papiro-panel-title {
+  font-size: 1.2rem;
+  margin: 0 0 6px;
+}
+
+.ol-papiro-status-bar {
+  margin: 14px 0;
+  padding: 10px 14px;
+  background: var(--ol-surface-subtle);
+  border: 1px solid var(--ol-border);
+  border-radius: var(--ol-r-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ol-papiro-status-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ol-papiro-status-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.74rem;
+  color: var(--ol-ink-muted);
+  flex-wrap: wrap;
+}
+
+.ol-papiro-sync-btn {
+  font-size: 0.72rem;
+  padding: 3px 10px;
+}
+
+.ol-papiro-map-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--ol-surface-subtle);
+  border-bottom: 1px solid var(--ol-border);
+  font-size: 0.78rem;
+  cursor: pointer;
+  user-select: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ol-papiro-map-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 0.74rem;
+  color: var(--ol-ink-muted);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ol-papiro-dot-gold { background: #D4AF37; }
+.ol-papiro-dot-sky { background: #38BDF8; }
+.ol-papiro-dot-green { background: #10B981; }
+
+.ol-papiro-map-btn {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ol-papiro-map-canvas {
+  height: 420px;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.ol-papiro-form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+  padding: 18px;
+  background: var(--ol-surface);
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border);
+}
+
+.ol-papiro-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+
+.ol-papiro-hera-card {
+  margin-top: 20px;
+  border: 1px solid var(--ol-border);
+  border-radius: var(--ol-r-lg);
+  overflow: hidden;
+  background: var(--ol-surface);
+}
+
+.ol-papiro-hera-body {
+  padding: 18px 20px;
+}
+
+.ol-papiro-hera-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.ol-papiro-hera-tile {
+  padding: 12px 14px;
+}
+
+.ol-papiro-hera-tile-head {
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ol-papiro-hera-tile-head--gold { color: var(--ol-gold); }
+.ol-papiro-hera-tile-head--link { color: var(--ol-link); }
+.ol-papiro-hera-tile-head--ok { color: var(--ol-ok); }
+
+.ol-papiro-hera-tile p {
+  font-size: 0.78rem;
+  color: var(--ol-ink-secondary);
+  margin: 6px 0 0;
+}
+
+.ol-papiro-modal-note {
+  margin: 0 0 14px;
+  font-size: 0.78rem;
+  color: var(--ol-ink-secondary);
+}
+
+.ol-papiro-select-strong {
+  font-weight: 600;
+}
+
+.ol-papiro-coords-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.ol-papiro-coords-title {
+  font-size: 0.8rem;
+  color: var(--ol-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ol-papiro-coords-hint {
+  font-size: 0.72rem;
+  color: var(--ol-ink-muted);
+}
+
+.ol-papiro-btn-muted {
+  color: var(--ol-ink-muted);
+}
+
+.ol-papiro-btn-danger {
+  color: var(--ol-danger);
+  border-color: var(--ol-danger-soft);
+}
+
+.ol-papiro-footer-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}

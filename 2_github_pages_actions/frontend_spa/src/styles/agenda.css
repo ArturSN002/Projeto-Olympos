@@ -1,4 +1,5 @@
-/* Agenda e Central de Pendências usam o mesmo alinhamento da Visão Geral. */
+/* Central de Pendências e métricas compartilhadas de Agenda.
+   Regras exclusivas de #page-calendario vivem em ds/calendario-v2.css (lazy). */
 body:is([data-active-page="chamados"], [data-active-page="calendario"]) {
   --agenda-gap: clamp(10px, 1.6vw, 18px);
   --agenda-danger: #a71b38;
@@ -12,7 +13,7 @@ html[data-contrast="high"] body {
   --agenda-danger: #ffdf00;
   --agenda-success: #ffdf00;
 }
-#page-chamados .chamados-view-container, .agenda-calendar {
+#page-chamados .chamados-view-container {
   display: flex;
   flex-direction: column;
   gap: var(--agenda-gap);
@@ -20,46 +21,45 @@ html[data-contrast="high"] body {
 .agenda-metrics {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.agenda-year-metrics { grid-template-columns: repeat(5,minmax(0,1fr)); }
-.agenda-metrics > div, #page-chamados :is(.chamados-toolbar, .chamado-card), .agenda-dates,
-#page-calendario .cal-timeline-item, #page-calendario .cal-empty-state {
+.agenda-metrics > div,
+#page-chamados :is(.chamados-toolbar, .chamado-card) {
   background: var(--hub-panel);
   border: 1px solid var(--hub-line);
-  border-radius: 16px;
-  padding: clamp(13px,1.4vw,18px);
+  border-radius: var(--ol-r-lg);
+  padding: clamp(13px, 1.4vw, 18px);
   box-shadow: none;
 }
 .agenda-metrics > div { display: grid; gap: 5px; align-content: start; }
-.agenda-metrics span, .agenda-categories summary, .cal-sector-filter-wrap label, .queue-filter-label {
-  font: 600 .85rem/1.3 var(--font-body);
+.agenda-metrics span, .queue-filter-label {
+  font: 600 0.85rem/1.3 var(--font-body);
   color: var(--text-main);
 }
-.agenda-metrics strong { font: 400 1.8rem/1.2 var(--font-display); color: var(--hub-link); }
-.agenda-metrics small { color: var(--text-secondary); font: 400 .8rem/1.35 var(--font-body); }
+.agenda-metrics strong { font: 600 1.8rem/1.2 var(--font-display); color: var(--hub-link); font-variant-numeric: tabular-nums; }
+.agenda-metrics small { color: var(--text-secondary); font: 400 0.8rem/1.35 var(--font-body); }
 #kpiChamadosUrgentes, #page-chamados .badge-urgente { color: var(--agenda-danger); }
 #kpiChamadosResolvidos { color: var(--agenda-success); }
-#kpiChamadosSlaMedio, #calKpiSabados { color: var(--hub-gold); }
-:is(#page-chamados,#page-calendario) :is(button,summary,select,input):focus-visible {
+#kpiChamadosSlaMedio { color: var(--hub-gold); }
+#page-chamados :is(button, summary, select, input):focus-visible {
   outline: 2px solid var(--hub-link);
   outline-offset: 2px;
 }
-:is(#page-chamados,#page-calendario) :is(.chamados-search-row, .cal-export-group, .chamado-actions) .btn,
+#page-chamados :is(.chamados-search-row, .chamado-actions) .btn,
 #page-chamados .btn-atendimento-chamado {
-  border-radius: 11px;
+  border-radius: var(--ol-r-md);
   min-height: 42px;
-  font: 600 .85rem var(--font-body);
+  font: 600 0.85rem var(--font-body);
 }
-:is(#btnNovaPendenciaInterna,#btnNovoEventoAgenda,#page-chamados .btn-finalizar-chamado) {
+:is(#btnNovaPendenciaInterna, #page-chamados .btn-finalizar-chamado) {
   background: var(--hub-cta);
   color: var(--hub-on-cta);
   border-color: transparent;
 }
-:is(#page-chamados,#page-calendario) :is(.filter-pill,.chamados-view-btn,.btn-cal-year,.btn-cal-tab,.cal-pill,.cal-vc-view-btn) {
+#page-chamados :is(.filter-pill, .chamados-view-btn) {
   border: 1px solid transparent;
-  border-radius: 9px;
-  font: 600 .8rem/1.25 var(--font-body);
+  border-radius: var(--ol-r-sm);
+  font: 600 0.8rem/1.25 var(--font-body);
   background: transparent;
   color: var(--text-secondary);
   padding: 8px 10px;
@@ -68,47 +68,45 @@ html[data-contrast="high"] body {
   cursor: pointer;
   white-space: normal;
 }
-:is(#page-chamados,#page-calendario) :is(.filter-pill,.chamados-view-btn,.btn-cal-year,.btn-cal-tab,.cal-pill,.cal-vc-view-btn):hover {
+#page-chamados :is(.filter-pill, .chamados-view-btn):hover {
   border-color: var(--hub-link);
   color: var(--hub-link);
 }
-:is(#page-chamados,#page-calendario) :is(.filter-pill.active,.chamados-view-btn.is-active,.btn-cal-year.active,.btn-cal-tab.active,.cal-pill.active,.cal-vc-view-btn.active) {
+#page-chamados :is(.filter-pill.active, .chamados-view-btn.is-active) {
   background: var(--hub-cta);
   color: var(--hub-on-cta);
   box-shadow: none;
 }
-:is(#page-chamados,#page-calendario) :is(.filter-pills-group,.chamados-view-toggle,.cal-year-toggle-group,.cal-view-tabs-group,.cal-vc-view-toolbar) {
+#page-chamados :is(.filter-pills-group, .chamados-view-toggle) {
   display: flex;
   background: var(--hub-card);
   border: 1px solid var(--hub-line);
-  border-radius: 12px;
+  border-radius: var(--ol-r-md);
   padding: 3px;
   gap: 2px;
   margin: 0;
   align-items: center;
 }
-
-/* A fila e os filtros de situação e prioridade. */
 #page-chamados .chamados-search-row {
   display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(190px,25%) auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 25%) auto auto;
   gap: 10px;
 }
-#chamadosBuscaInput, .agenda-sector, .cal-sector-filter-wrap, .agenda-categories { min-width: 0; margin: 0; }
-#chamadosBuscaInput, #selectMesCalendario { border-radius: 11px; height: 42px; }
-.agenda-queue-filters, .agenda-queue-modes, .agenda-filters, .cal-sector-filter-wrap, .cal-export-group {
+#chamadosBuscaInput, .agenda-sector { min-width: 0; margin: 0; }
+#chamadosBuscaInput { border-radius: var(--ol-r-md); height: 42px; }
+.agenda-queue-filters, .agenda-queue-modes {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
 }
-.agenda-queue-filters, .agenda-filters { justify-content: space-between; }
-.queue-filter-label { margin: 0 4px 0 9px; color: var(--text-secondary); font-size: .78rem; }
+.agenda-queue-filters { justify-content: space-between; }
+.queue-filter-label { margin: 0 4px 0 9px; color: var(--text-secondary); font-size: 0.78rem; }
 #page-chamados .chamado-card { overflow-wrap: anywhere; opacity: 1; }
-#page-chamados .chamado-card[data-urgente="true"] { border-left: 4px solid var(--agenda-danger); }
+#page-chamados .chamado-card[data-urgente="true"] { border-left: 3px solid var(--agenda-danger); }
 #page-chamados .chamado-header { gap: 8px; }
 #page-chamados :is(.badge-sla, .badge-urgente, .badge-status) {
-  font: 600 .76rem/1.4 var(--font-body);
+  font: 600 0.76rem/1.4 var(--font-body);
   animation: none;
   white-space: normal;
 }
@@ -126,188 +124,37 @@ html[data-contrast="high"] body {
 #page-chamados .chamado-descricao { background: var(--hub-card); }
 #page-chamados .empty-state-icon { color: var(--agenda-success); }
 
-/* Calendário anual, filtros e navegação mensal. */
-#agendaExpandirAno, .agenda-filters[hidden] { display: none; }
-#page-calendario .calendario-controls-toolbar {
-  padding: 0;
-  border: none;
-  background: transparent;
-  margin: 0;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.agenda-filters { align-items: start; }
-.agenda-categories { flex: 1 1 220px; }
-.agenda-categories summary {
-  padding: 10px 14px;
-  width: fit-content;
-  cursor: pointer;
-  border: 1px solid var(--hub-line);
-  border-radius: 12px;
-  background: var(--hub-panel);
-}
-#agendaCategoriaAtiva { margin-left: 8px; color: var(--hub-link); }
-.agenda-categories:not([open]) #calFilterPillsContainer { display: none; }
-#calFilterPillsContainer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 8px;
-  margin-top: 6px;
-  background: var(--hub-panel);
-  border: 1px solid var(--hub-line);
-  border-radius: 12px;
-  overflow: visible;
-}
-.cal-sector-filter-wrap { flex-wrap: nowrap; }
-.cal-sector-filter-wrap label { margin: 0; }
-#page-calendario .cal-sector-filter-wrap .olympos-ts-wrapper { width: 225px; min-width: 0; }
-#page-calendario .cal-month-nav-bar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 10px;
-  align-items: center;
-  padding: 0;
-  margin: 0 0 14px;
-  border: none;
-  background: transparent;
-}
-#page-calendario .cal-month-nav-left { display: flex; gap: 6px; }
-#page-calendario .cal-month-nav-left .btn { min-width: 42px; height: 42px; border-radius: 12px; font-size: .9rem; }
-#page-calendario .cal-month-nav-right { justify-self: end; }
-#calTituloMes, #calEventosTitulo {
-  color: var(--text-main);
-  font: 400 1.3rem/1.25 var(--font-display);
-  letter-spacing: -.015em;
-  text-transform: none;
-  margin: 0;
-}
-#calSubtituloMes { font: 400 .82rem/1.4 var(--font-body); color: var(--text-secondary); }
-.agenda-month-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: var(--agenda-gap); align-items: start; }
-.agenda-dates, #page-calendario .cal-events-list-section { min-width: 0; }
-#page-calendario #calVcViewToolbar { width: fit-content; margin: 0 auto 12px; }
-#vanillaCalendarMount { padding: 0; margin: 0; background: transparent; border: none; }
-#vanillaCalendarMount .vc { width: 100%; min-width: 0; padding: 0; background: transparent; font-family: var(--font-body); }
-/* No mês simples o seletor externo já apresenta o período e as setas. */
-#vanillaCalendarMount [data-vc-type="default"] > .vc-header { display: none; }
-#vanillaCalendarMount :is(.vc-date, .vc-content, .vc-wrapper) { min-width: 0; }
-#vanillaCalendarMount .vc-date__popup {
-  max-width: min(220px, 65vw);
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-#vanillaCalendarMount :is(.vc-month,.vc-year,.vc-week__day,.vc-date__btn) { color: var(--text-main); }
-#vanillaCalendarMount .vc-week__day { text-transform: capitalize; }
-#vanillaCalendarMount :is([data-vc-week-day-off], [data-vc-date-weekend] .vc-date__btn, [data-vc-date-week-day="0"] .vc-date__btn, [data-vc-date-week-day="6"] .vc-date__btn) {
-  color: var(--agenda-danger);
-}
-#vanillaCalendarMount .vc-date:not([data-vc-date-month="current"]) .vc-date__btn {
-  color: var(--text-secondary);
-  font-weight: 400;
-}
-#vanillaCalendarMount .vc-date[data-vc-date-today] .vc-date__btn {
-  color: var(--hub-link);
-  box-shadow: inset 0 0 0 2px var(--hub-link);
-  background: var(--hub-card);
-}
-#vanillaCalendarMount .vc-date__btn:is(:focus-visible,:hover) { outline: 2px solid var(--hub-link); outline-offset: -2px; }
-#vanillaCalendarMount .vc-date__btn:hover { color: var(--hub-link); background: var(--hub-card); }
-#vanillaCalendarMount .vc-date[data-vc-date-selected] .vc-date__btn {
-  background: var(--hub-cta);
-  color: var(--hub-on-cta);
-  box-shadow: inset 0 0 0 2px var(--hub-gold);
-}
-#page-calendario .cal-timeline-date { color: var(--hub-link); }
-#page-calendario .cal-timeline-item .cal-pill-badge { background: var(--hub-card); color: var(--text-main); }
-#page-calendario .cal-timeline-item .cal-pill-badge:is(.exame,.feriado) { color: var(--agenda-danger); }
-html[data-contrast="high"] #vanillaCalendarMount .vc-date__btn { color: #fff; background: #000; }
-html[data-contrast="high"] #vanillaCalendarMount .vc-date__btn[class*="vc-cat-"] {
-  background: #ffdf00 !important;
-  color: #000 !important;
-}
-html[data-contrast="high"] #vanillaCalendarMount .vc-date[data-vc-date-today] .vc-date__btn { outline: 2px dashed #ffdf00; }
-#vanillaCalendarMount [data-vc-date-btn] { min-height: 40px; font-size: .92rem; }
-#page-calendario .cal-events-list-section { padding: 0; border: none; margin: 0; }
-#calEventosTitulo { margin-bottom: 12px; }
-#page-calendario .cal-timeline-list { gap: 10px; margin: 0; padding: 0; }
-#page-calendario .cal-timeline-item { gap: 10px; margin: 0; overflow-wrap: anywhere; }
-#page-calendario .cal-timeline-marker { display: none; }
-#page-calendario .cal-timeline-header { gap: 8px; flex-wrap: wrap; }
-#page-calendario .cal-timeline-title { font: 600 1rem/1.4 var(--font-body); }
-#page-calendario .cal-timeline-desc { font: 400 .86rem/1.45 var(--font-body); color: var(--text-secondary); }
-#calResumoMes { margin: var(--agenda-gap) 0 0; }
-
 @media (max-width: 1070px) {
   .queue-filter-label { display: none; }
-  .agenda-year-metrics { gap: 8px; }
   .agenda-metrics small { display: none; }
   .agenda-metrics > div { align-content: space-between; }
   .agenda-queue-modes { flex: 1; justify-content: space-between; }
 }
 @media (max-width: 910px) {
-  .agenda-month-grid { grid-template-columns: minmax(0,1fr); }
-  #page-chamados .chamados-search-row { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  #page-calendario .calendario-controls-toolbar { flex-direction: row; }
-  #page-calendario :is(.cal-year-toggle-group,.cal-view-tabs-group,.cal-export-group) { flex: 1 1 auto; }
-  .cal-export-group .btn { flex: 1; }
+  #page-chamados .chamados-search-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  .agenda-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-  .agenda-metrics > div { padding: 11px 13px; border-radius: 13px; }
+  .agenda-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .agenda-metrics > div { padding: 11px 13px; border-radius: var(--ol-r-lg); }
   .agenda-metrics strong { font-size: 1.5rem; }
-  .agenda-metrics span { font-size: .8rem; }
+  .agenda-metrics span { font-size: 0.8rem; }
   .agenda-queue-metrics > div:nth-child(n+3) strong { font-size: 1.05rem; }
-  #page-chamados :is(.chamados-toolbar,.agenda-queue-filters,.agenda-queue-modes,.chamados-search-row) { gap: 8px; }
-  #page-chamados :is(.filter-pills-group,.chamados-view-toggle) {
+  #page-chamados :is(.chamados-toolbar, .agenda-queue-filters, .agenda-queue-modes, .chamados-search-row) { gap: 8px; }
+  #page-chamados :is(.filter-pills-group, .chamados-view-toggle) {
     display: grid;
     gap: 2px;
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     overflow: visible;
   }
-  #page-chamados #filterUrgenciaGroup { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  #page-chamados :is(.filter-pill,.chamados-view-btn) { padding: 5px 3px; font-size: .78rem; min-height: 40px; }
-  #page-chamados .chamados-search-row .btn, #page-chamados .chamado-actions > button { padding: 6px; font-size: .81rem; min-height: 44px; }
+  #page-chamados #filterUrgenciaGroup { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #page-chamados :is(.filter-pill, .chamados-view-btn) { padding: 5px 3px; font-size: 0.78rem; min-height: 40px; }
+  #page-chamados .chamados-search-row .btn, #page-chamados .chamado-actions > button { padding: 6px; font-size: 0.81rem; min-height: 44px; }
   #page-chamados .chamado-actions > button { flex: 1 1 auto; }
   #page-chamados .badge-sla { width: 100%; margin: 0; }
-  #chamadosBuscaInput { padding: 8px; font-size: .82rem; }
-  .agenda-year-metrics:has(+ #agendaExpandirAno[aria-expanded="false"]) > div:nth-child(n+3) { display: none; }
-  #agendaExpandirAno {
-    display: block;
-    border: 0;
-    background: transparent;
-    color: var(--hub-link);
-    min-height: 38px;
-    font: 600 .85rem var(--font-body);
-    cursor: pointer;
-  }
-  .agenda-year-metrics > div:last-child { grid-column: 1/-1; }
-  .agenda-year-metrics:has(+ #agendaExpandirAno[aria-expanded="true"]) small { display: block; }
-  #page-calendario .calendario-controls-toolbar { gap: 6px; }
-  #page-calendario :is(.btn-cal-year,.btn-cal-tab) { flex: 1 1 auto; padding: 6px; min-height: 40px; }
-  #page-calendario .cal-export-group { flex-wrap: nowrap; }
-  #page-calendario .cal-export-group .btn { padding: 6px 8px; min-height: 44px; }
-  #page-calendario .cal-month-nav-bar { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
-  #page-calendario .cal-month-title-wrap { grid-column: 1/-1; order: -1; text-align: left; }
-  #page-calendario .cal-month-nav-left .btn { padding: 5px; }
-  #page-calendario .cal-month-nav-right, #selectMesCalendario { width: 100%; min-width: 0; }
-  #page-calendario .cal-month-nav-right { display: flex; }
-  #page-calendario .cal-sector-filter-wrap .olympos-ts-wrapper { width: 100%; }
-  #page-calendario .cal-sector-filter-wrap { flex: 1 1 136px; }
-  .agenda-categories { flex: 1 1 105px; }
-  .agenda-categories summary { padding: 12px 8px; font-size: .78rem; }
-  .agenda-categories[open] { flex-basis: 100%; }
-  #agendaCategoriaAtiva { margin-left: 4px; }
-  #vanillaCalendarMount [data-vc-type="multiple"] .vc-wrapper { flex-wrap: wrap; gap: 14px; }
-  #vanillaCalendarMount [data-vc-type="multiple"] .vc-content { width: 100%; flex: 1 0 100%; }
-  #page-calendario .cal-month-nav-bar { margin-bottom: 10px; }
-  .cal-sector-filter-wrap label, #page-calendario .btn-cal-year .svg-icon-inline { display: none; }
-  #calFilterPillsContainer .cal-pill { flex-shrink: 1; font-size: .81rem; }
-  #page-calendario .agenda-dates { padding: 10px; }
+  #chamadosBuscaInput { padding: 8px; font-size: 0.82rem; }
 }
-
 @media (max-width: 365px) {
-  #page-chamados :is(#chamadosBuscaInput, .agenda-sector) { grid-column: 1/-1; }
-  #page-chamados .chamados-search-row .btn { font-size: .78rem; }
-  #page-calendario .cal-sector-filter-wrap .ts-control { font-size: .76rem; padding-left: 7px; }
+  #page-chamados :is(#chamadosBuscaInput, .agenda-sector) { grid-column: 1 / -1; }
+  #page-chamados .chamados-search-row .btn { font-size: 0.78rem; }
 }

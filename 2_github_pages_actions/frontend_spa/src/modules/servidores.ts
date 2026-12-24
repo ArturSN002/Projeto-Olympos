@@ -1,3 +1,4 @@
+import '../styles/pessoal.css';
 import servidoresHtml from '../templates/pages/servidores.html?raw';
 import servidoresModalHtml from '../templates/modals/servidoresModal.html?raw';
 import { loadSearchEngineStack } from '../core/lazyLibs';

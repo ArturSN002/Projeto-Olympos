@@ -12,22 +12,20 @@
     <select id="ajustesSecao" class="form-control"></select>
   </label>
             <div class="olympos-ui5-tabs-wrap">
-              <ui5-tabcontainer
+              <div
                 id="configSubtabsUi5"
-                collapsed
-                tab-layout="Inline"
-                content-background-design="Transparent"
-                header-background-design="Transparent"
-                accessible-name="Navegação interna de Ajustes"
+                class="ol-tabs-list"
+                role="tablist"
+                aria-label="Navegação interna de Ajustes"
               >
-                <ui5-tab id="subtabBtnAjustesConexao" data-subtab="conexao" text="Conectividade &amp; Gateway" selected></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesOraculo" data-subtab="oraculo" text="Oráculo Semântico"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesAparencia" data-subtab="aparencia" text="Aparência &amp; Tema"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesUsuarios" data-subtab="usuarios" text="Usuários &amp; Permissões"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesPersonas" data-subtab="personas" text="Personas &amp; Memórias"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesAutomacoes" data-subtab="automacoes" text="Automações &amp; Notificações"></ui5-tab>
-                <ui5-tab id="subtabBtnAjustesAuditoria" data-subtab="auditoria" text="Auditoria &amp; DR"></ui5-tab>
-              </ui5-tabcontainer>
+                <button type="button" role="tab" class="ol-tab-btn is-active" aria-selected="true" tabindex="0" id="subtabBtnAjustesConexao" data-subtab="conexao">Conectividade &amp; Gateway</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesOraculo" data-subtab="oraculo">Oráculo Semântico</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesAparencia" data-subtab="aparencia">Aparência &amp; Tema</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesUsuarios" data-subtab="usuarios">Usuários &amp; Permissões</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesPersonas" data-subtab="personas">Personas &amp; Memórias</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesAutomacoes" data-subtab="automacoes">Automações &amp; Notificações</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesAuditoria" data-subtab="auditoria">Auditoria &amp; DR</button>
+              </div>
             </div>
 
             <!-- SUB-ABA 1: CONECTIVIDADE & GATEWAY -->

@@ -1,8 +1,8 @@
         <section class="page-view hidden people-view" aria-labelledby="pageHeaderTitle" id="page-processos-seletivos">
           <div class="surface-card pss-header-bar">
             <div class="pss-edital-picker">
-              <div style="flex: 1 1 260px;">
-                <label for="pssEditalSelect" style="font-size: 0.78rem; font-weight: 600; display: block; margin-bottom: 4px;">Edital selecionado</label>
+              <div class="ol-flex-260">
+                <label for="pssEditalSelect" class="ol-pss-label">Edital selecionado</label>
                 <select id="pssEditalSelect" class="input-clean">
                   <option value="">Carregando editais...</option>
                 </select>
@@ -16,21 +16,51 @@
             </div>
           </div>
 
-          <div id="pssWizardHost" class="olympos-ui5-wizard-wrap">
-            <ui5-wizard id="pssUi5Wizard" content-layout="SingleStep" accessible-name="Assistente guiado de Processo Seletivo">
-              <ui5-wizard-step icon="document" title-text="1. Edital e etapas" subtitle-text="Vagas e regiões" data-pss-step="editais" selected>
-                <span class="pss-tip">Confira as vagas por cargo e região. Depois, defina a ordem e o caráter das etapas.</span>
-              </ui5-wizard-step>
-              <ui5-wizard-step icon="checklist" title-text="2. Inscrições" subtitle-text="Campos e documentos" data-pss-step="mapeamento">
-                <span class="pss-tip">Relacione as respostas do formulário aos campos do edital e confira as inscrições na triagem.</span>
-              </ui5-wizard-step>
-              <ui5-wizard-step icon="activate" title-text="3. Avaliação" subtitle-text="Notas e recursos" data-pss-step="notas">
-                <span class="pss-tip">Confira os documentos e registre as notas de cada fase antes de analisar os recursos.</span>
-              </ui5-wizard-step>
-              <ui5-wizard-step icon="paper-plane" title-text="4. Publicações" subtitle-text="Homologação e convocações" data-pss-step="publicacoes">
-                <span class="pss-tip">Revise a classificação e acompanhe as publicações e as chamadas da fila.</span>
-              </ui5-wizard-step>
-            </ui5-wizard>
+          <div id="pssWizardHost">
+            <div id="pssUi5Wizard" class="ol-stepper" role="region" aria-label="Assistente guiado de Processo Seletivo">
+              <div class="ol-stepper-steps">
+                <button type="button" class="ol-stepper-step" data-pss-step="editais" selected aria-current="step">
+                  <span class="ol-stepper-head">
+                    <span class="ol-stepper-num">1</span>
+                    <span class="ol-stepper-meta">
+                      <span class="ol-stepper-title">Edital e etapas</span>
+                      <span class="ol-stepper-sub">Vagas e regiões</span>
+                    </span>
+                  </span>
+                  <span class="pss-tip">Confira as vagas por cargo e região. Depois, defina a ordem e o caráter das etapas.</span>
+                </button>
+                <button type="button" class="ol-stepper-step" data-pss-step="mapeamento">
+                  <span class="ol-stepper-head">
+                    <span class="ol-stepper-num">2</span>
+                    <span class="ol-stepper-meta">
+                      <span class="ol-stepper-title">Inscrições</span>
+                      <span class="ol-stepper-sub">Campos e documentos</span>
+                    </span>
+                  </span>
+                  <span class="pss-tip">Relacione as respostas do formulário aos campos do edital e confira as inscrições na triagem.</span>
+                </button>
+                <button type="button" class="ol-stepper-step" data-pss-step="notas">
+                  <span class="ol-stepper-head">
+                    <span class="ol-stepper-num">3</span>
+                    <span class="ol-stepper-meta">
+                      <span class="ol-stepper-title">Avaliação</span>
+                      <span class="ol-stepper-sub">Notas e recursos</span>
+                    </span>
+                  </span>
+                  <span class="pss-tip">Confira os documentos e registre as notas de cada fase antes de analisar os recursos.</span>
+                </button>
+                <button type="button" class="ol-stepper-step" data-pss-step="publicacoes">
+                  <span class="ol-stepper-head">
+                    <span class="ol-stepper-num">4</span>
+                    <span class="ol-stepper-meta">
+                      <span class="ol-stepper-title">Publicações</span>
+                      <span class="ol-stepper-sub">Homologação e convocações</span>
+                    </span>
+                  </span>
+                  <span class="pss-tip">Revise a classificação e acompanhe as publicações e as chamadas da fila.</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div id="pssOrientacao" class="section-desc" aria-live="polite"></div>

@@ -1,6 +1,5 @@
 /* Hub Olympos V5.9 — Manifesto Modular CSS (Ordem Estrita de Cascata) */
 
-@import './src/styles/01-tokens.css';
 @import './src/styles/02-reset-base.css';
 @import './src/styles/03-topbar-nav.css';
 @import './src/styles/04-layout-cards.css';
@@ -8,8 +7,6 @@
 @import './src/styles/06-tables.css';
 @import './src/styles/07-modals-login-toast.css';
 @import './src/styles/08-responsive-core.css';
-@import './src/styles/09-papiro-cadmo.css';
-@import './src/styles/10-calendario.css';
 @import './src/styles/11-leaflet-popups.css';
 @import './src/styles/12-design-system-60-30-10.css';
 @import './src/styles/13-responsive-modules.css';

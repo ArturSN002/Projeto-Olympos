@@ -1,3 +1,4 @@
+import '../styles/ds/00-tokens.css';
 import './portal.css';
 import './estudante.css';
 import { initAccessibleFormValidation } from '../core/formValidationA11y';

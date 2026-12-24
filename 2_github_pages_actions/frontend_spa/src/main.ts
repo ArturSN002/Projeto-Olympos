@@ -2,6 +2,7 @@ import { installConsoleHardening, defineImmutableGlobal } from './core/consoleSe
 
 installConsoleHardening();
 
+import './styles/ds/00-tokens.css';
 import '../styles.css';
 import './styles/onda16.css';
 import './styles/onda23.css';
@@ -9,15 +10,15 @@ import './styles/onda23_5.css';
 import './styles/hub.css';
 import './styles/agenda.css';
 import './styles/documentos.css';
-import './styles/pessoal.css';
 import './styles/diario.css';
 import './styles/modulos.css';
 import './styles/componentes.css';
 import './styles/revisao-interface.css';
-import './styles/ds/00-tokens.css';
 import './styles/ds/01-app-shell.css';
 import './styles/ds/02-surfaces-primitives.css';
 import './styles/ds/03-core-pages.css';
+import './styles/ds/04-secondary-pages.css';
+import './styles/ds/05-native-primitives.css';
 
 import { registerOlymposToastStack } from './components/olymposToastStack';
 import { registerOlymposCopyChip } from './components/olymposCopyChip';

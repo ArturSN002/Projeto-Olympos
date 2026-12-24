@@ -2,8 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { selecionarSubtabAjustes, setupOlymposE2EContext } from './helpers/olymposMock';
 
-test.describe('Onda 25 — UI5 Web Components (Lazy + Ponte de Tema + 7 Sub-abas)', () => {
-  test('renderiza <ui5-tabcontainer> com as 7 sub-abas em #configuracoes, alterna temas UI5 e mantém WCAG 2.2 AA', async ({ page }) => {
+test.describe('Fase 4 — Primitivos Nativos DS v2 (Zero SAP UI5, 3 Temas & WCAG 2.2 AA)', () => {
+  test('renderiza abas nativas com 7 sub-abas em #configuracoes, navega por teclado, alterna 3 temas e mantém WCAG 2.2 AA', async ({ page }) => {
     const pageErrors: string[] = [];
     const cspErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -18,7 +18,9 @@ test.describe('Onda 25 — UI5 Web Components (Lazy + Ponte de Tema + 7 Sub-abas
 
     const tabsContainer = page.locator('#configSubtabsUi5');
     await expect(tabsContainer).toBeVisible();
-    await expect(tabsContainer.locator('ui5-tab')).toHaveCount(7);
+    await expect(tabsContainer.locator('[role="tab"]')).toHaveCount(7);
+    await expect(page.locator('ui5-tabcontainer, ui5-tab')).toHaveCount(0);
+
     const hasUi5FontFaceStyle = await page.evaluate(() => {
       const hasDomStyle = document.querySelector('style[data-ui5-font-face]') !== null;
       const hasAdoptedStyle = (document.adoptedStyleSheets || []).some(
@@ -28,7 +30,6 @@ test.describe('Onda 25 — UI5 Web Components (Lazy + Ponte de Tema + 7 Sub-abas
     });
     expect(hasUi5FontFaceStyle).toBe(false);
 
-    // Verifica alternância nas sub-abas via UI5 TabContainer (strip + popover Mais)
     await selecionarSubtabAjustes(page, /Aparência/i);
     await expect(page.locator('#subpaneAjustesAparencia')).toBeVisible();
 
@@ -38,42 +39,44 @@ test.describe('Onda 25 — UI5 Web Components (Lazy + Ponte de Tema + 7 Sub-abas
     await selecionarSubtabAjustes(page, /Usuários/i);
     await expect(page.locator('#subpaneAjustesUsuarios')).toBeVisible();
 
-    await selecionarSubtabAjustes(page, /Conectividade/i);
+    await tabsContainer.locator('#subtabBtnAjustesConexao').focus();
+    await page.keyboard.press('End');
+    await expect(tabsContainer.locator('#subtabBtnAjustesAuditoria')).toBeFocused();
+    await expect(tabsContainer.locator('#subtabBtnAjustesAuditoria')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Home');
+    await expect(tabsContainer.locator('#subtabBtnAjustesConexao')).toBeFocused();
     await expect(page.locator('#subpaneAjustesConexao')).toBeVisible();
 
-    // Sincronização Claro -> Escuro -> Alto Contraste
-    const initialTheme = await page.evaluate(() => (window as any).OlymposUi5Bridge?.getActiveTheme?.());
-    expect(initialTheme).toBe('sap_horizon');
-
-    await page.evaluate(() => {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    });
-    await expect
-      .poll(() => page.evaluate(() => (window as any).OlymposUi5Bridge?.getActiveTheme?.()))
-      .toBe('sap_horizon_dark');
-
-    await page.evaluate(() => {
-      document.documentElement.setAttribute('data-contrast', 'high');
-    });
-    await expect
-      .poll(() => page.evaluate(() => (window as any).OlymposUi5Bridge?.getActiveTheme?.()))
-      .toBe('sap_horizon_hcb');
-
-    // Validar CSP antes da auditoria AxeBuilder, pois o axe-core faz fetch() nas stylesheets externas do Google Fonts
+    // Validar CSP antes do AxeBuilder, pois o axe-core faz fetch() nas stylesheets externas do Google Fonts
     expect(cspErrors).toEqual([]);
 
-    const axeResults = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    const blockers = axeResults.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
-    expect(
-      blockers,
-      `Violações WCAG 2.2 AA em UI5 TabContainer: ${JSON.stringify(blockers.map((b) => b.id))}`,
-    ).toEqual([]);
+    for (const [theme, contrast] of [
+      ['light', ''],
+      ['dark', ''],
+      ['dark', 'high'],
+    ] as const) {
+      await page.evaluate(
+        ([t, c]) => {
+          document.documentElement.setAttribute('data-theme', t);
+          if (c) document.documentElement.setAttribute('data-contrast', c);
+          else document.documentElement.removeAttribute('data-contrast');
+        },
+        [theme, contrast],
+      );
+      const axeResults = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      const blockers = axeResults.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+      expect(
+        blockers,
+        `Violações WCAG 2.2 AA (${theme}/${contrast || 'normal'}): ${JSON.stringify(blockers.map((b) => b.id))}`,
+      ).toEqual([]);
+    }
+
     expect(pageErrors).toEqual([]);
   });
 
-  test('renderiza <ui5-timeline> em #auditoria ao alternar para Linha do Tempo sem erros', async ({ page }) => {
+  test('renderiza timeline semântica nativa em #auditoria ao alternar para Linha do Tempo sem erros', async ({ page }) => {
     const pageErrors: string[] = [];
     const cspErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -91,12 +94,13 @@ test.describe('Onda 25 — UI5 Web Components (Lazy + Ponte de Tema + 7 Sub-abas
     await btnTimeline.click();
 
     await expect(page.locator('#auditoriaTimelineHost')).toBeVisible();
-    await expect(page.locator('#auditoriaUi5Timeline ui5-timeline-item').first()).toBeAttached();
+    await expect(page.locator('#auditoriaUi5Timeline [data-timeline-item="true"]').first()).toBeVisible();
+    await expect(page.locator('ui5-timeline, ui5-timeline-item')).toHaveCount(0);
     expect(cspErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
 
-  test('renderiza <ui5-wizard> em PSS, <ui5-multi-combobox> em Escolas e <ui5-illustrated-message> em Busca/Oráculo', async ({ page }) => {
+  test('renderiza stepper nativo em PSS, multi-select filtrável em Escolas e estados vazios nativos em Busca/Oráculo', async ({ page }) => {
     const pageErrors: string[] = [];
     const cspErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -108,27 +112,37 @@ test.describe('Onda 25 — UI5 Web Components (Lazy + Ponte de Tema + 7 Sub-abas
 
     await setupOlymposE2EContext(page);
 
-    // Wizard em Processos Seletivos
+    // Stepper em Processos Seletivos
     await page.goto('/#processos-seletivos');
     const wizard = page.locator('#pssUi5Wizard');
     await expect(wizard).toBeVisible();
-    await expect(wizard.locator('ui5-wizard-step')).toHaveCount(4);
+    await expect(wizard.locator('[data-pss-step]')).toHaveCount(4);
+    await expect(page.locator('ui5-wizard, ui5-wizard-step')).toHaveCount(0);
 
-    // MultiComboBox em Escolas
+    // Multi-select em Escolas + filtragem real
     await page.goto('/#escolas');
-    const mcb = page.locator('#escolaFiltroSegmentosUi5');
-    await expect(mcb).toBeVisible();
-    await expect(mcb.locator('ui5-mcb-item')).toHaveCount(7);
+    const multiSelect = page.locator('#escolaFiltroSegmentosUi5');
+    await expect(multiSelect).toBeVisible();
+    await expect(multiSelect.locator('input[data-mcb-item="true"]')).toHaveCount(7);
+    await expect(page.locator('ui5-multi-combobox')).toHaveCount(0);
+    await multiSelect.locator('summary').click();
+    await multiSelect.locator('input[value="Ed. Infantil"]').check();
+    await expect(multiSelect.locator('.ol-multiselect-label')).toHaveText('Ed. Infantil');
+    await page.keyboard.press('Escape');
+    await expect(multiSelect).not.toHaveAttribute('open', '');
 
-    // IllustratedMessage em Oráculo e Busca
+    // Estados vazios nativos em Oráculo e Busca
     await page.goto('/#oraculo');
     await expect(page.locator('#oraculoUi5InitialState')).toBeVisible();
+    await expect(page.locator('ui5-illustrated-message')).toHaveCount(0);
 
     await page.goto('/#busca');
     await expect(page.locator('#page-busca')).toBeVisible();
-    await page.fill('#pageBuscaInput', 'xyz_inexistente_onda25');
+    await page.fill('#pageBuscaInput', 'xyz_inexistente_fase4');
     await page.click('#pageBuscaExecBtn');
     await expect(page.locator('#buscaUi5EmptyState')).toBeVisible();
+    await expect(page.locator('ui5-illustrated-message')).toHaveCount(0);
+
     expect(cspErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

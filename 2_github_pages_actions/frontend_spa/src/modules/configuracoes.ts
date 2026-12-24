@@ -360,9 +360,6 @@ function bindSecurityPanelEvents(): void {
 let authListenerBound = false;
 
 export async function mount(): Promise<void> {
-  await import('../core/ui5Bridge')
-    .then((m) => m.ensureUi5TabContainer())
-    .catch(() => {});
   bindSecurityPanelEvents();
   atualizarPainelSegurancaMfaSessoes();
 

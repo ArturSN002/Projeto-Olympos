@@ -173,7 +173,7 @@
               <!-- Visualização 2: Por Bimestre -->
               <div id="calendarioViewBimestre" role="tabpanel" aria-labelledby="btnCalTabBimestre" class="cal-view-subpage hidden" style="display: none;">
                 <div class="cal-bimestres-header">
-                  <h3 class="section-title" style="font-size: 1.25rem;">Bimestres do ano letivo</h3>
+                  <h3 class="section-title ol-cal-bim-title">Bimestres do ano letivo</h3>
                   <p class="section-desc">Períodos letivos, sábados temáticos e conselhos de classe do ano selecionado.</p>
                 </div>
                 <div class="cal-bimestres-grid" id="calBimestresGrid">
@@ -215,12 +215,12 @@
                 <form id="formAgendaEventoCalendario">
                   <input type="hidden" id="agendaEventoId" name="agendaEventoId" />
                   <div class="modal-body modal-body-scroll">
-                    <div class="field-group" style="margin-bottom: 12px;">
+                    <div class="field-group ol-cal-modal-grid">
                       <label for="agendaTitulo">Título do Evento / Reunião *</label>
                       <input type="text" id="agendaTitulo" name="agendaTitulo" class="input-clean" placeholder="Título do evento ou reunião" required />
                     </div>
 
-                    <div class="modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
+                    <div class="modal-grid-2col form-grid-2 ol-cal-modal-grid">
                       <div class="field-group">
                         <label for="agendaDataInicio">Data Início *</label>
                         <olympos-datepicker range-end="agendaDataFim">
@@ -235,7 +235,7 @@
                       </div>
                     </div>
 
-                    <div class="modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
+                    <div class="modal-grid-2col form-grid-2 ol-cal-modal-grid">
                       <div class="field-group">
                         <label for="agendaHorario">Horário / Turno</label>
                         <input type="text" id="agendaHorario" name="agendaHorario" class="input-clean" placeholder="Ex: 09:00 - 11:30" />
@@ -257,7 +257,7 @@
                       </div>
                     </div>
 
-                    <div class="modal-grid-2col form-grid-2" style="margin-bottom: 12px;">
+                    <div class="modal-grid-2col form-grid-2 ol-cal-modal-grid">
                       <div class="field-group">
                         <label for="agendaCategoria">Tipo de Evento</label>
                         <select id="agendaCategoria" name="agendaCategoria" class="input-clean">
@@ -274,17 +274,17 @@
                       </div>
                     </div>
 
-                    <div class="field-group" style="margin-bottom: 12px;">
+                    <div class="field-group ol-cal-modal-grid">
                       <label for="agendaDescricao">Descrição / Pauta da Reunião</label>
                       <textarea id="agendaDescricao" name="agendaDescricao" class="input-clean" rows="3" placeholder="Informações complementares, objetivos e pauta do encontro..."></textarea>
                     </div>
                   </div>
 
                   <div class="modal-footer">
-                    <button type="button" id="btnExcluirEventoAgenda" class="btn btn-ghost btn-sm hidden" data-perm="calendario.excluir" style="color: var(--danger); border-color: var(--danger-soft);">
+                    <button type="button" id="btnExcluirEventoAgenda" class="btn btn-ghost btn-sm hidden ol-papiro-btn-danger" data-perm="calendario.excluir">
                       <span class="svg-icon-inline" data-icon="trash"></span> Excluir Evento
                     </button>
-                    <div style="display: flex; gap: 10px; margin-left: auto;">
+                    <div class="ol-papiro-footer-actions ol-ml-auto">
                       <button type="button" id="btnCancelarFormAgenda" class="btn btn-secondary btn-sm">Cancelar</button>
                       <button type="submit" id="btnSalvarEventoAgenda" class="btn btn-primary btn-sm" data-perm="calendario.criar_editar">Salvar Evento</button>
                     </div>

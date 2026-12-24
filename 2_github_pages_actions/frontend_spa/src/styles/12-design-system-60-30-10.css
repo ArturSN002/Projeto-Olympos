@@ -3,37 +3,7 @@
    Obsidian Void (#0B0D12) • Scientific Daylight (#F8F9FA) • Micro-interações
    ========================================================================= */
 
-/* Atmosfera & Grid Arquitetônico */
-.ambient-glow {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 1400px;
-  height: 520px;
-  background: radial-gradient(ellipse 80% 50% at 50% -20%, var(--bg-ambient), transparent 70%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.subtle-grid {
-  position: relative;
-}
-
-.subtle-grid::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-size: 64px 64px;
-  background-image: linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
-                    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
-  mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 70%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 60% 50% at 50% 0%, #000 70%, transparent 100%);
-}
-
+/* Atmosfera decorativa removida no Design System v2 */
 .editorial-hero > * {
   position: relative;
   z-index: 2;
@@ -298,27 +268,6 @@
   flex-shrink: 0;
 }
 
-/* Floating Glassmorphic Pill Navbar */
-.glass-nav {
-  background: var(--nav-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-hairline);
-  border-radius: 9999px;
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.12);
-  transition: all 0.3s var(--ease-deepmind);
-}
-
-/* Aurora Text Editorial */
-.aurora-text {
-  background: linear-gradient(135deg, var(--aurora-start), var(--aurora-end));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  display: inline-block;
-}
-
 /* Spotlight Cards (Iluminação Radial Interativa pelo Cursor) */
 .spotlight-card,
 .surface-card.spotlight-card {
@@ -483,82 +432,6 @@
 .telemetry-card .telemetry-meta {
   font-size: 0.8rem;
   color: var(--text-muted);
-}
-
-/* Widget Inspetor 60-30-10 Exclusivo na Seção de Ajustes */
-#inspectorWidget,
-.inspector-widget {
-  position: static;
-  bottom: auto;
-  right: auto;
-  z-index: 1;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  background: var(--nav-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-hairline);
-  border-radius: 9999px;
-  box-shadow: var(--shadow-sm);
-  font-family: var(--font-mono, monospace);
-  font-size: 0.74rem;
-  transition: all 0.3s var(--ease-deepmind);
-  max-width: 100%;
-}
-
-.inspect-60,
-.inspect-30,
-.inspect-10 {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  font-size: 0.70rem;
-  user-select: none;
-}
-
-.inspect-60 {
-  background: var(--bg-base);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-hairline);
-}
-
-.inspect-30 {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--border-hairline);
-}
-
-.inspect-10 {
-  background: var(--accent-primary);
-  color: var(--accent-contrast, #FFFFFF);
-}
-
-#inspectorWidget .btn-theme-toggle,
-#inspectorWidget button {
-  background: transparent;
-  border: 1px solid var(--border-hairline);
-  color: var(--text-primary);
-  padding: 4px 10px;
-  border-radius: 9999px;
-  cursor: pointer;
-  font-size: 0.72rem;
-  font-family: var(--font-mono);
-  transition: all 0.2s var(--ease-deepmind);
-}
-
-#inspectorWidget .btn-theme-toggle:hover,
-#inspectorWidget button:hover {
-  background: var(--bg-surface-hover);
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
 }
 
 /* =========================================================================

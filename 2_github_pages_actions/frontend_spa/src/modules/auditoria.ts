@@ -176,36 +176,56 @@ function renderTabela(): void {
   }
 }
 
-async function renderAuditoriaTimeline(): Promise<void> {
+function renderAuditoriaTimeline(): void {
   const tl = document.getElementById('auditoriaUi5Timeline');
   if (!tl) return;
-  try {
-    const { ensureUi5Timeline } = await import('../core/ui5Bridge');
-    await ensureUi5Timeline();
-  } catch {
-    // fallback caso chunk offline falhe
-  }
   const ordenados = ordenarLogsCache().slice(0, 30);
   tl.replaceChildren();
   if (!ordenados.length) {
-    const emptyItem = document.createElement('ui5-timeline-item');
-    emptyItem.setAttribute('title-text', 'Nenhum evento auditado no período');
-    emptyItem.setAttribute('subtitle-text', '--');
-    emptyItem.setAttribute('icon', 'history');
+    const emptyItem = document.createElement('li');
+    emptyItem.className = 'ol-timeline-item';
+    emptyItem.setAttribute('data-timeline-item', 'true');
+    const dot = document.createElement('span');
+    dot.className = 'ol-timeline-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('div');
+    title.className = 'ol-timeline-title';
+    title.textContent = 'Nenhum evento auditado no período';
+    const meta = document.createElement('div');
+    meta.className = 'ol-timeline-time';
+    meta.textContent = '--';
+    emptyItem.append(dot, title, meta);
     tl.appendChild(emptyItem);
     return;
   }
   ordenados.forEach((row) => {
-    const item = document.createElement('ui5-timeline-item');
-    item.setAttribute('title-text', `${String(row.action || 'EVENTO')} • ${String(row.table_name || 'sistema')}`);
-    item.setAttribute('subtitle-text', `${formatarUtc(row.timestamp)} UTC`);
-    item.setAttribute('name', `${String(row.role_at_action || 'N/I')}${row.performed_by ? ` (${row.performed_by})` : ''}`);
-    item.setAttribute('icon', String(row.action || '').includes('DECRYPT') ? 'shield' : 'history');
-    const summaryEl = document.createElement('div');
-    summaryEl.style.fontSize = '0.8rem';
-    summaryEl.style.color = 'var(--text-secondary)';
-    summaryEl.textContent = row.record_id ? `Registro: ${String(row.record_id)}` : 'Registro imutável em audit_logs';
-    item.appendChild(summaryEl);
+    const item = document.createElement('li');
+    item.className = 'ol-timeline-item';
+    item.setAttribute('data-timeline-item', 'true');
+    const dot = document.createElement('span');
+    const isDecrypt = String(row.action || '').includes('DECRYPT');
+    dot.className = isDecrypt ? 'ol-timeline-dot ol-timeline-dot--gold' : 'ol-timeline-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const head = document.createElement('div');
+    head.className = 'ol-timeline-head';
+    const title = document.createElement('span');
+    title.className = 'ol-timeline-title';
+    title.textContent = `${String(row.action || 'EVENTO')} • ${String(row.table_name || 'sistema')}`;
+    const time = document.createElement('span');
+    time.className = 'ol-timeline-time';
+    time.textContent = `${formatarUtc(row.timestamp)} UTC`;
+    head.append(title, time);
+
+    const actor = document.createElement('div');
+    actor.className = 'ol-timeline-actor';
+    actor.textContent = `${String(row.role_at_action || 'N/I')}${row.performed_by ? ` (${row.performed_by})` : ''}`;
+
+    const detail = document.createElement('div');
+    detail.className = 'ol-timeline-detail';
+    detail.textContent = row.record_id ? `Registro: ${String(row.record_id)}` : 'Registro imutável em audit_logs';
+
+    item.append(dot, head, actor, detail);
     tl.appendChild(item);
   });
 }

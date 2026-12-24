@@ -1,138 +1,52 @@
 /* ==========================================================================
-   PORTAL DO TRANSPORTE SMEB — DESIGN SYSTEM EDITORIAL 60-30-10
-   Paridade visual com o Hub Olympos (Scientific Daylight / Obsidian Void / AAA)
+   PORTAL DO TRANSPORTE SMEB — ALIASES SOBRE O DESIGN SYSTEM V2 (--ol-*)
+   Fonte canônica: ../styles/ds/00-tokens.css (Google Sans + paleta 90/8/2)
    ========================================================================== */
-
-:root {
-  color-scheme: light dark;
-}
 
 :root,
 :root[data-theme="light"] {
-  /* 60% Dominant Base — Scientific Daylight */
-  --bg-base: #F8F9FA;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #FFFFFF;
-  --bg-tonal: #F1F5F9;
-  --bg-surface-hover: #F1F3F4;
-  --nav-glass: rgba(248, 249, 250, 0.84);
+  --accent-text: var(--ol-link);
+  --accent-soft: var(--ol-primary-soft);
+  --accent-border: var(--ol-primary-border);
+  --brand-gold-soft: var(--ol-gold-soft);
+  --focus-glow: var(--ol-primary-soft);
 
-  /* 30% Borders & Typography (WCAG AA/AAA) */
-  --border-hairline: #DADCE0;
-  --border-strong: #CBD5E1;
-  --text-primary: #111318;
-  --text-secondary: #525860;
-  --text-muted: #4B5563;
-  --cta-primary-bg: #111318;
-  --cta-primary-text: #FFFFFF;
-  --cta-primary-hover: #1E293B;
-
-  /* 10% Accent & Focus */
-  --accent-primary: #1A73E8;
-  --accent-text: #1557B0;
-  --accent-soft: rgba(26, 115, 232, 0.10);
-  --accent-border: rgba(26, 115, 232, 0.28);
-  --aurora-start: #1A73E8;
-  --aurora-end: #7C3AED;
-  --brand-gold: #92400E;
-  --brand-gold-soft: #FEF3C7;
-  --spotlight-color: rgba(26, 115, 232, 0.065);
-  --spotlight-border: rgba(26, 115, 232, 0.30);
-  --focus-ring: #1557B0;
-  --focus-glow: rgba(26, 115, 232, 0.20);
-
-  /* Semantic Status Pills */
   --accent-ok-bg: #ECFDF5;
   --accent-ok-text: #065F46;
   --accent-warn-bg: #FFFBEB;
-  --accent-warn-text: #92400E;
+  --accent-warn-text: #7A5000;
   --accent-err-bg: #FEF2F2;
   --accent-err-text: #991B1B;
   --accent-info-bg: #EFF6FF;
   --accent-info-text: #1E40AF;
 
-  /* Atmosphere & Shadows */
-  --hero-mesh: radial-gradient(720px circle at 12% 0%, rgba(26, 115, 232, 0.09), transparent 62%),
-               radial-gradient(640px circle at 88% 8%, rgba(124, 58, 237, 0.07), transparent 58%);
-  --shadow-subtle: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-card: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
-  --shadow-modal: 0 20px 50px -12px rgba(15, 23, 42, 0.22);
-
-  /* Typography & Geometry */
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ease-deepmind: cubic-bezier(0.16, 1, 0.3, 1);
-  --radius-card: 24px;
-  --radius-lg: 16px;
-  --radius-md: 12px;
-  --radius-pill: 9999px;
   --container-max: 1260px;
 
-  /* Aliases legados */
-  --bg: var(--bg-base);
-  --surface: var(--bg-surface);
-  --surface-alt: var(--bg-tonal);
-  --text: var(--text-primary);
-  --muted: var(--text-muted);
-  --border: var(--border-strong);
-  --primary: var(--accent-primary);
-  --primary-text: #FFFFFF;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
+  --bg: var(--ol-bg);
+  --surface: var(--ol-surface);
+  --surface-alt: var(--ol-surface-subtle);
+  --text: var(--ol-ink);
+  --muted: var(--ol-ink-muted);
+  --border: var(--ol-border-strong);
+  --primary: var(--ol-primary);
+  --primary-text: var(--ol-on-primary);
 }
 
 :root[data-theme="dark"] {
-  color-scheme: dark;
-  /* 60% Dominant Base — Obsidian Void */
-  --bg-base: #0B0D12;
-  --bg-surface: #131720;
-  --bg-elevated: #181D29;
-  --bg-tonal: #1F2533;
-  --bg-surface-hover: #181D29;
-  --nav-glass: rgba(11, 13, 18, 0.78);
+  --accent-text: var(--ol-link);
+  --accent-soft: var(--ol-primary-soft);
+  --accent-border: var(--ol-primary-border);
+  --brand-gold-soft: var(--ol-gold-soft);
+  --focus-glow: rgba(138, 180, 248, 0.28);
 
-  /* 30% Borders & Typography */
-  --border-hairline: #232A3B;
-  --border-strong: #333E54;
-  --text-primary: #F1F3F5;
-  --text-secondary: #A1A9B5;
-  --text-muted: #9AA5B4;
-  --cta-primary-bg: #F1F3F5;
-  --cta-primary-text: #0B0D12;
-  --cta-primary-hover: #E2E8F0;
-
-  /* 10% Accent & Focus */
-  --accent-primary: #4E8DF5;
-  --accent-text: #8AB4F8;
-  --accent-soft: rgba(78, 141, 245, 0.14);
-  --accent-border: rgba(78, 141, 245, 0.32);
-  --aurora-start: #8AB4F8;
-  --aurora-end: #A78BFA;
-  --brand-gold: #D4AF37;
-  --brand-gold-soft: rgba(212, 175, 55, 0.16);
-  --spotlight-color: rgba(138, 180, 248, 0.10);
-  --spotlight-border: rgba(138, 180, 248, 0.35);
-  --focus-ring: #8AB4F8;
-  --focus-glow: rgba(78, 141, 245, 0.28);
-
-  /* Semantic Status Pills */
   --accent-ok-bg: rgba(52, 211, 153, 0.14);
   --accent-ok-text: #6EE7B7;
   --accent-warn-bg: rgba(251, 191, 36, 0.14);
   --accent-warn-text: #FDE68A;
   --accent-err-bg: rgba(248, 113, 113, 0.14);
   --accent-err-text: #FCA5A5;
-  --accent-info-bg: rgba(78, 141, 245, 0.16);
+  --accent-info-bg: rgba(138, 180, 248, 0.16);
   --accent-info-text: #93C5FD;
-
-  --hero-mesh: radial-gradient(760px circle at 14% 0%, rgba(78, 141, 245, 0.12), transparent 60%),
-               radial-gradient(680px circle at 86% 5%, rgba(167, 139, 250, 0.10), transparent 58%);
-  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 16px 38px -14px rgba(0, 0, 0, 0.55);
-  --shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.75);
 }
 
 *,
@@ -150,13 +64,12 @@ body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  font-family: var(--font-body);
+  font-family: var(--ol-font-sans);
   font-size: 0.96rem;
   line-height: 1.55;
-  background-color: var(--bg-base);
-  background-image: var(--hero-mesh);
-  background-attachment: fixed;
-  color: var(--text-primary);
+  background-color: var(--ol-bg);
+  background-image: none;
+  color: var(--ol-ink);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -178,35 +91,6 @@ body {
 
 .hidden {
   display: none !important;
-}
-
-/* Camadas Atmosféricas (60-30-10) */
-.ambient-glow {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(600px circle at 15% 12%, var(--spotlight-color), transparent 65%),
-    radial-gradient(520px circle at 85% 22%, rgba(167, 139, 250, 0.06), transparent 60%);
-}
-
-.subtle-grid {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image:
-    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
-  background-size: 40px 40px;
-  opacity: 0.28;
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 35%, transparent 90%);
-  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 35%, transparent 90%);
-}
-
-:root[data-theme="dark"] .subtle-grid {
-  opacity: 0.34;
 }
 
 .skip-link {
@@ -1519,14 +1403,6 @@ body.portal-drawer-open {
   color: var(--text-primary);
 }
 
-.aurora-text {
-  color: var(--accent-text);
-  background: linear-gradient(120deg, var(--aurora-start), var(--aurora-end));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
 .portal-hero-sub {
   margin: 0;
   max-width: 72ch;
@@ -1552,27 +1428,6 @@ body.portal-drawer-open {
   container-type: inline-size;
   container-name: portal-card;
   animation: portalFadeUp 0.28s var(--ease-deepmind);
-}
-
-@media (hover: hover) {
-  .portal-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      420px circle at var(--mouse-x, 50%) var(--mouse-y, 20%),
-      var(--spotlight-color),
-      transparent 65%
-    );
-    opacity: 0;
-    transition: opacity 0.35s var(--ease-deepmind);
-    z-index: 0;
-  }
-
-  .portal-card:hover::before {
-    opacity: 1;
-  }
 }
 
 .portal-card > * {
@@ -3857,8 +3712,6 @@ dialog.portal-login-dialog::backdrop {
 }
 
 @media print {
-  .ambient-glow,
-  .subtle-grid,
   .portal-header,
   .portal-hero,
   .portal-footer,

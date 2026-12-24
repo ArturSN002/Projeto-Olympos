@@ -55,12 +55,31 @@ function bindEvents(): void {
   const tabsContainer = document.getElementById('configSubtabsUi5') as BoundElement | null;
   if (tabsContainer && !tabsContainer._bound) {
     tabsContainer._bound = true;
-    tabsContainer.addEventListener('tab-select', (ev: Event) => {
-      const detail = (ev as CustomEvent<{ tab?: HTMLElement }>).detail;
-      const nextTab = detail?.tab?.getAttribute('data-subtab') || '';
+    tabsContainer.addEventListener('click', (ev: Event) => {
+      const target = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[role="tab"][data-subtab]');
+      const nextTab = target?.getAttribute('data-subtab') || '';
       if (nextTab) {
         alternarSubtab(nextTab);
       }
+    });
+    tabsContainer.addEventListener('keydown', (ev: Event) => {
+      const ke = ev as KeyboardEvent;
+      const tabs = Array.from(tabsContainer.querySelectorAll<HTMLButtonElement>('[role="tab"][data-subtab]'));
+      const index = tabs.indexOf(ke.target as HTMLButtonElement);
+      if (index < 0 || tabs.length === 0) return;
+      const nextMap: Record<string, number> = {
+        ArrowRight: (index + 1) % tabs.length,
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      const nextIdx = nextMap[ke.key];
+      if (nextIdx === undefined) return;
+      ke.preventDefault();
+      const nextBtn = tabs[nextIdx];
+      nextBtn.focus();
+      const nextTab = nextBtn.getAttribute('data-subtab') || '';
+      if (nextTab) alternarSubtab(nextTab);
     });
   }
 
@@ -191,11 +210,14 @@ function sincronizarSubtabsUi5(activeId: string): void {
     allowedDefs.forEach((def) => {
       let tabEl = detachedSubtabEls.get(def.subtab) || document.getElementById(def.id);
       if (!tabEl) {
-        tabEl = document.createElement('ui5-tab');
-        tabEl.id = def.id;
-        tabEl.setAttribute('data-subtab', def.subtab);
-        tabEl.setAttribute('text', def.text);
-
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.className = 'ol-tab-btn';
+        btn.id = def.id;
+        btn.setAttribute('data-subtab', def.subtab);
+        btn.textContent = def.text;
+        tabEl = btn;
         detachedSubtabEls.set(def.subtab, tabEl);
       }
       container.appendChild(tabEl);
@@ -206,14 +228,9 @@ function sincronizarSubtabsUi5(activeId: string): void {
     const tabEl = detachedSubtabEls.get(def.subtab) || document.getElementById(def.id);
     if (!tabEl) return;
     const isCurrent = def.subtab === activeId;
-    if (tabEl.hasAttribute('selected') !== isCurrent) {
-      if (isCurrent) {
-        tabEl.setAttribute('selected', '');
-      } else {
-        tabEl.removeAttribute('selected');
-      }
-    }
-    (tabEl as any).selected = isCurrent;
+    tabEl.classList.toggle('is-active', isCurrent);
+    tabEl.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+    tabEl.setAttribute('tabindex', isCurrent ? '0' : '-1');
   });
 }
 

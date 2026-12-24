@@ -74,15 +74,15 @@ function renderizarResultados(): void {
 
   if (!Array.isArray(ordenada) || ordenada.length === 0) {
     ocultarPaginacao();
-    void import('../core/ui5Bridge')
-      .then((m) => m.ensureUi5IllustratedMessage())
-      .catch(() => {});
     tbody.innerHTML =
-      '<tr><td colspan="5" class="text-muted text-center" style="padding: 20px;">' +
-        '<div class="olympos-ui5-empty-wrap">' +
-          '<ui5-illustrated-message id="buscaUi5EmptyState" name="NoSearchResults" title-text="Nenhum documento encontrado" subtitle-text="Nenhum documento encontrado para os termos informados."></ui5-illustrated-message>' +
+      '<tr><td colspan="5" class="text-muted text-center ol-table-empty-cell">' +
+        '<div id="buscaUi5EmptyState" class="ol-empty-card" role="status">' +
+          '<span class="ol-empty-card-icon svg-icon-inline" data-icon="search" aria-hidden="true"></span>' +
+          '<h3 class="ol-empty-card-title">Nenhum documento encontrado</h3>' +
+          '<p class="ol-empty-card-desc">Nenhum documento encontrado para os termos informados.</p>' +
         '</div>' +
       '</td></tr>';
+    window.OlymposApp?.hydrateVectorIcons?.(tbody);
     return;
   }
 

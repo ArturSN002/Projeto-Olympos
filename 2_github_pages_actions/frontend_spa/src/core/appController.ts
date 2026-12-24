@@ -466,7 +466,7 @@ function bindGlobalElements(): void {
         if (parentMenu) parentMenu.removeAttribute('open');
         return;
       }
-      document.querySelectorAll<HTMLDetailsElement>('details.ol-more-actions[open]').forEach((menu) => {
+      document.querySelectorAll<HTMLDetailsElement>('details.ol-more-actions[open], details.ol-multiselect[open]').forEach((menu) => {
         if (!menu.contains(target)) {
           menu.removeAttribute('open');
         }
@@ -474,12 +474,12 @@ function bindGlobalElements(): void {
     });
     document.addEventListener('keydown', (evt: KeyboardEvent) => {
       if (evt.key !== 'Escape') return;
-      const openMenus = document.querySelectorAll<HTMLDetailsElement>('details.ol-more-actions[open]');
+      const openMenus = document.querySelectorAll<HTMLDetailsElement>('details.ol-more-actions[open], details.ol-multiselect[open]');
       openMenus.forEach((menu) => {
         const activeInside = document.activeElement && menu.contains(document.activeElement);
         menu.removeAttribute('open');
         if (activeInside) {
-          menu.querySelector<HTMLElement>('summary.ol-more-actions-trigger')?.focus();
+          menu.querySelector<HTMLElement>('summary.ol-more-actions-trigger, summary.ol-multiselect-trigger')?.focus();
         }
       });
     });

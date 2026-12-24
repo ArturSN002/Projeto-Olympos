@@ -141,18 +141,24 @@
                 </div>
 
                 <div class="filter-select-field escolas-multi-seg-field">
-                  <label for="escolaFiltroSegmentosUi5" class="filter-select-label"><span class="svg-icon-inline" data-icon="book"></span> Múltiplos Segmentos</label>
-                  <div class="olympos-ui5-mcb-wrap">
+                  <span class="filter-select-label"><span class="svg-icon-inline" data-icon="book"></span> Múltiplos Segmentos</span>
+                  <div>
                     <small>Ao combinar, a lista mostra escolas com pelo menos um dos segmentos escolhidos. A combinação substitui o filtro individual.</small>
-                <ui5-multi-combobox id="escolaFiltroSegmentosUi5" placeholder="Um ou mais segmentos" accessible-name="Filtrar por múltiplos segmentos">
-                      <ui5-mcb-item text="Ed. Infantil"></ui5-mcb-item>
-                      <ui5-mcb-item text="Ens. Fundamental I"></ui5-mcb-item>
-                      <ui5-mcb-item text="Ens. Fundamental II"></ui5-mcb-item>
-                      <ui5-mcb-item text="Ensino Médio"></ui5-mcb-item>
-                      <ui5-mcb-item text="Ensino Técnico"></ui5-mcb-item>
-                      <ui5-mcb-item text="Educação Especial"></ui5-mcb-item>
-                      <ui5-mcb-item text="Sede Administrativa"></ui5-mcb-item>
-                    </ui5-multi-combobox>
+                    <details id="escolaFiltroSegmentosUi5" class="ol-multiselect">
+                      <summary class="ol-multiselect-trigger" aria-label="Filtrar por múltiplos segmentos">
+                        <span class="ol-multiselect-label">Um ou mais segmentos</span>
+                        <span aria-hidden="true">▾</span>
+                      </summary>
+                      <div class="ol-multiselect-panel" role="group" aria-label="Segmentos de ensino">
+                        <label class="ol-multiselect-option"><input type="checkbox" value="Ed. Infantil" data-mcb-item="true" /><span>Ed. Infantil</span></label>
+                        <label class="ol-multiselect-option"><input type="checkbox" value="Ens. Fundamental I" data-mcb-item="true" /><span>Ens. Fundamental I</span></label>
+                        <label class="ol-multiselect-option"><input type="checkbox" value="Ens. Fundamental II" data-mcb-item="true" /><span>Ens. Fundamental II</span></label>
+                        <label class="ol-multiselect-option"><input type="checkbox" value="Ensino Médio" data-mcb-item="true" /><span>Ensino Médio</span></label>
+                        <label class="ol-multiselect-option"><input type="checkbox" value="Ensino Técnico" data-mcb-item="true" /><span>Ensino Técnico</span></label>
+                        <label class="ol-multiselect-option"><input type="checkbox" value="Educação Especial" data-mcb-item="true" /><span>Educação Especial</span></label>
+                        <label class="ol-multiselect-option"><input type="checkbox" value="Sede Administrativa" data-mcb-item="true" /><span>Sede Administrativa</span></label>
+                      </div>
+                    </details>
                   </div>
                 </div>
               </div>

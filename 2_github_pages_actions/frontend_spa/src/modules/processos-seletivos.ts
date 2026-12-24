@@ -3,6 +3,7 @@
  * Carregado sob demanda via routeLoader.ts (#processos-seletivos / #pss).
  */
 
+import '../styles/pessoal.css';
 import '../styles/onda5.css';
 import pssTemplateHtml from '../templates/pages/processos-seletivos.html?raw';
 import {
@@ -256,7 +257,13 @@ function etapaDoAssistente(aba: string): string {
 function renderActiveTab(): void {
   const etapa = etapaDoAssistente(state.activeTab);
   document.querySelectorAll<HTMLElement>('#pssUi5Wizard [data-pss-step]').forEach((el) => {
-    el.toggleAttribute('selected', el.dataset.pssStep === etapa);
+    const isCurrent = el.dataset.pssStep === etapa;
+    el.toggleAttribute('selected', isCurrent);
+    if (isCurrent) {
+      el.setAttribute('aria-current', 'step');
+    } else {
+      el.removeAttribute('aria-current');
+    }
   });
   const edital = getSelectedEdital();
   const novo = document.getElementById('btnPssToggleNovoEdital');
@@ -430,10 +437,6 @@ async function loadAllPssData(): Promise<void> {
 }
 
 export async function mount(): Promise<void> {
-  void import('../core/ui5Bridge')
-    .then((m) => m.ensureUi5Wizard())
-    .catch(() => {});
-
   if (!eventsBound) {
     eventsBound = true;
     if (window.matchMedia('(max-width: 760px)').matches) {
@@ -470,9 +473,9 @@ export async function mount(): Promise<void> {
       if (btn) btn.setAttribute('aria-expanded', hiddenNow ? 'false' : 'true');
     });
 
-    document.getElementById('pssUi5Wizard')?.addEventListener('step-change', (ev: Event) => {
-      const detail = (ev as CustomEvent<{ step?: HTMLElement }>).detail;
-      const stepTab = detail?.step?.getAttribute('data-pss-step');
+    document.getElementById('pssUi5Wizard')?.addEventListener('click', (ev: Event) => {
+      const stepEl = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-pss-step]');
+      const stepTab = stepEl?.getAttribute('data-pss-step');
       if (stepTab && stepTab !== etapaDoAssistente(state.activeTab)) {
         state.activeTab = stepTab;
         renderActiveTab();

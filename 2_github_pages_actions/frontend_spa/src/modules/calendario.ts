@@ -1,3 +1,5 @@
+import '../styles/10-calendario.css';
+import '../styles/ds/calendario-v2.css';
 import calendarioHtml from '../templates/pages/calendario.html?raw';
 import './calendario/index';
 

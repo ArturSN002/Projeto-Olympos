@@ -164,12 +164,6 @@ export default defineConfig({
           if (normalized.includes('node_modules/tom-select')) {
             return 'vendor-select';
           }
-          if (normalized.includes('node_modules/@ui5/') && !normalized.endsWith('.json')) {
-            if (normalized.includes('node_modules/@ui5/webcomponents-fiori')) {
-              return 'vendor-ui5-fiori';
-            }
-            return 'vendor-ui5-core';
-          }
           return undefined;
         }
       }

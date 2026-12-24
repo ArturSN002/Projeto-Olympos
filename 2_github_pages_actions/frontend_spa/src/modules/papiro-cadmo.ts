@@ -1,3 +1,5 @@
+import '../styles/09-papiro-cadmo.css';
+import '../styles/pessoal.css';
 import papiroHtml from '../templates/pages/papiro-cadmo.html?raw';
 import { loadMapStack } from '../core/lazyLibs';
 import { ensureEscolasSeedData, ensurePermutasData } from '../core/lazyData';

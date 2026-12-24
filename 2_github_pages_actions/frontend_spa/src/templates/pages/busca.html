@@ -2,7 +2,7 @@
           <div class="surface-card">
             <h2 class="section-title">Pesquisar documentos</h2>
             <p class="section-desc" id="buscaDica">Use um ou mais termos, em qualquer ordem. Digite * para listar os arquivos recentes.</p>
-            <div class="controls-grid search-controls-responsive" style="align-items: end; margin-bottom: 14px;">
+            <div class="controls-grid search-controls-responsive ol-busca-grid">
               <div class="field-group">
                 <label for="pageBuscaInput">Termo de busca</label>
                 <input type="search" id="pageBuscaInput" aria-describedby="buscaDica" class="input-clean" placeholder="Ato, servidor ou assunto" />
@@ -27,11 +27,11 @@
                 </select>
               </div>
               <div>
-                <button id="pageBuscaExecBtn" class="btn btn-primary" style="height: 41px;">Pesquisar</button>
+                <button id="pageBuscaExecBtn" class="btn btn-primary ol-busca-btn">Pesquisar</button>
               </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+            <div class="ol-busca-chips">
               <span class="stat-label">Sugestões rápidas:</span>
               <button type="button" class="btn-mini" data-quick-query="Portaria">Portarias</button>
               <button type="button" class="btn-mini" data-quick-query="Oficio">Ofícios</button>
@@ -40,7 +40,7 @@
               <button type="button" class="btn-mini" data-quick-query="*">Recentes</button>
             </div>
 
-            <div id="pageBuscaStatusMsg" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">
+            <div id="pageBuscaStatusMsg" class="ol-busca-status">
               Digite um termo ou selecione um filtro rápido para pesquisar nas pastas oficiais.
             </div>
 
@@ -48,15 +48,15 @@
               <table class="clean-table table-responsive-cards" id="pageBuscaTable" data-custom-sort="true">
                 <thead>
                   <tr>
-                    <th class="th-sortable" data-busca-sort="ano" scope="col" aria-sort="none" style="width: 85px;"><button type="button" class="hub-sort">Ano <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
-                    <th class="th-sortable" data-busca-sort="setor" scope="col" aria-sort="none" style="width: 240px;"><button type="button" class="hub-sort">Setor / Subpasta <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
-                    <th class="th-sortable" data-busca-sort="data" scope="col" aria-sort="descending" style="width: 115px;"><button type="button" class="hub-sort">Criação <span class="th-sort-indicator" aria-hidden="true">▼</span></button></th>
+                    <th class="th-sortable ol-busca-col-ano" data-busca-sort="ano" scope="col" aria-sort="none"><button type="button" class="hub-sort">Ano <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable ol-busca-col-setor" data-busca-sort="setor" scope="col" aria-sort="none"><button type="button" class="hub-sort">Setor / Subpasta <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable ol-busca-col-data" data-busca-sort="data" scope="col" aria-sort="descending"><button type="button" class="hub-sort">Criação <span class="th-sort-indicator" aria-hidden="true">▼</span></button></th>
                     <th class="th-sortable" data-busca-sort="nome" scope="col" aria-sort="none"><button type="button" class="hub-sort">Título do Arquivo <span class="th-sort-indicator" aria-hidden="true">↕</span></button></th>
-                    <th class="text-right" style="width: 150px;">Acesso</th>
+                    <th class="text-right ol-busca-col-acesso">Acesso</th>
                   </tr>
                 </thead>
                 <tbody id="pageBuscaTableBody">
-                  <tr><td colspan="5" class="text-muted text-center" style="padding: 28px;">Nenhuma pesquisa executada nesta sessão.</td></tr>
+                  <tr><td colspan="5" class="text-muted text-center ol-table-empty-cell">Nenhuma pesquisa executada nesta sessão.</td></tr>
                 </tbody>
               </table>
             </div>
