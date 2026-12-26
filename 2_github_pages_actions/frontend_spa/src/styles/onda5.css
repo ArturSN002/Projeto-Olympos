@@ -97,21 +97,21 @@
 }
 
 .pss-badge-quarentena {
-  background: rgba(239, 68, 68, 0.14);
-  color: #dc2626;
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: var(--ol-danger-soft);
+  color: var(--ol-danger);
+  border: 1px solid color-mix(in srgb, var(--ol-danger) 35%, transparent);
 }
 
 .pss-badge-ativa {
-  background: rgba(16, 185, 129, 0.14);
-  color: #059669;
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
+  border: 1px solid color-mix(in srgb, var(--ol-ok) 35%, transparent);
 }
 
 .pss-badge-substituida {
-  background: rgba(245, 158, 11, 0.14);
-  color: #b45309;
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: var(--ol-warn-soft);
+  color: var(--ol-warn);
+  border: 1px solid color-mix(in srgb, var(--ol-warn) 35%, transparent);
 }
 
 .pss-badge-cert-ok {
@@ -122,8 +122,8 @@
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 600;
-  background: rgba(16, 185, 129, 0.15);
-  color: #047857;
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
 }
 
 .pss-table-scroll {
@@ -150,20 +150,10 @@
   box-shadow: 0 0 0 2px var(--accent-gold-soft);
 }
 
-[data-theme="dark"] .pss-badge-quarentena {
-  color: #fca5a5;
-}
-
-[data-theme="dark"] .pss-badge-ativa {
-  color: #6ee7b7;
-}
-
-[data-theme="dark"] .pss-badge-substituida {
-  color: #fcd34d;
-}
-
-[data-theme="dark"] .pss-badge-cert-ok {
-  color: #6ee7b7;
+html[data-contrast="high"] :is(.pss-badge-quarentena, .pss-badge-ativa, .pss-badge-substituida, .pss-badge-cert-ok) {
+  background: #000000;
+  color: #FFDF00;
+  border: 1px solid #FFDF00;
 }
 
 .pss-checklist-row {

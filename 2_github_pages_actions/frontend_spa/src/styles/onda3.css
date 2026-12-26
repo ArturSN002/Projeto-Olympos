@@ -484,6 +484,12 @@ html.light-theme .radar-badge-persona {
   border-color: rgba(248, 113, 113, 0.35);
 }
 
+html[data-contrast="high"] .radar-badge {
+  background: #000000;
+  color: #FFDF00;
+  border-color: #FFDF00;
+}
+
 /* --------------------------------------------------------------------------
    5. TELEGRAM INSTITUCIONAL CARD (#configuracoes)
    -------------------------------------------------------------------------- */

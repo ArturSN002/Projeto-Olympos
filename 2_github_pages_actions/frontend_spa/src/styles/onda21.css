@@ -1,8 +1,8 @@
 /* Central Executiva do Gabinete & Implantação Setorial — V6.1 (WCAG 2.2 AA) */
 
 .exec-gabinete-card {
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border, #e2e8f0);
+  background: var(--ol-surface);
+  border: 1px solid var(--ol-border);
   border-radius: 14px;
   padding: 12px 16px;
   margin-bottom: 16px;
@@ -22,13 +22,13 @@
   margin: 0;
   font-size: 0.98rem;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--ol-ink);
 }
 
 .exec-gabinete-title-wrap p {
   margin: 2px 0 0;
   font-size: 0.8rem;
-  color: var(--text-muted, #475569);
+  color: var(--ol-ink-muted);
 }
 
 .exec-gabinete-actions {
@@ -55,8 +55,8 @@
 }
 
 .exec-kpi-box {
-  background: var(--surface-alt, #f8fafc);
-  border: 1px solid var(--border, #e2e8f0);
+  background: var(--ol-surface-subtle);
+  border: 1px solid var(--ol-border);
   border-radius: 10px;
   padding: 9px 11px;
   display: flex;
@@ -70,13 +70,13 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--text-muted, #475569);
+  color: var(--ol-ink-muted);
 }
 
 .exec-kpi-value {
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--ol-ink);
 }
 
 @media (max-width: 1080px) {
@@ -99,7 +99,7 @@
 
 .exec-kpi-meta {
   font-size: 0.8rem;
-  color: var(--text-secondary, #334155);
+  color: var(--ol-ink-secondary);
 }
 
 .exec-status-pill {
@@ -113,27 +113,45 @@
 }
 
 .exec-pill-ok {
-  background: #dcfce7;
-  color: #14532d;
-  border: 1px solid #86efac;
+  background: #ECFDF5;
+  color: #065F46;
+  border: 1px solid #86EFAC;
 }
 
 .exec-pill-warn {
-  background: #fef3c7;
-  color: #78350f;
-  border: 1px solid #fcd34d;
+  background: #FFFBEB;
+  color: #78350F;
+  border: 1px solid #FCD34D;
 }
 
 .exec-pill-alert {
-  background: #fee2e2;
-  color: #7f1d1d;
-  border: 1px solid #fca5a5;
+  background: #FEF2F2;
+  color: #991B1B;
+  border: 1px solid #FCA5A5;
+}
+
+[data-theme="dark"] .exec-pill-ok {
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
+  border-color: color-mix(in srgb, var(--ol-ok) 35%, transparent);
+}
+
+[data-theme="dark"] .exec-pill-warn {
+  background: var(--ol-warn-soft);
+  color: var(--ol-warn);
+  border-color: color-mix(in srgb, var(--ol-warn) 35%, transparent);
+}
+
+[data-theme="dark"] .exec-pill-alert {
+  background: var(--ol-danger-soft);
+  color: var(--ol-danger);
+  border-color: color-mix(in srgb, var(--ol-danger) 35%, transparent);
 }
 
 /* Onboarding Setorial (Ajustes > Usuários) */
 .onboarding-card {
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border, #e2e8f0);
+  background: var(--ol-surface);
+  border: 1px solid var(--ol-border);
   border-radius: 12px;
   padding: 16px 18px;
 }
@@ -151,7 +169,7 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--ol-ink);
 }
 
 .onboarding-progress-badge {
@@ -159,9 +177,9 @@
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #e0f2fe;
-  color: #0c4a6e;
-  border: 1px solid #7dd3fc;
+  background: var(--ol-primary-soft);
+  color: var(--ol-link);
+  border: 1px solid var(--ol-primary-border);
 }
 
 .onboarding-setor-grid {
@@ -171,8 +189,8 @@
 }
 
 .onboarding-setor-item {
-  border: 1px solid var(--border, #e2e8f0);
-  background: var(--surface-alt, #f8fafc);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-subtle);
   border-radius: 10px;
   padding: 12px 14px;
   display: flex;
@@ -190,12 +208,12 @@
 .onboarding-setor-name {
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--text-primary, #0f172a);
+  color: var(--ol-ink);
 }
 
 .onboarding-setor-meta {
   font-size: 0.8rem;
-  color: var(--text-secondary, #334155);
+  color: var(--ol-ink-secondary);
 }
 
 .onboarding-setor-actions {
@@ -208,7 +226,7 @@
   list-style: none;
   margin: 4px 0 0;
   padding: 8px 0 0;
-  border-top: 1px dashed var(--border, #cbd5e1);
+  border-top: 1px dashed var(--ol-border-strong);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -219,60 +237,8 @@
   align-items: center;
   gap: 6px;
   font-size: 0.78rem;
-  color: var(--text-secondary, #334155);
+  color: var(--ol-ink-secondary);
   cursor: pointer;
-}
-
-/* Suporte a Tema Escuro */
-[data-theme="dark"] .exec-gabinete-card,
-[data-theme="dark"] .onboarding-card {
-  background: #0f172a;
-  border-color: #334155;
-}
-
-[data-theme="dark"] .exec-kpi-box,
-[data-theme="dark"] .onboarding-setor-item {
-  background: #1e293b;
-  border-color: #334155;
-}
-
-[data-theme="dark"] .exec-gabinete-title-wrap h3,
-[data-theme="dark"] .exec-kpi-value,
-[data-theme="dark"] .onboarding-header h4,
-[data-theme="dark"] .onboarding-setor-name {
-  color: #f8fafc;
-}
-
-[data-theme="dark"] .exec-gabinete-title-wrap p,
-[data-theme="dark"] .exec-kpi-label,
-[data-theme="dark"] .exec-kpi-meta,
-[data-theme="dark"] .onboarding-setor-meta,
-[data-theme="dark"] .onboarding-checklist label {
-  color: #cbd5e1;
-}
-
-[data-theme="dark"] .exec-pill-ok {
-  background: #064e3b;
-  color: #a7f3d0;
-  border-color: #059669;
-}
-
-[data-theme="dark"] .exec-pill-warn {
-  background: #78350f;
-  color: #fde68a;
-  border-color: #d97706;
-}
-
-[data-theme="dark"] .exec-pill-alert {
-  background: #7f1d1d;
-  color: #fecaca;
-  border-color: #dc2626;
-}
-
-[data-theme="dark"] .onboarding-progress-badge {
-  background: #0c4a6e;
-  color: #bae6fd;
-  border-color: #0284c7;
 }
 
 /* Alto Contraste WCAG AAA */
@@ -319,6 +285,6 @@
 [data-high-contrast="true"] .exec-pill-alert,
 [data-high-contrast="true"] .onboarding-progress-badge {
   background: #000000;
-  color: #ffff00;
-  border: 1px solid #ffff00;
+  color: #FFDF00;
+  border: 1px solid #FFDF00;
 }

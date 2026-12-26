@@ -333,8 +333,7 @@ textarea.input-clean:user-invalid {
   color: #CBD5E1;
 }
 
-[data-theme="light"] .pill-blue,
-[data-theme="light"] .pill-gold {
+[data-theme="light"] .pill-blue {
   color: #0F4FA8;
 }
 
@@ -471,27 +470,45 @@ html.light-theme .badge-blue {
 }
 
 .pill-rede-municipal {
-  background: rgba(2, 132, 199, 0.15);
-  color: #0284c7;
-  border: 1px solid rgba(2, 132, 199, 0.35);
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369A1;
+  border: 1px solid rgba(2, 132, 199, 0.30);
 }
 
 .pill-rede-estadual {
-  background: rgba(37, 99, 235, 0.15);
-  color: #2563eb;
-  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.12);
+  color: #1D4ED8;
+  border: 1px solid rgba(37, 99, 235, 0.30);
 }
 
 .pill-rede-federal {
-  background: rgba(22, 163, 74, 0.15);
-  color: #16a34a;
-  border: 1px solid rgba(22, 163, 74, 0.35);
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
+  border: 1px solid color-mix(in srgb, var(--ol-ok) 32%, transparent);
 }
 
 .pill-rede-privada {
-  background: rgba(147, 51, 234, 0.15);
-  color: #9333ea;
-  border: 1px solid rgba(147, 51, 234, 0.35);
+  background: rgba(147, 51, 234, 0.12);
+  color: #7E22CE;
+  border: 1px solid rgba(147, 51, 234, 0.30);
+}
+
+[data-theme="dark"] .pill-rede-municipal {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7DD3FC;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+[data-theme="dark"] .pill-rede-estadual {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93C5FD;
+  border-color: rgba(96, 165, 250, 0.35);
+}
+
+[data-theme="dark"] .pill-rede-privada {
+  background: rgba(192, 132, 252, 0.16);
+  color: #D8B4FE;
+  border-color: rgba(192, 132, 252, 0.35);
 }
 
 /* Pílulas de Segmentos Educacionais */
@@ -527,6 +544,12 @@ html.light-theme .badge-blue {
   background: rgba(56, 189, 248, 0.16);
   color: #7DD3FC;
   border-color: rgba(56, 189, 248, 0.35);
+}
+
+html[data-contrast="high"] :is(.pill-badge, .badge, .pill-rede, .pill-segmento-mini) {
+  background: #000000;
+  color: #FFDF00;
+  border: 1px solid #FFDF00;
 }
 
 /* Grid de Checkboxes de Segmentos no Modal */

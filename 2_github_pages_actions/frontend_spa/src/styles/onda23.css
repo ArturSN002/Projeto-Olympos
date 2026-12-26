@@ -189,8 +189,8 @@
 
 .ts-dropdown.olympos-ts-dropdown .option.active,
 .ts-dropdown.olympos-ts-dropdown .option:hover {
-  background: var(--accent-primary, #1d4ed8);
-  color: #ffffff;
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
 }
 
 [data-theme='dark'] .olympos-ts-host .ts-wrapper.olympos-ts-wrapper .ts-control,
@@ -210,15 +210,17 @@
   color: #f1f5f9;
 }
 
-[data-theme='dark'] .ts-dropdown.olympos-ts-dropdown .option.active,
-[data-theme='dark'] .ts-dropdown.olympos-ts-dropdown .option:hover {
-  background: #2563eb;
-  color: #ffffff;
-}
-
 [data-contrast='high'] .olympos-ts-host .ts-wrapper.olympos-ts-wrapper .ts-control,
 [data-contrast='high'] .ts-dropdown.olympos-ts-dropdown {
   background: #000000 !important;
   color: #ffffff !important;
   border: 2px solid #ffffff !important;
+}
+
+html[data-contrast='high'] .ts-dropdown.olympos-ts-dropdown .option.active,
+html[data-contrast='high'] .ts-dropdown.olympos-ts-dropdown .option:hover,
+[data-contrast='high'] .ts-dropdown.olympos-ts-dropdown .option.active,
+[data-contrast='high'] .ts-dropdown.olympos-ts-dropdown .option:hover {
+  background: #FFDF00 !important;
+  color: #000000 !important;
 }

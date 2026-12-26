@@ -2988,8 +2988,8 @@ body.portal-drawer-open {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--accent-primary);
-  color: #FFFFFF;
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
   border: 2.5px solid #FFFFFF;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.32);
   display: inline-flex;
@@ -3002,8 +3002,8 @@ body.portal-drawer-open {
 }
 
 .portal-map-pin-marker.is-active {
-  background: var(--brand-gold);
-  color: #0B0D12;
+  background: var(--ol-gold-emblem);
+  color: #0B1120;
   transform: scale(1.18);
   box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.34), 0 3px 10px rgba(15, 23, 42, 0.36);
 }
@@ -3033,6 +3033,14 @@ body.portal-drawer-open {
 
 .portal-carto-map .leaflet-popup-tip {
   background: var(--bg-elevated);
+}
+
+.portal-carto-map .leaflet-popup-close-button {
+  color: var(--ol-ink-secondary);
+}
+
+.portal-carto-map .leaflet-popup-close-button:hover {
+  color: var(--ol-ink);
 }
 
 .portal-leaflet-popup {

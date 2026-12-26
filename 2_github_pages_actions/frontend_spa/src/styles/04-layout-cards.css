@@ -355,9 +355,9 @@
 }
 
 .memorias-sync-status[data-status="online"] {
-  color: #166534;
-  border-color: rgba(22, 101, 52, 0.25);
-  background: rgba(34, 197, 94, 0.1);
+  color: var(--ol-ok);
+  border-color: color-mix(in srgb, var(--ol-ok) 35%, transparent);
+  background: var(--ol-ok-soft);
 }
 
 .memorias-sync-status[data-status="syncing"] {

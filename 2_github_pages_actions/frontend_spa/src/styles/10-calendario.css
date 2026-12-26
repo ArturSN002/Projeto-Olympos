@@ -59,18 +59,18 @@
 }
 
 .cal-kpi-badge.recesso {
-  background: rgba(100, 116, 139, 0.12);
-  color: #64748B;
+  background: var(--ol-surface-subtle);
+  color: var(--ol-ink-muted);
 }
 
 .cal-kpi-badge.sabado {
-  background: rgba(245, 158, 11, 0.15);
-  color: #D97706;
+  background: var(--ol-warn-soft);
+  color: var(--ol-warn);
 }
 
 .cal-kpi-badge.matricula {
-  background: rgba(37, 99, 235, 0.15);
-  color: #2563EB;
+  background: var(--ol-primary-soft);
+  color: var(--ol-link);
 }
 
 .cal-kpi-value {
@@ -459,27 +459,27 @@
 }
 
 .cal-day-tag.recesso {
-  background: rgba(100, 116, 139, 0.12);
-  color: #64748B;
+  background: var(--ol-surface-subtle);
+  color: var(--ol-ink-muted);
 }
 
 .cal-day-tag.sabado {
-  background: rgba(245, 158, 11, 0.15);
-  color: #D97706;
+  background: var(--ol-warn-soft);
+  color: var(--ol-warn);
 }
 
 .cal-day-tag.jornada {
-  background: rgba(139, 92, 246, 0.15);
-  color: #7C3AED;
+  background: rgba(124, 58, 237, 0.14);
+  color: #6D28D9;
 }
 
 .cal-day-tag.matricula {
-  background: rgba(37, 99, 235, 0.15);
-  color: #1D4ED8;
+  background: var(--ol-primary-soft);
+  color: var(--ol-link);
 }
 
 .cal-day-tag.exame {
-  background: rgba(225, 29, 72, 0.15);
+  background: rgba(225, 29, 72, 0.14);
   color: #BE123C;
 }
 
@@ -538,10 +538,13 @@
 [data-theme="dark"] .cal-event-chip.capacitacao { color: #6EE7B7 !important; }
 [data-theme="dark"] .cal-event-chip.visita_tecnica { color: #FCD34D !important; }
 [data-theme="dark"] .cal-event-chip.audiencia { color: #F9A8D4 !important; }
+[data-theme="dark"] .cal-day-tag.jornada,
+[data-theme="dark"] .cal-day-tag.agenda { color: #C4B5FD !important; }
+[data-theme="dark"] .cal-day-tag.exame { color: #FDA4AF; }
 
 .cal-day-tag.agenda {
   background: rgba(139, 92, 246, 0.18) !important;
-  color: #7C3AED !important;
+  color: #6D28D9 !important;
   border: 1px solid rgba(139, 92, 246, 0.35) !important;
 }
 
@@ -652,35 +655,35 @@
 
 .cal-pill-badge.letivo { background: var(--success-soft); color: var(--success); }
 .cal-pill-badge.feriado { background: var(--danger-soft); color: var(--danger); }
-.cal-pill-badge.matricula { background: rgba(37, 99, 235, 0.15); color: #2563EB; }
-.cal-pill-badge.jornada { background: rgba(139, 92, 246, 0.15); color: #7C3AED; }
-.cal-pill-badge.sabado_letivo { background: rgba(245, 158, 11, 0.15); color: #D97706; }
-.cal-pill-badge.exame { background: rgba(225, 29, 72, 0.15); color: #E11D48; }
+.cal-pill-badge.matricula { background: var(--ol-primary-soft); color: var(--ol-link); }
+.cal-pill-badge.jornada { background: rgba(124, 58, 237, 0.14); color: #6D28D9; }
+.cal-pill-badge.sabado_letivo { background: var(--ol-warn-soft); color: var(--ol-warn); }
+.cal-pill-badge.exame { background: rgba(225, 29, 72, 0.14); color: #BE123C; }
 .cal-pill-badge.bimestre { background: var(--bg-tonal); color: var(--text-secondary); border: 1px solid var(--border-hairline); }
 .cal-pill-badge.agenda_intersetorial,
 .cal-pill-badge.agenda {
   background: rgba(124, 58, 237, 0.16) !important;
-  color: #7C3AED !important;
+  color: #6D28D9 !important;
   border: 1px solid rgba(124, 58, 237, 0.35) !important;
 }
 .cal-pill-badge.reuniao {
   background: rgba(37, 99, 235, 0.16) !important;
-  color: #2563EB !important;
+  color: #1D4ED8 !important;
   border: 1px solid rgba(37, 99, 235, 0.35) !important;
 }
 .cal-pill-badge.capacitacao {
   background: rgba(5, 150, 105, 0.16) !important;
-  color: #059669 !important;
+  color: #047857 !important;
   border: 1px solid rgba(5, 150, 105, 0.35) !important;
 }
 .cal-pill-badge.visita_tecnica {
   background: rgba(217, 119, 6, 0.16) !important;
-  color: #D97706 !important;
+  color: #B45309 !important;
   border: 1px solid rgba(217, 119, 6, 0.35) !important;
 }
 .cal-pill-badge.audiencia {
   background: rgba(219, 39, 119, 0.16) !important;
-  color: #DB2777 !important;
+  color: #BE185D !important;
   border: 1px solid rgba(219, 39, 119, 0.35) !important;
 }
 
@@ -690,6 +693,13 @@
 [data-theme="dark"] .cal-pill-badge.capacitacao { color: #6EE7B7 !important; }
 [data-theme="dark"] .cal-pill-badge.visita_tecnica { color: #FCD34D !important; }
 [data-theme="dark"] .cal-pill-badge.audiencia { color: #F9A8D4 !important; }
+[data-theme="dark"] .cal-pill-badge.jornada { color: #C4B5FD; }
+[data-theme="dark"] .cal-pill-badge.exame { color: #FDA4AF; }
+html[data-contrast="high"] :is(.cal-kpi-badge, .cal-day-tag, .cal-pill-badge, .cal-event-chip) {
+  background: #000000 !important;
+  color: #FFDF00 !important;
+  border: 1px solid #FFDF00 !important;
+}
 
 .cal-timeline-title {
   font-size: 14px;

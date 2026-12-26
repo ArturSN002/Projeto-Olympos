@@ -137,6 +137,7 @@ export async function abrirImpressaoEtiquetasQr(items: EtiquetaQrItem[]): Promis
     const blobUrl = URL.createObjectURL(new Blob([docHtml], { type: 'text/html;charset=utf-8' }));
     const win = window.open(blobUrl, '_blank', 'width=940,height=720');
     if (win) {
+      try { win.opener = null; } catch { /* ignore */ }
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
       return;
     }
