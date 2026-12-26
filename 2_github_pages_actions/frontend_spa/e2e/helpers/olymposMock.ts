@@ -1374,13 +1374,69 @@ export async function setupOlymposE2EContext(
 
     if (pathname === '/rest/v1/servidores' && options.atenaServidores) {
       const somenteAtivos = setorCodigo === 'PEDAGOGICO';
-      return jsonOk(
-        somenteAtivos ? mockAtenaServidores.filter((s) => s.status === 'ATIVO') : mockAtenaServidores,
+      const idEq = url.searchParams.get('id')?.replace(/^eq\./, '').toLowerCase();
+      const nomeIlikeRaw = url.searchParams.get('nome')?.replace(/^ilike\./i, '');
+      let lista = somenteAtivos ? mockAtenaServidores.filter((s) => s.status === 'ATIVO') : [...mockAtenaServidores];
+      if (idEq) {
+        lista = lista.filter((s) => String(s.id || '').toLowerCase() === idEq);
+      }
+      if (nomeIlikeRaw) {
+        const needle = nomeIlikeRaw.replace(/^[*%]+|[*%]+$/g, '').toLowerCase();
+        if (needle) lista = lista.filter((s) => String(s.nome || '').toLowerCase().includes(needle));
+      }
+      lista.sort(
+        (a, b) =>
+          String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR') ||
+          String(a.id || '').localeCompare(String(b.id || '')),
       );
+      const offsetParam = url.searchParams.get('offset');
+      const limitParam = url.searchParams.get('limit');
+      const rangeHeader = req.headers()['range'] || '';
+      const rangeMatch = rangeHeader.match(/(\d+)-(\d+)/);
+      if (rangeMatch) {
+        const from = Number(rangeMatch[1]);
+        const to = Number(rangeMatch[2]);
+        lista = lista.slice(from, to + 1);
+      } else if (offsetParam !== null || limitParam !== null) {
+        const from = Number(offsetParam || 0);
+        const lim = limitParam !== null ? Number(limitParam) : lista.length;
+        lista = lista.slice(from, from + lim);
+      }
+      return jsonOk(lista);
     }
 
     if (pathname === '/rest/v1/lotacoes_demandas_escolares') {
-      return jsonOk(mockAtenaDemandas);
+      const idEq = url.searchParams.get('id')?.replace(/^eq\./, '').toLowerCase();
+      const inepEq = url.searchParams.get('codigo_inep')?.replace(/^eq\./, '');
+      const anoEq = url.searchParams.get('ano_letivo')?.replace(/^eq\./, '');
+      const compIlikeRaw = url.searchParams.get('componente_curricular')?.replace(/^ilike\./i, '');
+      let lista = [...mockAtenaDemandas];
+      if (idEq) lista = lista.filter((d) => String(d.id || '').toLowerCase() === idEq);
+      if (inepEq) lista = lista.filter((d) => String(d.codigo_inep || '') === inepEq);
+      if (anoEq) lista = lista.filter((d) => Number(d.ano_letivo) === Number(anoEq));
+      if (compIlikeRaw) {
+        const needle = compIlikeRaw.replace(/^[*%]+|[*%]+$/g, '').toLowerCase();
+        if (needle) lista = lista.filter((d) => String(d.componente_curricular || '').toLowerCase().includes(needle));
+      }
+      lista.sort(
+        (a, b) =>
+          String(b.criada_em || '').localeCompare(String(a.criada_em || '')) ||
+          String(b.id || '').localeCompare(String(a.id || '')),
+      );
+      const offsetParam = url.searchParams.get('offset');
+      const limitParam = url.searchParams.get('limit');
+      const rangeHeader = req.headers()['range'] || '';
+      const rangeMatch = rangeHeader.match(/(\d+)-(\d+)/);
+      if (rangeMatch) {
+        const from = Number(rangeMatch[1]);
+        const to = Number(rangeMatch[2]);
+        lista = lista.slice(from, to + 1);
+      } else if (offsetParam !== null || limitParam !== null) {
+        const from = Number(offsetParam || 0);
+        const lim = limitParam !== null ? Number(limitParam) : lista.length;
+        lista = lista.slice(from, from + lim);
+      }
+      return jsonOk(lista);
     }
 
     if (pathname === '/rest/v1/rpc/rpc_atena_criar_demanda') {

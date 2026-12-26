@@ -349,6 +349,148 @@ test.describe('Onda F17 (Ciclo 5) — Roteirização Assistida & Pincel de Atena
     await expect(dlg.locator('#atenaServidorSelect')).not.toContainText('Docente D Efetivo');
   });
 
+  const criarBasePaginadaAtena = () => {
+    const filler = Array.from({ length: 58 }, (_, i) => ({
+      id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      nome: `Ana Filler ${String(i + 1).padStart(2, '0')}`,
+      cargo: 'Professor Matemática',
+      funcao: 'Docente',
+      status: 'ATIVO',
+    }));
+    const hom1Id = '11111111-1111-4111-8111-111111111111';
+    const hom2Id = '22222222-2222-4222-8222-222222222222';
+    const zuleicaId = '99999999-9999-4999-8999-999999999999';
+    const zeliaEfetivaId = '88888888-8888-4888-8888-888888888888';
+
+    const servidoresPaginados = [
+      ...filler,
+      { id: hom1Id, nome: 'Maria Homônima Sintética', cargo: 'Professor Matemática', funcao: 'Docente', status: 'ATIVO' },
+      { id: hom2Id, nome: 'Maria Homônima Sintética', cargo: 'Professor Matemática', funcao: 'Docente', status: 'ATIVO' },
+      { id: zeliaEfetivaId, nome: 'Zelia Efetiva Sintética', cargo: 'Professor Matemática', funcao: 'Docente', status: 'EFETIVO' },
+      { id: zuleicaId, nome: 'Zuleica Sintética Além Página', cargo: 'Professor Matemática', funcao: 'Docente', status: 'ATIVO' },
+    ];
+
+    const demandasPaginadas = Array.from({ length: 28 }, (_, i) => ({
+      id: `30000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      ano_letivo: 2027,
+      codigo_inep: i === 27 ? '01234567' : '99999999',
+      escola_id: 'esc-atena-1',
+      componente_curricular: i === 27 ? 'Matemática' : `História ${i + 1}`,
+      turno: 'MATUTINO',
+      carga_horaria_semanal: 10,
+      status_demanda: 'ABERTA',
+      ultima_simulacao_id: null,
+      criada_em: new Date(Date.UTC(2026, 11, 26, 12, 0, 28 - i)).toISOString(),
+    }));
+
+    return { hom1Id, hom2Id, zuleicaId, zeliaEfetivaId, servidoresPaginados, demandasPaginadas };
+  };
+
+  test('F17.2: busca remota e paginação estável alcançam vínculo além da página 1, diferenciam homônimos e mantêm seleção', async ({ page }) => {
+    const { hom1Id, hom2Id, zuleicaId, servidoresPaginados, demandasPaginadas } = criarBasePaginadaAtena();
+
+    // RH: paginação de servidores, preservação de UUID, homônimos e busca de demandas por INEP com zero inicial
+    await setupOlymposE2EContext(page, {
+      role: 'RH_COMISSAO',
+      setorCodigo: 'RECURSOS_HUMANOS',
+      cargoSetor: 'MEMBRO',
+      atenaEscolas: ESCOLAS_ATENA,
+      atenaServidores: servidoresPaginados,
+      atenaDemandas: demandasPaginadas,
+    });
+
+    await page.goto('/#servidores');
+    await page.locator('#btnAbrirSimuladorAtena').click();
+    const dlg = page.locator('#modalAtenaLotacao');
+    await expect(dlg).toBeVisible();
+
+    // Página 1 de servidores (50 itens) não contém Zuleica nem homônimos
+    await expect(dlg.locator('#atenaServidorPagInfo')).toContainText('Página 1 (50 vínculos)');
+    await expect(dlg.locator('#atenaServidorSelect')).not.toContainText('Zuleica Sintética Além Página');
+
+    // Avança para página 2 e confere Zuleica, homônimos diferenciados por ID curto e Zelia (EFETIVO)
+    await dlg.locator('#btnAtenaServidorPagProx').click();
+    await expect(dlg.locator('#atenaServidorPagInfo')).toContainText('Página 2 (12 vínculos)');
+    await expect(dlg.locator('#atenaServidorSelect')).toContainText('Zuleica Sintética Além Página');
+    await expect(dlg.locator('#atenaServidorSelect')).toContainText('Zelia Efetiva Sintética');
+    await expect(dlg.locator('#atenaServidorSelect')).toContainText('ID 11111111');
+    await expect(dlg.locator('#atenaServidorSelect')).toContainText('ID 22222222');
+
+    // Seleciona homônima #1, busca Zuleica e confirma que o UUID #1 permanece preservado até troca
+    await dlg.locator('#atenaServidorSelect').selectOption(hom1Id);
+    await expect(dlg.locator('#atenaServidorSelResumo')).toContainText(hom1Id);
+    await dlg.locator('#atenaServidorBuscaInput').fill('Zuleica');
+    await dlg.locator('#btnAtenaServidorBuscar').click();
+    await expect(dlg.locator('#atenaServidorPagInfo')).toContainText('Página 1 (1 vínculo)');
+    await expect(dlg.locator('#atenaServidorSelect')).toHaveValue(hom1Id);
+    await expect(dlg.locator('#atenaServidorSelect')).toContainText('Zuleica Sintética Além Página');
+
+    // Paginação de demandas e filtro por INEP com zero inicial
+    await expect(dlg.locator('#atenaDemandaPagInfo')).toContainText('Página 1 (25 demandas)');
+    await dlg.locator('#btnAtenaDemandaPagProx').click();
+    await expect(dlg.locator('#atenaDemandaPagInfo')).toContainText('Página 2 (3 demandas)');
+    await dlg.locator('#atenaDemandaBuscaInput').fill('01234567');
+    await dlg.locator('#btnAtenaDemandaBuscar').click();
+    await expect(dlg.locator('#atenaDemandaPagInfo')).toContainText('Página 1 (1 demanda)');
+    await expect(dlg.locator('#atenaDemandaSelect')).toContainText('01234567');
+    // Demanda anterior permanece mantida até seleção explícita da encontrada
+    await expect(dlg.locator('#atenaDemandaResumo')).toContainText('História 1');
+    await dlg.locator('#atenaDemandaSelect').selectOption(demandasPaginadas[27].id);
+    await expect(dlg.locator('#atenaDemandaResumo')).toContainText('01234567');
+
+    // Inclui homônima #1, homônima #2 e Zuleica no lote e valida UUIDs distintos no ranking
+    await dlg.locator('#atenaCandComponente').fill('Matemática');
+    await dlg.locator('#atenaCandCargaSmeb').fill('0');
+    await dlg.locator('#atenaCandCargaExt').fill('0');
+    await dlg.locator('#atenaCandLat').fill('-5.62');
+    await dlg.locator('#atenaCandLon').fill('-35.42');
+    await dlg.locator('#btnAtenaAddCandidato').click();
+
+    await dlg.locator('#atenaServidorSelect').selectOption(zuleicaId);
+    await dlg.locator('#atenaCandLat').fill('-5.62');
+    await dlg.locator('#atenaCandLon').fill('-35.42');
+    await dlg.locator('#btnAtenaAddCandidato').click();
+
+    await dlg.locator('#atenaServidorBuscaInput').fill(hom2Id);
+    await dlg.locator('#btnAtenaServidorBuscar').click();
+    await expect(dlg.locator('#atenaServidorSelect')).toContainText('ID 22222222');
+    await dlg.locator('#atenaServidorSelect').selectOption(hom2Id);
+    await dlg.locator('#atenaCandLat').fill('-5.62');
+    await dlg.locator('#atenaCandLon').fill('-35.42');
+    await dlg.locator('#btnAtenaAddCandidato').click();
+
+    await dlg.locator('#btnAtenaSimular').click();
+    await expect(dlg.locator('#atenaPropostasBox')).toContainText('Zuleica Sintética Além Página');
+    await expect(dlg.locator('#atenaPropostasBox')).toContainText('11111111');
+    await expect(dlg.locator('#atenaPropostasBox')).toContainText('22222222');
+    await expect(dlg.locator('#atenaPropostasBox')).toContainText('99999999');
+  });
+
+  test('F17.2: busca remota do Pedagógico Encarregado alcança ATIVO além da página 1 e oculta EFETIVO', async ({ page }) => {
+    const { servidoresPaginados, demandasPaginadas } = criarBasePaginadaAtena();
+
+    await setupOlymposE2EContext(page, {
+      role: 'PEDAGOGICO_EVENTOS',
+      setorCodigo: 'PEDAGOGICO',
+      cargoSetor: 'ENCARREGADO',
+      atenaEscolas: ESCOLAS_ATENA,
+      atenaServidores: servidoresPaginados,
+      atenaDemandas: demandasPaginadas,
+    });
+    await page.goto('/#servidores');
+    await page.locator('#btnAbrirSimuladorAtena').click();
+    const dlg = page.locator('#modalAtenaLotacao');
+    await expect(dlg).toBeVisible();
+    await dlg.locator('#atenaServidorBuscaInput').fill('Zuleica');
+    await dlg.locator('#btnAtenaServidorBuscar').click();
+    await expect(dlg.locator('#atenaServidorSelect')).toContainText('Zuleica Sintética Além Página');
+
+    await dlg.locator('#atenaServidorBuscaInput').fill('Zelia');
+    await dlg.locator('#btnAtenaServidorBuscar').click();
+    await expect(dlg.locator('#atenaServidorPagInfo')).toContainText('Página 1 (0 vínculos)');
+    await expect(dlg.locator('#atenaServidorSelect')).not.toContainText('Zelia Efetiva Sintética');
+  });
+
   test('F17: acessibilidade WCAG 2.2 AA nos 3 temas e responsividade 360px sem rolagem horizontal', async ({ page }) => {
     await setupOlymposE2EContext(page, {
       setorCodigo: 'MODERADOR',

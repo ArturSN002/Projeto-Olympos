@@ -649,6 +649,55 @@ export function montarLoteCandidatosAtena(itens: readonly CandidatoAtenaInput[])
   return { ok: true, candidatos };
 }
 
+export const ATENA_SERVIDORES_PAGE_SIZE = 50;
+export const ATENA_DEMANDAS_PAGE_SIZE = 25;
+
+export interface TermoBuscaAtena {
+  raw: string;
+  tipo: 'vazio' | 'uuid' | 'inep' | 'ano' | 'texto';
+  valor: string;
+}
+
+export function normalizarTermoBuscaAtena(termo: string): TermoBuscaAtena {
+  const raw = String(termo ?? '').trim().replace(/\s+/g, ' ');
+  if (!raw) return { raw: '', tipo: 'vazio', valor: '' };
+  if (UUID_REGEX.test(raw)) return { raw, tipo: 'uuid', valor: raw.toLowerCase() };
+  if (/^[0-9]{8}$/.test(raw)) return { raw, tipo: 'inep', valor: raw };
+  if (/^[0-9]{4}$/.test(raw)) return { raw, tipo: 'ano', valor: raw };
+  const limpo = raw.replace(/[%_*(),\\]/g, '').trim().replace(/\s+/g, ' ');
+  if (!limpo) return { raw, tipo: 'vazio', valor: '' };
+  return { raw, tipo: 'texto', valor: limpo };
+}
+
+export function formatarRotuloServidorAtena(s: {
+  id: string;
+  nome: string;
+  cargo?: string | null;
+  status?: string | null;
+}): string {
+  const idCurto = String(s.id || '').slice(0, 8);
+  return `${s.nome} — ${s.cargo || 'Sem cargo'} [${s.status || '—'}] · ID ${idCurto}`;
+}
+
+export function calcularJanelaPaginacaoAtena(
+  pagina: number,
+  pageSize: number,
+): { paginaSegura: number; from: number; to: number } {
+  const tamanhoSeguro = Number.isInteger(pageSize) && pageSize > 0 ? pageSize : 1;
+  const paginaSegura = Number.isInteger(pagina) && pagina > 0 ? pagina : 0;
+  const from = paginaSegura * tamanhoSeguro;
+  // Solicita pageSize + 1 itens via .range(from, to) para detectar próxima página sem COUNT(*) em 26k linhas.
+  const to = from + tamanhoSeguro;
+  return { paginaSegura, from, to };
+}
+
+export function fatiarPaginaAtena<T>(rows: T[], pageSize: number): { itens: T[]; temProxima: boolean } {
+  const lista = Array.isArray(rows) ? rows : [];
+  const tamanhoSeguro = Number.isInteger(pageSize) && pageSize > 0 ? pageSize : 1;
+  const temProxima = lista.length > tamanhoSeguro;
+  return { itens: temProxima ? lista.slice(0, tamanhoSeguro) : lista, temProxima };
+}
+
 export function rotuloMotivoBloqueioAtena(codigo: string): string {
   return MOTIVOS_BLOQUEIO_ATENA_LABELS[codigo] || codigo;
 }

@@ -15,14 +15,20 @@ import { closeModal, openModal } from '../../core/modalManager';
 import { escapeHtml, showToast } from '../../core/navigationShell';
 import { getContextoAtual } from '../../core/rbacEngine';
 import {
+  ATENA_DEMANDAS_PAGE_SIZE,
+  ATENA_SERVIDORES_PAGE_SIZE,
   avaliarAcessoAtena,
+  calcularJanelaPaginacaoAtena,
   type CandidatoAtenaInput,
   CARGA_DEMANDA_MAX,
   CARGA_DEMANDA_MIN,
   CARGA_LIMITE_PILOTO,
   type DemandaAtena,
+  fatiarPaginaAtena,
+  formatarRotuloServidorAtena,
   MAX_CANDIDATOS_ATENA,
   montarLoteCandidatosAtena,
+  normalizarTermoBuscaAtena,
   type RodadaAtenaResponse,
   rotuloAlertaAtena,
   rotuloMotivoBloqueioAtena,
@@ -56,7 +62,17 @@ const DIALOG_ID = 'modalAtenaLotacao';
 let authListenerBound = false;
 let escolasCache: EscolaAtena[] = [];
 let servidoresCache: ServidorAtena[] = [];
+let servidorBusca = '';
+let servidorPagina = 0;
+let servidorTemProxima = false;
+let servidorSelecionado: ServidorAtena | null = null;
+let servidoresSeq = 0;
 let demandasCache: DemandaAtena[] = [];
+let demandaBusca = '';
+let demandaPagina = 0;
+let demandaTemProxima = false;
+let demandaSelecionada: DemandaAtena | null = null;
+let demandasSeq = 0;
 let demandaAtivaId = '';
 let candidatosLote: CandidatoAtenaInput[] = [];
 let cargaSeq = 0;
@@ -77,17 +93,33 @@ function setStatusAtena(texto: string, tipo: 'info' | 'ok' | 'warn' | 'error' = 
 }
 
 function limparEstadoMemoria(): void {
+  servidoresSeq++;
+  demandasSeq++;
+  cargaSeq++;
   escolasCache = [];
   servidoresCache = [];
+  servidorBusca = '';
+  servidorPagina = 0;
+  servidorTemProxima = false;
+  servidorSelecionado = null;
   demandasCache = [];
+  demandaBusca = '';
+  demandaPagina = 0;
+  demandaTemProxima = false;
+  demandaSelecionada = null;
   demandaAtivaId = '';
   candidatosLote = [];
 
   const latEl = document.getElementById('atenaCandLat') as HTMLInputElement | null;
   const lonEl = document.getElementById('atenaCandLon') as HTMLInputElement | null;
+  const srvBuscaEl = document.getElementById('atenaServidorBuscaInput') as HTMLInputElement | null;
+  const demBuscaEl = document.getElementById('atenaDemandaBuscaInput') as HTMLInputElement | null;
   if (latEl) latEl.value = '';
   if (lonEl) lonEl.value = '';
+  if (srvBuscaEl) srvBuscaEl.value = '';
+  if (demBuscaEl) demBuscaEl.value = '';
 
+  renderizarServidores();
   renderizarDemandas();
   renderizarLoteCandidatos();
   renderizarResultadoRodada(null);
@@ -199,6 +231,20 @@ function garantirDialogo(): HTMLDialogElement {
               </div>
             </form>
 
+            <div id="atenaDemandaToolbar" class="f17-search-bar" role="search" aria-label="Filtrar demandas no servidor">
+              <div class="f17-field">
+                <label for="atenaDemandaBuscaInput">Filtrar demandas no servidor (INEP, componente ou ano)</label>
+                <input id="atenaDemandaBuscaInput" type="search" maxlength="80" placeholder="Ex.: 01234567, Matemática ou 2027" autocomplete="off" />
+              </div>
+              <div class="f17-pager-row">
+                <button type="button" id="btnAtenaDemandaBuscar" class="btn btn-secondary btn-sm">Buscar</button>
+                <button type="button" id="btnAtenaDemandaLimparBusca" class="btn btn-ghost btn-sm">Limpar</button>
+                <button type="button" id="btnAtenaDemandaPagAnt" class="btn btn-ghost btn-sm" disabled>Anterior</button>
+                <span id="atenaDemandaPagInfo" class="f17-muted" role="status" aria-live="polite">Página 1</span>
+                <button type="button" id="btnAtenaDemandaPagProx" class="btn btn-ghost btn-sm" disabled>Próxima</button>
+              </div>
+            </div>
+
             <div class="f17-form-grid" style="margin-top:0.25rem;">
               <div class="f17-field">
                 <label for="atenaDemandaSelect">Demanda selecionada</label>
@@ -216,6 +262,20 @@ function garantirDialogo(): HTMLDialogElement {
               <h4 id="atenaSec2Title">2. Indicar vínculos docentes (UUID de public.servidores)</h4>
               <span id="atenaLoteCountBadge" class="f17-badge f17-badge--info">0 / ${MAX_CANDIDATOS_ATENA}</span>
             </div>
+            <div id="atenaServidorToolbar" class="f17-search-bar" role="search" aria-label="Buscar vínculos docentes no servidor">
+              <div class="f17-field">
+                <label for="atenaServidorBuscaInput">Buscar vínculo docente no servidor (nome ou UUID)</label>
+                <input id="atenaServidorBuscaInput" type="search" maxlength="120" placeholder="Digite parte do nome ou o UUID completo..." autocomplete="off" />
+              </div>
+              <div class="f17-pager-row">
+                <button type="button" id="btnAtenaServidorBuscar" class="btn btn-secondary btn-sm">Buscar</button>
+                <button type="button" id="btnAtenaServidorLimparBusca" class="btn btn-ghost btn-sm">Limpar</button>
+                <button type="button" id="btnAtenaServidorPagAnt" class="btn btn-ghost btn-sm" disabled>Anterior</button>
+                <span id="atenaServidorPagInfo" class="f17-muted" role="status" aria-live="polite">Página 1</span>
+                <button type="button" id="btnAtenaServidorPagProx" class="btn btn-ghost btn-sm" disabled>Próxima</button>
+              </div>
+            </div>
+            <div id="atenaServidorSelResumo" class="f17-muted" aria-live="polite"></div>
             <form id="formAtenaAddCandidato" class="f17-dialog-body" style="gap:0.75rem;">
               <div class="f17-form-grid">
                 <div class="f17-field">
@@ -304,10 +364,67 @@ function garantirDialogo(): HTMLDialogElement {
     if (escola && inepIn) inepIn.value = String(escola.inep || '').padStart(8, '0').slice(0, 8);
   });
 
+  const executarBuscaDemandas = () => {
+    const val = (document.getElementById('atenaDemandaBuscaInput') as HTMLInputElement | null)?.value || '';
+    void carregarPaginaDemandas(0, val);
+  };
+  dialog.querySelector('#btnAtenaDemandaBuscar')?.addEventListener('click', executarBuscaDemandas);
+  dialog.querySelector('#atenaDemandaBuscaInput')?.addEventListener('keydown', (ev) => {
+    if ((ev as KeyboardEvent).key === 'Enter') {
+      ev.preventDefault();
+      executarBuscaDemandas();
+    }
+  });
+  dialog.querySelector('#btnAtenaDemandaLimparBusca')?.addEventListener('click', () => {
+    const inp = document.getElementById('atenaDemandaBuscaInput') as HTMLInputElement | null;
+    if (inp) inp.value = '';
+    void carregarPaginaDemandas(0, '');
+  });
+  dialog.querySelector('#btnAtenaDemandaPagAnt')?.addEventListener('click', () => {
+    if (demandaPagina > 0) void carregarPaginaDemandas(demandaPagina - 1, demandaBusca);
+  });
+  dialog.querySelector('#btnAtenaDemandaPagProx')?.addEventListener('click', () => {
+    if (demandaTemProxima) void carregarPaginaDemandas(demandaPagina + 1, demandaBusca);
+  });
+
   dialog.querySelector('#atenaDemandaSelect')?.addEventListener('change', (ev) => {
-    demandaAtivaId = (ev.target as HTMLSelectElement).value;
+    const id = (ev.target as HTMLSelectElement).value;
+    demandaAtivaId = id;
+    demandaSelecionada =
+      demandasCache.find((d) => d.id === id) || (demandaSelecionada?.id === id ? demandaSelecionada : null);
     atualizarResumoDemanda();
     renderizarResultadoRodada(null);
+  });
+
+  const executarBuscaServidores = () => {
+    const val = (document.getElementById('atenaServidorBuscaInput') as HTMLInputElement | null)?.value || '';
+    void carregarPaginaServidores(0, val);
+  };
+  dialog.querySelector('#btnAtenaServidorBuscar')?.addEventListener('click', executarBuscaServidores);
+  dialog.querySelector('#atenaServidorBuscaInput')?.addEventListener('keydown', (ev) => {
+    if ((ev as KeyboardEvent).key === 'Enter') {
+      ev.preventDefault();
+      executarBuscaServidores();
+    }
+  });
+  dialog.querySelector('#btnAtenaServidorLimparBusca')?.addEventListener('click', () => {
+    const inp = document.getElementById('atenaServidorBuscaInput') as HTMLInputElement | null;
+    if (inp) inp.value = '';
+    void carregarPaginaServidores(0, '');
+  });
+  dialog.querySelector('#btnAtenaServidorPagAnt')?.addEventListener('click', () => {
+    if (servidorPagina > 0) void carregarPaginaServidores(servidorPagina - 1, servidorBusca);
+  });
+  dialog.querySelector('#btnAtenaServidorPagProx')?.addEventListener('click', () => {
+    if (servidorTemProxima) void carregarPaginaServidores(servidorPagina + 1, servidorBusca);
+  });
+
+  dialog.querySelector('#atenaServidorSelect')?.addEventListener('change', (ev) => {
+    const sid = (ev.target as HTMLSelectElement).value;
+    servidorSelecionado = sid
+      ? servidoresCache.find((s) => s.id === sid) || (servidorSelecionado?.id === sid ? servidorSelecionado : null)
+      : null;
+    atualizarResumoServidorSelecionado();
   });
 
   dialog.querySelector('#formAtenaNovaDemanda')?.addEventListener('submit', (e) => void criarDemandaSubmit(e));
@@ -347,10 +464,18 @@ function garantirDialogo(): HTMLDialogElement {
   return dialog;
 }
 
+function obterDemandaAtiva(): DemandaAtena | undefined {
+  if (!demandaAtivaId) return undefined;
+  return (
+    demandasCache.find((d) => d.id === demandaAtivaId) ||
+    (demandaSelecionada?.id === demandaAtivaId ? demandaSelecionada : undefined)
+  );
+}
+
 function atualizarPreviewCarga(): void {
   const smeb = Number((document.getElementById('atenaCandCargaSmeb') as HTMLInputElement | null)?.value || 0);
   const ext = Number((document.getElementById('atenaCandCargaExt') as HTMLInputElement | null)?.value || 0);
-  const dem = demandasCache.find((d) => d.id === demandaAtivaId);
+  const dem = obterDemandaAtiva();
   const demHoras = dem ? Number(dem.carga_horaria_semanal || 0) : 0;
   const somaOcupada = (Number.isFinite(smeb) ? smeb : 0) + (Number.isFinite(ext) ? ext : 0);
   const total = somaOcupada + demHoras;
@@ -367,11 +492,21 @@ function atualizarPreviewCarga(): void {
   });
 }
 
+function atualizarResumoServidorSelecionado(): void {
+  const el = document.getElementById('atenaServidorSelResumo');
+  if (!el) return;
+  if (!servidorSelecionado) {
+    el.textContent = '';
+    return;
+  }
+  el.textContent = `Vínculo selecionado mantido: ${servidorSelecionado.nome} [${servidorSelecionado.status || '—'}] · UUID ${servidorSelecionado.id}`;
+}
+
 function atualizarResumoDemanda(): void {
   const el = document.getElementById('atenaDemandaResumo');
   const btnSim = document.getElementById('btnAtenaSimular') as HTMLButtonElement | null;
   const btnCons = document.getElementById('btnAtenaConsultarRodada') as HTMLButtonElement | null;
-  const dem = demandasCache.find((d) => d.id === demandaAtivaId);
+  const dem = obterDemandaAtiva();
   if (el) {
     el.textContent = dem
       ? `Demanda ${dem.status_demanda} · INEP ${dem.codigo_inep} · ${dem.componente_curricular} · ${dem.turno} · ${dem.carga_horaria_semanal} h/semana`
@@ -400,39 +535,81 @@ function renderizarEscolas(): void {
       .join('');
 }
 
+function formatarOpcaoDemanda(d: DemandaAtena): string {
+  return `<option value="${escapeHtml(d.id)}">${escapeHtml(String(d.ano_letivo))} · INEP ${escapeHtml(d.codigo_inep)} · ${escapeHtml(d.componente_curricular)} (${escapeHtml(d.turno)}, ${escapeHtml(String(d.carga_horaria_semanal))} h) [${escapeHtml(d.status_demanda)}]</option>`;
+}
+
 function renderizarServidores(): void {
   const sel = document.getElementById('atenaServidorSelect') as HTMLSelectElement | null;
-  if (!sel) return;
-  if (servidoresCache.length === 0) {
-    sel.innerHTML = '<option value="">Nenhum vínculo visível para este perfil</option>';
-    return;
+  const pagInfo = document.getElementById('atenaServidorPagInfo');
+  const btnAnt = document.getElementById('btnAtenaServidorPagAnt') as HTMLButtonElement | null;
+  const btnProx = document.getElementById('btnAtenaServidorPagProx') as HTMLButtonElement | null;
+
+  if (pagInfo) {
+    const sufixoBusca = servidorBusca.trim() ? ` · filtro "${servidorBusca.trim()}"` : '';
+    pagInfo.textContent = `Página ${servidorPagina + 1} (${servidoresCache.length} vínculo${servidoresCache.length === 1 ? '' : 's'})${sufixoBusca}`;
   }
-  sel.innerHTML =
-    '<option value="">Selecione um vínculo...</option>' +
-    servidoresCache
-      .map(
-        (s) =>
-          `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nome)} — ${escapeHtml(s.cargo || 'Sem cargo')} [${escapeHtml(s.status || '—')}]</option>`,
-      )
-      .join('');
+  if (btnAnt) btnAnt.disabled = servidorPagina <= 0;
+  if (btnProx) btnProx.disabled = !servidorTemProxima;
+
+  if (!sel) return;
+  const selAtual = servidorSelecionado;
+  const selNaPagina = selAtual ? servidoresCache.some((s) => s.id === selAtual.id) : false;
+  const opcoesPagina = servidoresCache
+    .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(formatarRotuloServidorAtena(s))}</option>`)
+    .join('');
+
+  if (servidoresCache.length === 0 && !selAtual) {
+    sel.innerHTML = '<option value="">Nenhum vínculo visível para este filtro/perfil</option>';
+  } else if (selAtual && !selNaPagina) {
+    sel.innerHTML =
+      '<option value="">Selecione um vínculo...</option>' +
+      `<optgroup label="Vínculo selecionado (mantido)"><option value="${escapeHtml(selAtual.id)}">${escapeHtml(formatarRotuloServidorAtena(selAtual))}</option></optgroup>` +
+      (servidoresCache.length > 0
+        ? `<optgroup label="Resultados da página ${servidorPagina + 1}">${opcoesPagina}</optgroup>`
+        : '');
+    sel.value = selAtual.id;
+  } else {
+    sel.innerHTML = '<option value="">Selecione um vínculo...</option>' + opcoesPagina;
+    if (selAtual && selNaPagina) sel.value = selAtual.id;
+  }
+  atualizarResumoServidorSelecionado();
 }
 
 function renderizarDemandas(): void {
   const sel = document.getElementById('atenaDemandaSelect') as HTMLSelectElement | null;
+  const pagInfo = document.getElementById('atenaDemandaPagInfo');
+  const btnAnt = document.getElementById('btnAtenaDemandaPagAnt') as HTMLButtonElement | null;
+  const btnProx = document.getElementById('btnAtenaDemandaPagProx') as HTMLButtonElement | null;
+
+  if (pagInfo) {
+    const sufixoBusca = demandaBusca.trim() ? ` · filtro "${demandaBusca.trim()}"` : '';
+    pagInfo.textContent = `Página ${demandaPagina + 1} (${demandasCache.length} demanda${demandasCache.length === 1 ? '' : 's'})${sufixoBusca}`;
+  }
+  if (btnAnt) btnAnt.disabled = demandaPagina <= 0;
+  if (btnProx) btnProx.disabled = !demandaTemProxima;
+
   if (!sel) return;
-  if (demandasCache.length === 0) {
-    sel.innerHTML = '<option value="">Nenhuma demanda cadastrada</option>';
+  const selAtual = demandaSelecionada;
+  const selNaPagina = selAtual ? demandasCache.some((d) => d.id === selAtual.id) : false;
+
+  if (demandasCache.length === 0 && !selAtual) {
+    sel.innerHTML = '<option value="">Nenhuma demanda encontrada</option>';
     demandaAtivaId = '';
+  } else if (selAtual && !selNaPagina) {
+    sel.innerHTML =
+      `<optgroup label="Demanda selecionada (mantida)">${formatarOpcaoDemanda(selAtual)}</optgroup>` +
+      (demandasCache.length > 0
+        ? `<optgroup label="Resultados da página ${demandaPagina + 1}">${demandasCache.map(formatarOpcaoDemanda).join('')}</optgroup>`
+        : '');
+    demandaAtivaId = selAtual.id;
+    sel.value = demandaAtivaId;
   } else {
-    sel.innerHTML = demandasCache
-      .map(
-        (d) =>
-          `<option value="${escapeHtml(d.id)}">${escapeHtml(String(d.ano_letivo))} · INEP ${escapeHtml(d.codigo_inep)} · ${escapeHtml(d.componente_curricular)} (${escapeHtml(d.turno)}, ${escapeHtml(String(d.carga_horaria_semanal))} h) [${escapeHtml(d.status_demanda)}]</option>`,
-      )
-      .join('');
+    sel.innerHTML = demandasCache.map(formatarOpcaoDemanda).join('');
     if (!demandaAtivaId || !demandasCache.some((d) => d.id === demandaAtivaId)) {
       demandaAtivaId = demandasCache[0].id;
     }
+    demandaSelecionada = demandasCache.find((d) => d.id === demandaAtivaId) || selAtual;
     sel.value = demandaAtivaId;
   }
   atualizarResumoDemanda();
@@ -455,7 +632,7 @@ function renderizarLoteCandidatos(): void {
           return `
             <article class="f17-history-item" data-servidor-id="${escapeHtml(c.servidor_id)}">
               <div class="f17-section-head">
-                <strong>${escapeHtml(c.nome_exibicao_local || c.servidor_id)}</strong>
+                <strong>${escapeHtml(c.nome_exibicao_local || c.servidor_id)} <span class="f17-mono f17-muted">· ID ${escapeHtml(c.servidor_id.slice(0, 8))}</span></strong>
                 <button type="button" class="btn btn-ghost btn-sm atena-btn-remover-cand" data-sid="${escapeHtml(c.servidor_id)}">Remover</button>
               </div>
               <div class="f17-muted">
@@ -472,7 +649,12 @@ function renderizarLoteCandidatos(): void {
 }
 
 function nomeServidorLocal(id: string): string {
-  return servidoresCache.find((s) => s.id === id)?.nome || candidatosLote.find((c) => c.servidor_id === id)?.nome_exibicao_local || id;
+  return (
+    servidoresCache.find((s) => s.id === id)?.nome ||
+    (servidorSelecionado?.id === id ? servidorSelecionado.nome : undefined) ||
+    candidatosLote.find((c) => c.servidor_id === id)?.nome_exibicao_local ||
+    id
+  );
 }
 
 function renderizarResultadoRodada(rodada: RodadaAtenaResponse | null): void {
@@ -565,7 +747,7 @@ function renderizarResultadoRodada(rodada: RodadaAtenaResponse | null): void {
         .map(
           (b) => `
           <article class="f17-blocked-item" data-bloqueado-id="${escapeHtml(b.servidor_id)}">
-            <strong>${escapeHtml(nomeServidorLocal(b.servidor_id))}</strong>
+            <strong>${escapeHtml(nomeServidorLocal(b.servidor_id))} <span class="f17-mono f17-muted">· ID ${escapeHtml(b.servidor_id.slice(0, 8))}</span></strong>
             <div class="f17-actions-row">
               ${(Array.isArray(b.motivos) ? b.motivos : [])
                 .map((m) => `<span class="f17-badge f17-badge--danger">${escapeHtml(rotuloMotivoBloqueioAtena(m))}</span>`)
@@ -578,28 +760,118 @@ function renderizarResultadoRodada(rodada: RodadaAtenaResponse | null): void {
   }
 }
 
+async function carregarPaginaServidores(pagina: number, termo = servidorBusca): Promise<void> {
+  const acesso = avaliarAcessoAtena(getContextoAtual());
+  if (!acesso.permitido) return;
+  const seq = ++servidoresSeq;
+  const norm = normalizarTermoBuscaAtena(termo);
+  const { paginaSegura, from, to } = calcularJanelaPaginacaoAtena(pagina, ATENA_SERVIDORES_PAGE_SIZE);
+  const btnBuscar = document.getElementById('btnAtenaServidorBuscar') as HTMLButtonElement | null;
+  if (btnBuscar) btnBuscar.disabled = true;
+
+  try {
+    let query = getSb()
+      .from('servidores')
+      .select('id, nome, cargo, funcao, status')
+      .order('nome', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (norm.tipo === 'uuid') {
+      query = query.eq('id', norm.valor);
+    } else if (norm.tipo !== 'vazio') {
+      query = query.ilike('nome', `%${norm.valor}%`);
+    }
+
+    const { data, error } = await query.range(from, to);
+    if (seq !== servidoresSeq) return;
+    if (error) {
+      setStatusAtena(traduzirErroAtena(error), 'error');
+      return;
+    }
+    const { itens, temProxima } = fatiarPaginaAtena(
+      Array.isArray(data) ? (data as ServidorAtena[]) : [],
+      ATENA_SERVIDORES_PAGE_SIZE,
+    );
+    servidorBusca = norm.raw;
+    servidorPagina = paginaSegura;
+    servidorTemProxima = temProxima;
+    servidoresCache = itens;
+    renderizarServidores();
+  } catch (err: any) {
+    if (seq !== servidoresSeq) return;
+    setStatusAtena(traduzirErroAtena(err), 'error');
+  } finally {
+    if (seq === servidoresSeq && btnBuscar) btnBuscar.disabled = false;
+  }
+}
+
+async function carregarPaginaDemandas(pagina: number, termo = demandaBusca): Promise<void> {
+  const acesso = avaliarAcessoAtena(getContextoAtual());
+  if (!acesso.permitido) return;
+  const seq = ++demandasSeq;
+  const norm = normalizarTermoBuscaAtena(termo);
+  const { paginaSegura, from, to } = calcularJanelaPaginacaoAtena(pagina, ATENA_DEMANDAS_PAGE_SIZE);
+  const btnBuscar = document.getElementById('btnAtenaDemandaBuscar') as HTMLButtonElement | null;
+  if (btnBuscar) btnBuscar.disabled = true;
+
+  try {
+    let query = getSb()
+      .from('lotacoes_demandas_escolares')
+      .select(
+        'id, ano_letivo, codigo_inep, escola_id, componente_curricular, turno, carga_horaria_semanal, status_demanda, ultima_simulacao_id, criada_em',
+      )
+      .order('criada_em', { ascending: false })
+      .order('id', { ascending: false });
+
+    if (norm.tipo === 'uuid') {
+      query = query.eq('id', norm.valor);
+    } else if (norm.tipo === 'inep') {
+      query = query.eq('codigo_inep', norm.valor);
+    } else if (norm.tipo === 'ano') {
+      query = query.eq('ano_letivo', Number(norm.valor));
+    } else if (norm.tipo === 'texto') {
+      query = query.ilike('componente_curricular', `%${norm.valor}%`);
+    }
+
+    const { data, error } = await query.range(from, to);
+    if (seq !== demandasSeq) return;
+    if (error) {
+      setStatusAtena(traduzirErroAtena(error), 'error');
+      return;
+    }
+    const { itens, temProxima } = fatiarPaginaAtena(
+      Array.isArray(data) ? (data as DemandaAtena[]) : [],
+      ATENA_DEMANDAS_PAGE_SIZE,
+    );
+    demandaBusca = norm.raw;
+    demandaPagina = paginaSegura;
+    demandaTemProxima = temProxima;
+    demandasCache = itens;
+    renderizarDemandas();
+  } catch (err: any) {
+    if (seq !== demandasSeq) return;
+    setStatusAtena(traduzirErroAtena(err), 'error');
+  } finally {
+    if (seq === demandasSeq && btnBuscar) btnBuscar.disabled = false;
+  }
+}
+
 async function carregarBasesAtena(): Promise<void> {
   const acesso = avaliarAcessoAtena(getContextoAtual());
   if (!acesso.permitido) return;
   const seq = ++cargaSeq;
   try {
     const sb = getSb();
-    const [escRes, srvRes, demRes] = await Promise.all([
-      sb
-        .from('escolas')
-        .select('id, nome, inep, status, categoria, turnos, latitude, longitude')
-        .order('nome', { ascending: true })
-        .limit(300),
-      sb
-        .from('servidores')
-        .select('id, nome, cargo, funcao, status')
-        .order('nome', { ascending: true })
-        .limit(200),
-      sb
-        .from('lotacoes_demandas_escolares')
-        .select('id, ano_letivo, codigo_inep, escola_id, componente_curricular, turno, carga_horaria_semanal, status_demanda, ultima_simulacao_id, criada_em')
-        .order('criada_em', { ascending: false })
-        .limit(50),
+    const escolasPromise = sb
+      .from('escolas')
+      .select('id, nome, inep, status, categoria, turnos, latitude, longitude')
+      .order('nome', { ascending: true })
+      .limit(300);
+
+    const [escRes] = await Promise.all([
+      escolasPromise,
+      carregarPaginaServidores(servidorPagina, servidorBusca),
+      carregarPaginaDemandas(demandaPagina, demandaBusca),
     ]);
     if (seq !== cargaSeq) return;
 
@@ -608,16 +880,6 @@ async function carregarBasesAtena(): Promise<void> {
         (e) => String(e.status || '').trim().toUpperCase() === 'ATIVA' && e.categoria !== 'Instituição' && /^[0-9]{8}$/.test(String(e.inep || '')),
       );
       renderizarEscolas();
-    }
-    if (!srvRes.error && Array.isArray(srvRes.data)) {
-      servidoresCache = srvRes.data as ServidorAtena[];
-      renderizarServidores();
-    }
-    if (demRes.error) {
-      setStatusAtena(traduzirErroAtena(demRes.error), 'error');
-    } else if (Array.isArray(demRes.data)) {
-      demandasCache = demRes.data as DemandaAtena[];
-      renderizarDemandas();
     }
   } catch (err: any) {
     if (seq !== cargaSeq) return;
@@ -648,8 +910,10 @@ async function criarDemandaSubmit(ev: Event): Promise<void> {
       return;
     }
     if (data?.id) {
-      demandasCache = [data as DemandaAtena, ...demandasCache.filter((d) => d.id !== data.id)];
-      demandaAtivaId = String(data.id);
+      const criada = data as DemandaAtena;
+      demandaSelecionada = criada;
+      demandasCache = [criada, ...demandasCache.filter((d) => d.id !== criada.id)].slice(0, ATENA_DEMANDAS_PAGE_SIZE);
+      demandaAtivaId = String(criada.id);
       renderizarDemandas();
       renderizarResultadoRodada(null);
     }
@@ -666,7 +930,8 @@ function incluirCandidatoNoLote(ev: Event): void {
   ev.preventDefault();
   const selSrv = document.getElementById('atenaServidorSelect') as HTMLSelectElement | null;
   const sid = selSrv?.value || '';
-  const srv = servidoresCache.find((s) => s.id === sid);
+  const srv =
+    servidoresCache.find((s) => s.id === sid) || (servidorSelecionado?.id === sid ? servidorSelecionado : undefined);
   const comp = (document.getElementById('atenaCandComponente') as HTMLInputElement | null)?.value || '';
   const smeb = Number((document.getElementById('atenaCandCargaSmeb') as HTMLInputElement | null)?.value || 0);
   const ext = Number((document.getElementById('atenaCandCargaExt') as HTMLInputElement | null)?.value || 0);
@@ -743,10 +1008,11 @@ async function executarSimulacao(): Promise<void> {
 
     const rodada = data as RodadaAtenaResponse;
     renderizarResultadoRodada(rodada);
-    const dem = demandasCache.find((d) => d.id === demandaAtivaId);
+    const dem = obterDemandaAtiva();
     if (dem) {
       dem.status_demanda = 'EM_SIMULACAO';
       dem.ultima_simulacao_id = rodada.simulacao_id;
+      demandaSelecionada = dem;
       renderizarDemandas();
     }
     setStatusAtena(

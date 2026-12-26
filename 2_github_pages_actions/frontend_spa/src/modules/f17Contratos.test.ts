@@ -2,14 +2,20 @@ import { describe, expect, it } from 'vitest';
 import type { ContextoAcessoAtual } from '../core/rbacEngine';
 import type { TransporteParada, TransporteRota } from '../shared/transporte/types';
 import {
+  ATENA_DEMANDAS_PAGE_SIZE,
+  ATENA_SERVIDORES_PAGE_SIZE,
   avaliarAcessoAtena,
+  calcularJanelaPaginacaoAtena,
   compararSequenciaParadas,
+  fatiarPaginaAtena,
   filtrarParadasElegiveisRoteirizacao,
   formatarDistanciaMetros,
   formatarDuracaoSegundos,
+  formatarRotuloServidorAtena,
   montarLoteCandidatosAtena,
   montarPayloadAplicarOrdemRevisada,
   montarPayloadReverterOrdem,
+  normalizarTermoBuscaAtena,
   traduzirErroAtena,
   traduzirErroRoteirizacao,
   validarNovaDemandaAtena,
@@ -339,5 +345,49 @@ describe('f17Contratos — F17.2 Pincel de Atena', () => {
 
     expect(traduzirErroAtena({ code: '42501' })).toMatch(/AAL2/);
     expect(traduzirErroAtena({ code: 'PT409' })).toMatch(/Recarregue/);
+  });
+
+  it('normaliza busca remota, diferencia homônimos e calcula janela lookahead de paginação', () => {
+    expect(ATENA_SERVIDORES_PAGE_SIZE).toBe(50);
+    expect(ATENA_DEMANDAS_PAGE_SIZE).toBe(25);
+
+    expect(normalizarTermoBuscaAtena('   ')).toEqual({ raw: '', tipo: 'vazio', valor: '' });
+    expect(normalizarTermoBuscaAtena('  AAAA1111-1111-4111-8111-111111111111  ')).toEqual({
+      raw: 'AAAA1111-1111-4111-8111-111111111111',
+      tipo: 'uuid',
+      valor: 'aaaa1111-1111-4111-8111-111111111111',
+    });
+    expect(normalizarTermoBuscaAtena('01234567')).toEqual({ raw: '01234567', tipo: 'inep', valor: '01234567' });
+    expect(normalizarTermoBuscaAtena('2027')).toEqual({ raw: '2027', tipo: 'ano', valor: '2027' });
+    expect(normalizarTermoBuscaAtena('  Maria %_*(),\\  Silva  ')).toEqual({
+      raw: 'Maria %_*(),\\ Silva',
+      tipo: 'texto',
+      valor: 'Maria Silva',
+    });
+    expect(normalizarTermoBuscaAtena('%_*(),\\')).toEqual({ raw: '%_*(),\\', tipo: 'vazio', valor: '' });
+
+    const r1 = formatarRotuloServidorAtena({
+      id: '11111111-2222-4333-8444-555555555555',
+      nome: 'Maria Homônima',
+      cargo: 'Professor',
+      status: 'ATIVO',
+    });
+    const r2 = formatarRotuloServidorAtena({
+      id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      nome: 'Maria Homônima',
+      cargo: 'Professor',
+      status: 'ATIVO',
+    });
+    expect(r1).toContain('ID 11111111');
+    expect(r2).toContain('ID aaaaaaaa');
+    expect(r1).not.toBe(r2);
+
+    expect(calcularJanelaPaginacaoAtena(-3, 50)).toEqual({ paginaSegura: 0, from: 0, to: 50 });
+    expect(calcularJanelaPaginacaoAtena(1, 50)).toEqual({ paginaSegura: 1, from: 50, to: 100 });
+    expect(calcularJanelaPaginacaoAtena(2, 25)).toEqual({ paginaSegura: 2, from: 50, to: 75 });
+
+    const cheios = Array.from({ length: 51 }, (_, i) => i);
+    expect(fatiarPaginaAtena(cheios, 50)).toEqual({ itens: cheios.slice(0, 50), temProxima: true });
+    expect(fatiarPaginaAtena(cheios.slice(0, 50), 50)).toEqual({ itens: cheios.slice(0, 50), temProxima: false });
   });
 });
