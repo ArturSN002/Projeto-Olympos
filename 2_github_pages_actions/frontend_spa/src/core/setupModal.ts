@@ -20,6 +20,15 @@ function getElements() {
   };
 }
 
+function escapeHtmlLocal(raw: string): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function normalizeUrl(rawUrl: string): string {
   return String(rawUrl || '')
     .trim()
@@ -53,7 +62,12 @@ function extrairUrlLocalDaChave(rawKey: string): string | null {
 export function resolverUrlAutomatica(rawKey: string): string {
   const derived = extrairUrlLocalDaChave(rawKey);
   if (derived) return derived;
-  const saved = normalizeUrl(localStorage.getItem('olympos_supabase_url') || '');
+  let saved = '';
+  try {
+    saved = normalizeUrl(localStorage.getItem('olympos_supabase_url') || '');
+  } catch {
+    saved = '';
+  }
   if (saved && saved.startsWith('https://')) return saved;
   if (window.OlymposSupabase && window.OlymposSupabase.DEFAULT_PUBLIC_SUPABASE_URL) {
     return window.OlymposSupabase.DEFAULT_PUBLIC_SUPABASE_URL;
@@ -81,14 +95,14 @@ function atualizarIndicadorProjetoDetectado(rawKey: string): void {
   }
 
   if (derived) {
-    const host = derived.replace(/^https:\/\//i, '');
+    const host = escapeHtmlLocal(derived.replace(/^https:\/\//i, ''));
     el.detectedBadge.innerHTML =
       (window.OlymposIcons ? window.OlymposIcons.ui('check') : '') +
       ' Projeto detectado automaticamente no token JWT: ' +
       host +
       ' • Gateway GAS vinculado automaticamente.';
   } else if (keyTrim.startsWith('sb_publishable_') && keyTrim.length > 20) {
-    const hostFallback = resolved.replace(/^https:\/\//i, '');
+    const hostFallback = escapeHtmlLocal(resolved.replace(/^https:\/\//i, ''));
     el.detectedBadge.innerHTML =
       (window.OlymposIcons ? window.OlymposIcons.ui('check') : '') +
       ' Chave publicável reconhecida • Endpoint canônico ativo (' +
@@ -109,7 +123,12 @@ export async function abrirModal(): Promise<void> {
   const el = getElements();
   if (!el.modal) return;
 
-  const savedKey = localStorage.getItem('olympos_supabase_anon_key') || '';
+  let savedKey = '';
+  try {
+    savedKey = localStorage.getItem('olympos_supabase_anon_key') || '';
+  } catch {
+    savedKey = '';
+  }
   if (el.inputKey) {
     el.inputKey.value = savedKey;
   }

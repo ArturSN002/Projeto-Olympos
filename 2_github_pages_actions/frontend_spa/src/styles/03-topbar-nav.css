@@ -399,17 +399,9 @@
 }
 
 .user-capsule-btn.is-authenticated .user-avatar-dot {
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold);
-  border-color: var(--accent-gold-border);
-}
-
-[data-theme="light"] .user-capsule-btn.is-authenticated .user-avatar-dot {
-  color: #0F4FA8;
-}
-
-[data-theme="dark"] .user-capsule-btn.is-authenticated .user-avatar-dot {
-  color: #8AB4F8;
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
+  border-color: transparent;
 }
 
 .user-capsule-meta {
@@ -796,14 +788,14 @@
   background: rgba(129, 140, 248, 0.14);
 }
 
-[data-theme="light"] .folder-chip-indigo,
-html.light-theme .folder-chip-indigo {
+[data-theme="light"]:not([data-contrast="high"]) .folder-chip-indigo,
+html.light-theme:not([data-contrast="high"]) .folder-chip-indigo {
   border-color: rgba(67, 56, 202, 0.32);
   color: #4338CA;
 }
 
-[data-theme="light"] .folder-chip-indigo:hover,
-html.light-theme .folder-chip-indigo:hover {
+[data-theme="light"]:not([data-contrast="high"]) .folder-chip-indigo:hover,
+html.light-theme:not([data-contrast="high"]) .folder-chip-indigo:hover {
   color: #312E81;
   border-color: rgba(67, 56, 202, 0.55);
   background: rgba(67, 56, 202, 0.08);

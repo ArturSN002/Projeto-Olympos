@@ -221,9 +221,10 @@
   html[data-theme=light] .olympos-dp-popover [data-vc-theme=dark] .vc-arrow::before,
   html[data-theme=dark] .olympos-dp-popover [data-vc-theme=light] .vc-arrow::before { filter: invert(1); }
   .olympos-drawer-dialog .pill-badge.pill-gold { color: var(--hub-gold); background: var(--hub-panel); }
-  html[data-theme=light] :is(#chamadosKanbanRoot,.batch-importer-shell,.batch-preview-modal-card) .pill-red { color: #a21c33; }
-  html[data-theme=light] :is(#fichaEscola360Drawer,.batch-importer-shell,.batch-preview-modal-card) .pill-green { color: #046045; }
+  html[data-theme=light]:not([data-contrast="high"]) :is(#chamadosKanbanRoot,.batch-importer-shell,.batch-preview-modal-card) .pill-red { color: #a21c33; }
+  html[data-theme=light]:not([data-contrast="high"]) :is(#fichaEscola360Drawer,.batch-importer-shell,.batch-preview-modal-card) .pill-green { color: #046045; }
   olympos-copy-chip .olympos-copy-chip-btn.is-copied { background: #047857; color: white; }
+  html[data-contrast="high"] olympos-copy-chip .olympos-copy-chip-btn.is-copied { background: #FFDF00; color: #000000; border-color: #FFDF00; }
   .batch-importer-shell .batch-importer-header h3 { font: 400 1.3rem/1.35 var(--hub-display); margin: 4px 0; }
   .batch-importer-shell .modal-context { color: var(--hub-link); text-transform: uppercase; font: 700 .8rem/1.35 var(--hub-body); }
   .batch-importer-shell .section-desc { margin: 0; color: var(--text-secondary); font-size: .92rem; }

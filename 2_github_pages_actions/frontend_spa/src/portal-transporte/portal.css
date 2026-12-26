@@ -1593,7 +1593,8 @@ body.portal-drawer-open {
 .portal-field input:focus,
 .portal-field select:focus,
 .portal-field textarea:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
   border-color: var(--accent-primary);
   box-shadow: 0 0 0 3px var(--focus-glow);
   background: var(--bg-surface);

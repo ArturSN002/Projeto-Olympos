@@ -74,8 +74,8 @@
   .people-view .input-clean::placeholder { color: var(--text-secondary); opacity: 1; }
   .people-view .pill-badge { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
   .people-view :is(.pill-gold,.pill-amber) { color: var(--hub-gold); }
-  html[data-theme="light"] .people-view :is(.pill-green,.pill-teal) { color: #006049; }
-  html[data-theme="light"] .people-view :is(.pill-blue,.pill-purple) { color: var(--hub-link); }
+  html[data-theme="light"]:not([data-contrast="high"]) .people-view :is(.pill-green,.pill-teal) { color: #006049; }
+  html[data-theme="light"]:not([data-contrast="high"]) .people-view :is(.pill-blue,.pill-purple) { color: var(--hub-link); }
 
   .people-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 0 0 var(--people-gap); }
   .people-stats > div {

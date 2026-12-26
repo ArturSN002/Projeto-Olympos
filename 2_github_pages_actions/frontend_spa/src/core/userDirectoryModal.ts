@@ -19,7 +19,12 @@ import {
 let activeMemoriaEditando: Record<string, any> | null = null;
 
 export function carregarConfiguracaoBoletimEmails(): void {
-  const salvo = localStorage.getItem('olympos_boletim_emails') || '';
+  let salvo = '';
+  try {
+    salvo = localStorage.getItem('olympos_boletim_emails') || '';
+  } catch {
+    salvo = '';
+  }
   const inCfg = document.getElementById('configBoletimEmailInput') as HTMLTextAreaElement | null;
   const inDiario = document.getElementById('diarioBoletimEmailInput') as HTMLInputElement | null;
   if (inCfg && !inCfg.value) inCfg.value = salvo;
@@ -35,7 +40,11 @@ export function carregarConfiguracaoBoletimEmails(): void {
   if (window.OlymposApi && typeof window.OlymposApi.chamar === 'function') {
     window.OlymposApi.chamar('prometheus_get_config', {}, (res: any) => {
       if (res && res.destinatarios) {
-        localStorage.setItem('olympos_boletim_emails', res.destinatarios);
+        try {
+          localStorage.setItem('olympos_boletim_emails', res.destinatarios);
+        } catch {
+          /* armazenamento indisponível */
+        }
         if (inCfg) inCfg.value = res.destinatarios;
         if (inDiario) inDiario.value = res.destinatarios;
       }
@@ -45,7 +54,11 @@ export function carregarConfiguracaoBoletimEmails(): void {
 
 export function salvarBoletimEmails(emails: string): void {
   const clean = String(emails || '').trim();
-  localStorage.setItem('olympos_boletim_emails', clean);
+  try {
+    localStorage.setItem('olympos_boletim_emails', clean);
+  } catch {
+    /* armazenamento indisponível */
+  }
   const inCfg = document.getElementById('configBoletimEmailInput') as HTMLTextAreaElement | null;
   const inDiario = document.getElementById('diarioBoletimEmailInput') as HTMLInputElement | null;
   if (inCfg) inCfg.value = clean;

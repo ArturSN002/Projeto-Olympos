@@ -882,10 +882,17 @@ html[data-contrast="high"] :is(.cal-kpi-badge, .cal-day-tag, .cal-pill-badge, .c
   border-radius: var(--radius-pill);
 }
 
-[data-theme="light"] .cal-modal-badge.cal-badge-purple,
-html.light-theme .cal-modal-badge.cal-badge-purple {
+[data-theme="light"]:not([data-contrast="high"]) .cal-modal-badge.cal-badge-purple,
+html.light-theme:not([data-contrast="high"]) .cal-modal-badge.cal-badge-purple {
   background: rgba(124, 58, 237, 0.11);
   color: #6D28D9;
+}
+
+html[data-contrast="high"] .cal-modal-badge,
+html[data-contrast="high"] .cal-modal-badge.cal-badge-purple {
+  background: #000000;
+  color: #FFDF00;
+  border: 1px solid #FFDF00;
 }
 
 .cal-modal-status-box {

@@ -220,7 +220,8 @@ select.input-clean:focus,
 textarea.form-input:focus {
   border-color: var(--ol-focus);
   box-shadow: 0 0 0 3px var(--ol-primary-soft);
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
 }
 
 /* Alternadores e Abas em Segmentação Limpa */

@@ -934,22 +934,28 @@ html[data-contrast="high"] .transp-tab-btn.active .transp-tab-count,
   color: #fee2e2;
 }
 
-[data-theme="light"] .carteira-card .badge-ok,
-html.light-theme .carteira-card .badge-ok {
+[data-theme="light"]:not([data-contrast="high"]) .carteira-card .badge-ok,
+html.light-theme:not([data-contrast="high"]) .carteira-card .badge-ok {
   background: #dcfce7;
   color: #14532d;
 }
 
-[data-theme="light"] .carteira-card .badge-warn,
-html.light-theme .carteira-card .badge-warn {
+[data-theme="light"]:not([data-contrast="high"]) .carteira-card .badge-warn,
+html.light-theme:not([data-contrast="high"]) .carteira-card .badge-warn {
   background: #fef3c7;
   color: #78350f;
 }
 
-[data-theme="light"] .carteira-card .badge-err,
-html.light-theme .carteira-card .badge-err {
+[data-theme="light"]:not([data-contrast="high"]) .carteira-card .badge-err,
+html.light-theme:not([data-contrast="high"]) .carteira-card .badge-err {
   background: #fee2e2;
   color: #7f1d1d;
+}
+
+html[data-contrast="high"] .carteira-card .portal-badge {
+  background: #000000;
+  color: #FFDF00;
+  border-color: #FFDF00;
 }
 
 .carteira-chip {

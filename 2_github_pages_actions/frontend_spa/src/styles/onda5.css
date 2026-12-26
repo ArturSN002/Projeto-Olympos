@@ -145,9 +145,10 @@
 }
 
 .pss-grade-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 2px var(--accent-gold-soft);
+  box-shadow: 0 0 0 2px var(--ol-primary-soft);
 }
 
 html[data-contrast="high"] :is(.pss-badge-quarentena, .pss-badge-ativa, .pss-badge-substituida, .pss-badge-cert-ok) {

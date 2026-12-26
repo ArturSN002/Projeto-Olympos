@@ -109,8 +109,8 @@
   .docs-view .bundle-export-info { flex: 1 1 260px; min-width: 0; }
   .docs-view .bundle-export-actions { flex-wrap: wrap; }
   .docs-view .bundle-export-info .pill-gold { color: var(--hub-gold); }
-  html[data-theme="light"] .docs-view .pill-green { color: #056343; }
-  html[data-theme="light"] .docs-view .pill-amber { color: var(--hub-gold); }
+  html[data-theme="light"]:not([data-contrast="high"]) .docs-view .pill-green { color: #056343; }
+  html[data-theme="light"]:not([data-contrast="high"]) .docs-view .pill-amber { color: var(--hub-gold); }
   .docs-view :is(.bundle-export-info,.doc-series-meta,.relatorios-kpi-sub, .job-result-card) { overflow-wrap: anywhere; }
   .docs-view .table-wrapper { max-width: 100%; }
   .docs-view :is(.clean-table th,.clean-table td) { overflow-wrap: anywhere; }
