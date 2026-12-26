@@ -292,11 +292,20 @@ function renderTabelaRotasEFrota(): void {
           <td>${escapeHtml(String(r.capacidade_estimada))} vagas</td>
           <td><span class="status-badge ${r.ativa ? 'success' : 'warning'}">${r.ativa ? 'Ativa' : 'Inativa'}</span></td>
           <td>
-            ${
-              canOperate
-                ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-rota" data-id="${escapeHtml(r.id)}">Editar</button>`
-                : '<span class="transp-submeta">—</span>'
-            }
+            <div class="transp-header-actions">
+              ${
+                canOperate
+                  ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-rota" data-id="${escapeHtml(r.id)}">Editar</button>`
+                  : ''
+              }
+              ${
+                r.ativa && temPerm('transporte.ver')
+                  ? `<button type="button" class="btn btn-ghost btn-sm transp-btn-revisar-rota" data-id="${escapeHtml(r.id)}">Revisar itinerário</button>`
+                  : !canOperate
+                    ? '<span class="transp-submeta">—</span>'
+                    : ''
+              }
+            </div>
           </td>
         </tr>`)
         .join('');
@@ -836,6 +845,8 @@ function bindEventsOnce(): void {
   bindOnce(document.getElementById('btnTranspNovaRota'), 'click', () => abrirModalRota());
   bindOnce(document.getElementById('btnTranspNovoVeiculo'), 'click', () => abrirModalVeiculo());
   bindOnce(document.getElementById('btnTranspNovaParada'), 'click', () => abrirModalParada());
+  bindOnce(document.getElementById('btnTranspRevisarItinerarioRotas'), 'click', () => void abrirRoteirizacaoF17());
+  bindOnce(document.getElementById('btnTranspRevisarItinerarioParadas'), 'click', () => void abrirRoteirizacaoF17());
   bindOnce(document.getElementById('btnTranspContasCampo'), 'click', () => void abrirModalContasCampo());
   bindOnce(document.getElementById('btnTranspContasBuscar'), 'click', () => void carregarContasCampo());
   bindOnce(document.getElementById('formTranspNovoFiscal'), 'submit', (e) => void salvarContaFiscalSubmit(e));
@@ -978,6 +989,12 @@ function bindEventsOnce(): void {
       return;
     }
 
+    const revisarRota = target.closest<HTMLElement>('.transp-btn-revisar-rota');
+    if (revisarRota) {
+      void abrirRoteirizacaoF17(revisarRota.dataset.id);
+      return;
+    }
+
     const editVeic = target.closest<HTMLElement>('.transp-btn-edit-veiculo');
     if (editVeic) {
       const v = state.frota.find((item) => item.id === editVeic.dataset.id);
@@ -1020,6 +1037,29 @@ function bindEventsOnce(): void {
 }
 
 let sequenciaPainel = 0;
+
+async function abrirRoteirizacaoF17(rotaIdInicial?: string): Promise<void> {
+  if (!temPerm('transporte.ver')) {
+    showToast('Permissão transporte.ver necessária para consultar roteirizações.', true);
+    return;
+  }
+  try {
+    const mod = await import('./roteirizacaoAssistidaBridge');
+    mod.abrirPainelRoteirizacaoAssistida({
+      rotas: state.rotas,
+      paradas: state.paradas,
+      rotaIdInicial,
+      podeOperar: temPerm('transporte.operar'),
+      onRecarregarTransporte: async () => {
+        await recarregar();
+        return { rotas: state.rotas, paradas: state.paradas };
+      },
+    });
+  } catch (err: any) {
+    showToast(err?.message || 'Não foi possível abrir o painel de roteirização.', true);
+  }
+}
+
 export async function recarregar(): Promise<void> {
   const consulta = ++sequenciaPainel;
   if (!temPerm('transporte.ver')) return;
@@ -1035,7 +1075,7 @@ export async function recarregar(): Promise<void> {
       sb.from('transporte_semestres').select('*').order('ano', { ascending: false }),
       sb.from('transporte_rotas').select('*').order('nome', { ascending: true }),
       sb.from('transporte_frota').select('*').order('placa', { ascending: true }),
-      sb.from('transporte_paradas').select('*').order('ordem_rota', { ascending: true })
+      sb.from('transporte_paradas').select('*').order('ordem_rota', { ascending: true }).order('id', { ascending: true })
     ]);
 
     if (consulta !== sequenciaPainel) return;

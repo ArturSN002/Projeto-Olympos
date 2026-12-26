@@ -371,6 +371,18 @@ function bindEvents(): void {
     heraHeader.addEventListener('click', () => alternarColapsoHera());
   }
 
+  const btnSimuladorAtena = document.getElementById('btnCadmoAbrirSimuladorAtena') as BoundEl | null;
+  if (btnSimuladorAtena && !btnSimuladorAtena._bound) {
+    btnSimuladorAtena._bound = true;
+    btnSimuladorAtena.addEventListener('click', () => {
+      void import('../servidores/lotacaoAtenaBridge')
+        .then((mod) => mod.abrirSimuladorLotacaoAtena())
+        .catch(() => {
+          window.OlymposApp?.showToast?.('Não foi possível abrir o simulador de lotação.', true);
+        });
+    });
+  }
+
   document.querySelectorAll<BoundEl>('#page-papiro-cadmo [data-cadmo-jump]').forEach((btn) => {
     if (btn._bound) return;
     btn._bound = true;

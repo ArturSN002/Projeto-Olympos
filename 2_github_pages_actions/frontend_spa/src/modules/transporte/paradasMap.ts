@@ -4,11 +4,18 @@
 import { loadMapStack } from '../../core/lazyLibs';
 import { escapeHtml } from '../../core/navigationShell';
 import type { TransporteParada, TransporteRota } from '../../shared/transporte/types';
+import { sanitizeHref } from '../../core/safeUrl';
+import type {
+  AtribuicaoRoteirizacao,
+  GeometriaLineString,
+  ParadaPreviaRoteirizacao,
+} from '../f17Contratos';
 
 let mapInstance: any = null;
 let rasterLayer: any = null;
 let glLayer: any = null;
 let markersGroup: any = null;
+let routePreviewGroup: any = null;
 let clickMarker: any = null;
 let themeObserver: MutationObserver | null = null;
 
@@ -102,6 +109,7 @@ export async function inicializarMapaParadas(
     });
     aplicarCamadaBase();
     markersGroup = L.layerGroup().addTo(mapInstance);
+    routePreviewGroup = L.layerGroup().addTo(mapInstance);
 
     mapInstance.on('click', (evt: any) => {
       const lat = Number(evt?.latlng?.lat);
@@ -168,5 +176,89 @@ export function centralizarMapaParada(lat: number, lng: number): void {
 }
 
 export function invalidarMapaParadas(): void {
+  setTimeout(() => mapInstance?.invalidateSize?.(), 120);
+}
+
+function atualizarAtribuicaoMapa(atribuicao?: AtribuicaoRoteirizacao | null): void {
+  const host = document.getElementById('transpMapaAtribuicaoOsrm');
+  if (!host) return;
+  if (!atribuicao) {
+    host.replaceChildren();
+    host.classList.add('hidden');
+    return;
+  }
+  const licencaHref = sanitizeHref(atribuicao.licenca, 'https://www.openstreetmap.org/copyright');
+  const corrigirHref = sanitizeHref(atribuicao.corrigir_mapa, 'https://www.openstreetmap.org/fixthemap');
+  host.innerHTML =
+    `Roteamento: <strong>${escapeHtml(atribuicao.roteamento)}</strong> · ` +
+    `${escapeHtml(atribuicao.dados)} ` +
+    `(<a href="${escapeHtml(licencaHref)}" target="_blank" rel="noopener noreferrer">Licença</a> · ` +
+    `<a href="${escapeHtml(corrigirHref)}" target="_blank" rel="noopener noreferrer">Corrigir mapa</a>)`;
+  host.classList.remove('hidden');
+}
+
+export function limparPreviaItinerarioNoMapa(): void {
+  routePreviewGroup?.clearLayers?.();
+  atualizarAtribuicaoMapa(null);
+}
+
+export function renderizarPreviaItinerarioNoMapa(
+  geometria: GeometriaLineString,
+  paradasSugeridas: readonly ParadaPreviaRoteirizacao[],
+  atribuicao?: AtribuicaoRoteirizacao | null,
+): void {
+  const L = (window as any).L;
+  if (!mapInstance || !L) {
+    atualizarAtribuicaoMapa(atribuicao);
+    return;
+  }
+  if (!routePreviewGroup) {
+    routePreviewGroup = L.layerGroup().addTo(mapInstance);
+  }
+  routePreviewGroup.clearLayers();
+
+  const geoLayer = L.geoJSON(geometria as any, {
+    style: {
+      color: '#203887',
+      weight: 4,
+      opacity: 0.9,
+      dashArray: '8 6',
+    },
+  });
+  routePreviewGroup.addLayer(geoLayer);
+
+  const ordenadas = [...paradasSugeridas].sort((a, b) => a.ordem - b.ordem);
+  ordenadas.forEach((p, idx) => {
+    const lat = Number(p.latitude);
+    const lng = Number(p.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    const isExtremo = idx === 0 || idx === ordenadas.length - 1;
+    const papel = idx === 0 ? 'Início' : idx === ordenadas.length - 1 ? 'Fim' : `Parada ${p.ordem}`;
+    const icon = L.divIcon({
+      className: 'transp-stop-divicon',
+      html: `<span class="f17-route-preview-pin${isExtremo ? ' is-end' : ''}">${escapeHtml(String(p.ordem))}</span>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+    });
+    const marker = L.marker([lat, lng], { icon, interactive: true });
+    marker.bindPopup(
+      `<div style="min-width:180px;">` +
+        `<strong>${escapeHtml(p.ordem)}. ${escapeHtml(p.nome)}</strong>` +
+        `<div style="font-size:12px;margin-top:2px;">${escapeHtml(papel)} · Via: ${escapeHtml(String(p.distancia_ate_via_metros))} m</div>` +
+      `</div>`,
+    );
+    routePreviewGroup.addLayer(marker);
+  });
+
+  try {
+    const bounds = geoLayer.getBounds?.();
+    if (bounds?.isValid?.()) {
+      mapInstance.fitBounds(bounds, { padding: [28, 28], maxZoom: 15 });
+    }
+  } catch {
+    // mantém enquadramento atual se bounds não estiver pronto
+  }
+
+  atualizarAtribuicaoMapa(atribuicao);
   setTimeout(() => mapInstance?.invalidateSize?.(), 120);
 }

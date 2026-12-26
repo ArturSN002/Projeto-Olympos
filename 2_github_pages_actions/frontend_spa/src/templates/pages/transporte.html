@@ -407,6 +407,15 @@
                   <h3>Rotas Cadastradas</h3>
                   <p class="transp-submeta">Linhas atendidas pelo transporte escolar e universitário.</p>
                 </div>
+                <button
+                  type="button"
+                  id="btnTranspRevisarItinerarioRotas"
+                  class="btn btn-primary btn-sm"
+                  data-requires-auth="true"
+                  data-perm="transporte.ver"
+                >
+                  Revisar itinerário
+                </button>
               </div>
               <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de rotas cadastradas">
                 <table id="transpRotasTable" class="data-table">
@@ -467,6 +476,15 @@
                   <h3>Pontos de Embarque / Paradas</h3>
                   <p class="transp-submeta">Abra o cadastro de parada e clique no mapa para preencher latitude e longitude automaticamente.</p>
                 </div>
+                <button
+                  type="button"
+                  id="btnTranspRevisarItinerarioParadas"
+                  class="btn btn-primary btn-sm"
+                  data-requires-auth="true"
+                  data-perm="transporte.ver"
+                >
+                  Revisar itinerário
+                </button>
               </div>
               <div class="table-responsive" data-table-scroll tabindex="0" role="region" aria-label="Tabela de pontos de embarque">
                 <table id="transpParadasTable" class="data-table">
@@ -496,6 +514,7 @@
                 </div>
               </div>
               <div id="transpMapaParadas" class="transp-map-box" role="region" aria-label="Mapa interativo de paradas do transporte escolar"></div>
+              <div id="transpMapaAtribuicaoOsrm" class="f17-map-attribution hidden" role="note" aria-label="Créditos do roteador e do mapa"></div>
             </div>
           </div>
         </div>

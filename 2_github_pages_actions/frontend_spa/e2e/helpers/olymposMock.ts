@@ -141,6 +141,13 @@ export interface OlymposE2EContextOptions {
   calendarioAgenda?: Array<Record<string, unknown>>;
   agendaSemAcessoAoTransporte?: boolean;
   transporteRotas?: Array<Record<string, unknown>>;
+  transporteParadas?: Array<Record<string, unknown>>;
+  transporteRoteirizacoesHistorico?: Array<Record<string, unknown>>;
+  transporteSomenteLeitura?: boolean;
+  simularRateLimitRoteirizacao?: boolean;
+  atenaEscolas?: Array<Record<string, unknown>>;
+  atenaServidores?: Array<Record<string, unknown>>;
+  atenaDemandas?: Array<Record<string, unknown>>;
   pssEditais?: Array<Record<string, unknown>>;
   deviceTrustDevices?: Array<Record<string, unknown>>;
   failRestCalls?: boolean;
@@ -188,9 +195,11 @@ export async function setupOlymposE2EContext(
               'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos',
               'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'transporte', 'configuracoes', 'auditoria',
             ]
-          : setorCodigo === 'TRANSPORTE_ESCOLAR'
+          : options.transporteSomenteLeitura || setorCodigo === 'TRANSPORTE_ESCOLAR'
             ? ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'transporte', 'configuracoes']
-            : ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'configuracoes'],
+            : role === 'RH_COMISSAO' || (setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO')
+              ? ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'servidores', 'papiro-cadmo', 'configuracoes']
+              : ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'configuracoes'],
     },
   };
 
@@ -398,21 +407,40 @@ export async function setupOlymposE2EContext(
       observacoes: null,
     },
   ];
-  const mockTranspParadas: Array<Record<string, unknown>> = [
-    {
-      id: 'parada-1',
-      instituicao_codigo: 'SMEB_CEARA_MIRIM',
-      nome: 'Praça da Matriz',
-      referencia: 'Em frente à Igreja Matriz',
-      bairro: 'Centro',
-      latitude: -5.634,
-      longitude: -35.428,
-      rota_id: 'rota-natal-1',
-      ordem_rota: 1,
-      turnos: ['MATUTINO'],
-      ativa: true,
-    },
-  ];
+  const mockTranspParadas: Array<Record<string, unknown>> = options.transporteParadas
+    ? options.transporteParadas.map((p) => ({ ...p }))
+    : [
+        {
+          id: 'parada-1',
+          instituicao_codigo: 'SMEB_CEARA_MIRIM',
+          nome: 'Praça da Matriz',
+          referencia: 'Em frente à Igreja Matriz',
+          bairro: 'Centro',
+          latitude: -5.634,
+          longitude: -35.428,
+          rota_id: 'rota-natal-1',
+          ordem_rota: 1,
+          turnos: ['MATUTINO'],
+          ativa: true,
+          atualizado_em: '2026-12-26T12:00:00.000000+00:00',
+        },
+      ];
+  const mockTranspRotHist: Array<Record<string, unknown>> = options.transporteRoteirizacoesHistorico
+    ? options.transporteRoteirizacoesHistorico.map((h) => ({ ...h }))
+    : [];
+  let mockRotHistSeq = 1;
+  const mockAtenaEscolas: Array<Record<string, unknown>> = options.atenaEscolas
+    ? options.atenaEscolas.map((e) => ({ ...e }))
+    : [];
+  const mockAtenaServidores: Array<Record<string, unknown>> = options.atenaServidores
+    ? options.atenaServidores.map((s) => ({ ...s }))
+    : [];
+  const mockAtenaDemandas: Array<Record<string, unknown>> = options.atenaDemandas
+    ? options.atenaDemandas.map((d) => ({ ...d }))
+    : [];
+  const mockAtenaPropostas: Array<Record<string, unknown>> = [];
+  let mockAtenaDemSeq = 1;
+  let mockAtenaSimSeq = 1;
 
   const mockTranspAuditoria: Array<Record<string, unknown>> = [
     {
@@ -613,6 +641,65 @@ export async function setupOlymposE2EContext(
         });
       }
       return jsonOk({ ok: true });
+    }
+
+    if (pathname === '/functions/v1/transporte-roteirizacao' && req.method() === 'POST') {
+      if (options.transporteSomenteLeitura) {
+        return jsonErr(403, 'FORBIDDEN_RBAC', 'Permissão transporte.operar necessária.');
+      }
+      if (options.simularRateLimitRoteirizacao) {
+        return jsonErr(429, 'RATE_LIMIT', 'Aguarde 8 s antes de repetir.');
+      }
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const rotaId = String(body.rota_id || '');
+      const turno = String(body.turno || 'MATUTINO');
+      const iniId = String(body.inicio_parada_id || '');
+      const fimId = String(body.fim_parada_id || '');
+      const eleg = mockTranspParadas
+        .filter((p) => p.rota_id === rotaId && p.ativa !== false)
+        .filter((p) => {
+          const ts = Array.isArray(p.turnos) ? p.turnos : [];
+          return ts.length === 0 || ts.includes(turno);
+        })
+        .sort((a, b) => Number(a.ordem_rota) - Number(b.ordem_rota) || String(a.id).localeCompare(String(b.id)));
+      if (eleg.length < 2 || eleg.length > 30) {
+        return jsonErr(422, 'QUANTIDADE_PARADAS_INVALIDA', 'Escolha uma rota e um turno com 2 a 30 paradas ativas.');
+      }
+      const ini = eleg.find((p) => p.id === iniId);
+      const fim = eleg.find((p) => p.id === fimId);
+      if (!ini || !fim || ini === fim) {
+        return jsonErr(422, 'EXTREMOS_INVALIDOS', 'Extremos inválidos.');
+      }
+      const meio = eleg.filter((p) => p !== ini && p !== fim).reverse();
+      const seq = [ini, ...meio, fim];
+      const paradasPrevia = seq.map((p, idx) => ({
+        parada_id: String(p.id),
+        nome: String(p.nome),
+        latitude: Number(p.latitude),
+        longitude: Number(p.longitude),
+        ordem: idx + 1,
+        distancia_ate_via_metros: idx === 1 ? 95 : 12,
+      }));
+      return jsonOk({
+        ok: true,
+        rota_id: rotaId,
+        turno,
+        modo: 'PREVIA',
+        provedor: 'OSRM',
+        distancia_metros: 5335,
+        duracao_estimada_segundos: 720,
+        paradas: paradasPrevia,
+        geometria: {
+          type: 'LineString',
+          coordinates: seq.map((p) => [Number(p.longitude), Number(p.latitude)]),
+        },
+        atribuicao: {
+          dados: '© OpenStreetMap contributors',
+          licenca: 'https://www.openstreetmap.org/copyright',
+          roteamento: 'OSRM / FOSSGIS',
+          corrigir_mapa: 'https://www.openstreetmap.org/fixthemap',
+        },
+      });
     }
 
     if (pathname === '/functions/v1/transporte-publico' && req.method() === 'POST') {
@@ -1138,6 +1225,272 @@ export async function setupOlymposE2EContext(
       }
       return jsonOk(mockTranspFrota);
     }
+    if (pathname === '/rest/v1/rpc/rpc_obter_contexto_acesso_atual') {
+      if (!authenticated) return jsonOk({ autenticado: false });
+      const perms = options.transporteSomenteLeitura
+        ? ['visao_geral.ver', 'transporte.ver']
+        : role === 'RH_COMISSAO'
+          ? ['visao_geral.ver', 'servidores.ver', 'permutas.ver']
+          : setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO'
+            ? ['visao_geral.ver', 'servidores.ver']
+            : setorCodigo === 'TRANSPORTE_ESCOLAR'
+              ? ['visao_geral.ver', 'transporte.ver', 'transporte.operar']
+              : ['visao_geral.ver', 'transporte.ver', 'transporte.operar', 'servidores.ver', 'permutas.ver', 'calendario.ver', 'oficios.ver', 'certificados.ver', 'certificados.operar'];
+      const pags = options.transporteSomenteLeitura
+        ? ['visao-geral', 'transporte', 'configuracoes']
+        : role === 'RH_COMISSAO'
+          ? ['visao-geral', 'servidores', 'papiro-cadmo', 'configuracoes']
+          : setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO'
+            ? ['visao-geral', 'servidores', 'configuracoes']
+            : ['visao-geral', 'oficios', 'portarias', 'certificados', 'relatorios', 'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos', 'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'transporte', 'configuracoes', 'auditoria'];
+      return jsonOk({
+        autenticado: true,
+        ativo: true,
+        setor_codigo: setorCodigo,
+        setor_nome: setorCodigo,
+        cargo_setor: cargoSetor,
+        legacy_role: role,
+        requer_mfa: role === 'MODERADOR' || role === 'ADMIN_GABINETE' || (setorCodigo === 'RECURSOS_HUMANOS' && cargoSetor === 'ENCARREGADO'),
+        permissoes: perms,
+        paginas_permitidas: pags,
+      });
+    }
+
+    if (pathname === '/rest/v1/transporte_roteirizacoes_historico') {
+      const rotaEq = url.searchParams.get('rota_id')?.replace(/^eq\./, '');
+      const turnoEq = url.searchParams.get('turno')?.replace(/^eq\./, '');
+      const lista = mockTranspRotHist
+        .filter((h) => (!rotaEq || h.rota_id === rotaEq) && (!turnoEq || h.turno === turnoEq))
+        .sort((a, b) => String(b.aplicado_em).localeCompare(String(a.aplicado_em)));
+      return jsonOk(lista);
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_transporte_aplicar_ordem_paradas_revisada') {
+      if (options.transporteSomenteLeitura) {
+        return jsonErr(403, '42501', 'Operador do Transporte necessário.');
+      }
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const p = (body.p_payload || {}) as Record<string, any>;
+      if (p.confirmado !== true) {
+        return jsonErr(400, '22023', 'Confirme a decisão.');
+      }
+      const estadoAtual = (rId: string, t: string) =>
+        mockTranspParadas
+          .filter((item) => item.rota_id === rId && item.ativa !== false)
+          .filter((item) => {
+            const ts = Array.isArray(item.turnos) ? item.turnos : [];
+            return ts.length === 0 || ts.includes(t);
+          })
+          .sort((a, b) => Number(a.ordem_rota) - Number(b.ordem_rota) || String(a.id).localeCompare(String(b.id)))
+          .map((item) => ({
+            parada_id: String(item.id),
+            ordem_rota: Number(item.ordem_rota),
+            atualizado_em: String(item.atualizado_em || ''),
+          }));
+
+      if (p.acao === 'REVERTER') {
+        const orig = mockTranspRotHist.find((h) => h.id === p.historico_id && !h.reversao_de);
+        if (!orig) return jsonErr(400, '22023', 'Aplicação indisponível para reversão.');
+        const jaRevertida = mockTranspRotHist.some((h) => h.reversao_de === orig.id);
+        const antes = estadoAtual(String(orig.rota_id), String(orig.turno));
+        if (jaRevertida || JSON.stringify(antes) !== JSON.stringify(orig.ordem_aplicada)) {
+          return jsonErr(409, 'PT409', 'Ordem já revertida ou alterada após a aplicação.');
+        }
+        const agoraIso = new Date().toISOString();
+        for (const item of orig.ordem_anterior as Array<{ parada_id: string; ordem_rota: number }>) {
+          const alvo = mockTranspParadas.find((x) => x.id === item.parada_id);
+          if (alvo) {
+            alvo.ordem_rota = item.ordem_rota;
+            alvo.atualizado_em = agoraIso;
+          }
+        }
+        const depois = estadoAtual(String(orig.rota_id), String(orig.turno));
+        const id = `00000000-0000-4000-8000-${String(mockRotHistSeq++).padStart(12, '0')}`;
+        mockTranspRotHist.push({
+          id,
+          rota_id: orig.rota_id,
+          turno: orig.turno,
+          inicio_parada_id: depois[0].parada_id,
+          fim_parada_id: depois[depois.length - 1].parada_id,
+          distancia_metros: null,
+          duracao_estimada_segundos: null,
+          ordem_anterior: antes,
+          ordem_aplicada: depois,
+          geometria_geojson: null,
+          observacao_operacional: null,
+          aplicado_por: MOCK_USER_ID,
+          aplicado_em: agoraIso,
+          reversao_de: orig.id,
+        });
+        return jsonOk({ ok: true, alterada: true, historico_id: id, rota_id: orig.rota_id, turno: orig.turno, ordem_aplicada: depois, reversao_de: orig.id });
+      }
+
+      const rotaId = String(p.rota_id || '');
+      const turno = String(p.turno || '');
+      const antes = estadoAtual(rotaId, turno);
+      const revNorm = [...(p.ordem_anterior || [])].sort(
+        (a: any, b: any) => Number(a.ordem_rota) - Number(b.ordem_rota) || String(a.parada_id).localeCompare(String(b.parada_id)),
+      );
+      if (JSON.stringify(revNorm) !== JSON.stringify(antes)) {
+        return jsonErr(409, 'PT409', 'Cadastro alterado. Recarregue as paradas e refaça a prévia.');
+      }
+      const agoraIso = new Date().toISOString();
+      let mudou = false;
+      for (const item of p.paradas as Array<{ parada_id: string; ordem: number }>) {
+        const alvo = mockTranspParadas.find((x) => x.id === item.parada_id);
+        if (alvo && Number(alvo.ordem_rota) !== Number(item.ordem)) {
+          alvo.ordem_rota = Number(item.ordem);
+          alvo.atualizado_em = agoraIso;
+          mudou = true;
+        }
+      }
+      if (!mudou) {
+        return jsonOk({ ok: true, alterada: false, ordem_aplicada: antes });
+      }
+      const depois = estadoAtual(rotaId, turno);
+      const id = `00000000-0000-4000-8000-${String(mockRotHistSeq++).padStart(12, '0')}`;
+      mockTranspRotHist.push({
+        id,
+        rota_id: rotaId,
+        turno,
+        inicio_parada_id: depois[0].parada_id,
+        fim_parada_id: depois[depois.length - 1].parada_id,
+        distancia_metros: p.distancia_metros,
+        duracao_estimada_segundos: p.duracao_estimada_segundos,
+        ordem_anterior: antes,
+        ordem_aplicada: depois,
+        geometria_geojson: p.geometria,
+        observacao_operacional: p.observacao_operacional || null,
+        aplicado_por: MOCK_USER_ID,
+        aplicado_em: agoraIso,
+        reversao_de: null,
+      });
+      return jsonOk({ ok: true, alterada: true, historico_id: id, rota_id: rotaId, turno, ordem_aplicada: depois, reversao_de: null });
+    }
+
+    if (pathname === '/rest/v1/escolas' && options.atenaEscolas) {
+      return jsonOk(mockAtenaEscolas);
+    }
+
+    if (pathname === '/rest/v1/servidores' && options.atenaServidores) {
+      const somenteAtivos = setorCodigo === 'PEDAGOGICO';
+      return jsonOk(
+        somenteAtivos ? mockAtenaServidores.filter((s) => s.status === 'ATIVO') : mockAtenaServidores,
+      );
+    }
+
+    if (pathname === '/rest/v1/lotacoes_demandas_escolares') {
+      return jsonOk(mockAtenaDemandas);
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_atena_criar_demanda') {
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const inep = String(body.p_codigo_inep || '');
+      const esc = mockAtenaEscolas.find((e) => e.inep === inep && String(e.status || '').toUpperCase() === 'ATIVA');
+      if (!esc) return jsonErr(400, '22023', 'Escola ativa com INEP e coordenadas válidas necessária.');
+      const dem = {
+        id: `10000000-0000-4000-8000-${String(mockAtenaDemSeq++).padStart(12, '0')}`,
+        ano_letivo: Number(body.p_ano_letivo),
+        codigo_inep: inep,
+        escola_id: String(esc.id),
+        componente_curricular: String(body.p_componente_curricular).trim(),
+        turno: String(body.p_turno),
+        carga_horaria_semanal: Number(body.p_carga_horaria_semanal),
+        status_demanda: 'ABERTA',
+        ultima_simulacao_id: null,
+        criada_por: MOCK_USER_ID,
+        criada_em: new Date().toISOString(),
+      };
+      mockAtenaDemandas.unshift(dem);
+      return jsonOk(dem);
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_atena_simular_compatibilidade_lotacao') {
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const dem = mockAtenaDemandas.find((d) => d.id === body.p_demanda_id);
+      if (!dem) return jsonErr(400, '22023', 'Demanda inexistente.');
+      const somenteAtivos = setorCodigo === 'PEDAGOGICO';
+      const cands = body.p_candidatos;
+      if (cands === undefined || cands === null) {
+        const lote = dem.ultima_simulacao_id;
+        const vis = mockAtenaPropostas
+          .filter((p) => p.demanda_id === dem.id && p.simulacao_id === lote)
+          .filter((p) => {
+            if (!somenteAtivos) return true;
+            const s = mockAtenaServidores.find((x) => x.id === p.servidor_id);
+            return s?.status === 'ATIVO';
+          })
+          .sort((a, b) => Number(b.score_compatibilidade) - Number(a.score_compatibilidade) || Number(a.distancia_km) - Number(b.distancia_km) || String(a.servidor_id).localeCompare(String(b.servidor_id)));
+        return jsonOk({ demanda_id: dem.id, simulacao_id: lote, propostas: vis, bloqueados: null, modo: 'CONSULTA' });
+      }
+      const esc = mockAtenaEscolas.find((e) => e.id === dem.escola_id)!;
+      const lote = `20000000-0000-4000-8000-${String(mockAtenaSimSeq++).padStart(12, '0')}`;
+      const recusas: Array<{ servidor_id: string; motivos: string[] }> = [];
+      const haversineKm = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+        const rad = (g: number) => (g * Math.PI) / 180;
+        const hav = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+        return Math.round(2 * 6371.0088 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, hav)))) * 100) / 100;
+      };
+      const chavesValidas = new Set(['servidor_id', 'componente_curricular', 'carga_atual_smeb', 'carga_externa_declarada', 'turnos_ocupados', 'tem_janela', 'latitude_origem', 'longitude_origem']);
+      for (const item of cands as Array<Record<string, any>>) {
+        if (Object.keys(item).some((k) => !chavesValidas.has(k))) {
+          return jsonErr(400, '22023', 'Campos estranhos no candidato.');
+        }
+        const srv = mockAtenaServidores.find((s) => s.id === item.servidor_id && (!somenteAtivos || s.status === 'ATIVO'));
+        const motivos: string[] = [];
+        if (!srv) motivos.push('VINCULO_NAO_LOCALIZADO');
+        if (String(item.componente_curricular).trim().toLowerCase() !== String(dem.componente_curricular).toLowerCase()) {
+          motivos.push('COMPONENTE_DIVERGENTE');
+        }
+        const total = Number(item.carga_atual_smeb) + Number(item.carga_externa_declarada) + Number(dem.carga_horaria_semanal);
+        if (total > 60) motivos.push('CARGA_ACIMA_60H');
+        const oc = (item.turnos_ocupados || []) as string[];
+        const td = String(dem.turno);
+        if (oc.includes(td) || (td === 'INTEGRAL' && oc.some((t) => t === 'MATUTINO' || t === 'VESPERTINO')) || ((td === 'MATUTINO' || td === 'VESPERTINO') && oc.includes('INTEGRAL'))) {
+          motivos.push('CHOQUE_TURNO');
+        }
+        let km = 0;
+        if (item.latitude_origem === null || item.longitude_origem === null) {
+          motivos.push('ORIGEM_NAO_INFORMADA');
+        } else {
+          km = haversineKm(Number(esc.latitude), Number(esc.longitude), Number(item.latitude_origem), Number(item.longitude_origem));
+        }
+        if (motivos.length > 0) {
+          recusas.push({ servidor_id: String(item.servidor_id), motivos });
+          continue;
+        }
+        const prox = Math.round((50 / (1 + km / 10)) * 100) / 100;
+        const hor = item.tem_janela ? 0 : 20;
+        const marg = (60 - total) * 0.5;
+        const alertas: string[] = [];
+        if (item.tem_janela) alertas.push('JANELA_DECLARADA');
+        if (total === 60) alertas.push('NO_LIMITE_60H');
+        mockAtenaPropostas.push({
+          id: `30000000-0000-4000-8000-${String(mockAtenaPropostas.length + 1).padStart(12, '0')}`,
+          demanda_id: dem.id,
+          simulacao_id: lote,
+          servidor_id: String(item.servidor_id),
+          nome_servidor: String(srv!.nome),
+          carga_atual_smeb: Number(item.carga_atual_smeb),
+          carga_externa_declarada: Number(item.carga_externa_declarada),
+          carga_total: total,
+          turnos_ocupados: oc,
+          tem_janela: Boolean(item.tem_janela),
+          distancia_km: km,
+          score_compatibilidade: Math.round((prox + hor + marg) * 100) / 100,
+          pontos: { proximidade: prox, horario: hor, margem: marg },
+          alertas_restricao: alertas,
+          status_proposta: 'RASCUNHO',
+        });
+      }
+      dem.status_demanda = 'EM_SIMULACAO';
+      dem.ultima_simulacao_id = lote;
+      const vis = mockAtenaPropostas
+        .filter((p) => p.demanda_id === dem.id && p.simulacao_id === lote)
+        .sort((a, b) => Number(b.score_compatibilidade) - Number(a.score_compatibilidade) || Number(a.distancia_km) - Number(b.distancia_km) || String(a.servidor_id).localeCompare(String(b.servidor_id)));
+      return jsonOk({ demanda_id: dem.id, simulacao_id: lote, propostas: vis, bloqueados: recusas, modo: 'SIMULACAO' });
+    }
+
     if (pathname === '/rest/v1/transporte_paradas') {
       if (req.method() === 'POST') {
         const body = (req.postDataJSON?.() || {}) as Record<string, unknown>;

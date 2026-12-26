@@ -1123,6 +1123,13 @@ function init(): void {
       el.addEventListener('click', fn);
     }
   };
+  bindBtn('btnAbrirSimuladorAtena', () => {
+    void import('./servidores/lotacaoAtenaBridge')
+      .then((mod) => mod.abrirSimuladorLotacaoAtena())
+      .catch(() => {
+        window.OlymposApp?.showToast?.('Não foi possível abrir o simulador de lotação.', true);
+      });
+  });
   bindBtn('btnExportarServidoresCsv', exportarCsv);
   bindBtn('btnExportarServidoresJson', exportarJson);
   bindBtn('btnImprimirServidores', () => window.print());
