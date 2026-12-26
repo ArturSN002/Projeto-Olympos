@@ -143,26 +143,26 @@
 
 .transp-kpi-icon.is-primary,
 .transp-quick-icon.is-primary {
-  background: rgba(37, 99, 235, 0.14);
-  color: #1d4ed8;
+  background: var(--ol-primary-soft);
+  color: var(--ol-link);
 }
 
 .transp-kpi-icon.is-cyan,
 .transp-quick-icon.is-cyan {
-  background: rgba(8, 145, 178, 0.14);
-  color: #0e7490;
+  background: var(--ol-primary-soft);
+  color: var(--ol-link);
 }
 
 .transp-kpi-icon.is-emerald,
 .transp-quick-icon.is-emerald {
-  background: rgba(5, 150, 105, 0.14);
-  color: #047857;
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
 }
 
 .transp-kpi-icon.is-amber,
 .transp-quick-icon.is-amber {
-  background: rgba(217, 119, 6, 0.15);
-  color: #b45309;
+  background: var(--ol-warn-soft);
+  color: var(--ol-warn);
 }
 
 [data-theme="dark"] .transp-kpi-icon.is-primary,
@@ -1028,7 +1028,7 @@ html.light-theme .carteira-card .badge-err {
 }
 
 .carteira-hash {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--ol-font-mono);
   font-size: 0.8rem;
   font-weight: 700;
 }

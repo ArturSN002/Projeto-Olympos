@@ -192,23 +192,17 @@
   white-space: nowrap;
 }
 
-.f14-status-badge--ok { border-color: #10b981; color: #047857; background: rgba(16, 185, 129, 0.12); }
-.f14-status-badge--warn { border-color: #f59e0b; color: #92400e; background: rgba(245, 158, 11, 0.14); }
-.f14-status-badge--danger { border-color: #ef4444; color: #b91c1c; background: rgba(239, 68, 68, 0.12); }
+.f14-status-badge--ok { border-color: var(--ol-ok); color: var(--ol-ok); background: var(--ol-ok-soft); }
+.f14-status-badge--warn { border-color: var(--ol-warn); color: var(--ol-warn); background: var(--ol-warn-soft); }
+.f14-status-badge--danger { border-color: var(--ol-danger); color: var(--ol-danger); background: var(--ol-danger-soft); }
 .f14-status-badge--muted { border-color: var(--border-strong); color: var(--text-secondary); background: var(--bg-base); }
-.f14-status-badge--info { border-color: #3b82f6; color: #1d4ed8; background: rgba(59, 130, 246, 0.12); }
+.f14-status-badge--info { border-color: var(--ol-primary-border); color: var(--ol-link); background: var(--ol-primary-soft); }
 
-:root[data-theme="dark"] .f14-status-badge--ok { color: #6ee7b7; }
-:root[data-theme="dark"] .f14-status-badge--warn { color: #fcd34d; }
-:root[data-theme="dark"] .f14-status-badge--danger { color: #fca5a5; }
-:root[data-theme="dark"] .f14-status-badge--info { color: #93c5fd; }
-
-:root[data-theme="high-contrast"] .f14-status-badge--ok,
-:root[data-theme="high-contrast"] .f14-status-badge--warn,
-:root[data-theme="high-contrast"] .f14-status-badge--danger,
-:root[data-theme="high-contrast"] .f14-status-badge--info {
+html[data-contrast="high"] :is(.f14-status-badge--ok, .f14-status-badge--warn, .f14-status-badge--danger, .f14-status-badge--info),
+:root[data-theme="high-contrast"] :is(.f14-status-badge--ok, .f14-status-badge--warn, .f14-status-badge--danger, .f14-status-badge--info) {
   background: #000000;
   color: #ffffff;
+  border-color: #ffffff;
   border-width: 2px;
 }
 
@@ -295,17 +289,18 @@
   border-radius: var(--ol-r-sm, 6px);
   font-size: 0.74rem;
   font-weight: 600;
-  border: 1px solid #10b981;
-  background: rgba(16, 185, 129, 0.12);
-  color: #047857;
+  border: 1px solid var(--ol-ok);
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
   text-decoration: none;
   white-space: nowrap;
 }
 
-:root[data-theme="dark"] .diario-pendencia-chip { color: #6ee7b7; }
+html[data-contrast="high"] .diario-pendencia-chip,
 :root[data-theme="high-contrast"] .diario-pendencia-chip {
   background: #000000;
   color: #ffffff;
+  border-color: #ffffff;
   border-width: 2px;
 }
 

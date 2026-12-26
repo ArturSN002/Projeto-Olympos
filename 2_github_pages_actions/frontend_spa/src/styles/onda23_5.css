@@ -67,14 +67,14 @@ olympos-calendar.olympos-vc-mount {
 }
 
 .olympos-vc-mount [data-vc-date-btn].vc-cat-agenda {
-  background-color: #1d4ed8 !important;
-  color: #ffffff !important;
-  box-shadow: inset 0 0 0 2px #f59e0b;
+  background-color: var(--ol-primary) !important;
+  color: var(--ol-on-primary) !important;
+  box-shadow: inset 0 0 0 2px var(--ol-gold-emblem);
 }
 
 .olympos-vc-mount [data-vc-date-btn].vc-cat-letivo {
-  background-color: rgba(37, 99, 235, 0.1) !important;
-  color: var(--text-main, #0f172a) !important;
+  background-color: var(--ol-primary-soft) !important;
+  color: var(--ol-ink) !important;
 }
 
 .cal-vc-view-toolbar {
@@ -86,9 +86,9 @@ olympos-calendar.olympos-vc-mount {
 }
 
 .cal-vc-view-btn.active {
-  background: var(--accent-primary, #1d4ed8);
-  color: #ffffff;
-  border-color: var(--accent-primary, #1d4ed8);
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
+  border-color: var(--ol-primary);
 }
 
 .cal-grid-wrapper.vc-enhanced-hidden {
@@ -191,29 +191,38 @@ olympos-toast-stack[popover]:is(:popover-open, .\:popover-open) {
   align-items: center;
   gap: 10px;
   padding: 11px 14px;
-  border-radius: 10px;
-  background: #0f172a;
-  color: #f8fafc;
+  border-radius: var(--ol-r-md);
+  background: var(--ol-surface);
+  color: var(--ol-ink);
+  font-family: var(--ol-font-sans);
   font-size: 0.84rem;
   font-weight: 500;
-  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.28);
-  border-left: 4px solid #38bdf8;
+  box-shadow: var(--ol-shadow-float);
+  border: 1px solid var(--ol-border);
+  border-left: 3px solid var(--ol-primary);
   overflow: hidden;
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .olympos-toast-item--success {
-  border-left-color: #10b981;
+  border-left-color: var(--ol-ok);
 }
 
 .olympos-toast-item--warning {
-  border-left-color: #f59e0b;
+  border-left-color: var(--ol-warn);
 }
 
 .olympos-toast-item--error {
-  background: #7f1d1d;
-  border-left-color: #f87171;
+  border-left-color: var(--ol-danger);
+  background: var(--ol-danger-soft);
+  color: var(--ol-danger);
+}
+
+html[data-contrast="high"] .olympos-toast-item {
+  background: #000000;
   color: #ffffff;
+  border: 2px solid #ffdf00;
+  box-shadow: none;
 }
 
 .olympos-toast-item.is-leaving {
@@ -242,7 +251,8 @@ olympos-toast-stack[popover]:is(:popover-open, .\:popover-open) {
   bottom: 0;
   height: 2px;
   width: 100%;
-  background: rgba(255, 255, 255, 0.45);
+  background: currentColor;
+  opacity: 0.25;
   transform-origin: left center;
   animation: olymposToastProgress linear forwards;
 }

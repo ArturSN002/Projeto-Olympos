@@ -731,9 +731,9 @@ button.btn-mini:disabled {
   left: 16px;
   z-index: 99999;
   padding: 10px 18px;
-  border-radius: 8px;
-  background: var(--accent-primary, #f59e0b);
-  color: #0b1120;
+  border-radius: var(--ol-r-md, 8px);
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
   font-weight: 700;
   font-size: 0.9rem;
   text-decoration: none;

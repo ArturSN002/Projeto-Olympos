@@ -61,15 +61,15 @@
 }
 
 .f16-inline-status.is-error {
-  border-color: rgba(220, 38, 38, 0.35);
-  background: rgba(220, 38, 38, 0.08);
-  color: var(--ol-danger, #b91c1c);
+  border-color: var(--ol-danger);
+  background: var(--ol-danger-soft);
+  color: var(--ol-danger);
 }
 
 .f16-inline-status.is-success {
-  border-color: rgba(5, 150, 105, 0.35);
-  background: rgba(5, 150, 105, 0.08);
-  color: var(--ol-success, #047857);
+  border-color: var(--ol-ok);
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
 }
 
 .f16-formacoes-panel {
@@ -154,9 +154,9 @@
 }
 
 .f16-switch-btn[aria-checked='true'] {
-  border-color: rgba(5, 150, 105, 0.45);
-  background: rgba(5, 150, 105, 0.12);
-  color: #047857;
+  border-color: var(--ol-ok);
+  background: var(--ol-ok-soft);
+  color: var(--ol-ok);
 }
 
 .f16-switch-btn:disabled {
@@ -207,13 +207,16 @@ html[data-theme='dark'] .f16-jwk-details {
   color: var(--ol-ink, #f1f5f9);
 }
 
-html[data-theme='dark'] .f16-switch-btn[aria-checked='true'] {
-  color: #6ee7b7;
-}
-
 html[data-contrast='high'] .f16-guardrail-banner,
 html[data-contrast='high'] .f16-rota-check-item,
 html[data-contrast='high'] .f16-kpi-card,
 html[data-contrast='high'] .f16-switch-btn {
+  border-color: #ffffff;
   border-width: 2px;
+}
+
+html[data-contrast='high'] .f16-switch-btn[aria-checked='true'] {
+  background: #ffdf00;
+  color: #000000;
+  border-color: #ffdf00;
 }

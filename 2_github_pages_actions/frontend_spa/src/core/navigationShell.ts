@@ -20,10 +20,17 @@ export function showToast(msg: string, isError?: boolean): void {
   if (window.OlymposShortcuts && typeof window.OlymposShortcuts.anunciarLeitorTela === 'function') {
     window.OlymposShortcuts.anunciarLeitorTela(msg, Boolean(isError));
   }
+  const hasStack = Boolean(document.querySelector('olympos-toast-stack'));
   pushToast(msg, Boolean(isError));
   if (!t) return;
   t.textContent = msg;
   t.classList.toggle('error', Boolean(isError));
+  // Evita exibir dois toasts visuais simultâneos quando o toast-stack nativo está ativo.
+  if (hasStack) {
+    t.classList.add('hidden');
+    if (document.body) document.body.classList.remove('has-active-toast');
+    return;
+  }
   t.classList.remove('hidden');
   if (document.body) document.body.classList.add('has-active-toast');
   if (t._timer) clearTimeout(t._timer);
@@ -64,9 +71,10 @@ export function hydrateVectorIcons(): void {
 
 export function syncMetaColorScheme(scheme?: 'light' | 'dark' | 'light dark'): void {
   if (typeof document === 'undefined') return;
+  const isHighContrast = document.documentElement.getAttribute('data-contrast') === 'high';
   const resolved =
     scheme ||
-    (document.documentElement.getAttribute('data-contrast') === 'high'
+    (isHighContrast
       ? 'dark'
       : document.documentElement.getAttribute('data-theme') === 'dark'
         ? 'dark'
@@ -79,6 +87,10 @@ export function syncMetaColorScheme(scheme?: 'light' | 'dark' | 'light dark'): v
   }
   if (meta) {
     meta.content = resolved;
+  }
+  const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.content = isHighContrast ? '#000000' : resolved === 'dark' ? '#0B0D12' : '#F8F9FA';
   }
 }
 
@@ -122,12 +134,17 @@ export function definirMenuMovel(aberto: boolean): void {
   const gaveta = document.getElementById('mobileSidebar');
   const botao = document.getElementById('mobileMenuToggleBtn');
   if (!gaveta || !botao || document.body.classList.contains('nav-drawer-open') === aberto) return;
-  if (aberto) botao.focus({ preventScroll: true });
   gaveta.inert = !aberto;
   gaveta.setAttribute('aria-hidden', String(!aberto));
   botao.setAttribute('aria-expanded', String(aberto));
   botao.setAttribute('aria-label', aberto ? 'Fechar navegação' : 'Abrir navegação');
   document.body.classList.toggle('nav-drawer-open', aberto);
+  if (aberto) {
+    const firstFocusable = gaveta.querySelector<HTMLElement>('.drawer-close-btn, .nav-link, button, a[href]');
+    firstFocusable?.focus({ preventScroll: true });
+  } else if (getComputedStyle(botao).display !== 'none') {
+    botao.focus({ preventScroll: true });
+  }
 }
 
 export function fecharDropdowns(): void {

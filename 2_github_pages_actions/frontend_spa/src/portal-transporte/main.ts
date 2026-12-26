@@ -1121,9 +1121,9 @@ function renderizarPainelAjustes(): void {
         </dl>
         <div class="portal-inline-actions">
           <button type="button" id="btnAjustesRecarregarListas" class="btn-portal btn-portal-secondary btn-portal-sm">${getPortalIconSvg('refresh')}Atualizar status e listas</button>
-            <p class="portal-muted">A limpeza remove somente as rotas e os avisos salvos neste aparelho. A carteirinha e as vistorias são preservadas.</p>
           <button type="button" id="btnAjustesLimparCache" class="btn-portal btn-portal-ghost btn-portal-sm">${getPortalIconSvg('trash')}Limpar rotas e avisos salvos</button>
         </div>
+        <p class="portal-muted">A limpeza remove somente as rotas e os avisos salvos neste aparelho. A carteirinha e as vistorias são preservadas.</p>
       </div>
     </div>
   `;
@@ -1230,20 +1230,20 @@ function atualizarBadgeConectividade(): void {
 }
 
 function bindSpotlightCards(): void {
-  const canHover = window.matchMedia?.('(hover: hover)')?.matches;
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  if (!canHover || reduced) return;
-  document.querySelectorAll<HTMLElement>('.portal-card').forEach((card) => {
-    card.addEventListener(
-      'pointermove',
-      (ev: PointerEvent) => {
-        const rect = card.getBoundingClientRect();
-        card.style.setProperty('--mouse-x', `${Math.round(ev.clientX - rect.left)}px`);
-        card.style.setProperty('--mouse-y', `${Math.round(ev.clientY - rect.top)}px`);
-      },
-      { passive: true },
-    );
-  });
+  // Efeito spotlight desativado pelo Design System V2 (sem listener pointermove).
+}
+
+function sincronizarMetasTemaPortal(): void {
+  const high = document.documentElement.dataset.contrast === 'high';
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (metaColorScheme) {
+    metaColorScheme.content = high || dark ? 'dark' : 'light';
+  }
+  const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.content = high ? '#000000' : dark ? '#0B0D12' : '#F8F9FA';
+  }
 }
 
 function aplicarTema(tema: PortalTheme | string): void {
@@ -1253,14 +1253,7 @@ function aplicarTema(tema: PortalTheme | string): void {
   // O texto e o fundo precisam assumir as cores do novo tema no mesmo quadro.
   raiz.classList.add('portal-trocando-tema');
   raiz.setAttribute('data-theme', temaNormalizado);
-  const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-  if (metaColorScheme) {
-    metaColorScheme.content = temaNormalizado;
-  }
-  const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (metaTheme) {
-    metaTheme.content = temaNormalizado === 'dark' ? '#0B0D12' : '#F8F9FA';
-  }
+  sincronizarMetasTemaPortal();
   document.querySelectorAll<HTMLButtonElement>('[data-theme-choice]').forEach((btn) => {
     const active = btn.dataset.themeChoice === temaNormalizado;
     btn.classList.toggle('active', active);
@@ -3860,8 +3853,10 @@ function bindEventos(): void {
 
     if (target.closest('#portalContraste')) {
       const high = document.documentElement.dataset.contrast !== 'high';
-      document.documentElement.dataset.contrast = high ? 'high' : 'normal';
+      if (high) document.documentElement.dataset.contrast = 'high';
+      else delete document.documentElement.dataset.contrast;
       $('portalContraste')?.setAttribute('aria-pressed', String(high));
+      sincronizarMetasTemaPortal();
       try { localStorage.setItem('olympos_transporte_contrast', high ? '1' : '0'); } catch { /* Só nesta sessão. */ }
       return;
     }
@@ -4033,7 +4028,17 @@ function bindEventos(): void {
   document.addEventListener('visibilitychange', agendarExpiracaoSessao);
   try {
     const savedTheme = localStorage.getItem('olympos_transporte_theme');
-    aplicarTema(savedTheme === 'dark' ? 'dark' : 'light');
+    const hubTheme = localStorage.getItem('olympos_theme');
+    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+    const temaInicial: PortalTheme =
+      savedTheme === 'dark' || savedTheme === 'light'
+        ? savedTheme
+        : hubTheme === 'dark' || hubTheme === 'light'
+          ? hubTheme
+          : prefersDark
+            ? 'dark'
+            : 'light';
+    aplicarTema(temaInicial);
   } catch {
     aplicarTema('light');
   }

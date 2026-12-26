@@ -172,9 +172,14 @@
 body[data-active-page="visao-geral"] .editorial-hero {
   border-radius: var(--ol-r-lg);
   border: 1px solid var(--ol-border);
+  border-top: 2px solid var(--ol-gold-emblem);
   background: var(--ol-surface);
   padding: clamp(16px, 2.2vw, 24px) !important;
   box-shadow: none;
+}
+
+html[data-contrast="high"] body[data-active-page="visao-geral"] .editorial-hero {
+  border-top-color: #FFDF00;
 }
 
 #heroDualActions > :is(.hub-task, .hub-service),
