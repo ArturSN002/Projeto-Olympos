@@ -245,9 +245,22 @@ function syncVisibleModals(): void {
       if (activeStack.length === 0) {
         setBackgroundInert(false);
       }
-      if (entry.trigger && entry.trigger.isConnected && typeof entry.trigger.focus === 'function') {
+      const triggerEl = entry.trigger;
+      if (
+        triggerEl &&
+        triggerEl.isConnected &&
+        typeof triggerEl.focus === 'function' &&
+        (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function' || window.getComputedStyle(triggerEl).display !== 'none')
+      ) {
+        triggerEl.focus({ preventScroll: true });
         requestAnimationFrame(() => {
-          entry.trigger?.focus?.({ preventScroll: true });
+          if (
+            triggerEl.isConnected &&
+            document.activeElement !== triggerEl &&
+            document.activeElement === document.body
+          ) {
+            triggerEl.focus({ preventScroll: true });
+          }
         });
       }
     }
@@ -258,7 +271,11 @@ function syncVisibleModals(): void {
     hoistModalOutOfInertTargets(el);
     const alreadyInStack = activeStack.some((entry) => entry.el === el);
     if (!alreadyInStack) {
-      const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      let trigger = activeEl && !el.contains(activeEl) ? activeEl : null;
+      if (!trigger && el.id === 'mobileSidebar') {
+        trigger = document.getElementById('mobileMenuToggleBtn');
+      }
       if (!el.getAttribute('role')) el.setAttribute('role', 'dialog');
       if (!el.getAttribute('aria-modal')) el.setAttribute('aria-modal', 'true');
       activeStack.push({ el, trigger });

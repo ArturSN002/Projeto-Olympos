@@ -166,6 +166,7 @@ test.describe('Onda F14 (Ciclo 2) — Prazos/PDDE, Diário Oficial ↔ Pendênci
 
     // Mobile 320px sem overflow
     await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(1);
     await assertZeroWcagBlockers(page, 'Oráculo Base Insuficiente 320px');
