@@ -285,7 +285,9 @@ export function abrirJanelaGeminiCompanion(): void {
     'status=no',
     'toolbar=no',
     'menubar=no',
-    'location=yes'
+    'location=yes',
+    'noopener',
+    'noreferrer'
   ].join(',');
 
   const geminiWin = window.open('https://gemini.google.com/', 'GeminiOlympos', windowFeatures);

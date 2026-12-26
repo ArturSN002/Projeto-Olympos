@@ -215,9 +215,11 @@ function focarCampoBusca(): void {
   const destino = podeBusca ? 'oraculo' : 'servidores';
   window.OlymposRouter?.navegarPara?.(destino);
   setTimeout(() => {
-    const targetInput = (document.getElementById('oraculoQueryInput') ||
-      document.getElementById('pageBuscaInput') ||
-      document.getElementById('servidoresSearchInput')) as HTMLInputElement | null;
+    const targetInput = (
+      destino === 'servidores'
+        ? document.getElementById('servidorBuscaInput')
+        : document.getElementById('oraculoQueryInput') || document.getElementById('pageBuscaInput')
+    ) as HTMLInputElement | null;
     targetInput?.focus?.();
   }, 180);
 }

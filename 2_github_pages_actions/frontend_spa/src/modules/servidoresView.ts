@@ -704,7 +704,7 @@ function revelarPiiAuditadoModal(dossie: any): void {
   const justificativa = justInput ? String(justInput.value || '').trim() : '';
   if (justificativa.length < 5) {
     resultEl.classList.remove('hidden');
-    resultEl.innerHTML = '<div style="padding:10px 12px; border-radius:8px; border:1px solid #ef4444; color:#b91c1c; font-size:12.5px;">Informe uma justificativa formal com pelo menos 5 caracteres para registro em <code>histórico de acessos</code>.</div>';
+    resultEl.innerHTML = '<div style="padding:10px 12px; border-radius:8px; border:1px solid var(--ol-danger); background:var(--ol-danger-soft); color:var(--ol-danger); font-size:12.5px;">Informe uma justificativa formal com pelo menos 5 caracteres para registro em <code>histórico de acessos</code>.</div>';
     justInput?.focus();
     return;
   }
@@ -720,7 +720,7 @@ function revelarPiiAuditadoModal(dossie: any): void {
       btn.textContent = 'Revelar dados sensíveis (Auditado)';
     }
     resultEl.classList.remove('hidden');
-    resultEl.innerHTML = '<div style="padding:10px 12px; border-radius:8px; border:1px solid #f59e0b; font-size:12.5px;">Gateway seguro indisponível neste ambiente offline.</div>';
+    resultEl.innerHTML = '<div style="padding:10px 12px; border-radius:8px; border:1px solid var(--ol-warn); background:var(--ol-warn-soft); color:var(--ol-warn); font-size:12.5px;">Gateway seguro indisponível neste ambiente offline.</div>';
     return;
   }
 
@@ -747,7 +747,7 @@ function revelarPiiAuditadoModal(dossie: any): void {
       let segundos = 60;
       resultEl.classList.remove('hidden');
       resultEl.innerHTML =
-        '<div style="padding: 12px; border-radius: 8px; border: 1px solid #10b981; background: rgba(16, 185, 129, 0.08); font-size: 13px;">' +
+        '<div style="padding: 12px; border-radius: 8px; border: 1px solid var(--ol-ok); background: var(--ol-ok-soft); font-size: 13px;">' +
           '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
             '<strong>Dados Sensíveis Revelados (Evento Auditado)</strong>' +
             '<span id="piiRevealCountdown" class="pill-badge pill-amber" style="font-size:11px;">Oculta em 60s</span>' +
@@ -772,7 +772,7 @@ function revelarPiiAuditadoModal(dossie: any): void {
       }
       const msg = (err && (err.mensagem || err.message)) || 'Não foi possível decifrar os dados sensíveis no momento.';
       resultEl.classList.remove('hidden');
-      resultEl.innerHTML = `<div style="padding:10px 12px; border-radius:8px; border:1px solid #ef4444; color:#b91c1c; font-size:12.5px;">${escapeHtml(msg)}</div>`;
+      resultEl.innerHTML = `<div style="padding:10px 12px; border-radius:8px; border:1px solid var(--ol-danger); background:var(--ol-danger-soft); color:var(--ol-danger); font-size:12.5px;">${escapeHtml(msg)}</div>`;
     }
   );
 }

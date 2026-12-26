@@ -605,13 +605,13 @@ export function executarCruzamentoVinculosHera(state: PapiroState): void {
       '</div>' +
       '<div class="match-connector-icon">' +
       '<div class="connector-circle" style="background: ' +
-      (isLegal ? 'rgba(16,185,129,0.15); color: #10B981;' : 'rgba(239,68,68,0.15); color: #EF4444;') +
+      (isLegal ? 'var(--ol-ok-soft); color: var(--ol-ok);' : 'var(--ol-danger-soft); color: var(--ol-danger);') +
       '">' +
       (window.OlymposIcons ? window.OlymposIcons.ui(isLegal ? 'shieldOfThemis' : 'alertTriangle', 14) : '') +
       '</div>' +
       '</div>' +
       '<div class="candidato-box">' +
-      '<div class="candidato-badge-tag" style="background: rgba(56,189,248,0.15); color: #38BDF8;">' +
+      '<div class="candidato-badge-tag" style="background: var(--ol-primary-soft); color: var(--ol-link);">' +
       (window.OlymposIcons ? window.OlymposIcons.ui('globe', 12) : '') +
       ' ' +
       esc(ve.ente_origem) +

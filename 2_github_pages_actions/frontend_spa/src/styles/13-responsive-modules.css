@@ -953,8 +953,8 @@ html[data-theme][data-contrast="high"] .btn-mini-accent {
 }
 
 .notif-filter-btn.active {
-  background: var(--accent-primary, #f59e0b);
-  color: #0b1120;
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
   border-color: transparent;
 }
 
@@ -1821,7 +1821,7 @@ html[data-theme][data-contrast="high"] .btn-mini-accent {
     min-width: 36px !important;
     padding: 2px !important;
     border-radius: 50% !important;
-    border: 1.5px solid var(--border-subtle) !important;
+    border: 1.5px solid var(--ol-border) !important;
     background: var(--bg-surface) !important;
     display: inline-flex !important;
     align-items: center !important;

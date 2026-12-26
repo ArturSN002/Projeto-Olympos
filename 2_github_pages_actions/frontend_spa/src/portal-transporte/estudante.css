@@ -336,6 +336,20 @@ html[data-contrast="high"] :is(.btn-portal-primary, .portal-nav-link.active, .po
 html[data-contrast="high"] :is(.btn-portal-primary, .portal-nav-link.active, .portal-pill-tab.active, .portal-login-tab.active, [data-carteira-qr-spotlight]) :is(span, svg, strong) {
   color: #000 !important;
 }
+html[data-contrast="high"] :is(.portal-credential-banner, .carteira-banner) {
+  background: #000 !important;
+  color: #fff !important;
+  border-bottom: 2px solid #FFDF00 !important;
+}
+html[data-contrast="high"] :is(.portal-credential-sigla, .carteira-sigla-pill) {
+  color: #FFDF00 !important;
+  border-color: #FFDF00 !important;
+}
+html[data-contrast="high"] :is(.btn-portal-danger, .btn-portal-ghost.is-danger, .portal-map-popup-btn.is-danger) {
+  background: #000 !important;
+  color: #FF7A7A !important;
+  border: 2px solid #FF7A7A !important;
+}
 html[data-contrast="high"] :is(a,button,input,select,textarea):focus-visible { outline: 3px solid #FFDF00; outline-offset: 2px; }
 @media (max-width: 480px) {
   #portalLoginDialog .portal-login-dialog-card { max-height: 94dvh; overflow-y: auto; }

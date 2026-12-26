@@ -157,7 +157,11 @@ function salvarSnapshotPrivado<T>(chave: string | null, semestre: string, dados:
   const expiraEm = Date.parse(obterSessaoCampoLocal()?.expiraEm || '');
   if (!Number.isFinite(expiraEm)) return;
   const validoAte = Math.min(expiraEm, Date.now() + OFFLINE_TTL_MS);
-  localStorage.setItem(chave, JSON.stringify({ validoAte, semestre, dados }));
+  try {
+    localStorage.setItem(chave, JSON.stringify({ validoAte, semestre, dados }));
+  } catch {
+    /* cota excedida ou armazenamento bloqueado */
+  }
 }
 
 interface SnapshotFiscalArmazenado {
@@ -536,7 +540,7 @@ function renderCardCredencialInicio(): string {
     const qtdSnap = snapFiscal?.registros?.length ?? 0;
     return `
       <aside class="portal-home-credential-card" aria-label="Resumo da operação fiscal">
-        <div class="portal-credential-banner" style="background: #1E3282; color: #FFFFFF;">
+        <div class="portal-credential-banner" style="background: #203887; color: #FFFFFF;">
           <div>
             <span class="portal-credential-eyebrow">OPERAÇÃO DE CAMPO • FISCAL SMEB</span>
             <strong class="portal-credential-title">Fiscalização QR</strong>

@@ -819,7 +819,7 @@ function renderTabelaLotes(): void {
                       : `<span class="f15-saldo-sub">Reservado: 0 ${esc(l.unidade_medida)}</span>`)
                   : ''
               }
-              ${alerta ? '<div class="inv-submeta" style="color: #dc2626;">Abaixo do mínimo (disponível)</div>' : ''}
+              ${alerta ? '<div class="inv-submeta" style="color: var(--ol-danger);">Abaixo do mínimo (disponível)</div>' : ''}
             </div>
           </td>
           <td>${isCons ? `${esc(l.estoque_minimo)} ${esc(l.unidade_medida)}` : '—'}</td>

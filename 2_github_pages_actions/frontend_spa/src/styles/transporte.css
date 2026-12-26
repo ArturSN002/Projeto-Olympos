@@ -39,11 +39,9 @@
   padding: 1.35rem 1.45rem;
   border-radius: var(--radius-lg, 18px);
   border: 1px solid var(--border-hairline);
-  background:
-    radial-gradient(600px circle at 0% 0%, rgba(78, 141, 245, 0.12), transparent 60%),
-    radial-gradient(480px circle at 100% 100%, rgba(16, 185, 129, 0.08), transparent 55%),
-    var(--bg-surface);
-  box-shadow: var(--shadow-subtle);
+  background: var(--ol-surface);
+  border-top: 2px solid var(--ol-gold-emblem);
+  box-shadow: none;
 }
 
 .transp-hero-main {
@@ -165,34 +163,11 @@
   color: var(--ol-warn);
 }
 
-[data-theme="dark"] .transp-kpi-icon.is-primary,
-[data-theme="dark"] .transp-quick-icon.is-primary {
-  background: rgba(78, 141, 245, 0.18);
-  color: #93c5fd;
-}
-
-[data-theme="dark"] .transp-kpi-icon.is-cyan,
-[data-theme="dark"] .transp-quick-icon.is-cyan {
-  background: rgba(34, 211, 238, 0.16);
-  color: #67e8f9;
-}
-
-[data-theme="dark"] .transp-kpi-icon.is-emerald,
-[data-theme="dark"] .transp-quick-icon.is-emerald {
-  background: rgba(52, 211, 153, 0.16);
-  color: #6ee7b7;
-}
-
-[data-theme="dark"] .transp-kpi-icon.is-amber,
-[data-theme="dark"] .transp-quick-icon.is-amber {
-  background: rgba(251, 191, 36, 0.16);
-  color: #fcd34d;
-}
-
+html[data-contrast="high"] :is(.transp-kpi-icon, .transp-quick-icon),
 [data-contrast="high"] :is(.transp-kpi-icon, .transp-quick-icon) {
   background: #000000;
-  color: #facc15;
-  border: 1px solid #facc15;
+  color: #FFDF00;
+  border: 1px solid #FFDF00;
 }
 
 .transp-kpi-label {
@@ -275,20 +250,15 @@
 }
 
 .transp-tab-btn.active {
-  background: #1d4ed8;
-  color: #ffffff;
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
   border-color: transparent;
-  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+  box-shadow: none;
 }
 
-[data-theme="dark"] .transp-tab-btn.active {
-  background: #2563eb;
-  color: #ffffff;
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);
-}
-
+html[data-contrast="high"] .transp-tab-btn.active,
 [data-contrast="high"] .transp-tab-btn.active {
-  background: #facc15;
+  background: #FFDF00;
   color: #000000;
   border-color: #ffffff;
 }
@@ -309,13 +279,14 @@
 }
 
 .transp-tab-btn.active .transp-tab-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--ol-on-primary) 16%, transparent);
+  color: var(--ol-on-primary);
 }
 
+html[data-contrast="high"] .transp-tab-btn.active .transp-tab-count,
 [data-contrast="high"] .transp-tab-btn.active .transp-tab-count {
   background: #000000;
-  color: #facc15;
+  color: #FFDF00;
 }
 
 .transp-tab-count.is-alert {
@@ -851,7 +822,7 @@
 }
 
 [data-contrast="high"] .carteira-banner {
-  background: #facc15 !important;
+  background: #FFDF00 !important;
   color: #000000 !important;
 }
 

@@ -381,7 +381,15 @@
 [data-contrast="high"] .prot-ent-form,
 [data-contrast="high"] .prot-ent-card,
 [data-contrast="high"] .prot-ent-school-row,
-[data-contrast="high"] .chamado-inep-pill {
+[data-contrast="high"] .chamado-inep-pill,
+body.high-contrast .ficha360-info-card,
+body.high-contrast .ficha360-status-tile,
+body.high-contrast .ficha360-ticket-item,
+body.high-contrast .ficha360-sub-item,
+body.high-contrast .prot-ent-form,
+body.high-contrast .prot-ent-card,
+body.high-contrast .prot-ent-school-row,
+body.high-contrast .chamado-inep-pill {
   background: #000000 !important;
   background-color: #000000 !important;
   color: #ffffff !important;
@@ -389,9 +397,11 @@
 }
 
 [data-contrast="high"] .ficha360-tab-btn.is-active,
-[data-contrast="high"] .ficha360-tab-btn[aria-selected="true"] {
-  background: #facc15 !important;
-  background-color: #facc15 !important;
+[data-contrast="high"] .ficha360-tab-btn[aria-selected="true"],
+body.high-contrast .ficha360-tab-btn.is-active,
+body.high-contrast .ficha360-tab-btn[aria-selected="true"] {
+  background: #FFDF00 !important;
+  background-color: #FFDF00 !important;
   color: #000000 !important;
 }
 

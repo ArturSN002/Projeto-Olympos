@@ -220,7 +220,7 @@ dialog.olympos-modal-dialog#memoriaModal > .modal-card {
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.18));
+  border: 1px solid var(--ol-border);
   background: var(--bg-base, #f8fafc);
   color: var(--text-primary, #0f172a);
   font-size: 0.94rem;
@@ -428,5 +428,5 @@ dialog.olympos-modal-dialog#memoriaModal > .modal-card {
 [data-high-contrast="true"] .olympos-sw-toast {
   background: #000000;
   color: #ffffff;
-  border: 2px solid #facc15;
+  border: 2px solid #FFDF00;
 }

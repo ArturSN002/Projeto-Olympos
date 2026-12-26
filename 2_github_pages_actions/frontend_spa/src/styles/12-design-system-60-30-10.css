@@ -580,9 +580,9 @@
   font-family: var(--font-mono);
   font-size: 0.70rem;
   font-weight: 700;
-  background: rgba(220, 38, 38, 0.15);
-  color: #F87171;
-  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: var(--ol-danger-soft);
+  color: var(--ol-danger);
+  border: 1px solid color-mix(in srgb, var(--ol-danger) 35%, transparent);
 }
 
 .badge-sla {
