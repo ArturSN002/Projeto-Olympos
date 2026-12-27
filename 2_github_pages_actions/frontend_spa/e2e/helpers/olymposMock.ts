@@ -153,6 +153,7 @@ export interface OlymposE2EContextOptions {
   atenaDemandas?: Array<Record<string, unknown>>;
   mfaAalLevel?: 'aal1' | 'aal2';
   folhaResumoPorCompetencia?: Record<string, { processada: boolean; achados: Array<Record<string, unknown>> }>;
+  simularConflitoPt409ProximoSaneamento?: boolean;
   acervoDocumentos?: Array<Record<string, unknown>>;
   simularSemPermissaoOficioEmitir?: boolean;
   simularSemPermissaoPortariaEmitir?: boolean;
@@ -452,6 +453,7 @@ export async function setupOlymposE2EContext(
   let mockAtenaDemSeq = 1;
   let mockAtenaSimSeq = 1;
 
+  let conflitoPt409Pendente = Boolean(options.simularConflitoPt409ProximoSaneamento);
   // F18.1 & F18.2 mock stores (por página)
   const mockFolhaPorComp: Record<string, { processada: boolean; achados: Array<Record<string, unknown>> }> = {};
   if (options.folhaResumoPorCompetencia) {
@@ -1484,6 +1486,12 @@ export async function setupOlymposE2EContext(
       for (const slot of Object.values(mockFolhaPorComp)) {
         target = slot.achados.find((a) => a.id === achadoId);
         if (target) break;
+      }
+      if (conflitoPt409Pendente && target) {
+        conflitoPt409Pendente = false;
+        target.status_saneamento = 'REGULARIDADE_COMPROVADA';
+        target.atualizado_em = new Date().toISOString();
+        return jsonErr(409, 'PT409', 'Este achado foi decidido em outra sessão. Recarregue o resumo.');
       }
       if (!target || !['PENDENTE_VERIFICACAO', 'NOTIFICADO_ESCLARECIMENTO'].includes(String(target.status_saneamento)) || target.status_saneamento === status) {
         return jsonErr(409, 'PT409', 'Recarregue o achado antes de prosseguir.');

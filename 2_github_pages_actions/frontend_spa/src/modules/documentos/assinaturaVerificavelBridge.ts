@@ -68,6 +68,8 @@ let docAtivoParaAssinatura: (DocumentoParaAssinatura & { nomeArquivo?: string })
 let pdfSha256Ativo = '';
 let pdfNomeAtivo = '';
 let operacaoEmAndamento = false;
+let assinarDialogSeq = 0;
+let assinarCarregandoChaves = false;
 
 function obterConfigSupabase(): { url: string; projectRef: string } {
   const cfg = (window as any).OlymposSupabase?.getConfig?.();
@@ -293,6 +295,8 @@ function vincularListenerAuth(): void {
     pdfSha256Ativo = '';
     pdfNomeAtivo = '';
     operacaoEmAndamento = false;
+    assinarDialogSeq++;
+    assinarCarregandoChaves = false;
     const dlgChaves = document.getElementById(DIALOG_CHAVES_ID) as HTMLDialogElement | null;
     if (dlgChaves?.open) void atualizarEstadoModalChaves();
     const dlgAssinar = document.getElementById(DIALOG_ASSINAR_ID) as HTMLDialogElement | null;
@@ -681,9 +685,17 @@ function garantirDialogoAssinar(): HTMLDialogElement {
   `;
   document.body.appendChild(dialog);
 
-  const fechar = () => closeModal(dialog);
+  const fechar = () => {
+    assinarDialogSeq++;
+    assinarCarregandoChaves = false;
+    closeModal(dialog);
+  };
   dialog.querySelector('#f18AssinarFecharBtn')?.addEventListener('click', fechar);
   dialog.querySelector('#f18AssinarFecharFooterBtn')?.addEventListener('click', fechar);
+  dialog.addEventListener('close', () => {
+    assinarDialogSeq++;
+    assinarCarregandoChaves = false;
+  });
   dialog.addEventListener('click', (ev) => {
     if (ev.target === dialog) fechar();
   });
@@ -706,8 +718,16 @@ function garantirDialogoAssinar(): HTMLDialogElement {
 
 function atualizarBotaoAssinar(): void {
   const btn = document.getElementById('btnF18ConfirmarAssinatura') as HTMLButtonElement | null;
-  const kid = (document.getElementById('f18AssinarChaveSelect') as HTMLSelectElement | null)?.value || '';
-  if (btn) btn.disabled = !docAtivoParaAssinatura || !kid || !pdfSha256Ativo;
+  const sel = document.getElementById('f18AssinarChaveSelect') as HTMLSelectElement | null;
+  const kid = sel?.value || '';
+  if (btn) {
+    btn.disabled =
+      assinarCarregandoChaves ||
+      operacaoEmAndamento ||
+      !docAtivoParaAssinatura ||
+      !kid ||
+      !pdfSha256Ativo;
+  }
 }
 
 async function processarPdfSelecionado(file: File | null): Promise<void> {
@@ -730,19 +750,25 @@ async function processarPdfSelecionado(file: File | null): Promise<void> {
 }
 
 async function executarAssinatura(): Promise<void> {
-  if (operacaoEmAndamento || !docAtivoParaAssinatura || !pdfSha256Ativo) return;
+  if (assinarCarregandoChaves || operacaoEmAndamento || !docAtivoParaAssinatura || !pdfSha256Ativo) return;
   const eleg = documentoElegivelAssinaturaPiloto(docAtivoParaAssinatura);
   if (!eleg.elegivel) {
     setBanner('f18AssinarStatus', eleg.motivo || 'Ato inelegível.', 'error');
     return;
   }
-  const kid = (document.getElementById('f18AssinarChaveSelect') as HTMLSelectElement | null)?.value || '';
+  const sel = document.getElementById('f18AssinarChaveSelect') as HTMLSelectElement | null;
+  const selectedKeyId = sel?.value || '';
   const chaves = await listarChavesLocaisDoUsuario();
-  const chave = chaves.find((k) => k.keyId === kid && k.ativaLocal);
+  const chave = chaves.find((k) => k.keyId === selectedKeyId && k.ativaLocal);
   if (!chave) {
     setBanner('f18AssinarStatus', 'Chave selecionada indisponível localmente neste navegador.', 'error');
     return;
   }
+
+  operacaoEmAndamento = true;
+  const btn = document.getElementById('btnF18ConfirmarAssinatura') as HTMLButtonElement | null;
+  if (btn) btn.disabled = true;
+  if (sel) sel.disabled = true;
 
   const confirmed = await confirmarAcao({
     title: 'Confirmar assinatura institucional',
@@ -750,11 +776,12 @@ async function executarAssinatura(): Promise<void> {
     confirmLabel: 'Assinar e registrar',
     cancelLabel: 'Cancelar',
   });
-  if (!confirmed) return;
-
-  operacaoEmAndamento = true;
-  const btn = document.getElementById('btnF18ConfirmarAssinatura') as HTMLButtonElement | null;
-  if (btn) btn.disabled = true;
+  if (!confirmed) {
+    operacaoEmAndamento = false;
+    if (sel) sel.disabled = !Array.from(sel.options).some((o) => Boolean(o.value));
+    atualizarBotaoAssinar();
+    return;
+  }
 
   try {
     const mensagem = montarMensagemAtoV1(eleg.documentoId, chave.keyId, pdfSha256Ativo);
@@ -790,6 +817,9 @@ async function executarAssinatura(): Promise<void> {
     setBanner('f18AssinarStatus', err?.message || 'Erro ao assinar PDF localmente.', 'error');
   } finally {
     operacaoEmAndamento = false;
+    if (sel && !assinarCarregandoChaves) {
+      sel.disabled = !Array.from(sel.options).some((o) => Boolean(o.value));
+    }
     atualizarBotaoAssinar();
   }
 }
@@ -848,6 +878,8 @@ export async function abrirDialogoAssinarAto(
   doc: DocumentoParaAssinatura & { nomeArquivo?: string },
 ): Promise<void> {
   const dialog = garantirDialogoAssinar();
+  const seq = ++assinarDialogSeq;
+  assinarCarregandoChaves = true;
   docAtivoParaAssinatura = doc;
   pdfSha256Ativo = '';
   pdfNomeAtivo = '';
@@ -859,45 +891,64 @@ export async function abrirDialogoAssinarAto(
   document.getElementById('f18AssinarReciboSection')?.classList.add('hidden');
   setBanner('f18AssinarStatus', '', 'info');
 
+  const sel = document.getElementById('f18AssinarChaveSelect') as HTMLSelectElement | null;
+  if (sel) {
+    sel.innerHTML = '<option value="">Carregando chaves locais...</option>';
+    sel.disabled = true;
+  }
+
+  const bloqueio = document.getElementById('f18AssinarAcessoNegado');
+  const conteudo = document.getElementById('f18AssinarConteudo');
+  bloqueio?.classList.add('hidden');
+  conteudo?.classList.remove('hidden');
+
   const resumoEl = document.getElementById('f18AssinarResumoDoc');
   const eleg = documentoElegivelAssinaturaPiloto(doc);
   if (resumoEl) {
     resumoEl.textContent = `Ato: ${doc.tipo || '—'} · ID ${eleg.documentoId || '—'}${doc.nomeArquivo ? ` · ${doc.nomeArquivo}` : ''} · Órgão: ${doc.orgao_emissor || 'não informado'} · Setor: ${doc.setor_codigo || 'não informado'}`;
   }
 
+  atualizarBotaoAssinar();
   openModal(dialog);
 
   const aal = await obterCurrentAal();
+  if (seq !== assinarDialogSeq || !dialog.open) return;
+
   const aval = avaliarAcessoAssinaturaAtos(getContextoAtual(), aal);
   const tipoUpper = String(doc.tipo || '').toUpperCase();
   const permOk = tipoUpper === 'PORTARIA' ? aval.podeAssinarPortaria : aval.podeAssinarOficio;
-
-  const bloqueio = document.getElementById('f18AssinarAcessoNegado');
-  const conteudo = document.getElementById('f18AssinarConteudo');
 
   let motivo = '';
   if (!aval.podeGerirChaves) motivo = aval.motivo || 'Acesso restrito.';
   else if (!permOk) motivo = `Sem permissão para assinar ${tipoUpper}.`;
   else if (!eleg.elegivel) motivo = eleg.motivo || 'Documento fora do escopo do piloto.';
 
-  conteudo?.classList.toggle('hidden', Boolean(motivo));
-  if (bloqueio) {
-    bloqueio.classList.toggle('hidden', !motivo);
-    if (motivo) bloqueio.textContent = motivo;
+  if (motivo) {
+    conteudo?.classList.add('hidden');
+    if (bloqueio) {
+      bloqueio.classList.remove('hidden');
+      bloqueio.textContent = motivo;
+    }
+    if (sel) sel.disabled = true;
+    assinarCarregandoChaves = false;
+    atualizarBotaoAssinar();
+    return;
   }
 
-  if (!motivo) {
-    const sel = document.getElementById('f18AssinarChaveSelect') as HTMLSelectElement | null;
-    if (sel) {
-      const chaves = (await listarChavesLocaisDoUsuario()).filter((k) => k.ativaLocal);
-      if (chaves.length === 0) {
-        sel.innerHTML = '<option value="">Nenhuma chave ativa neste navegador — cadastre uma chave</option>';
-      } else {
-        sel.innerHTML = chaves
-          .map((k) => `<option value="${escapeHtml(k.keyId)}">${escapeHtml(k.usoEscopo)} · ${escapeHtml(k.keyId.slice(0, 8))}</option>`)
-          .join('');
-      }
+  const chaves = (await listarChavesLocaisDoUsuario()).filter((k) => k.ativaLocal);
+  if (seq !== assinarDialogSeq || !dialog.open) return;
+
+  if (sel) {
+    if (chaves.length === 0) {
+      sel.innerHTML = '<option value="">Nenhuma chave ativa neste navegador — cadastre uma chave</option>';
+      sel.disabled = true;
+    } else {
+      sel.innerHTML = chaves
+        .map((k) => `<option value="${escapeHtml(k.keyId)}">${escapeHtml(k.usoEscopo)} · ${escapeHtml(k.keyId.slice(0, 8))}</option>`)
+        .join('');
+      sel.disabled = false;
     }
   }
+  assinarCarregandoChaves = false;
   atualizarBotaoAssinar();
 }

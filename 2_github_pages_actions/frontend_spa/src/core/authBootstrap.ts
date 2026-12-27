@@ -7,7 +7,7 @@ import { closeModal, openModal } from './modalManager';
 import { getJwtToken } from '../services/supabaseClient';
 import { clearAllModuleFilters } from './filterState';
 
-export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
+export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes', 'verificar-ato'];
 
 const LEGACY_TAB_MAP: Record<string, string[]> = {
   'tab-apolo': ['visao-geral', 'oficios', 'personas', 'busca'],
@@ -21,26 +21,26 @@ export const RBAC_TAB_PERMISSIONS: Record<string, string[]> = {
   MODERADOR: [
     'visao-geral', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
     'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'transporte', 'chamados',
-    'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'auditoria', 'kiosk', 'configuracoes'
+    'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'auditoria', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   ADMIN_GABINETE: [
     'visao-geral', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
     'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'transporte', 'chamados',
-    'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes'
+    'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   RH_COMISSAO: [
     'visao-geral', 'oficios', 'relatorios',
     'diario-oficial', 'papiro-cadmo', 'servidores', 'chamados', 'pendencias', 'personas',
-    'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes'
+    'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   PEDAGOGICO_EVENTOS: [
     'visao-geral', 'oficios', 'certificados', 'relatorios', 'servidores', 'chamados', 'pendencias',
-    'personas', 'busca', 'oraculo', 'mural', 'chat', 'kiosk', 'configuracoes'
+    'personas', 'busca', 'oraculo', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   JURIDICO: [
     'visao-geral', 'oficios', 'relatorios', 'diario-oficial',
     'papiro-cadmo', 'servidores', 'chamados', 'pendencias', 'personas', 'busca', 'oraculo',
-    'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes'
+    'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ]
 };
 
@@ -71,14 +71,20 @@ export interface AuthState {
   mfaFlowActive: boolean;
   mfaPendingCallbacks: Array<(verifiedSess: any) => void>;
   initialPreloadDoneForAuth: boolean;
+  sessionHydrationPending: boolean;
 }
 
 export const authState: AuthState = {
   currentUserSession: null,
   mfaFlowActive: false,
   mfaPendingCallbacks: [],
-  initialPreloadDoneForAuth: false
+  initialPreloadDoneForAuth: false,
+  sessionHydrationPending: false
 };
+
+export function isHydratingSession(): boolean {
+  return authState.sessionHydrationPending;
+}
 
 export function agendarPreloadInicial_(isAuth: boolean): void {
   const authBool = Boolean(isAuth);
@@ -205,8 +211,11 @@ export function getPermitidasSessao(sessao?: Record<string, any> | null): string
 export function podeAcessarPagina(pageId?: string, sessao?: Record<string, any> | null): boolean {
   const s = sessao !== undefined ? sessao : authState.currentUserSession;
   const target = String(pageId || 'visao-geral').trim();
+  if (PUBLIC_PAGES.includes(target)) {
+    return true;
+  }
   if (!s || !s.perfil) {
-    return PUBLIC_PAGES.includes(target);
+    return false;
   }
   if (window.OlymposRbac && typeof window.OlymposRbac.podeAcessarPagina === 'function') {
     const ctx = window.OlymposRbac.getContextoAtual();
@@ -668,6 +677,7 @@ export async function fazerLogout(opcoes?: { motivo?: string }): Promise<void> {
   authState.mfaFlowActive = false;
   authState.mfaPendingCallbacks = [];
   authState.initialPreloadDoneForAuth = false;
+  authState.sessionHydrationPending = false;
   if (window.OlymposRbac && typeof window.OlymposRbac.limparContextoAcesso === 'function') {
     window.OlymposRbac.limparContextoAcesso();
   }
@@ -1339,6 +1349,7 @@ export function initSession(): void {
   authState.mfaFlowActive = false;
   authState.mfaPendingCallbacks = [];
   authState.initialPreloadDoneForAuth = false;
+  authState.sessionHydrationPending = false;
   if (window.OlymposRbac && typeof window.OlymposRbac.limparContextoAcesso === 'function') {
     window.OlymposRbac.limparContextoAcesso();
   }
@@ -1354,10 +1365,16 @@ export function initSession(): void {
     (initialHashRoute === 'certificados' && initialHash.indexOf('?') !== -1);
 
   if (window.OlymposSupabase && typeof window.OlymposSupabase.isConfigured === 'function' && window.OlymposSupabase.isConfigured()) {
+    authState.sessionHydrationPending = true;
     window.OlymposSupabase.getSession().then(async (sbSession: any) => {
       if (!sbSession || !sbSession.user || authState.currentUserSession) {
+        authState.sessionHydrationPending = false;
         if (!authState.currentUserSession && initialHashRoute && !PUBLIC_PAGES.includes(initialHashRoute) && !isInitialPublicQr) {
-          window.location.hash = '#visao-geral';
+          if (window.OlymposRouter && typeof window.OlymposRouter.navegarPara === 'function') {
+            window.OlymposRouter.navegarPara('visao-geral', true);
+          } else {
+            window.location.hash = '#visao-geral';
+          }
           solicitarLogin();
         } else if (!authState.currentUserSession) {
           acionarOnboardingTour('VISITANTE');
@@ -1389,6 +1406,7 @@ export function initSession(): void {
           role: (sbSession.user.app_metadata && sbSession.user.app_metadata.role) || 'PEDAGOGICO_EVENTOS'
         };
         if (profile.ativo === false) {
+          authState.sessionHydrationPending = false;
           showToast('Conta de operador suspensa pelo Moderador.', true);
           await fazerLogout();
           return;
@@ -1404,6 +1422,7 @@ export function initSession(): void {
             : RBAC_TAB_PERMISSIONS[role] || RBAC_TAB_PERMISSIONS.PEDAGOGICO_EVENTOS;
 
         const finishHydration = (finalAccessToken: string | null, deviceTrustResult?: any) => {
+          authState.sessionHydrationPending = false;
           const tok = finalAccessToken || sbSession.access_token;
           const dtToken = (deviceTrustResult && deviceTrustResult.deviceTrustToken) || '';
           const dtUntilMs =
@@ -1431,6 +1450,8 @@ export function initSession(): void {
             // ignore
           }
           aplicarSessaoNaInterface(authState.currentUserSession);
+          const loginModal = document.getElementById('loginScreen');
+          if (loginModal) closeModal(loginModal);
           if (window.OlymposRbac && typeof window.OlymposRbac.carregarContextoAcesso === 'function') {
             window.OlymposRbac.carregarContextoAcesso(true)
               .then((ctxAtualizado: any) => {
@@ -1478,6 +1499,7 @@ export function initSession(): void {
           const mfaSt = await window.OlymposSupabase.checkMfaStatus();
           const curAal = mfaSt && (mfaSt.currentAal || mfaSt.currentLevel);
           if (mfaSt && mfaSt.supported && curAal !== 'aal2') {
+            authState.sessionHydrationPending = false;
             await solicitarMfaObrigatorio((verifiedSess) => {
               const tok = (verifiedSess && verifiedSess.access_token) || null;
               finishHydration(tok);
@@ -1491,7 +1513,16 @@ export function initSession(): void {
 
         finishHydration(sbSession.access_token);
       } catch (eHydrate) {
+        authState.sessionHydrationPending = false;
         console.warn('[OlymposApp] Falha silenciosa ao hidratar sessão Supabase:', eHydrate);
+        if (!authState.currentUserSession && initialHashRoute && !PUBLIC_PAGES.includes(initialHashRoute) && !isInitialPublicQr) {
+          if (window.OlymposRouter && typeof window.OlymposRouter.navegarPara === 'function') {
+            window.OlymposRouter.navegarPara('visao-geral', true);
+          } else {
+            window.location.hash = '#visao-geral';
+          }
+          solicitarLogin();
+        }
       }
     });
     return;
@@ -1510,6 +1541,7 @@ export const OlymposAuthBootstrap = {
   RBAC_TAB_PERMISSIONS: Object.freeze(RBAC_TAB_PERMISSIONS),
   ROLE_LABELS: Object.freeze(ROLE_LABELS),
   initSession,
+  isHydratingSession,
   solicitarLogin,
   fecharModalLogin,
   handleLoginSubmit,

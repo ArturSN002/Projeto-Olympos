@@ -483,7 +483,10 @@ function renderizarPainelDecisao(): void {
     .join('');
 }
 
-async function consultarCompetencia(compOverride?: string): Promise<void> {
+async function consultarCompetencia(
+  compOverride?: string,
+  opts?: { preserveStatusBanner?: boolean },
+): Promise<void> {
   if (!acessoPermitido) return;
   const compInput = document.getElementById('f18FolhaCompetenciaInput') as HTMLInputElement | null;
   const valid = validarCompetenciaAuditoria(compOverride ?? compInput?.value);
@@ -495,7 +498,9 @@ async function consultarCompetencia(compOverride?: string): Promise<void> {
   const seq = ++consultaSeq;
   const btn = document.getElementById('btnF18FolhaConsultar') as HTMLButtonElement | null;
   if (btn) btn.disabled = true;
-  setStatusFolha(`Consultando competência ${valid.valor}...`, 'info');
+  if (!opts?.preserveStatusBanner) {
+    setStatusFolha(`Consultando competência ${valid.valor}...`, 'info');
+  }
   try {
     const { data, error } = await getSb().rpc('rpc_auditoria_folha_resumo_preventivo', {
       p_competencia: valid.valor,
@@ -516,12 +521,14 @@ async function consultarCompetencia(compOverride?: string): Promise<void> {
     }
     renderizarResumo();
     renderizarPainelDecisao();
-    setStatusFolha(
-      resumoAtual.processada
-        ? `Resumo da competência ${resumoAtual.competencia} carregado (${resumoAtual.total} achado(s)).`
-        : `Competência ${resumoAtual.competencia} ainda sem lote processado.`,
-      resumoAtual.processada ? 'ok' : 'warn',
-    );
+    if (!opts?.preserveStatusBanner) {
+      setStatusFolha(
+        resumoAtual.processada
+          ? `Resumo da competência ${resumoAtual.competencia} carregado (${resumoAtual.total} achado(s)).`
+          : `Competência ${resumoAtual.competencia} ainda sem lote processado.`,
+        resumoAtual.processada ? 'ok' : 'warn',
+      );
+    }
   } catch (err: any) {
     if (seq !== consultaSeq) return;
     setStatusFolha(traduzirErroAuditoriaFolha(err), 'error');
@@ -567,10 +574,17 @@ async function registrarDecisao(): Promise<void> {
       p_parecer: valid.parecerNormalizado,
     });
     if (error) {
-      setStatusFolha(traduzirErroAuditoriaFolha(error), error.code === 'PT409' ? 'warn' : 'error');
       if (error.code === 'PT409') {
+        const avisoConflito = `${traduzirErroAuditoriaFolha(error)} A decisão não foi aplicada; o resumo foi atualizado com a situação vigente.`;
         achadoSelecionadoId = '';
-        await consultarCompetencia(compAtual);
+        const parecerEl = document.getElementById('f18FolhaParecerInput') as HTMLTextAreaElement | null;
+        if (parecerEl) parecerEl.value = '';
+        atualizarContadorParecer();
+        renderizarPainelDecisao();
+        setStatusFolha(avisoConflito, 'warn');
+        await consultarCompetencia(compAtual, { preserveStatusBanner: true });
+      } else {
+        setStatusFolha(traduzirErroAuditoriaFolha(error), 'error');
       }
       return;
     }

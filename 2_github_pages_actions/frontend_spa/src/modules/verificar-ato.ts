@@ -23,6 +23,8 @@ export const htmlTemplate = verificarAtoHtml;
 let sha256Local = '';
 let hashListenerBound = false;
 let consultaSeq = 0;
+let consultaEmCursoCodigo = '';
+let ultimoCodigoConsultadoAutomaticamente = '';
 
 function extrairCodigoDaHash(): string {
   const raw = String(window.location.hash || '');
@@ -76,6 +78,7 @@ async function executarVerificacao(): Promise<void> {
   const seq = ++consultaSeq;
   const btn = document.getElementById('btnF18VerificarAto') as HTMLButtonElement | null;
   if (btn) btn.disabled = true;
+  if (codigo) consultaEmCursoCodigo = codigo;
   setBanner('Consultando manifesto público...', 'info');
 
   try {
@@ -84,6 +87,7 @@ async function executarVerificacao(): Promise<void> {
       ? await consultarManifestoPublicoAtos({ codigoVerificacao: codigo })
       : await consultarManifestoPublicoAtos({ pdfSha256: sha256Local });
     if (seq !== consultaSeq) return;
+    if (codigo) ultimoCodigoConsultadoAutomaticamente = codigo;
 
     if (!res.ok || !res.dados) {
       setBanner(
@@ -137,8 +141,23 @@ async function executarVerificacao(): Promise<void> {
       `;
     }
   } finally {
-    if (seq === consultaSeq && btn) btn.disabled = false;
+    if (seq === consultaSeq) {
+      consultaEmCursoCodigo = '';
+      if (btn) btn.disabled = false;
+    }
   }
+}
+
+async function sincronizarCodigoDaUrl(forcar = false): Promise<void> {
+  const codigoUrl = extrairCodigoDaHash();
+  const codigoNorm = codigoUrl.toLowerCase();
+  const codigoInp = document.getElementById('f18VerifCodigoInput') as HTMLInputElement | null;
+  if (!codigoUrl || !codigoInp) return;
+  codigoInp.value = codigoUrl;
+  if (!forcar && (consultaEmCursoCodigo === codigoNorm || ultimoCodigoConsultadoAutomaticamente === codigoNorm)) {
+    return;
+  }
+  await executarVerificacao();
 }
 
 export async function mount(): Promise<void> {
@@ -186,6 +205,8 @@ export async function mount(): Promise<void> {
       const info = document.getElementById('f18VerifHashLocalInfo');
       if (info) info.textContent = '';
       setBanner('', 'info');
+      ultimoCodigoConsultadoAutomaticamente = '';
+      consultaEmCursoCodigo = '';
       limparResultado();
     });
   }
@@ -194,19 +215,19 @@ export async function mount(): Promise<void> {
     hashListenerBound = true;
     window.addEventListener('hashchange', () => {
       if (String(window.location.hash || '').startsWith('#verificar-ato')) {
-        const cod = extrairCodigoDaHash();
-        const inp = document.getElementById('f18VerifCodigoInput') as HTMLInputElement | null;
-        if (cod && inp) {
-          inp.value = cod;
-          void executarVerificacao();
-        }
+        void sincronizarCodigoDaUrl(true);
       }
     });
   }
 
-  const codigoUrl = extrairCodigoDaHash();
-  if (codigoUrl && codigoInp) {
-    codigoInp.value = codigoUrl;
-    await executarVerificacao();
+  if (typeof window !== 'undefined') {
+    window.OlymposViews = window.OlymposViews || {};
+    window.OlymposViews.verificarAto = {
+      init: () => {
+        void sincronizarCodigoDaUrl(false);
+      },
+    };
   }
+
+  await sincronizarCodigoDaUrl(true);
 }

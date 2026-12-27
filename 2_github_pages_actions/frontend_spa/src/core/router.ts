@@ -206,7 +206,8 @@ function dispararCarregamentoPagina(pageId: string): void {
     mural: 'mural',
     chat: 'chat',
     auditoria: 'auditoria',
-    configuracoes: 'configuracoes'
+    configuracoes: 'configuracoes',
+    'verificar-ato': 'verificarAto'
   };
   const key = map[pageId];
   if (key && window.OlymposViews[key] && typeof window.OlymposViews[key].init === 'function') {
@@ -272,6 +273,13 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     (pageId === 'certificados' && /[?&](?:v|cert_token|token|cert|id)=/i.test(preservedQuery));
 
   if (!sessaoAtiva && !PUBLIC_PAGES.includes(pageId) && !isPublicQrLookup) {
+    if (
+      window.OlymposAuthBootstrap &&
+      typeof window.OlymposAuthBootstrap.isHydratingSession === 'function' &&
+      window.OlymposAuthBootstrap.isHydratingSession()
+    ) {
+      return;
+    }
     if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
       window.OlymposApp.showToast('Faça login para acessar este módulo restrito.', true);
     }

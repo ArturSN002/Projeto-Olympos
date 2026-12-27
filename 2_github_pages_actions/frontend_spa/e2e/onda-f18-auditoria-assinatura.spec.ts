@@ -358,7 +358,9 @@ test.describe('Onda F18 (Ciclo 6) — Auditoria Preventiva da Folha & Assinatura
 
   test('F18.2: revogação de chave muda verificador público para CHAVE_INATIVA (assinatura não confirmada)', async ({
     page,
+    browser,
   }) => {
+    let manifestConsultResponse: Record<string, unknown> | null = null;
     await setupOlymposE2EContext(page, {
       role: 'ADMIN_GABINETE',
       setorCodigo: 'GABINETE',
@@ -377,14 +379,20 @@ test.describe('Onda F18 (Ciclo 6) — Auditoria Preventiva da Folha & Assinatura
     await page.goto('/#oficios');
     await page.locator('.acervo-btn-assinar-ato').first().click();
     const dlgAssinar = page.locator('#modalAssinarAtoF18');
+    await expect(dlgAssinar.locator('#f18AssinarChaveSelect')).toBeEnabled();
     await dlgAssinar.locator('#f18AssinarPdfInput').setInputFiles({
       name: 'oficio-rev.pdf',
       mimeType: 'application/pdf',
       buffer: Buffer.from('%PDF-1.4\n% Revogacao F18\n%%EOF\n'),
     });
+    await expect(dlgAssinar.locator('#f18AssinarHashReadout')).toContainText('SHA-256:');
     await dlgAssinar.locator('#btnF18ConfirmarAssinatura').click();
     await page.locator('dialog[id^="olymposDialogModal_"] .olympos-dialog-actions .btn-primary').click();
+    await expect(dlgAssinar.locator('#f18AssinarReciboSection')).toBeVisible();
     const codigo = (await dlgAssinar.locator('#f18ReciboCodigo').textContent())?.trim() || '';
+    const pdfHash = (await dlgAssinar.locator('#f18ReciboHash').textContent())?.trim() || '';
+    const assinadoEm = (await dlgAssinar.locator('#f18ReciboData').textContent())?.trim() || new Date().toISOString();
+    expect(codigo).toMatch(/^60000000-/);
     await dlgAssinar.locator('#f18AssinarFecharBtn').click();
 
     // Revoga chave
@@ -396,9 +404,263 @@ test.describe('Onda F18 (Ciclo 6) — Auditoria Preventiva da Folha & Assinatura
     await expect(dlgChaves.locator('#f18ChavesStatus')).toContainText('CHAVE_INATIVA');
     await dlgChaves.locator('#f18ChavesFecharBtn').click();
 
-    // Verifica que o manifesto continua consultável porém CHAVE_INATIVA
+    // Verifica na mesma aba que o manifesto continua consultável porém CHAVE_INATIVA
+    const verifRespPromise = page.waitForResponse(
+      (resp) => resp.url().includes('/functions/v1/atos-assinatura-verificavel') && resp.request().method() === 'GET',
+    );
     await page.goto(`/#verificar-ato?codigo_verificacao=${codigo}`);
+    const verifResp = await verifRespPromise;
+    expect(verifResp.status()).toBe(200);
+    manifestConsultResponse = await verifResp.json();
+    expect(manifestConsultResponse?.ok).toBe(true);
+    await expect(page.locator('#f18VerifResultadoCard')).toBeVisible();
     await expect(page.locator('#f18VerifResultadoCard')).toContainText('Chave inativa');
     await expect(page.locator('#f18VerifEstadoBadge')).toContainText('CHAVE_INATIVA');
+
+    // Abre contexto anônimo totalmente novo (sem sessão, sem sessionStorage) e recarrega
+    const anonCtx = await browser.newContext();
+    try {
+      const anonPage = await anonCtx.newPage();
+      await setupOlymposE2EContext(anonPage, { authenticated: false });
+      await anonPage.route('**/functions/v1/atos-assinatura-verificavel**', (route) => {
+        if (route.request().method() === 'OPTIONS') {
+          return route.fulfill({
+            status: 204,
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Headers': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            },
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: JSON.stringify({
+            ok: true,
+            dados: {
+              codigo_verificacao: codigo,
+              pdf_sha256: pdfHash,
+              tipo: 'OFICIO',
+              modalidade_assinatura: 'ECDSA_P256_INSTITUCIONAL',
+              assinado_em: assinadoEm,
+              assinatura_confirmada: false,
+              estado: 'CHAVE_INATIVA',
+            },
+          }),
+        });
+      });
+
+      await anonPage.goto(`/#verificar-ato?codigo_verificacao=${codigo}`);
+      await expect(anonPage.locator('#loginScreen')).toBeHidden();
+      await expect(anonPage.locator('#page-verificar-ato')).toBeVisible();
+      await expect(anonPage.locator('#f18VerifCodigoInput')).toHaveValue(codigo);
+      await expect(anonPage.locator('#f18VerifResultadoCard')).toBeVisible();
+      await expect(anonPage.locator('#f18VerifEstadoBadge')).toContainText('CHAVE_INATIVA');
+
+      await anonPage.reload();
+      await expect(anonPage.locator('#loginScreen')).toBeHidden();
+      await expect(anonPage.locator('#page-verificar-ato')).toBeVisible();
+      await expect(anonPage.locator('#f18VerifCodigoInput')).toHaveValue(codigo);
+      await expect(anonPage.locator('#f18VerifEstadoBadge')).toContainText('CHAVE_INATIVA');
+    } finally {
+      await anonCtx.close();
+    }
+  });
+
+  test('F18.2: entrada anônima direta via QR + reload (ato ativo) e restauração direta de #servidores sem modal de login', async ({
+    browser,
+  }) => {
+    const codigoAtivo = '60000000-0000-4000-8000-000000000099';
+    const anonCtx = await browser.newContext();
+    try {
+      const anonPage = await anonCtx.newPage();
+      await setupOlymposE2EContext(anonPage, { authenticated: false });
+      await anonPage.route('**/functions/v1/atos-assinatura-verificavel**', (route) => {
+        if (route.request().method() === 'OPTIONS') {
+          return route.fulfill({
+            status: 204,
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Headers': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            },
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: JSON.stringify({
+            ok: true,
+            dados: {
+              codigo_verificacao: codigoAtivo,
+              pdf_sha256: 'a'.repeat(64),
+              tipo: 'PORTARIA',
+              modalidade_assinatura: 'ECDSA_P256_INSTITUCIONAL',
+              assinado_em: '2026-12-27T01:00:00Z',
+              assinatura_confirmada: true,
+              estado: 'ASSINATURA_CONFERIDA',
+            },
+          }),
+        });
+      });
+
+      await anonPage.goto(`/#verificar-ato?codigo_verificacao=${codigoAtivo}`);
+      await expect(anonPage.locator('#loginScreen')).toBeHidden();
+      await expect(anonPage.locator('#page-verificar-ato')).toBeVisible();
+      await expect(anonPage.locator('#f18VerifCodigoInput')).toHaveValue(codigoAtivo);
+      await expect(anonPage.locator('#f18VerifResultadoCard')).toContainText('Registro válido e chave ativa');
+
+      await anonPage.reload();
+      await expect(anonPage.locator('#loginScreen')).toBeHidden();
+      await expect(anonPage.locator('#f18VerifCodigoInput')).toHaveValue(codigoAtivo);
+      await expect(anonPage.locator('#f18VerifResultadoCard')).toContainText('Registro válido e chave ativa');
+    } finally {
+      await anonCtx.close();
+    }
+
+    // Restauração de sessão privada a partir apenas do localStorage (sessionStorage vazio)
+    const authCtx = await browser.newContext();
+    try {
+      const authPage = await authCtx.newPage();
+      await setupOlymposE2EContext(authPage, {
+        role: 'RH_COMISSAO',
+        setorCodigo: 'RECURSOS_HUMANOS',
+        cargoSetor: 'ENCARREGADO',
+        mfaAalLevel: 'aal2',
+      });
+      await authPage.addInitScript(() => {
+        try {
+          sessionStorage.removeItem('olympos_session_rbac');
+          sessionStorage.removeItem('olympos_rbac_profile_cache');
+        } catch {
+          // noop
+        }
+      });
+      await authPage.goto('/#servidores');
+      await expect(authPage.locator('#page-servidores')).toBeVisible();
+      await expect(authPage.locator('#btnAbrirComplianceFolhaTce')).toBeVisible();
+      await expect(authPage.locator('#loginScreen')).toBeHidden();
+    } finally {
+      await authCtx.close();
+    }
+  });
+
+  test('F18.2: seletor com duas chaves mantém escolha estável, reenvio é idempotente (200) e outra chave gera 409', async ({
+    page,
+  }) => {
+    const registrarBodies: Array<Record<string, any>> = [];
+    await setupOlymposE2EContext(page, {
+      role: 'ADMIN_GABINETE',
+      setorCodigo: 'GABINETE',
+      cargoSetor: 'ENCARREGADO',
+      mfaAalLevel: 'aal2',
+      acervoDocumentos: ACERVO_PILOTO,
+    });
+    page.on('request', (req) => {
+      if (req.url().includes('/functions/v1/atos-assinatura-verificavel') && req.method() === 'POST') {
+        try {
+          const b = req.postDataJSON();
+          if (b?.acao === 'registrar') registrarBodies.push(b);
+        } catch {
+          // noop
+        }
+      }
+    });
+
+    // Cadastra duas chaves locais distintas
+    await page.goto('/#configuracoes');
+    await page.locator('#subtabBtnAjustesAparencia').click();
+    await page.locator('#btnAbrirGestaoChavesAtos').click();
+    const dlgChaves = page.locator('#modalChavesAssinaturaAtos');
+    await dlgChaves.locator('#btnF18GerarCadastrarChave').click();
+    await expect(dlgChaves.locator('#f18ChavesLocaisWrap')).toContainText('50000000-0000-4000-8000-000000000001');
+    await dlgChaves.locator('#btnF18GerarCadastrarChave').click();
+    await expect(dlgChaves.locator('#f18ChavesLocaisWrap')).toContainText('50000000-0000-4000-8000-000000000002');
+    await dlgChaves.locator('#f18ChavesFecharBtn').click();
+
+    await page.goto('/#oficios');
+    const signBtn = page.locator('.acervo-btn-assinar-ato').first();
+    await signBtn.click();
+
+    const dlgAssinar = page.locator('#modalAssinarAtoF18');
+    const sel = dlgAssinar.locator('#f18AssinarChaveSelect');
+    await expect(sel).toBeEnabled();
+    await expect(sel.locator('option')).toHaveCount(2);
+
+    const key1 = '50000000-0000-4000-8000-000000000001';
+    const key2 = '50000000-0000-4000-8000-000000000002';
+    const pdfPayload = {
+      name: 'oficio-idempotente.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n% Oficio duas chaves F18\n%%EOF\n'),
+    };
+
+    // Seleciona explicitamente a segunda chave e assina
+    await sel.selectOption(key2);
+    await dlgAssinar.locator('#f18AssinarPdfInput').setInputFiles(pdfPayload);
+    await expect(dlgAssinar.locator('#f18AssinarHashReadout')).toContainText('SHA-256:');
+    await expect(sel).toHaveValue(key2);
+    await dlgAssinar.locator('#btnF18ConfirmarAssinatura').click();
+    await page.locator('dialog[id^="olymposDialogModal_"] .olympos-dialog-actions .btn-primary').click();
+    await expect(dlgAssinar.locator('#f18AssinarReciboSection')).toBeVisible();
+    const codigo1 = (await dlgAssinar.locator('#f18ReciboCodigo').textContent())?.trim() || '';
+    expect(codigo1).toMatch(/^60000000-/);
+    expect(registrarBodies[0]?.key_id).toBe(key2);
+    await dlgAssinar.locator('#f18AssinarFecharBtn').click();
+
+    // Reabre, confirma que seletor permanece bloqueado até carregar 2 opções, reenvia com mesma chave (200)
+    await signBtn.click();
+    await expect(sel).toBeEnabled();
+    await expect(sel.locator('option')).toHaveCount(2);
+    await sel.selectOption(key2);
+    await dlgAssinar.locator('#f18AssinarPdfInput').setInputFiles(pdfPayload);
+    await dlgAssinar.locator('#btnF18ConfirmarAssinatura').click();
+    await page.locator('dialog[id^="olymposDialogModal_"] .olympos-dialog-actions .btn-primary').click();
+    await expect(dlgAssinar.locator('#f18AssinarReciboSection')).toBeVisible();
+    const codigo2 = (await dlgAssinar.locator('#f18ReciboCodigo').textContent())?.trim() || '';
+    expect(codigo2).toBe(codigo1);
+    expect(registrarBodies[1]?.key_id).toBe(key2);
+
+    // Tenta enviar o mesmo PDF com a primeira chave -> conflito 409
+    await sel.selectOption(key1);
+    await dlgAssinar.locator('#btnF18ConfirmarAssinatura').click();
+    await page.locator('dialog[id^="olymposDialogModal_"] .olympos-dialog-actions .btn-primary').click();
+    await expect(dlgAssinar.locator('#f18AssinarStatus')).toContainText('Conflito');
+    expect(registrarBodies[2]?.key_id).toBe(key1);
+  });
+
+  test('F18.1: conflito PT409 preserva alerta de não aplicação após releitura e limpa seleção/parecer', async ({
+    page,
+  }) => {
+    await setupOlymposE2EContext(page, {
+      role: 'RH_COMISSAO',
+      setorCodigo: 'RECURSOS_HUMANOS',
+      cargoSetor: 'ENCARREGADO',
+      mfaAalLevel: 'aal2',
+      simularConflitoPt409ProximoSaneamento: true,
+      folhaResumoPorCompetencia: {
+        '2099-02': { processada: true, achados: ACHADOS_5 },
+      },
+    });
+    await page.goto('/#servidores');
+    await page.locator('#btnAbrirComplianceFolhaTce').click();
+    const dlg = page.locator('#modalComplianceFolhaTce');
+    await dlg.locator('#f18FolhaCompetenciaInput').fill('2099-02');
+    await dlg.locator('#btnF18FolhaConsultar').click();
+    await expect(dlg.locator('#f18FolhaKpiPendentes')).toHaveText('5');
+
+    await dlg.locator('.f18-btn-selecionar-achado').first().click();
+    await dlg.locator('#f18FolhaDestinoSelect').selectOption('ARQUIVADO_JUSTIFICADO');
+    await dlg.locator('#f18FolhaParecerInput').fill('Parecer de teste para validar conflito PT409 concorrente.');
+    await dlg.locator('#btnF18FolhaSalvarDecisao').click();
+    await page.locator('dialog[id^="olymposDialogModal_"] .olympos-dialog-actions .btn-primary').click();
+
+    await expect(dlg.locator('#f18FolhaStatusBanner')).toContainText('A decisão não foi aplicada');
+    await expect(dlg.locator('#f18FolhaKpiPendentes')).toHaveText('4');
+    await expect(dlg.locator('#f18FolhaTabelaWrap')).toContainText('Regularidade comprovada');
+    await expect(dlg.locator('#f18FolhaParecerInput')).toHaveValue('');
   });
 });
