@@ -354,6 +354,14 @@ function bindSecurityPanelEvents(): void {
     void reverTourGuiado();
   });
 
+  bindOnce('btnAbrirGestaoChavesAtos', () => {
+    void import('./documentos/assinaturaVerificavelBridge')
+      .then((mod) => mod.abrirDialogoChavesAssinatura())
+      .catch(() => {
+        window.OlymposApp?.showToast?.('Não foi possível abrir a gestão de chaves institucionais.', true);
+      });
+  });
+
 
 }
 

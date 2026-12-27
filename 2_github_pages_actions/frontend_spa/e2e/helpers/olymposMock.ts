@@ -1,17 +1,20 @@
+import { webcrypto } from 'node:crypto';
 import type { Page } from '@playwright/test';
 
 const SUPABASE_HOST = 'https://rbwizevjvbvjwtbwwyif.supabase.co';
 const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
 const MOCK_OTHER_USER_ID = '22222222-2222-4222-8222-222222222222';
+const MOCK_SESSION_ID = '33333333-3333-4333-8333-333333333333';
 
-function makeMockJwt(expUnix = 2200000000): string {
+function makeMockJwt(expUnix = 2200000000, aal: 'aal1' | 'aal2' = 'aal2'): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(
     JSON.stringify({
       sub: MOCK_USER_ID,
       email: 'e2e.mod@smeb.cearamirim.rn.gov.br',
       role: 'authenticated',
-      aal: 'aal2',
+      aal,
+      session_id: MOCK_SESSION_ID,
       exp: expUnix,
       iat: 1700000000,
     }),
@@ -148,6 +151,12 @@ export interface OlymposE2EContextOptions {
   atenaEscolas?: Array<Record<string, unknown>>;
   atenaServidores?: Array<Record<string, unknown>>;
   atenaDemandas?: Array<Record<string, unknown>>;
+  mfaAalLevel?: 'aal1' | 'aal2';
+  folhaResumoPorCompetencia?: Record<string, { processada: boolean; achados: Array<Record<string, unknown>> }>;
+  acervoDocumentos?: Array<Record<string, unknown>>;
+  simularSemPermissaoOficioEmitir?: boolean;
+  simularSemPermissaoPortariaEmitir?: boolean;
+  simularAssinaturaOffline?: boolean;
   pssEditais?: Array<Record<string, unknown>>;
   deviceTrustDevices?: Array<Record<string, unknown>>;
   failRestCalls?: boolean;
@@ -161,7 +170,8 @@ export async function setupOlymposE2EContext(
   const role = options.role || 'MODERADOR';
   const setorCodigo = options.setorCodigo || (role === 'PEDAGOGICO_EVENTOS' ? 'PEDAGOGICO' : role === 'RH_COMISSAO' ? 'RECURSOS_HUMANOS' : role === 'ADMIN_GABINETE' ? 'GABINETE' : role);
   const cargoSetor = options.cargoSetor || (role === 'MODERADOR' ? 'MODERADOR' : role === 'ADMIN_GABINETE' ? 'ENCARREGADO' : 'MEMBRO');
-  const jwt = makeMockJwt();
+  const mfaAal: 'aal1' | 'aal2' = options.mfaAalLevel || 'aal2';
+  const jwt = makeMockJwt(2200000000, mfaAal);
   const profileObj = {
     id: MOCK_USER_ID,
     email: role === 'MODERADOR' ? 'e2e.mod@smeb.cearamirim.rn.gov.br' : 'e2e.setor@smeb.cearamirim.rn.gov.br',
@@ -197,9 +207,9 @@ export async function setupOlymposE2EContext(
             ]
           : options.transporteSomenteLeitura || setorCodigo === 'TRANSPORTE_ESCOLAR'
             ? ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'transporte', 'configuracoes']
-            : role === 'RH_COMISSAO' || (setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO')
-              ? ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'servidores', 'papiro-cadmo', 'configuracoes']
-              : ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'configuracoes'],
+            : role === 'RH_COMISSAO' || role === 'JURIDICO' || (setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO')
+              ? ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'servidores', 'papiro-cadmo', 'configuracoes', 'verificar-ato']
+              : ['visao-geral', 'oficios', 'chamados', 'calendario', 'mural', 'diario-oficial', 'escolas', 'configuracoes', 'verificar-ato'],
     },
   };
 
@@ -442,6 +452,30 @@ export async function setupOlymposE2EContext(
   let mockAtenaDemSeq = 1;
   let mockAtenaSimSeq = 1;
 
+  // F18.1 & F18.2 mock stores (por página)
+  const mockFolhaPorComp: Record<string, { processada: boolean; achados: Array<Record<string, unknown>> }> = {};
+  if (options.folhaResumoPorCompetencia) {
+    for (const [comp, val] of Object.entries(options.folhaResumoPorCompetencia)) {
+      mockFolhaPorComp[comp] = {
+        processada: Boolean(val.processada),
+        achados: (val.achados || []).map((a) => ({ ...a })),
+      };
+    }
+  }
+  const mockAtosChaves = new Map<string, { key_id: string; uso_escopo: string; public_jwk: JsonWebKey; owner: string; ativa: boolean }>();
+  const mockAtosManifestos = new Map<string, {
+    codigo_verificacao: string;
+    documento_id: string;
+    tipo: string;
+    key_id: string;
+    pdf_sha256: string;
+    token_ecdsa: string;
+    modalidade_assinatura: string;
+    assinado_em: string;
+  }>();
+  let mockAtosKeySeq = 1;
+  let mockAtosCodSeq = 1;
+
   const mockTranspAuditoria: Array<Record<string, unknown>> = [
     {
       inscricao_id: 'insc-aud-1',
@@ -636,11 +670,138 @@ export async function setupOlymposE2EContext(
         return jsonOk({
           id: MOCK_USER_ID,
           email: profileObj.email,
+          factors: mfaAal === 'aal2' ? [{ id: 'totp-e2e-1', factor_type: 'totp', status: 'verified' }] : [],
           app_metadata: { role, setor_codigo: setorCodigo, cargo_setor: cargoSetor },
           user_metadata: { full_name: profileObj.full_name },
         });
       }
       return jsonOk({ ok: true });
+    }
+
+    if (pathname === '/functions/v1/atos-assinatura-verificavel') {
+      if (req.method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: corsHeaders });
+      }
+      if (options.simularAssinaturaOffline) {
+        return route.abort('failed');
+      }
+      const utf8 = new TextEncoder();
+      const b64urlToBytes = (s: string) => {
+        const b64 = s.replaceAll('-', '+').replaceAll('_', '/') + '==='.slice((s.length + 3) % 4);
+        return Uint8Array.from(Buffer.from(b64, 'base64'));
+      };
+      const verifySig = async (jwk: JsonWebKey, docId: string, keyId: string, hash: string, tok: string) => {
+        try {
+          const key = await webcrypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+          const msg = utf8.encode(JSON.stringify(['OLYMPOS-ATO-V1', docId, keyId, hash]));
+          return await webcrypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64urlToBytes(tok), msg);
+        } catch {
+          return false;
+        }
+      };
+
+      const isGetConsulta = req.method() === 'GET';
+      const body = isGetConsulta
+        ? { acao: 'consultar', ...Object.fromEntries(url.searchParams.entries()) }
+        : ((req.postDataJSON?.() || {}) as Record<string, any>);
+
+      if (body.acao === 'consultar') {
+        const cod = body.codigo_verificacao ? String(body.codigo_verificacao).toLowerCase() : null;
+        const hash = body.pdf_sha256 ? String(body.pdf_sha256).toLowerCase() : null;
+        let found = cod ? mockAtosManifestos.get(cod) : undefined;
+        if (!found && hash) {
+          found = Array.from(mockAtosManifestos.values()).find((m) => m.pdf_sha256 === hash);
+        }
+        if (!found) return route.fulfill({ status: 404, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'MANIFESTO_AUSENTE' }) });
+        const ch = mockAtosChaves.get(found.key_id);
+        if (!ch) return route.fulfill({ status: 409, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'MANIFESTO_INVALIDO' }) });
+        const sigOk = await verifySig(ch.public_jwk, found.documento_id, found.key_id, found.pdf_sha256, found.token_ecdsa);
+        if (!sigOk) return route.fulfill({ status: 409, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'ASSINATURA_DIVERGENTE' }) });
+        return jsonOk({
+          ok: true,
+          dados: {
+            codigo_verificacao: found.codigo_verificacao,
+            pdf_sha256: found.pdf_sha256,
+            tipo: found.tipo,
+            modalidade_assinatura: 'ECDSA_P256_INSTITUCIONAL',
+            assinado_em: found.assinado_em,
+            assinatura_confirmada: ch.ativa === true,
+            estado: ch.ativa ? 'ASSINATURA_CONFERIDA' : 'CHAVE_INATIVA',
+          },
+        });
+      }
+
+      if (!authenticated) return route.fulfill({ status: 401, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'AUTENTICACAO_NECESSARIA' }) });
+      const isMod = role === 'MODERADOR' || setorCodigo === 'MODERADOR' || cargoSetor === 'MODERADOR';
+      const isEncGab = setorCodigo === 'GABINETE' && cargoSetor === 'ENCARREGADO';
+      if (mfaAal !== 'aal2') return route.fulfill({ status: 403, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'MFA_NECESSARIO' }) });
+      if (!isMod && !isEncGab) return route.fulfill({ status: 403, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'SEM_PERMISSAO' }) });
+
+      if (body.acao === 'cadastrar_chave') {
+        const keyId = `50000000-0000-4000-8000-${String(mockAtosKeySeq++).padStart(12, '0')}`;
+        const jwk = body.public_jwk as JsonWebKey;
+        if (!jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256' || 'd' in jwk) {
+          return route.fulfill({ status: 422, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'CHAVE_INVALIDA' }) });
+        }
+        mockAtosChaves.set(keyId, {
+          key_id: keyId,
+          uso_escopo: String(body.uso_escopo || 'PORTARIAS_OFICIOS'),
+          public_jwk: { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y },
+          owner: MOCK_USER_ID,
+          ativa: true,
+        });
+        return jsonOk({ ok: true, dados: { key_id: keyId, uso_escopo: String(body.uso_escopo), ativa: true } });
+      }
+
+      if (body.acao === 'revogar_chave') {
+        const ch = mockAtosChaves.get(String(body.key_id || '').toLowerCase());
+        if (!ch) return route.fulfill({ status: 404, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'CHAVE_AUSENTE' }) });
+        if (!ch.ativa) return route.fulfill({ status: 409, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'CONFLITO' }) });
+        ch.ativa = false;
+        return jsonOk({ ok: true, dados: { key_id: ch.key_id, uso_escopo: ch.uso_escopo, ativa: false } });
+      }
+
+      if (body.acao === 'registrar') {
+        const docId = String(body.documento_id || '');
+        const keyId = String(body.key_id || '').toLowerCase();
+        const hash = String(body.pdf_sha256 || '').toLowerCase();
+        const tok = String(body.token_ecdsa || '');
+        const ch = mockAtosChaves.get(keyId);
+        if (!ch || !ch.ativa) return route.fulfill({ status: 403, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'SEM_PERMISSAO' }) });
+        const doc = (options.acervoDocumentos || MOCK_OFICIOS).find((d: any) => String(d.id) === docId) as any;
+        const tipoDoc = String(doc?.tipo || 'OFICIO').toUpperCase();
+        if (tipoDoc === 'OFICIO' && options.simularSemPermissaoOficioEmitir) {
+          return route.fulfill({ status: 403, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'SEM_PERMISSAO' }) });
+        }
+        if (tipoDoc === 'PORTARIA' && options.simularSemPermissaoPortariaEmitir) {
+          return route.fulfill({ status: 403, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'SEM_PERMISSAO' }) });
+        }
+        const sigOk = await verifySig(ch.public_jwk, docId, keyId, hash, tok);
+        if (!sigOk) return route.fulfill({ status: 422, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'ASSINATURA_INVALIDA' }) });
+
+        const dup = Array.from(mockAtosManifestos.values()).find((m) => m.pdf_sha256 === hash);
+        if (dup) {
+          if (dup.documento_id === docId && dup.key_id === keyId) {
+            return jsonOk({ ok: true, dados: { codigo_verificacao: dup.codigo_verificacao, pdf_sha256: dup.pdf_sha256, assinado_em: dup.assinado_em } });
+          }
+          return route.fulfill({ status: 409, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'CONFLITO' }) });
+        }
+        const codigo = `60000000-0000-4000-8000-${String(mockAtosCodSeq++).padStart(12, '0')}`;
+        const assinadoEm = new Date().toISOString();
+        mockAtosManifestos.set(codigo, {
+          codigo_verificacao: codigo,
+          documento_id: docId,
+          tipo: tipoDoc,
+          key_id: keyId,
+          pdf_sha256: hash,
+          token_ecdsa: tok,
+          modalidade_assinatura: 'ECDSA_P256_INSTITUCIONAL',
+          assinado_em: assinadoEm,
+        });
+        return jsonOk({ ok: true, dados: { codigo_verificacao: codigo, pdf_sha256: hash, assinado_em: assinadoEm } });
+      }
+
+      return route.fulfill({ status: 422, contentType: 'application/json', headers: corsHeaders, body: JSON.stringify({ ok: false, code: 'MODALIDADE_NAO_HABILITADA' }) });
     }
 
     if (pathname === '/functions/v1/transporte-roteirizacao' && req.method() === 'POST') {
@@ -882,18 +1043,25 @@ export async function setupOlymposE2EContext(
 
     if (pathname === '/rest/v1/documentos_emitidos') {
       const params = url.searchParams;
-      let rows = [...MOCK_OFICIOS];
+      let rows = options.acervoDocumentos
+        ? options.acervoDocumentos.map((d) => ({ ...d }))
+        : [...MOCK_OFICIOS].map((d) => ({ ...d, orgao_emissor: 'SMEB' }));
+      const tipoEq = params.get('tipo');
+      if (tipoEq && tipoEq.startsWith('eq.')) {
+        const alvoTipo = tipoEq.slice(3).toUpperCase();
+        rows = rows.filter((r: any) => String(r.tipo || '').toUpperCase() === alvoTipo);
+      }
       const setorEq = params.get('setor_codigo');
       if (setorEq && setorEq.startsWith('eq.')) {
         const alvo = setorEq.slice(3);
-        rows = rows.filter((r) => r.setor_codigo === alvo);
+        rows = rows.filter((r: any) => r.setor_codigo === alvo);
       }
       const orFilter = params.get('or');
       if (orFilter) {
         const match = orFilter.match(/ilike\.\*([^*]+)\*/i);
         if (match && match[1]) {
           const term = match[1].trim().toLowerCase();
-          rows = rows.filter((r) =>
+          rows = rows.filter((r: any) =>
             `${r.nome_arquivo} ${r.destinatario_ou_servidor} ${r.assunto_ou_titulo}`.toLowerCase().includes(term),
           );
         }
@@ -1230,19 +1398,30 @@ export async function setupOlymposE2EContext(
       const perms = options.transporteSomenteLeitura
         ? ['visao_geral.ver', 'transporte.ver']
         : role === 'RH_COMISSAO'
-          ? ['visao_geral.ver', 'servidores.ver', 'permutas.ver']
-          : setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO'
-            ? ['visao_geral.ver', 'servidores.ver']
-            : setorCodigo === 'TRANSPORTE_ESCOLAR'
-              ? ['visao_geral.ver', 'transporte.ver', 'transporte.operar']
-              : ['visao_geral.ver', 'transporte.ver', 'transporte.operar', 'servidores.ver', 'permutas.ver', 'calendario.ver', 'oficios.ver', 'certificados.ver', 'certificados.operar'];
+          ? ['visao_geral.ver', 'servidores.ver', 'permutas.ver', ...(options.simularSemPermissaoOficioEmitir ? [] : ['oficios.emitir'])]
+          : role === 'JURIDICO'
+            ? ['visao_geral.ver', 'servidores.ver', 'permutas.ver', 'oficios.emitir']
+            : setorCodigo === 'GABINETE' && cargoSetor === 'ENCARREGADO'
+              ? [
+                  'visao_geral.ver',
+                  'servidores.ver',
+                  'oficios.ver',
+                  ...(options.simularSemPermissaoOficioEmitir ? [] : ['oficios.emitir']),
+                  ...(options.simularSemPermissaoPortariaEmitir ? [] : ['portarias.emitir_lote']),
+                  'auditoria.ver',
+                ]
+              : setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO'
+                ? ['visao_geral.ver', 'servidores.ver']
+                : setorCodigo === 'TRANSPORTE_ESCOLAR'
+                  ? ['visao_geral.ver', 'transporte.ver', 'transporte.operar']
+                  : ['visao_geral.ver', 'transporte.ver', 'transporte.operar', 'servidores.ver', 'permutas.ver', 'calendario.ver', 'oficios.ver', 'oficios.emitir', 'portarias.emitir_lote', 'certificados.ver', 'certificados.operar'];
       const pags = options.transporteSomenteLeitura
-        ? ['visao-geral', 'transporte', 'configuracoes']
-        : role === 'RH_COMISSAO'
-          ? ['visao-geral', 'servidores', 'papiro-cadmo', 'configuracoes']
+        ? ['visao-geral', 'transporte', 'configuracoes', 'verificar-ato']
+        : role === 'RH_COMISSAO' || role === 'JURIDICO'
+          ? ['visao-geral', 'servidores', 'oficios', 'papiro-cadmo', 'configuracoes', 'verificar-ato']
           : setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO'
-            ? ['visao-geral', 'servidores', 'configuracoes']
-            : ['visao-geral', 'oficios', 'portarias', 'certificados', 'relatorios', 'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos', 'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'transporte', 'configuracoes', 'auditoria'];
+            ? ['visao-geral', 'servidores', 'configuracoes', 'verificar-ato']
+            : ['visao-geral', 'oficios', 'portarias', 'certificados', 'relatorios', 'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos', 'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'transporte', 'configuracoes', 'auditoria', 'verificar-ato'];
       return jsonOk({
         autenticado: true,
         ativo: true,
@@ -1254,6 +1433,64 @@ export async function setupOlymposE2EContext(
         permissoes: perms,
         paginas_permitidas: pags,
       });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_auditoria_folha_resumo_preventivo') {
+      const autorOk =
+        authenticated &&
+        mfaAal === 'aal2' &&
+        role !== 'MODERADOR' &&
+        cargoSetor === 'ENCARREGADO' &&
+        ['GABINETE', 'JURIDICO', 'RECURSOS_HUMANOS'].includes(setorCodigo);
+      if (!autorOk) return jsonErr(403, '42501', 'Perfil ou autenticação insuficiente para auditoria de folha.');
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const comp = String(body.p_competencia || '');
+      if (!/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/.test(comp)) return jsonErr(400, '22023', 'Competência inválida.');
+      const slot = mockFolhaPorComp[comp];
+      if (!slot || !slot.processada) {
+        return jsonOk({ competencia: comp, processada: false, total: 0, pendentes: 0, por_tipologia: {}, achados: [] });
+      }
+      const porTip: Record<string, number> = {};
+      for (const a of slot.achados) {
+        const k = String(a.tipologia || '');
+        porTip[k] = (porTip[k] || 0) + 1;
+      }
+      return jsonOk({
+        competencia: comp,
+        processada: true,
+        total: slot.achados.length,
+        pendentes: slot.achados.filter((a) => a.status_saneamento === 'PENDENTE_VERIFICACAO').length,
+        por_tipologia: porTip,
+        achados: slot.achados,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_auditoria_folha_registrar_saneamento') {
+      const autorOk =
+        authenticated &&
+        mfaAal === 'aal2' &&
+        role !== 'MODERADOR' &&
+        cargoSetor === 'ENCARREGADO' &&
+        ['GABINETE', 'JURIDICO', 'RECURSOS_HUMANOS'].includes(setorCodigo);
+      if (!autorOk) return jsonErr(403, '42501', 'Perfil ou autenticação insuficiente para auditoria de folha.');
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const achadoId = String(body.p_achado_id || '');
+      const status = String(body.p_status || '');
+      const parecer = String(body.p_parecer || '').trim().replace(/\s+/gu, ' ');
+      if (parecer.length < 10 || parecer.length > 2000) {
+        return jsonErr(400, '22023', 'Parecer deve ter entre 10 e 2000 caracteres.');
+      }
+      let target: Record<string, unknown> | undefined;
+      for (const slot of Object.values(mockFolhaPorComp)) {
+        target = slot.achados.find((a) => a.id === achadoId);
+        if (target) break;
+      }
+      if (!target || !['PENDENTE_VERIFICACAO', 'NOTIFICADO_ESCLARECIMENTO'].includes(String(target.status_saneamento)) || target.status_saneamento === status) {
+        return jsonErr(409, 'PT409', 'Recarregue o achado antes de prosseguir.');
+      }
+      target.status_saneamento = status;
+      target.atualizado_em = new Date().toISOString();
+      return jsonOk({ id: achadoId, status_saneamento: status, atualizado_em: target.atualizado_em });
     }
 
     if (pathname === '/rest/v1/transporte_roteirizacoes_historico') {

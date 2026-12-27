@@ -254,10 +254,34 @@ if (typeof window !== 'undefined') {
   };
 }
 
+function aplicarRascunhoMinutaF18Pendente(): void {
+  const key = 'olympos_f18_minuta_draft_v1';
+  let raw = '';
+  try {
+    raw = sessionStorage.getItem(key) || '';
+    if (raw) sessionStorage.removeItem(key);
+  } catch {
+    return;
+  }
+  if (!raw) return;
+  try {
+    const minuta = JSON.parse(raw) as { destinatario?: string; assunto?: string; corpo?: string };
+    const destInput = document.getElementById('oficioDestinatarioInput') as HTMLInputElement | null;
+    const assuntoInput = document.getElementById('oficioAssuntoInput') as HTMLInputElement | null;
+    if (destInput && minuta.destinatario) destInput.value = minuta.destinatario;
+    if (assuntoInput && minuta.assunto) assuntoInput.value = minuta.assunto;
+    if (minuta.corpo) aplicarTextoNoEditorOficio(minuta.corpo, null, 'replace');
+    assuntoInput?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  } catch {
+    // ignora rascunho malformado
+  }
+}
+
 export async function mount(): Promise<void> {
   mountOficioRichEditor();
   bindOficioOnda2Controls();
   aplicarPendingDispatchContextOficio();
+  aplicarRascunhoMinutaF18Pendente();
   window.OlymposDraftGuard?.bindFormDraft?.({
     key: 'oficio_novo',
     title: 'Ofício em rascunho',

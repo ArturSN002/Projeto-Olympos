@@ -1130,6 +1130,13 @@ function init(): void {
         window.OlymposApp?.showToast?.('Não foi possível abrir o simulador de lotação.', true);
       });
   });
+  bindBtn('btnAbrirComplianceFolhaTce', () => {
+    void import('./auditoria/complianceFolhaTceBridge')
+      .then((mod) => mod.abrirComplianceFolhaTce())
+      .catch(() => {
+        window.OlymposApp?.showToast?.('Não foi possível abrir a auditoria preventiva da folha.', true);
+      });
+  });
   bindBtn('btnExportarServidoresCsv', exportarCsv);
   bindBtn('btnExportarServidoresJson', exportarJson);
   bindBtn('btnImprimirServidores', () => window.print());

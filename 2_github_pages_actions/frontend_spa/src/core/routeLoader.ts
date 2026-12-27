@@ -33,7 +33,8 @@ const ROUTE_IMPORTERS: Record<string, () => Promise<RouteModule>> = {
   'oraculo':             () => import('../modules/oraculo'),
   'processos-seletivos': () => import('../modules/processos-seletivos'),
   'mural':               () => import('../modules/mural'),
-  'chat':                () => import('../modules/chat')
+  'chat':                () => import('../modules/chat'),
+  'verificar-ato':       () => import('../modules/verificar-ato')
 };
 
 const MODAL_IMPORTERS: Record<string, { id: string; loader: () => Promise<{ default: string }> }> = {

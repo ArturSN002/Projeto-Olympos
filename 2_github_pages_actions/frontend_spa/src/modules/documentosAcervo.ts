@@ -17,6 +17,7 @@ export interface DocumentoEmitidoRow {
   tipo: 'OFICIO' | 'PORTARIA';
   subcategoria: string;
   pasta_drive_id: string;
+  orgao_emissor?: string | null;
   setor_codigo?: string | null;
   sigla_setor?: string | null;
   numero: number | null;
@@ -55,6 +56,7 @@ interface AcervoInstanceState {
   subcategoria: string;
   setorFiltro: string;
   supportsSetorCols: boolean;
+  supportsOrgaoCols: boolean;
   mesFiltro: string;
   sortBy: AcervoSortKey;
   loading: boolean;
@@ -410,6 +412,28 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
         } else if (url && navigator.clipboard) {
           navigator.clipboard.writeText(url).catch(() => {});
         }
+        return;
+      }
+
+      const signBtn = target?.closest?.('.acervo-btn-assinar-ato') as HTMLButtonElement | null;
+      if (signBtn && !signBtn.disabled) {
+        const rawId = signBtn.getAttribute('data-sign-doc-id') || '';
+        const doc = st.items.find((d) => String(d.id) === rawId);
+        if (doc) {
+          void import('./documentos/assinaturaVerificavelBridge')
+            .then((mod) =>
+              mod.abrirDialogoAssinarAto({
+                id: String(doc.id),
+                tipo: doc.tipo,
+                orgao_emissor: doc.orgao_emissor ?? null,
+                setor_codigo: doc.setor_codigo ?? null,
+                nomeArquivo: doc.nome_arquivo,
+              }),
+            )
+            .catch(() => {
+              window.OlymposApp?.showToast?.('Não foi possível abrir o módulo de assinatura verificável.', true);
+            });
+        }
       }
     });
   }
@@ -488,6 +512,17 @@ function renderizarTabela(st: AcervoInstanceState): void {
     '<th class="text-right" style="width: 245px;">Ações</th>' +
   '</tr></thead><tbody>';
 
+  const rbacSign = (window as any).OlymposRbac;
+  const ctxSign = typeof rbacSign?.getContextoAtual === 'function' ? rbacSign.getContextoAtual() : null;
+  const isModOrGabEnc = Boolean(
+    ctxSign?.autenticado &&
+      ctxSign?.ativo !== false &&
+      (ctxSign.isModerador || (ctxSign.setorCodigo === 'GABINETE' && ctxSign.cargoSetor === 'ENCARREGADO')),
+  );
+  const permSignTipo = st.config.tipo === 'PORTARIA' ? 'portarias.emitir_lote' : 'oficios.emitir';
+  const showSignAction =
+    isModOrGabEnc && (Boolean(ctxSign?.isModerador) || Boolean(rbacSign?.temPermissao?.(permSignTipo)));
+
   for (const row of st.items) {
     const numFmt = row.numero !== null && row.numero !== undefined
       ? `${String(row.numero).padStart(3, '0')}/${row.ano || 2026}`
@@ -512,6 +547,15 @@ function renderizarTabela(st: AcervoInstanceState): void {
     const detalheSec = [row.destinatario_ou_servidor, row.assunto_ou_titulo]
       .filter((v) => Boolean(v && String(v).trim()))
       .join(' • ');
+    const elegAssinatura =
+      Boolean(row.id) &&
+      String(row.orgao_emissor || '').trim().toUpperCase() === 'SMEB' &&
+      String(row.setor_codigo || '').trim().toUpperCase() === 'GABINETE';
+    const signTitle = elegAssinatura
+      ? 'Assinar PDF final com chave ECDSA P-256 (exige MFA AAL2)'
+      : !row.orgao_emissor || !row.setor_codigo
+        ? 'Assinatura indisponível: metadados orgao_emissor/setor_codigo ausentes na consulta.'
+        : 'Piloto restrito a atos da SMEB emitidos pelo setor GABINETE.';
 
     html += '<tr>' +
       `<td data-label="Nº / Ano"><code>${esc(numFmt)}</code></td>` +
@@ -527,6 +571,7 @@ function renderizarTabela(st: AcervoInstanceState): void {
           (docsUrl ? `<a href="${esc(docsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">${esc(openLabel)}</a>` : '') +
           (pdfUrl && pdfUrl !== docsUrl ? `<a href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">${isGdoc ? 'PDF' : 'Baixar'}</a>` : '') +
           (docsUrl ? `<button type="button" class="btn btn-ghost btn-sm" data-copy-doc-url="${esc(docsUrl)}" data-copy-doc-label="${esc(row.nome_arquivo)}">Copiar Link</button>` : '') +
+          (showSignAction ? `<button type="button" class="btn btn-primary btn-sm acervo-btn-assinar-ato" data-sign-doc-id="${esc(String(row.id))}" title="${esc(signTitle)}"${elegAssinatura ? '' : ' disabled'}>Assinar PDF</button>` : '') +
         '</div>' +
       '</td>' +
     '</tr>';
@@ -608,9 +653,12 @@ async function consultarDocumentos(st: AcervoInstanceState): Promise<void> {
     const from = (st.page - 1) * st.pageSize;
     const to = from + st.pageSize - 1;
 
-    const selectCols = st.supportsSetorCols
-      ? 'id,drive_file_id,tipo,subcategoria,pasta_drive_id,setor_codigo,sigla_setor,numero,ano,nome_arquivo,assunto_ou_titulo,destinatario_ou_servidor,mime_type,drive_url,pdf_export_url,criado_em,modificado_em,sincronizado_em'
-      : 'id,drive_file_id,tipo,subcategoria,pasta_drive_id,numero,ano,nome_arquivo,assunto_ou_titulo,destinatario_ou_servidor,mime_type,drive_url,pdf_export_url,criado_em,modificado_em,sincronizado_em';
+    const baseCols = 'id,drive_file_id,tipo,subcategoria,pasta_drive_id,numero,ano,nome_arquivo,assunto_ou_titulo,destinatario_ou_servidor,mime_type,drive_url,pdf_export_url,criado_em,modificado_em,sincronizado_em';
+    const extraCols = [
+      st.supportsOrgaoCols ? 'orgao_emissor' : '',
+      st.supportsSetorCols ? 'setor_codigo,sigla_setor' : '',
+    ].filter(Boolean).join(',');
+    const selectCols = extraCols ? `${baseCols},${extraCols}` : baseCols;
 
     let query = client
       .from('documentos_emitidos')
@@ -680,7 +728,13 @@ async function consultarDocumentos(st: AcervoInstanceState): Promise<void> {
     }
 
     const { data, error, count } = await query.range(from, to);
-    if (error && st.supportsSetorCols && (error.code === '42703' || String(error.message || '').includes('setor_codigo'))) {
+    const errMsgStr = String(error?.message || '');
+    if (error && st.supportsOrgaoCols && (error.code === '42703' || errMsgStr.includes('orgao_emissor'))) {
+      st.supportsOrgaoCols = false;
+      await consultarDocumentos(st);
+      return;
+    }
+    if (error && st.supportsSetorCols && (error.code === '42703' || errMsgStr.includes('setor_codigo'))) {
       st.supportsSetorCols = false;
       await consultarDocumentos(st);
       return;
@@ -762,6 +816,7 @@ export function mountDocumentosAcervo(config: AcervoMountConfig): void {
       subcategoria: 'TODAS',
       setorFiltro: 'TODOS',
       supportsSetorCols: true,
+      supportsOrgaoCols: true,
       mesFiltro: '',
       sortBy: 'data_desc',
       loading: false,

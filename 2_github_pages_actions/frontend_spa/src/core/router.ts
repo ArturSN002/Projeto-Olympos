@@ -4,7 +4,7 @@
 import { defineImmutableGlobal } from './consoleSecurity';
 import { definirMenuMovel } from './navigationShell';
 import { runViewTransition } from './viewTransition';
-export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes'];
+export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes', 'verificar-ato'];
 
 export interface PageMeta {
   eyebrow: string;
@@ -154,6 +154,12 @@ export const PAGES: Record<string, PageMeta> = {
     title: 'Ajustes',
     subtitle: 'Confira a conexão, personalize a aparência e gerencie os recursos disponíveis para o seu perfil.',
     category: 'sistema'
+  },
+  'verificar-ato': {
+    eyebrow: 'Consulta pública · SMEB Ceará-Mirim',
+    title: 'Verificar autenticidade de ato',
+    subtitle: 'Confira o registro oficial e a integridade do arquivo PDF localmente no seu dispositivo.',
+    category: 'atos'
   }
 };
 
@@ -297,7 +303,7 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     document.body.classList.toggle('hub-module', pageId !== 'visao-geral' && pageId !== 'kiosk');
   }
   let nextHash = '#' + pageId;
-  if (pageId === 'certificados' || pageId === 'inventario') {
+  if (pageId === 'certificados' || pageId === 'inventario' || pageId === 'verificar-ato') {
     nextHash += preservedQuery;
   } else if (pageId === 'configuracoes' && targetSubtab && targetSubtab !== 'conexao') {
     nextHash += '?tab=' + encodeURIComponent(targetSubtab);

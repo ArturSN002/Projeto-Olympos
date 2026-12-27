@@ -1,0 +1,43 @@
+<section class="page-view hidden hub-workspace" aria-labelledby="pageHeaderTitle" id="page-verificar-ato">
+  <div class="surface-card f18-stack">
+    <div class="f18-guardrail-banner" role="note">
+      <span><strong>Consulta pública sem login:</strong> a conferência de arquivos PDF acontece localmente no seu navegador via SHA-256. Nenhum documento é enviado ao servidor.</span>
+    </div>
+
+    <section class="f18-section-card" aria-labelledby="f18VerifSec1">
+      <div class="f18-section-head">
+        <h3 id="f18VerifSec1">Verificar autenticidade de ato institucional</h3>
+        <span class="f18-badge f18-badge--info">SMEB · Ceará-Mirim</span>
+      </div>
+
+      <form id="formF18VerificarAto" class="f18-stack">
+        <div class="f18-form-grid">
+          <div class="f18-field">
+            <label for="f18VerifCodigoInput">Código de verificação (UUID do QR Code)</label>
+            <input id="f18VerifCodigoInput" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" />
+          </div>
+          <div class="f18-field">
+            <label for="f18VerifPdfInput">Ou selecione o PDF original (opcional para conferir bytes)</label>
+            <input id="f18VerifPdfInput" type="file" accept="application/pdf,.pdf" />
+          </div>
+        </div>
+        <div id="f18VerifHashLocalInfo" class="f18-mono f18-muted"></div>
+        <div class="f18-actions-row">
+          <button type="submit" id="btnF18VerificarAto" class="btn btn-primary btn-sm">Verificar ato</button>
+          <button type="button" id="btnF18LimparVerificacao" class="btn btn-ghost btn-sm">Limpar</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="f18VerifStatusBanner" class="f18-status-banner hidden" role="status" aria-live="polite"></div>
+
+    <section id="f18VerifResultadoCard" class="f18-verdict-card hidden" aria-live="polite">
+      <div class="f18-section-head">
+        <h3 id="f18VerifVereditoTitulo" style="margin:0;"></h3>
+        <span id="f18VerifEstadoBadge" class="f18-badge"></span>
+      </div>
+      <p id="f18VerifVereditoDesc" style="margin:0;"></p>
+      <dl id="f18VerifMetaDl" class="f18-meta-dl"></dl>
+    </section>
+  </div>
+</section>
