@@ -1,10 +1,24 @@
 /**
  * Hub Olympos V5.9 — Orquestrador Modular: Escolas, CEIs e Instituições de Ceará-Mirim
  */
+import { closeModal, openModal } from '../../core/modalManager';
 import {
+  consultarVitrineRedeEscolarPublica,
+  formatarEtapaVitrine,
+  formatarPoloProvisorioVitrine,
+  montarHrefEmail,
+  montarHrefTelefone,
+  type VitrineEscolaPublica
+} from '../f20Contratos';
+import {
+  definirEscolasPublicasVitrine,
+  escapeHtml,
   escolasState,
   estaEmCearaMirim,
   garantirBancoInicial,
+  isModoInternoEscolas,
+  limparArmazenamentoInternoEscolas,
+  limparEscolasPublicasVitrine,
   normalizarCategoriaInstitucional,
   obterCorPorCategoria,
   obterCorPorRedeECategoria,
@@ -46,14 +60,88 @@ interface BoundElement extends HTMLElement {
 }
 
 let observerEscolas: MutationObserver | null = null;
+let cargaEscolasSeq = 0;
+let cargaEscolasAbort: AbortController | null = null;
+let retryVitrineTimer: number | null = null;
+let vitrinePublicaPorInep = new Map<string, VitrineEscolaPublica>();
+let authListenerBoundEscolas = false;
+
+function pararRetryVitrine(): void {
+  if (retryVitrineTimer !== null) {
+    window.clearInterval(retryVitrineTimer);
+    retryVitrineTimer = null;
+  }
+}
+
+function setBannerVitrineEscolas(
+  texto: string,
+  tom: 'info' | 'ok' | 'warn' | 'error' = 'info',
+  opcoes?: { alerta?: boolean; onRetry?: () => void; retryLabel?: string; retryDisabled?: boolean }
+): void {
+  const el = document.getElementById('escolasVitrineStatusBanner');
+  if (!el) return;
+  if (!texto) {
+    el.className = 'f20-status-banner hidden';
+    el.replaceChildren();
+    el.setAttribute('role', 'status');
+    return;
+  }
+  el.className = `f20-status-banner${tom !== 'info' ? ` is-${tom}` : ''}`;
+  el.setAttribute('role', opcoes?.alerta ? 'alert' : 'status');
+  el.innerHTML = '';
+  const span = document.createElement('span');
+  span.textContent = texto;
+  el.appendChild(span);
+  if (opcoes?.onRetry) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnEscolasVitrineRetry';
+    btn.className = 'btn btn-primary btn-sm';
+    btn.textContent = opcoes.retryLabel || 'Tentar novamente';
+    btn.disabled = Boolean(opcoes.retryDisabled);
+    btn.addEventListener('click', opcoes.onRetry);
+    el.appendChild(btn);
+  }
+}
+
+function adaptEscolaVitrineParaCatalogo(v: VitrineEscolaPublica): Record<string, any> {
+  const segs =
+    Array.isArray(v.etapas_ofertadas) && v.etapas_ofertadas.length > 0
+      ? v.etapas_ofertadas.map((et) => formatarEtapaVitrine(et))
+      : [];
+  return {
+    id: `inep_${v.inep}`,
+    inep: v.inep,
+    nome: v.nome,
+    categoria: v.categoria || 'Escola',
+    rede: 'Municipal',
+    zona: v.zona || 'Urbana',
+    bairroDistrito: v.bairro_distrito || '',
+    poloTerritorial: v.polo_territorial || '',
+    endereco: v.endereco || '',
+    lat: v.latitude,
+    lng: v.longitude,
+    segmentos: segs,
+    turnos: v.turnos || [],
+    etapasOfertadas: v.etapas_ofertadas || [],
+    horarioAtendimentoSecretaria: v.horario_atendimento_secretaria || '',
+    telefoneInstitucionalPublico: v.telefone_institucional_publico || '',
+    emailInstitucionalPublico: v.email_institucional_publico || '',
+    status: 'ATIVA',
+    diretor: '',
+    telefone: '',
+  };
+}
 
 function renderizarInterface(): void {
   renderizarKpis();
   renderizarMarcadores();
   renderizarTabela();
-  const escolasAtual = obterEscolas();
-  if (escolasAtual.length > 0) {
-    void window.OlymposOfflineCache?.saveOfflineSnapshot('escolas', escolasAtual);
+  if (isModoInternoEscolas()) {
+    const escolasAtual = obterEscolas();
+    if (escolasAtual.length > 0) {
+      void window.OlymposOfflineCache?.saveOfflineSnapshot('escolas', escolasAtual);
+    }
   }
 }
 
@@ -70,7 +158,8 @@ function sincronizarCamadasBiEscolas(): void {
   if (!root) return;
   if (!podeLerIndicadoresBi()) {
     root.classList.add('hidden');
-    root.replaceChildren();
+    if (typeof root.replaceChildren === 'function') root.replaceChildren();
+    else root.innerHTML = '';
     return;
   }
   void import('./mapaCamadasPedagogicas').then((mod) => {
@@ -80,6 +169,7 @@ function sincronizarCamadasBiEscolas(): void {
 
 function atualizarPermissoesMapa(): void {
   const canEdit = podeEditar();
+  const modoInterno = isModoInternoEscolas();
   ['btnNovaEscola', 'btnImportarEscolasJson', 'btnRestaurarEscolasPadrao', 'escolasCoordLiveDisplay'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -87,51 +177,146 @@ function atualizarPermissoesMapa(): void {
     el.style.display = canEdit ? '' : 'none';
     el.setAttribute('aria-hidden', canEdit ? 'false' : 'true');
   });
+  const maisAcoes = document.getElementById('escolasMaisAcoesMenu');
+  if (maisAcoes) maisAcoes.classList.toggle('hidden', !modoInterno);
   if (!canEdit) fecharModal();
   sincronizarCamadasBiEscolas();
   if (mapaPronto()) renderizarMarcadores();
   if (document.getElementById('tabelaEscolasBody')) renderizarTabela();
 }
 
-function sincronizarInicialComSupabase(): void {
-  if (escolasState.supabaseInicialCarregado) return;
+function cancelarCargaEscolas(): void {
+  cargaEscolasSeq++;
+  pararRetryVitrine();
+  if (cargaEscolasAbort) {
+    cargaEscolasAbort.abort();
+    cargaEscolasAbort = null;
+  }
+}
+
+function iniciarContagemRetryVitrine(segundos: number, msgBase: string): void {
+  pararRetryVitrine();
+  let restante = Math.max(1, segundos);
+  const atualizar = () => {
+    if (restante <= 0) {
+      pararRetryVitrine();
+      setBannerVitrineEscolas('Limite temporário encerrado. Você já pode tentar novamente.', 'warn', {
+        alerta: false,
+        retryLabel: 'Tentar novamente',
+        onRetry: () => void carregarCatalogoEscolas(true),
+      });
+      return;
+    }
+    setBannerVitrineEscolas(`${msgBase} (${restante}s restantes)`, 'warn', {
+      alerta: true,
+      retryDisabled: true,
+      retryLabel: `Aguardar (${restante}s)`,
+      onRetry: () => void carregarCatalogoEscolas(true),
+    });
+    restante--;
+  };
+  atualizar();
+  retryVitrineTimer = window.setInterval(atualizar, 1000);
+}
+
+async function carregarVitrinePublicaEscolas(): Promise<void> {
+  cancelarCargaEscolas();
+  const seq = cargaEscolasSeq;
+  const ctrl = new AbortController();
+  cargaEscolasAbort = ctrl;
+
+  vitrinePublicaPorInep = new Map();
+  limparEscolasPublicasVitrine();
+  renderizarInterface();
+  setBannerVitrineEscolas('Consultando vitrine pública da rede escolar...', 'info');
+
+  const res = await consultarVitrineRedeEscolarPublica({ signal: ctrl.signal });
+  if (seq !== cargaEscolasSeq || isModoInternoEscolas()) return;
+  cargaEscolasAbort = null;
+
+  if (!res.ok) {
+    if (res.abortado) return;
+    vitrinePublicaPorInep = new Map();
+    limparEscolasPublicasVitrine();
+    renderizarInterface();
+    if (res.status === 429) {
+      iniciarContagemRetryVitrine(
+        res.retryAfterSeconds || 60,
+        'Limite de consultas da vitrine pública atingido. Aguarde para tentar novamente.',
+      );
+      return;
+    }
+    setBannerVitrineEscolas(res.mensagem, 'error', {
+      alerta: true,
+      onRetry: () => void carregarCatalogoEscolas(true),
+    });
+    return;
+  }
+
+  const mapa = new Map<string, VitrineEscolaPublica>();
+  for (const esc of res.dados.escolas) mapa.set(esc.inep, esc);
+  vitrinePublicaPorInep = mapa;
+  definirEscolasPublicasVitrine(res.dados.escolas.map(adaptEscolaVitrineParaCatalogo));
+  renderizarInterface();
+
+  if (res.dados.escolas.length === 0) {
+    setBannerVitrineEscolas(
+      'Nenhuma unidade escolar homologada publicada na vitrine pública neste momento.',
+      'warn',
+    );
+  } else {
+    setBannerVitrineEscolas('', 'info');
+  }
+}
+
+async function carregarCatalogoEscolas(forcar = false): Promise<void> {
+  if (!isModoInternoEscolas()) {
+    if (!forcar && escolasState.supabaseInicialCarregado) return;
+    escolasState.supabaseInicialCarregado = true;
+    await carregarVitrinePublicaEscolas();
+    return;
+  }
+
+  if (!forcar && escolasState.supabaseInicialCarregado) return;
+  escolasState.supabaseInicialCarregado = true;
+  cancelarCargaEscolas();
+  setBannerVitrineEscolas('', 'info');
+  garantirBancoInicial();
+
   if (!window.OlymposSupabase || typeof window.OlymposSupabase.carregarEscolas !== 'function') return;
 
-  escolasState.supabaseInicialCarregado = true;
+  const seq = cargaEscolasSeq;
   try {
-    const promessa = window.OlymposSupabase.carregarEscolas();
-    if (promessa && typeof promessa.then === 'function') {
-      promessa
-        .then(async (listaRemota: any[]) => {
-          if (Array.isArray(listaRemota) && listaRemota.length > 0) {
-            const listaSanitizada = listaRemota.map(sanitizarRegistroEscola);
-            salvarEscolas(listaSanitizada);
-            void window.OlymposOfflineCache?.saveOfflineSnapshot('escolas', listaSanitizada);
-            window.OlymposPwa?.updateOfflineBanner?.();
-            renderizarInterface();
-          } else if (obterEscolas().length === 0) {
-            const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('escolas');
-            if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
-              salvarEscolas(snap.items.map(sanitizarRegistroEscola));
-              renderizarInterface();
-            }
-            window.OlymposPwa?.updateOfflineBanner?.();
-          }
-        })
-        .catch(async (err: unknown) => {
-          console.warn('[EscolasView] Falha ao sincronizar catálogo inicial do Supabase:', err);
-          if (obterEscolas().length === 0) {
-            const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('escolas');
-            if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
-              salvarEscolas(snap.items.map(sanitizarRegistroEscola));
-              renderizarInterface();
-            }
-          }
-          window.OlymposPwa?.updateOfflineBanner?.();
-        });
+    const listaRemota = await window.OlymposSupabase.carregarEscolas();
+    if (seq !== cargaEscolasSeq || !isModoInternoEscolas()) return;
+
+    if (Array.isArray(listaRemota) && listaRemota.length > 0) {
+      const listaSanitizada = listaRemota.map(sanitizarRegistroEscola);
+      salvarEscolas(listaSanitizada);
+      void window.OlymposOfflineCache?.saveOfflineSnapshot('escolas', listaSanitizada);
+      window.OlymposPwa?.updateOfflineBanner?.();
+      renderizarInterface();
+    } else if (obterEscolas().length === 0) {
+      const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('escolas');
+      if (seq !== cargaEscolasSeq || !isModoInternoEscolas()) return;
+      if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
+        salvarEscolas(snap.items.map(sanitizarRegistroEscola));
+        renderizarInterface();
+      }
+      window.OlymposPwa?.updateOfflineBanner?.();
     }
-  } catch (eSync) {
-    console.warn('[EscolasView] Exceção ao disparar carga inicial do Supabase:', eSync);
+  } catch (err) {
+    if (seq !== cargaEscolasSeq || !isModoInternoEscolas()) return;
+    console.warn('[EscolasView] Falha ao sincronizar catálogo inicial do Supabase:', err);
+    if (obterEscolas().length === 0) {
+      const snap = await window.OlymposOfflineCache?.loadOfflineSnapshot('escolas');
+      if (seq !== cargaEscolasSeq || !isModoInternoEscolas()) return;
+      if (snap && Array.isArray(snap.items) && snap.items.length > 0) {
+        salvarEscolas(snap.items.map(sanitizarRegistroEscola));
+        renderizarInterface();
+      }
+    }
+    window.OlymposPwa?.updateOfflineBanner?.();
   }
 }
 
@@ -142,10 +327,83 @@ function observarVisibilidadePagina(): void {
   observerEscolas = new MutationObserver(() => {
     if (!pageEscolas.classList.contains('hidden')) {
       setTimeout(() => invalidarTamanhoMapa(), 120);
-      sincronizarInicialComSupabase();
+      void carregarCatalogoEscolas(false);
     }
   });
   observerEscolas.observe(pageEscolas, { attributes: true, attributeFilter: ['class', 'style'] });
+}
+
+function fecharFichaPublicaDialog(): void {
+  const dlg = document.getElementById('escolasFichaPublicaDialog') as HTMLDialogElement | null;
+  if (dlg) closeModal(dlg);
+}
+
+function abrirFichaPublica(inepRaw: string): void {
+  const inep = String(inepRaw || '').trim();
+  const esc = vitrinePublicaPorInep.get(inep);
+  if (!esc) {
+    window.OlymposApp?.showToast?.('Ficha pública indisponível para esta unidade.', true);
+    return;
+  }
+
+  let dlg = document.getElementById('escolasFichaPublicaDialog') as HTMLDialogElement | null;
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'escolasFichaPublicaDialog';
+    dlg.className = 'olympos-native-dialog';
+    dlg.setAttribute('closedby', 'any');
+    dlg.setAttribute('aria-labelledby', 'escolasFichaPublicaTitulo');
+    dlg.innerHTML =
+      '<div class="modal-card f20-shell" style="max-width:620px;width:100%;">' +
+        '<div class="f20-context-bar">' +
+          '<div>' +
+            '<span class="modal-context">Ficha pública · Vitrine SMEB</span>' +
+            '<h3 id="escolasFichaPublicaTitulo" style="margin:0.2rem 0 0;"></h3>' +
+          '</div>' +
+          '<button type="button" id="btnFecharEscolasFichaPublica" class="icon-capsule-btn" aria-label="Fechar ficha pública">×</button>' +
+        '</div>' +
+        '<div id="escolasFichaPublicaBody" style="display:grid;gap:0.75rem;"></div>' +
+      '</div>';
+    (document.getElementById('modal-root') || document.body).appendChild(dlg);
+    dlg.querySelector('#btnFecharEscolasFichaPublica')?.addEventListener('click', fecharFichaPublicaDialog);
+  }
+
+  const titulo = dlg.querySelector('#escolasFichaPublicaTitulo');
+  const body = dlg.querySelector('#escolasFichaPublicaBody');
+  if (titulo) titulo.textContent = esc.nome;
+  if (body) {
+    const hrefTel = montarHrefTelefone(esc.telefone_institucional_publico);
+    const hrefEmail = montarHrefEmail(esc.email_institucional_publico);
+    const contatosHtml =
+      hrefTel || hrefEmail
+        ? '<div class="f20-contact-list">' +
+            (hrefTel ? `<a href="${escapeHtml(hrefTel)}" class="f20-contact-link">Ligar: ${escapeHtml(esc.telefone_institucional_publico)}</a>` : '') +
+            (hrefEmail ? `<a href="${escapeHtml(hrefEmail)}" class="f20-contact-link">E-mail: ${escapeHtml(esc.email_institucional_publico)}</a>` : '') +
+          '</div>'
+        : '';
+    const etapasTxt = esc.etapas_ofertadas.length > 0 ? esc.etapas_ofertadas.map(formatarEtapaVitrine).join(', ') : 'Não informado';
+    const turnosTxt = esc.turnos.length > 0 ? esc.turnos.join(', ') : 'Não informado';
+
+    body.innerHTML =
+      `<div class="f20-card-meta">` +
+        `<span class="f20-badge f20-badge--info f20-mono">INEP ${escapeHtml(esc.inep)}</span>` +
+        `<span class="f20-badge f20-badge--neutral">${escapeHtml(esc.categoria || 'Escola')}</span>` +
+        `<span class="f20-badge f20-badge--neutral">${escapeHtml(esc.zona || 'Urbana')}</span>` +
+        `<span class="f20-badge f20-badge--warn">${escapeHtml(formatarPoloProvisorioVitrine(esc.polo_territorial))}</span>` +
+      `</div>` +
+      `<dl class="f20-detail-dl">` +
+        `<div><dt>Bairro / Distrito</dt><dd>${escapeHtml(esc.bairro_distrito || 'Não informado')}</dd></div>` +
+        `<div><dt>Endereço</dt><dd>${escapeHtml(esc.endereco || 'Não informado')}</dd></div>` +
+        `<div><dt>Etapas ofertadas</dt><dd>${escapeHtml(etapasTxt)}</dd></div>` +
+        `<div><dt>Turnos</dt><dd>${escapeHtml(turnosTxt)}</dd></div>` +
+        (esc.horario_atendimento_secretaria
+          ? `<div><dt>Atendimento da secretaria</dt><dd>${escapeHtml(esc.horario_atendimento_secretaria)}</dd></div>`
+          : '') +
+      `</dl>` +
+      contatosHtml;
+  }
+
+  openModal(dlg);
 }
 
 function bindEvents(): void {
@@ -302,9 +560,29 @@ function bindEvents(): void {
   });
 
   window.addEventListener('resize', () => invalidarTamanhoMapa());
-  window.addEventListener('olympos:auth-changed', () => {
-    sincronizarCamadasBiEscolas();
-  });
+  if (!authListenerBoundEscolas) {
+    authListenerBoundEscolas = true;
+    window.addEventListener('olympos:auth-changed', () => {
+      cancelarCargaEscolas();
+      fecharFichaPublicaDialog();
+      const drawer360 = document.getElementById('fichaEscola360Drawer') as HTMLDialogElement | null;
+      if (drawer360) closeModal(drawer360);
+      vitrinePublicaPorInep = new Map();
+      limparEscolasPublicasVitrine();
+      if (!isModoInternoEscolas()) {
+        limparArmazenamentoInternoEscolas();
+        void window.OlymposOfflineCache?.clearOfflineSnapshot?.('escolas');
+      }
+      escolasState.supabaseInicialCarregado = false;
+      escolasState.paginaTabelaAtual = 1;
+      atualizarPermissoesMapa();
+      renderizarInterface();
+      const pageEscolas = document.getElementById('page-escolas');
+      if (pageEscolas && !pageEscolas.classList.contains('hidden')) {
+        void carregarCatalogoEscolas(true);
+      }
+    });
+  }
 }
 
 function init(): void {
@@ -313,13 +591,15 @@ function init(): void {
     filtros.open = !window.matchMedia('(max-width: 760px)').matches;
     filtros.dataset.inicializado = 'true';
   }
-  garantirBancoInicial();
+  if (isModoInternoEscolas()) {
+    garantirBancoInicial();
+  }
   bindEvents();
   inicializarMapa(validarCoordenadasForm);
   atualizarPermissoesMapa();
   renderizarInterface();
   observarVisibilidadePagina();
-  sincronizarInicialComSupabase();
+  void carregarCatalogoEscolas(false);
 }
 
 function setFiltroRede(rede: string): void {
@@ -379,6 +659,7 @@ async function abrirFicha360(
 export const escolasView = {
   init,
   abrirFicha360,
+  abrirFichaPublica,
   abrirModalCadastro,
   abrirModalEdicao,
   fecharModal,

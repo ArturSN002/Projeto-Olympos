@@ -7,7 +7,7 @@ import { closeModal, openModal } from './modalManager';
 import { getJwtToken } from '../services/supabaseClient';
 import { clearAllModuleFilters } from './filterState';
 
-export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes', 'verificar-ato'];
+export const PUBLIC_PAGES = ['visao-geral', 'comunidade', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes', 'verificar-ato'];
 
 const LEGACY_TAB_MAP: Record<string, string[]> = {
   'tab-apolo': ['visao-geral', 'oficios', 'personas', 'busca'],
@@ -19,26 +19,26 @@ const LEGACY_TAB_MAP: Record<string, string[]> = {
 
 export const RBAC_TAB_PERMISSIONS: Record<string, string[]> = {
   MODERADOR: [
-    'visao-geral', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
+    'visao-geral', 'comunidade', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
     'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'transporte', 'chamados',
     'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'auditoria', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   ADMIN_GABINETE: [
-    'visao-geral', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
+    'visao-geral', 'comunidade', 'oficios', 'portarias', 'licencas', 'certificados', 'relatorios',
     'diario-oficial', 'papiro-cadmo', 'servidores', 'escolas', 'inventario', 'transporte', 'chamados',
     'pendencias', 'personas', 'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   RH_COMISSAO: [
-    'visao-geral', 'oficios', 'relatorios',
+    'visao-geral', 'comunidade', 'oficios', 'relatorios',
     'diario-oficial', 'papiro-cadmo', 'servidores', 'chamados', 'pendencias', 'personas',
     'busca', 'oraculo', 'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   PEDAGOGICO_EVENTOS: [
-    'visao-geral', 'oficios', 'certificados', 'relatorios', 'servidores', 'chamados', 'pendencias',
+    'visao-geral', 'comunidade', 'oficios', 'certificados', 'relatorios', 'servidores', 'chamados', 'pendencias',
     'personas', 'busca', 'oraculo', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ],
   JURIDICO: [
-    'visao-geral', 'oficios', 'relatorios', 'diario-oficial',
+    'visao-geral', 'comunidade', 'oficios', 'relatorios', 'diario-oficial',
     'papiro-cadmo', 'servidores', 'chamados', 'pendencias', 'personas', 'busca', 'oraculo',
     'processos-seletivos', 'pss', 'mural', 'chat', 'kiosk', 'configuracoes', 'verificar-ato'
   ]
@@ -474,6 +474,21 @@ export function aplicarModoVisitanteNaInterface(): void {
 
   const modalLogin = document.getElementById('loginScreen');
   if (modalLogin) closeModal(modalLogin);
+
+  // Limpa imediatamente o cache interno de escolas ao sair / entrar em modo visitante (B9.1 / F20.1)
+  try {
+    localStorage.removeItem('olympos_escolas_municipais');
+    localStorage.removeItem('olympos_escolas_ceara_mirim_v1');
+    localStorage.removeItem('olympos_escolas_ceara_mirim');
+  } catch {
+    // ignore
+  }
+  try {
+    (window as any).BANCO_SEMENTE_ESCOLAS = undefined;
+  } catch {
+    // ignore
+  }
+  void window.OlymposOfflineCache?.clearOfflineSnapshot?.('escolas');
 
   aplicarControleAcessoModularEDrive(null, PUBLIC_PAGES);
 

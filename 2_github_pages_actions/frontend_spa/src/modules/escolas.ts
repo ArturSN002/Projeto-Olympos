@@ -1,3 +1,4 @@
+import '../styles/f20Vitrine.css';
 import escolasHtml from '../templates/pages/escolas.html?raw';
 import escolasModalsHtml from '../templates/modals/escolasModals.html?raw';
 import { loadMapStack } from '../core/lazyLibs';
@@ -10,9 +11,11 @@ export const modalTemplates = [
 ];
 
 export async function mount(): Promise<void> {
-  // O catálogo também deve funcionar quando o provedor do mapa estiver indisponível.
+  const temSessao = Boolean(window.OlymposApp?.getSession?.()?.perfil);
+  // O catálogo público consulta exclusivamente a Edge rede-escolar-publica (B9.1 / F20.1).
+  // A semente interna só é carregada para sessões autenticadas.
   await Promise.all([
-    ensureEscolasSeedData(),
+    temSessao ? ensureEscolasSeedData() : Promise.resolve([]),
     loadMapStack().catch(() => {
       const map = document.querySelector('#page-escolas .escola-map-outer');
       if (!map || window.L) return;

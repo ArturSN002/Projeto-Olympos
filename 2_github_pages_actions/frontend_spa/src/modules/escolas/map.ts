@@ -3,12 +3,18 @@
  */
 import {
   escapeHtml,
+  isModoInternoEscolas,
   normalizarCategoriaInstitucional,
   normalizarSegmentosDeCategoria,
   obterEscolasFiltradas,
   obterIconeEscola,
   podeEditar
 } from './list';
+import {
+  formatarPoloProvisorioVitrine,
+  montarHrefEmail,
+  montarHrefTelefone
+} from '../f20Contratos';
 
 export type ProvedorCamadaBiMapa = (escola: Record<string, any>) => {
   iconHtml?: string;
@@ -215,20 +221,39 @@ export function renderizarMarcadores(): void {
         `<button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.excluirEscola('${escapeHtml(escola.id)}')">${icTrash} Excluir</button>`
       : '';
 
+    const modoInterno = isModoInternoEscolas();
     const diretorNome = String(escola.diretor || '').trim() || 'Não informado';
+    const telPublico = !modoInterno ? String(escola.telefoneInstitucionalPublico || '').trim() : '';
+    const emailPublico = !modoInterno ? String(escola.emailInstitucionalPublico || '').trim() : '';
+    const hrefTel = telPublico ? montarHrefTelefone(telPublico) : null;
+    const hrefEmail = emailPublico ? montarHrefEmail(emailPublico) : null;
+    const poloTxt = !modoInterno && escola.poloTerritorial ? formatarPoloProvisorioVitrine(String(escola.poloTerritorial)) : '';
+    const horarioTxt = !modoInterno ? String(escola.horarioAtendimentoSecretaria || '').trim() : '';
+
+    const fichaBtnHtml = modoInterno
+      ? `<button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>`
+      : `<button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.abrirFichaPublica('${escapeHtml(escola.inep || '')}')">Ficha pública</button>`;
+
+    const popupContatoHtml = modoInterno
+      ? `<div class="escola-popup-detail escola-popup-diretor">${icUser} <strong>Gestor(a) / Diretor(a):</strong> ${escapeHtml(diretorNome)}</div>` +
+        (escola.telefone ? `<div class="escola-popup-detail">Tel: ${escapeHtml(escola.telefone)}</div>` : '')
+      : (poloTxt ? `<div class="escola-popup-detail"><strong>Polo:</strong> ${escapeHtml(poloTxt)}</div>` : '') +
+        (horarioTxt ? `<div class="escola-popup-detail"><strong>Secretaria:</strong> ${escapeHtml(horarioTxt)}</div>` : '') +
+        (hrefTel ? `<div class="escola-popup-detail"><a href="${escapeHtml(hrefTel)}" class="f20-contact-link">Ligar: ${escapeHtml(telPublico)}</a></div>` : '') +
+        (hrefEmail ? `<div class="escola-popup-detail"><a href="${escapeHtml(hrefEmail)}" class="f20-contact-link">E-mail: ${escapeHtml(emailPublico)}</a></div>` : '');
+
     const popupHtml =
       '<div class="cadmo-map-popup escola-map-popup">' +
         `<div class="escola-popup-header"><span class="pill-badge pill-rede ${redeClass}">${escapeHtml(rede)}</span><span class="escola-popup-meta-tag">${escapeHtml(catInst)} • ${escapeHtml(escola.zona || 'Urbana')}</span></div>` +
         `<strong class="escola-popup-title">${escapeHtml(escola.nome)}</strong>` +
         `<div class="escola-popup-segmentos">${segmentosHtml}</div>` +
-        `<div class="escola-popup-detail escola-popup-diretor">${icUser} <strong>Gestor(a) / Diretor(a):</strong> ${escapeHtml(diretorNome)}</div>` +
+        popupContatoHtml +
         (escola.bairroDistrito ? `<div class="escola-popup-detail">${icPin} <strong>Bairro/Distrito:</strong> ${escapeHtml(escola.bairroDistrito)}</div>` : '') +
         (escola.endereco ? `<div class="escola-popup-address">${escapeHtml(escola.endereco)}</div>` : '') +
         (escola.inep ? `<div class="escola-popup-detail">INEP: <code>${escapeHtml(escola.inep)}</code></div>` : '') +
-        (escola.telefone ? `<div class="escola-popup-detail">Tel: ${escapeHtml(escola.telefone)}</div>` : '') +
         `<div class="escola-popup-coords">${lat.toFixed(6)}, ${lng.toFixed(6)}</div>` +
-        (biDecoracao?.popupExtraHtml || '') +
-        `<div class="escola-popup-actions"><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>${editActionsHtml}<a href="${rotaUrl}" target="_blank" rel="noopener" class="btn-map-action">${icCompass} Rota</a><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.copiarCoordenadas(${lat}, ${lng})">${icCopy} Copiar</button></div>` +
+        (modoInterno && biDecoracao?.popupExtraHtml ? biDecoracao.popupExtraHtml : '') +
+        `<div class="escola-popup-actions">${fichaBtnHtml}${editActionsHtml}<a href="${rotaUrl}" target="_blank" rel="noopener" class="btn-map-action">${icCompass} Rota</a><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.copiarCoordenadas(${lat}, ${lng})">${icCopy} Copiar</button></div>` +
       '</div>';
 
     const pixel = leafletMap.project([lat, lng], leafletMap.getZoom());

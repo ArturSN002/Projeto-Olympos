@@ -4,7 +4,7 @@
 import { defineImmutableGlobal } from './consoleSecurity';
 import { definirMenuMovel } from './navigationShell';
 import { runViewTransition } from './viewTransition';
-export const PUBLIC_PAGES = ['visao-geral', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes', 'verificar-ato'];
+export const PUBLIC_PAGES = ['visao-geral', 'comunidade', 'diario-oficial', 'escolas', 'oraculo', 'configuracoes', 'verificar-ato'];
 
 export interface PageMeta {
   eyebrow: string;
@@ -20,6 +20,12 @@ export const PAGES: Record<string, PageMeta> = {
     subtitle:
       'Painel central da Secretaria Municipal de Educação Básica de Ceará-Mirim: numeração sequencial, atalhos setoriais e indicadores operacionais.',
     category: 'gabinete'
+  },
+  comunidade: {
+    eyebrow: 'Transparência pública · SMEB Ceará-Mirim',
+    title: 'Vitrine da rede escolar',
+    subtitle: 'Consulte unidades homologadas, contatos institucionais, marcos de matrícula e cardápios vigentes.',
+    category: 'comunicacao'
   },
   oficios: {
     eyebrow: 'Redação oficial · PR/2018',
@@ -188,6 +194,7 @@ function dispararCarregamentoPagina(pageId: string): void {
   if (pageId === 'configuracoes') return;
   const map: Record<string, string> = {
     'visao-geral': 'visaoGeral',
+    comunidade: 'comunidade',
     oficios: 'oficios',
     portarias: 'portarias',
     licencas: 'licencas',

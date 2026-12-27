@@ -1,0 +1,93 @@
+        <section class="page-view hidden hub-workspace" id="page-comunidade">
+          <div class="surface-card f20-shell">
+            <div class="f20-context-bar">
+              <div>
+                <div class="f20-context-meta">
+                  <span id="comunidadeDataReferencia" class="f20-badge f20-badge--info">Referência: aguardando consulta</span>
+                  <span class="f20-badge f20-badge--warn">Agrupamento provisório</span>
+                </div>
+                <p class="f20-note">Vitrine pública com unidades, marcos e cardápios revisados pela SMEB. As atualizações e retiradas podem levar até 5 minutos para refletir devido ao cache público.</p>
+              </div>
+              <div>
+                <button type="button" id="btnComunidadeAtualizar" class="btn btn-secondary btn-sm">Atualizar dados</button>
+              </div>
+            </div>
+
+            <div id="comunidadeStatusBanner" class="f20-status-banner" role="status" aria-live="polite">
+              <span id="comunidadeStatusTexto">Consultando vitrine pública da rede escolar...</span>
+              <button type="button" id="btnComunidadeTentarNovamente" class="btn btn-primary btn-sm hidden">Tentar novamente</button>
+            </div>
+
+            <div class="f20-filters-grid" role="search" aria-label="Filtrar unidades e avisos da rede escolar">
+              <div class="f20-field">
+                <label for="comunidadeBuscaInput">Buscar unidade</label>
+                <input type="search" id="comunidadeBuscaInput" class="input-clean" placeholder="Nome, bairro ou INEP (8 dígitos)" />
+              </div>
+              <div class="f20-field">
+                <label for="comunidadeFiltroBairroSelect">Bairro / Distrito</label>
+                <select id="comunidadeFiltroBairroSelect" class="input-clean">
+                  <option value="">Todos os bairros e distritos</option>
+                </select>
+              </div>
+              <div class="f20-field">
+                <label for="comunidadeFiltroPoloSelect">Polo (Agrupamento provisório)</label>
+                <select id="comunidadeFiltroPoloSelect" class="input-clean">
+                  <option value="">Todos os agrupamentos (provisório)</option>
+                </select>
+              </div>
+              <div class="f20-field">
+                <label for="comunidadeFiltroEtapaSelect">Etapa ofertada</label>
+                <select id="comunidadeFiltroEtapaSelect" class="input-clean">
+                  <option value="">Todas as etapas</option>
+                  <option value="EDUCACAO_INFANTIL">Educação Infantil</option>
+                  <option value="ANOS_INICIAIS">Anos Iniciais</option>
+                  <option value="ANOS_FINAIS">Anos Finais</option>
+                  <option value="EJA">EJA</option>
+                  <option value="EDUCACAO_ESPECIAL">Educação Especial</option>
+                  <option value="ENSINO_MEDIO">Ensino Médio</option>
+                </select>
+              </div>
+              <div>
+                <button type="button" id="btnComunidadeLimparFiltros" class="btn btn-ghost btn-sm">Limpar filtros</button>
+              </div>
+            </div>
+
+            <div id="comunidadeTabs" class="f20-tabs" role="tablist" aria-label="Seções da vitrine pública">
+              <button type="button" id="tabComunidadeEscolas" class="f20-tab-btn" role="tab" aria-selected="true" aria-controls="paneComunidadeEscolas" data-comunidade-tab="escolas">Escolas homologadas</button>
+              <button type="button" id="tabComunidadeCalendario" class="f20-tab-btn" role="tab" tabindex="-1" aria-selected="false" aria-controls="paneComunidadeCalendario" data-comunidade-tab="calendario">Calendário e matrículas</button>
+              <button type="button" id="tabComunidadeCardapios" class="f20-tab-btn" role="tab" tabindex="-1" aria-selected="false" aria-controls="paneComunidadeCardapios" data-comunidade-tab="cardapios">Cardápios</button>
+            </div>
+
+            <div id="paneComunidadeEscolas" role="tabpanel" aria-labelledby="tabComunidadeEscolas" style="display:grid;gap:0.85rem;">
+              <div id="comunidadeMapaOuter" class="f20-map-wrap">
+                <div id="comunidadeMapaCanvas" class="f20-map-canvas" aria-label="Mapa das unidades escolares homologadas"></div>
+              </div>
+              <p id="comunidadeMapaFallback" class="f20-empty-box hidden" role="status">Mapa indisponível no momento. Consulte todas as unidades homologadas na lista abaixo.</p>
+              <p id="comunidadeContagemEscolas" class="f20-note" role="status" aria-live="polite">0 unidades exibidas.</p>
+              <div id="comunidadeEscolasLista" class="f20-cards-grid"></div>
+            </div>
+
+            <div id="paneComunidadeCalendario" class="hidden" role="tabpanel" aria-labelledby="tabComunidadeCalendario" style="display:grid;gap:0.85rem;">
+              <p class="f20-note">Os marcos abaixo informam períodos publicados pela SMEB. A exibição não implica confirmação automática de oferta ou disponibilidade de vaga.</p>
+              <div id="comunidadeCalendarioLista" class="f20-cards-grid"></div>
+            </div>
+
+            <div id="paneComunidadeCardapios" class="hidden" role="tabpanel" aria-labelledby="tabComunidadeCardapios" style="display:grid;gap:0.85rem;">
+              <p class="f20-note">Cardápios da semana vigente conforme abrangência publicada. Consulte o intervalo e o público informado em cada registro.</p>
+              <div id="comunidadeCardapiosLista" class="f20-cards-grid"></div>
+            </div>
+          </div>
+
+          <dialog id="comunidadeDetalheEscolaDialog" class="olympos-native-dialog" closedby="any" aria-labelledby="comunidadeDetalheTitulo">
+            <div class="modal-card f20-shell" style="max-width: 680px; width: 100%;">
+              <div class="f20-context-bar">
+                <div>
+                  <span class="modal-context">Ficha pública · Rede municipal</span>
+                  <h3 id="comunidadeDetalheTitulo" style="margin:0.2rem 0 0;">Unidade Escolar</h3>
+                </div>
+                <button type="button" id="btnFecharComunidadeDetalhe" class="icon-capsule-btn" aria-label="Fechar ficha pública">×</button>
+              </div>
+              <div id="comunidadeDetalheBody" style="display:grid;gap:0.85rem;"></div>
+            </div>
+          </dialog>
+        </section>

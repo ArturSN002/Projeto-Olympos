@@ -207,6 +207,27 @@ export function formatOfflineTimestampBr(ts: number | null): string {
   return `${dd}/${mm} ${hh}:${mi}`;
 }
 
+export async function clearOfflineSnapshot(domain: OfflineDomainKey): Promise<void> {
+  try {
+    localStorage.removeItem(`${LS_PREFIX}${domain}`);
+  } catch {
+    // ignore
+  }
+  const db = await openSnapshotDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.delete(domain);
+      req.onsuccess = () => resolve();
+      req.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 export async function clearOfflineSnapshots(): Promise<void> {
   for (const d of ['escolas', 'calendario', 'diario'] as OfflineDomainKey[]) {
     try {
@@ -235,6 +256,7 @@ const offlineCacheApi = {
   loadOfflineSnapshot,
   getLatestOfflineTimestamp,
   formatOfflineTimestampBr,
+  clearOfflineSnapshot,
   clearOfflineSnapshots,
   sanitizeItemsZeroPii,
 };

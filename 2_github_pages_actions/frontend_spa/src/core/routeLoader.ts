@@ -14,6 +14,7 @@ export interface RouteModule {
 
 const ROUTE_IMPORTERS: Record<string, () => Promise<RouteModule>> = {
   'visao-geral':    () => import('../modules/visao-geral'),
+  'comunidade':     () => import('../modules/comunidade'),
   'oficios':        () => import('../modules/oficios'),
   'portarias':      () => import('../modules/portarias'),
   'certificados':   () => import('../modules/certificados'),
@@ -142,6 +143,7 @@ export async function ensureModal(modalKey: string): Promise<void> {
 
 const PRELOAD_VIEW_KEYS: Record<string, string> = {
   'visao-geral': 'visaoGeral',
+  'comunidade': 'comunidade',
   'oficios': 'oficios',
   'portarias': 'portarias',
   'certificados': 'certificados',

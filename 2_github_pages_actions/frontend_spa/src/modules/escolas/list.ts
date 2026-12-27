@@ -7,6 +7,48 @@ export const STORAGE_KEY = 'olympos_escolas_municipais';
 export const CATEGORIAS_INSTITUCIONAIS = ['Escola', 'Centro de Educação Infantil', 'Instituição'] as const;
 export const BOUNDS_CEARA_MIRIM = { minLat: -5.75, maxLat: -5.46, minLng: -35.6, maxLng: -35.21 };
 
+let escolasPublicasVitrine: EscolaSeedRecord[] = [];
+
+export function isModoInternoEscolas(): boolean {
+  if (typeof window === 'undefined') return false;
+  const app = window.OlymposApp;
+  if (app && typeof app.getSession === 'function') {
+    const sess = app.getSession();
+    return Boolean(sess && (sess.perfil || sess.profile));
+  }
+  const rbac = (window as any).OlymposRbac;
+  if (rbac && typeof rbac.getContextoAtual === 'function') {
+    const ctx = rbac.getContextoAtual();
+    return Boolean(ctx && ctx.autenticado && ctx.ativo !== false);
+  }
+  return false;
+}
+
+export function definirEscolasPublicasVitrine(lista: EscolaSeedRecord[]): void {
+  escolasPublicasVitrine = Array.isArray(lista) ? lista.slice() : [];
+}
+
+export function limparEscolasPublicasVitrine(): void {
+  escolasPublicasVitrine = [];
+}
+
+export function limparArmazenamentoInternoEscolas(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('olympos_escolas_ceara_mirim_v1');
+    localStorage.removeItem('olympos_escolas_ceara_mirim');
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof window !== 'undefined') {
+      (window as any).BANCO_SEMENTE_ESCOLAS = undefined;
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export interface EscolasState {
   activeCategoryFilter: string;
   activeZonaFilter: string;
@@ -303,6 +345,7 @@ export function sanitizarRegistroEscola(esc: any): EscolaSeedRecord {
 }
 
 export function garantirBancoInicial(): void {
+  if (!isModoInternoEscolas()) return;
   try {
     const gravado = localStorage.getItem(STORAGE_KEY);
     if (!gravado || gravado === '[]') {
@@ -340,6 +383,9 @@ export function garantirBancoInicial(): void {
 }
 
 export function obterEscolas(): EscolaSeedRecord[] {
+  if (!isModoInternoEscolas()) {
+    return escolasPublicasVitrine.slice();
+  }
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
@@ -359,6 +405,7 @@ export function obterEscolas(): EscolaSeedRecord[] {
 }
 
 export function salvarEscolas(arr: EscolaSeedRecord[]): boolean {
+  if (!isModoInternoEscolas()) return false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
     return true;
@@ -415,12 +462,13 @@ export function obterEscolasFiltradas(): EscolaSeedRecord[] {
     if (filtroZona && filtroZona !== 'todas' && zon !== filtroZona) return false;
 
     if (termo) {
+      const modoInterno = isModoInternoEscolas();
       const blobMatch =
         String(item.nome || '').toLowerCase().includes(termo) ||
         String(item.bairroDistrito || '').toLowerCase().includes(termo) ||
         String(item.endereco || '').toLowerCase().includes(termo) ||
         String(item.inep || '').toLowerCase().includes(termo) ||
-        String(item.diretor || '').toLowerCase().includes(termo) ||
+        (modoInterno && String(item.diretor || '').toLowerCase().includes(termo)) ||
         rede.toLowerCase().includes(termo) ||
         segmentos.join(' ').toLowerCase().includes(termo) ||
         catLow.includes(termo);
@@ -473,7 +521,9 @@ export function renderizarKpis(): void {
 }
 
 export function ordenarListaEscolas(lista: EscolaSeedRecord[]): EscolaSeedRecord[] {
-  const modo = String(escolasState.sortModeEscolas || 'nome_asc');
+  const modoInterno = isModoInternoEscolas();
+  const modoRaw = String(escolasState.sortModeEscolas || 'nome_asc');
+  const modo = !modoInterno && modoRaw === 'diretor_asc' ? 'nome_asc' : modoRaw;
   const cmp = (a: unknown, b: unknown) =>
     String(a || '').localeCompare(String(b || ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
   const copia = lista.slice();
@@ -539,6 +589,19 @@ export function renderizarTabela(): void {
   }
 
   const canEdit = podeEditar();
+  const modoInterno = isModoInternoEscolas();
+  const sortSel = document.getElementById('escolaSortSelect') as HTMLSelectElement | null;
+  if (sortSel) {
+    const optDir = sortSel.querySelector<HTMLOptionElement>('option[value="diretor_asc"]');
+    if (optDir) {
+      optDir.hidden = !modoInterno;
+      optDir.disabled = !modoInterno;
+    }
+    if (!modoInterno && sortSel.value === 'diretor_asc') {
+      sortSel.value = 'nome_asc';
+      escolasState.sortModeEscolas = 'nome_asc';
+    }
+  }
   let html = '';
   const mapaDisponivel = Boolean(document.getElementById('mapaEscolasCearaMirim'));
   pag.items.forEach((escola: EscolaSeedRecord) => {
@@ -556,16 +619,20 @@ export function renderizarTabela(): void {
     const icPinRow = window.OlymposIcons ? window.OlymposIcons.fromEmojiOrKey('mapPin') : '';
     const icEditRow = window.OlymposIcons ? window.OlymposIcons.fromEmojiOrKey('edit') : '';
     const icTrashRow = window.OlymposIcons ? window.OlymposIcons.fromEmojiOrKey('trash') : '';
+    const diretorMeta = modoInterno && escola.diretor ? ` • Gestor(a): ${escapeHtml(escola.diretor)}` : '';
+    const acaoFichaHtml = modoInterno
+      ? `<button type="button" class="btn btn-primary btn-mini" title="Abrir Ficha Escola 360" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>`
+      : `<button type="button" class="btn btn-primary btn-mini" title="Abrir Ficha pública" onclick="window.OlymposViews.escolas.abrirFichaPublica('${escapeHtml(escola.inep || '')}')">Ficha pública</button>`;
 
     html += `<tr data-escola-id="${escapeHtml(escola.id)}">`;
-    html += `<td data-label="Unidade Escolar"><div style="display: flex; align-items: center; gap: 8px;">${iconBadgeHtml}<div><strong style="color: var(--text-main); font-size: 13px;">${escapeHtml(escola.nome)}</strong><div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(catInst)}${escola.inep ? ` • INEP: <code>${escapeHtml(escola.inep)}</code>` : ''}${escola.diretor ? ` • Gestor(a): ${escapeHtml(escola.diretor)}` : ''}</div></div></div></td>`;
+    html += `<td data-label="Unidade Escolar"><div style="display: flex; align-items: center; gap: 8px;">${iconBadgeHtml}<div><strong style="color: var(--text-main); font-size: 13px;">${escapeHtml(escola.nome)}</strong><div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(catInst)}${escola.inep ? ` • INEP: <code>${escapeHtml(escola.inep)}</code>` : ''}${diretorMeta}</div></div></div></td>`;
     html += `<td data-label="Rede"><span class="pill-badge pill-rede ${redeClass}">${escapeHtml(rede)}</span></td>`;
     html += `<td data-label="Segmentos Atendidos">${segsHtml}</td>`;
     html += `<td data-label="Zona"><span style="font-size: 12px; font-weight: 600;">${escapeHtml(escola.zona || 'Urbana')}</span></td>`;
     html += `<td data-label="Bairro / Distrito">${escapeHtml(escola.bairroDistrito || '—')}</td>`;
     html += `<td data-label="Coordenadas"><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary);">${lat.toFixed(6)}, ${lng.toFixed(6)}</span></td>`;
     html += '<td data-label="Ações" class="text-right" style="white-space: nowrap;"><div class="escola-row-actions" style="display: inline-flex; gap: 6px; flex-wrap: wrap;">';
-    html += `<button type="button" class="btn btn-primary btn-mini" title="Abrir Ficha Escola 360" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>`;
+    html += acaoFichaHtml;
     if (mapaDisponivel) html += `<button type="button" class="btn btn-secondary btn-mini" title="Visualizar e centralizar no mapa" onclick="window.OlymposViews.escolas.centralizarEscola(${lat}, ${lng}, '${escapeHtml(escola.id)}')">${icPinRow} Mapa</button>`;
     if (canEdit) {
       html += `<button type="button" class="btn btn-secondary btn-mini" title="Editar informações cadastrais" onclick="window.OlymposViews.escolas.abrirModalEdicao('${escapeHtml(escola.id)}')">${icEditRow} Editar</button>`;

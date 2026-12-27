@@ -10,7 +10,7 @@
                     <span class="svg-icon-inline" data-icon="target"></span> <span>Recentralizar</span>
                   </button>
                 </div>
-                <details class="ol-more-actions" id="escolasMaisAcoesMenu">
+                <details class="ol-more-actions hidden" id="escolasMaisAcoesMenu" data-requires-auth="true">
                   <summary class="ol-more-actions-trigger">Mais ações <span aria-hidden="true">▾</span></summary>
                   <div class="ol-more-actions-panel">
                     <button type="button" id="btnExportarEscolasJson" class="btn btn-ghost btn-sm" title="Exportar catálogo em arquivo JSON">
@@ -27,6 +27,9 @@
                 </details>
               </div>
             </div>
+
+            <!-- AVISO DE STATUS DA VITRINE PÚBLICA (B9.1 / F20.1) -->
+            <div id="escolasVitrineStatusBanner" class="f20-status-banner hidden" role="status" aria-live="polite"></div>
 
             <!-- CARDS DE CONTADORES / KPIS -->
             <div class="stats-grid ol-escolas-kpis">

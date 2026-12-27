@@ -552,39 +552,40 @@ export function normalizarEscola(e: any): any {
 
 export async function carregarEscolas(): Promise<any[]> {
   const client = getClient();
-  if (client) {
-    try {
-      const { data, error } = await client.from('escolas').select('*').order('id');
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const adaptadas = data.map(normalizarEscola);
-        try {
-          localStorage.setItem('olympos_escolas_municipais', JSON.stringify(adaptadas));
-        } catch {
-          // ignore
-        }
-        return adaptadas;
+  if (!client) return [];
+  const sess = await getSession();
+  if (!sess) return [];
+  try {
+    const { data, error } = await client.from('escolas').select('*').order('id');
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const adaptadas = data.map(normalizarEscola);
+      try {
+        localStorage.setItem('olympos_escolas_municipais', JSON.stringify(adaptadas));
+      } catch {
+        // ignore
       }
-      if (error) {
-        console.error('[Olympos Supabase] Erro ao consultar tabela [escolas]:', error);
-      }
-
-      const { data: catDoc, error: catErr } = await client
-        .from('catalogos_json')
-        .select('conteudo')
-        .eq('chave', 'escolas_ceara_mirim')
-        .maybeSingle();
-      if (!catErr && catDoc && Array.isArray(catDoc.conteudo) && catDoc.conteudo.length > 0) {
-        const adaptadasJson = catDoc.conteudo.map(normalizarEscola);
-        try {
-          localStorage.setItem('olympos_escolas_municipais', JSON.stringify(adaptadasJson));
-        } catch {
-          // ignore
-        }
-        return adaptadasJson;
-      }
-    } catch (err) {
-      console.warn('[OlymposSupabase] Falha ao carregar escolas do Supabase. Utilizando cache local:', err);
+      return adaptadas;
     }
+    if (error) {
+      console.error('[Olympos Supabase] Erro ao consultar tabela [escolas]:', error);
+    }
+
+    const { data: catDoc, error: catErr } = await client
+      .from('catalogos_json')
+      .select('conteudo')
+      .eq('chave', 'escolas_ceara_mirim')
+      .maybeSingle();
+    if (!catErr && catDoc && Array.isArray(catDoc.conteudo) && catDoc.conteudo.length > 0) {
+      const adaptadasJson = catDoc.conteudo.map(normalizarEscola);
+      try {
+        localStorage.setItem('olympos_escolas_municipais', JSON.stringify(adaptadasJson));
+      } catch {
+        // ignore
+      }
+      return adaptadasJson;
+    }
+  } catch (err) {
+    console.warn('[OlymposSupabase] Falha ao carregar escolas do Supabase. Utilizando cache local:', err);
   }
   try {
     const cached = localStorage.getItem('olympos_escolas_municipais');

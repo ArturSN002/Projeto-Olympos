@@ -8,7 +8,7 @@
  * - Atualização controlada via mensagem SKIP_WAITING acionada pelo banner de atualização.
  */
 
-const CACHE_NAME = 'olympos-shell-v7.1.1';
+const CACHE_NAME = 'olympos-shell-v7.2.0';
 
 const SHELL_ASSETS = [
   './',
@@ -67,13 +67,15 @@ self.addEventListener('fetch', function(event) {
     return;
   }
 
-  // 2. Bypass irrestrito para APIs dinâmicas e serviços externos
+  // 2. Bypass irrestrito para APIs dinâmicas, vitrine pública Edge e semente interna de escolas
   const isSupabase = url.hostname.includes('supabase.co');
+  const isVitrineEdge = url.pathname.includes('/functions/v1/rede-escolar-publica');
+  const isEscolasSeedInterna = url.pathname.endsWith('/data/escolas_ceara_mirim.json');
   const isGoogleAppsScript = url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com');
   const isGoogleApis = url.hostname.includes('drive.google.com') || url.hostname.includes('docs.google.com') || url.hostname.includes('googleapis.com');
   const isPwnedPasswords = url.hostname.includes('pwnedpasswords.com');
 
-  if (isSupabase || isGoogleAppsScript || isGoogleApis || isPwnedPasswords) {
+  if (isSupabase || isVitrineEdge || isEscolasSeedInterna || isGoogleAppsScript || isGoogleApis || isPwnedPasswords) {
     return;
   }
 

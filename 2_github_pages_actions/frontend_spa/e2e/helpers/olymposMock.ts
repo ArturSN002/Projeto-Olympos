@@ -180,6 +180,11 @@ export interface OlymposE2EContextOptions {
   pssEditais?: Array<Record<string, unknown>>;
   deviceTrustDevices?: Array<Record<string, unknown>>;
   failRestCalls?: boolean;
+  simularB9Ativa?: boolean;
+  vitrinePublicaPayload?: Record<string, unknown>;
+  vitrinePublicaStatus?: number;
+  vitrinePublicaRetryAfter?: number;
+  vitrinePublicaDelayMs?: number;
 }
 
 export async function setupOlymposE2EContext(
@@ -1907,6 +1912,146 @@ export async function setupOlymposE2EContext(
         reversao_de: null,
       });
       return jsonOk({ ok: true, alterada: true, historico_id: id, rota_id: rotaId, turno, ordem_aplicada: depois, reversao_de: null });
+    }
+
+    if (pathname === '/functions/v1/rede-escolar-publica') {
+      if (req.method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: corsHeaders });
+      }
+      if (req.method() !== 'GET') {
+        return route.fulfill({
+          status: 405,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, Allow: 'GET, OPTIONS', 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'METODO_INVALIDO' }),
+        });
+      }
+      if (url.search) {
+        return route.fulfill({
+          status: 422,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'CONSULTA_SEM_PARAMETROS' }),
+        });
+      }
+      if (options.vitrinePublicaDelayMs) {
+        await new Promise((r) => setTimeout(r, options.vitrinePublicaDelayMs));
+      }
+      const st = options.vitrinePublicaStatus ?? 200;
+      if (st === 429) {
+        return route.fulfill({
+          status: 429,
+          contentType: 'application/json; charset=utf-8',
+          headers: {
+            ...corsHeaders,
+            'Retry-After': String(options.vitrinePublicaRetryAfter ?? 12),
+            'Cache-Control': 'no-store',
+          },
+          body: JSON.stringify({ ok: false, codigo: 'LIMITE_DE_CONSULTAS' }),
+        });
+      }
+      if (st !== 200) {
+        return route.fulfill({
+          status: st,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'VITRINE_INDISPONIVEL' }),
+        });
+      }
+      const defaultPayload = {
+        ok: true,
+        data_referencia: '2026-12-27',
+        escolas: [
+          {
+            inep: '01000001',
+            nome: 'E.M. Vitrine Gravatá',
+            categoria: 'Escola',
+            zona: 'Rural',
+            bairro_distrito: 'Gravatá',
+            polo_territorial: 'POLO_GRAVATA',
+            endereco: 'Estrada de Gravatá, s/n',
+            latitude: -5.6,
+            longitude: -35.4,
+            turnos: ['Matutino', 'Vespertino'],
+            etapas_ofertadas: ['EDUCACAO_INFANTIL', 'ANOS_INICIAIS'],
+            horario_atendimento_secretaria: 'Seg a Sex, 07h30 às 13h30',
+            telefone_institucional_publico: '(84) 3274-0001',
+            email_institucional_publico: 'gravata@smeb.cearamirim.rn.gov.br',
+          },
+          {
+            inep: '01000004',
+            nome: 'E.M. Vitrine Centro',
+            categoria: 'Escola',
+            zona: 'Urbana',
+            bairro_distrito: 'Centro',
+            polo_territorial: 'SEDE_URBANO',
+            endereco: 'Av. Principal, 100',
+            latitude: -5.63,
+            longitude: -35.42,
+            turnos: ['Noturno'],
+            etapas_ofertadas: ['EJA'],
+            horario_atendimento_secretaria: null,
+            telefone_institucional_publico: null,
+            email_institucional_publico: null,
+          },
+        ],
+        calendario: [
+          {
+            tipo: 'MATRICULA',
+            titulo: 'Período geral de matrículas 2027',
+            resumo: 'Atendimento nas secretarias escolares conforme cronograma SMEB.',
+            inicio: '2027-01-05',
+            fim: '2027-01-20',
+            polo_territorial: null,
+            etapa: null,
+          },
+          {
+            tipo: 'ANO_LETIVO',
+            titulo: 'Acolhimento Infantil Gravatá',
+            resumo: 'Reunião inicial da Educação Infantil no polo.',
+            inicio: '2027-02-01',
+            fim: '2027-02-01',
+            polo_territorial: 'POLO_GRAVATA',
+            etapa: 'EDUCACAO_INFANTIL',
+          },
+        ],
+        cardapios: [
+          {
+            tipo: 'CARDAPIO',
+            titulo: 'Cardápio semanal geral',
+            resumo: 'Cardápio escolar balanceado para a semana vigente.',
+            inicio: '2026-12-28',
+            fim: '2027-01-01',
+            polo_territorial: null,
+            etapa: null,
+          },
+          {
+            tipo: 'CARDAPIO',
+            titulo: 'Cardápio EJA Sede',
+            resumo: 'Lanche noturno específico da EJA no polo sede.',
+            inicio: '2026-12-28',
+            fim: '2027-01-01',
+            polo_territorial: 'SEDE_URBANO',
+            etapa: 'EJA',
+          },
+        ],
+      };
+      return jsonOk(options.vitrinePublicaPayload ?? defaultPayload, {
+        'Cache-Control': 'public, max-age=300',
+      });
+    }
+
+    if (pathname === '/rest/v1/escolas' && options.simularB9Ativa && !authenticated) {
+      return jsonErr(401, '42501', 'Acesso anônimo bloqueado pela migração 103.');
+    }
+
+    if (
+      pathname === '/rest/v1/catalogos_json' &&
+      options.simularB9Ativa &&
+      !authenticated &&
+      (url.searchParams.get('chave') || '').includes('escolas_ceara_mirim')
+    ) {
+      return jsonOk([]);
     }
 
     if (pathname === '/rest/v1/escolas' && options.atenaEscolas) {
