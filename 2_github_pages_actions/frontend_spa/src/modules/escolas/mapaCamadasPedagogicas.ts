@@ -23,8 +23,9 @@ import {
   CAMADA_MAPA_LABELS,
   CAMADAS_MAPA_BI,
   type CamadaMapaBi,
-  classificarFrequencia,
+  classificarFrequenciaComEstadoMeta,
   classificarIdebSerie,
+  type EstadoMetaFrequenciaBi,
   ETAPA_BI_LABELS,
   ETAPAS_BI,
   type EtapaBi,
@@ -47,13 +48,40 @@ let filtroBimestre: BimestreBi = 0;
 let filtroPolo = '';
 let filtroEtapa: EtapaBi | 'AUTO' = 'AUTO';
 let mapaAtual: BiMapaIndicadoresResponse | null = null;
-let metaFrequenciaAtual: number | null = null;
+let estadoMetaFrequencia: { status: EstadoMetaFrequenciaBi; chave: string; valor: number | null } = {
+  status: 'nao_consultada',
+  chave: '',
+  valor: null,
+};
+const metaCachePorChave = new Map<string, { status: 'definida'; valor: number } | { status: 'ausente'; valor: null }>();
 let polosConhecidos: string[] = [];
 let consultaSeq = 0;
 let fichaSeq = 0;
 let listenersBound = false;
 let escolaPorId = new Map<string, BiEscolaMapaItem>();
 let escolaPorInep = new Map<string, BiEscolaMapaItem>();
+
+function chaveMetaPeriodo(ano: number, bimestre: BimestreBi, polo: string | null | undefined): string {
+  return `${ano}::${bimestre}::${polo || '*'}`;
+}
+
+function textoBadgeMeta(status: EstadoMetaFrequenciaBi, valor: number | null): string {
+  if (status === 'definida' && valor !== null && Number.isFinite(Number(valor))) {
+    return `Meta do período: ${formatarPctBi(valor)}`;
+  }
+  if (status === 'erro') return 'Meta indisponível (falha ao consultar)';
+  if (status === 'nao_consultada') return 'Meta não consultada';
+  return 'Meta não definida para o período (neutro, não indica reprovação)';
+}
+
+function textoResumoMeta(status: EstadoMetaFrequenciaBi, valor: number | null): string {
+  if (status === 'definida' && valor !== null && Number.isFinite(Number(valor))) {
+    return `Meta de frequência: ${formatarPctBi(valor)}`;
+  }
+  if (status === 'erro') return 'Meta indisponível (falha ao consultar)';
+  if (status === 'nao_consultada') return 'Meta não consultada';
+  return 'Meta não definida para o período';
+}
 
 function getSbClient(): any {
   const supa = (window as any).OlymposSupabase;
@@ -65,8 +93,11 @@ function limparEstadoBi(): void {
   consultaSeq++;
   fichaSeq++;
   camadaAtiva = 'categorias';
+  filtroPolo = '';
+  filtroEtapa = 'AUTO';
   mapaAtual = null;
-  metaFrequenciaAtual = null;
+  estadoMetaFrequencia = { status: 'nao_consultada', chave: '', valor: null };
+  metaCachePorChave.clear();
   polosConhecidos = [];
   escolaPorId = new Map();
   escolaPorInep = new Map();
@@ -111,10 +142,14 @@ function localizarRegistroBi(escolaCatalogo: Record<string, any>): BiEscolaMapaI
 function construirDecoradorMapa(escolaCatalogo: Record<string, any>): {
   iconHtml?: string;
   popupExtraHtml?: string;
+  ocultarMarcador?: boolean;
 } | null {
   if (camadaAtiva === 'categorias' || !mapaAtual) return null;
   const rec = localizarRegistroBi(escolaCatalogo);
   if (!rec) {
+    if (mapaAtual.polo_territorial) {
+      return { ocultarMarcador: true };
+    }
     return {
       iconHtml: '<div class="f19-marker-badge f19-marker-badge--neutral" title="Fora do recorte municipal BI">—</div>',
       popupExtraHtml:
@@ -131,9 +166,14 @@ function construirDecoradorMapa(escolaCatalogo: Record<string, any>): {
     if (!serie) {
       resumoCamada = 'Sem indicadores no período selecionado.';
     } else {
-      const cls = classificarFrequencia(serie.taxa_frequencia_pct, metaFrequenciaAtual);
+      const cls = classificarFrequenciaComEstadoMeta(
+        serie.taxa_frequencia_pct,
+        estadoMetaFrequencia.valor,
+        estadoMetaFrequencia.status,
+      );
       if (cls.estado === 'abaixo_meta') badgeClass = 'f19-marker-badge--danger';
       else if (cls.estado === 'na_meta') badgeClass = 'f19-marker-badge--ok';
+      else if (cls.estado === 'erro_meta') badgeClass = 'f19-marker-badge--warn';
       else badgeClass = 'f19-marker-badge--neutral';
       glyph = serie.taxa_frequencia_pct !== null ? `${Math.round(Number(serie.taxa_frequencia_pct))}%` : '—';
       resumoCamada =
@@ -217,25 +257,29 @@ function renderizarLegendaETabela(): void {
     if (camadaAtiva === 'categorias') {
       legEl.innerHTML = '<span class="f19-badge f19-badge--neutral">Exibindo categorias públicas da rede</span>';
     } else if (camadaAtiva === 'frequencia') {
-      const metaLabel =
-        metaFrequenciaAtual === null
-          ? 'Meta não definida para o período (neutro, não indica reprovação)'
-          : `Meta do período: ${formatarPctBi(metaFrequenciaAtual)}`;
+      const metaLabel = textoBadgeMeta(estadoMetaFrequencia.status, estadoMetaFrequencia.valor);
+      const metaBadgeTom = estadoMetaFrequencia.status === 'erro' ? 'f19-badge--warn' : 'f19-badge--info';
       legEl.innerHTML =
         `<span class="f19-badge f19-badge--ok">Na meta / acima</span>` +
         `<span class="f19-badge f19-badge--danger">Abaixo da meta</span>` +
         `<span class="f19-badge f19-badge--neutral">Sem série / sem meta</span>` +
-        `<span class="f19-badge f19-badge--info">${escapeHtml(metaLabel)}</span>`;
+        `<span class="f19-badge ${metaBadgeTom}">${escapeHtml(metaLabel)}</span>`;
     } else if (camadaAtiva === 'ideb') {
+      const metaLabel = textoBadgeMeta(estadoMetaFrequencia.status, estadoMetaFrequencia.valor);
+      const metaBadgeTom = estadoMetaFrequencia.status === 'erro' ? 'f19-badge--warn' : 'f19-badge--info';
       legEl.innerHTML =
         `<span class="f19-badge f19-badge--ok">IDEB na meta ou acima</span>` +
         `<span class="f19-badge f19-badge--danger">IDEB abaixo da meta (mesma série)</span>` +
-        `<span class="f19-badge f19-badge--neutral">Sem comparação / sem série</span>`;
+        `<span class="f19-badge f19-badge--neutral">Sem comparação / sem série</span>` +
+        `<span class="f19-badge ${metaBadgeTom}">${escapeHtml(metaLabel)}</span>`;
     } else {
+      const metaLabel = textoBadgeMeta(estadoMetaFrequencia.status, estadoMetaFrequencia.valor);
+      const metaBadgeTom = estadoMetaFrequencia.status === 'erro' ? 'f19-badge--warn' : 'f19-badge--info';
       legEl.innerHTML =
         `<span class="f19-badge f19-badge--ok">0 chamados abertos</span>` +
         `<span class="f19-badge f19-badge--warn">1+ chamado(s) aberto(s)</span>` +
-        `<span class="f19-badge f19-badge--neutral">Acesso indisponível</span>`;
+        `<span class="f19-badge f19-badge--neutral">Acesso indisponível</span>` +
+        `<span class="f19-badge ${metaBadgeTom}">${escapeHtml(metaLabel)}</span>`;
     }
   }
 
@@ -255,7 +299,11 @@ function renderizarLegendaETabela(): void {
 
   const linhas = escolas.slice(0, 80).map((esc) => {
     const serie = selecionarSerieEtapa(esc.series, filtroEtapa);
-    const freqCls = classificarFrequencia(serie?.taxa_frequencia_pct, metaFrequenciaAtual);
+    const freqCls = classificarFrequenciaComEstadoMeta(
+      serie?.taxa_frequencia_pct,
+      estadoMetaFrequencia.valor,
+      estadoMetaFrequencia.status,
+    );
     const idebCls = classificarIdebSerie(serie?.ideb_observado, serie?.ideb_meta);
     const manutTxt =
       esc.chamados_manutencao_abertos === null ? 'Acesso indisponível' : formatarInteiroBi(esc.chamados_manutencao_abertos);
@@ -289,7 +337,7 @@ function atualizarBotoesCamada(): void {
   });
 }
 
-async function consultarMapaBi(): Promise<void> {
+async function consultarMapaBi(forcarRefreshMeta = false): Promise<void> {
   const acesso = avaliarAcessoBiEscolar(getContextoAtual(), 'aal1');
   if (!acesso.podeLerBi) {
     limparEstadoBi();
@@ -325,11 +373,14 @@ async function consultarMapaBi(): Promise<void> {
 
   try {
     const rpcArgs = { p_ano: filtroAno, p_bimestre: filtroBimestre, p_polo: filtroPolo || null };
+    const chaveMeta = chaveMetaPeriodo(filtroAno, filtroBimestre, filtroPolo || null);
+    const usarCacheMeta = camadaAtiva !== 'categorias' && !forcarRefreshMeta && metaCachePorChave.has(chaveMeta);
+    const consultarMeta = camadaAtiva !== 'categorias' && !usarCacheMeta;
+
     const mapPromise = client.rpc('rpc_bi_mapa_indicadores_rede', rpcArgs);
-    const metaPromise =
-      camadaAtiva === 'frequencia'
-        ? client.rpc('rpc_relatorio_consolidado_polo', rpcArgs)
-        : Promise.resolve({ data: null, error: null });
+    const metaPromise = consultarMeta
+      ? client.rpc('rpc_relatorio_consolidado_polo', rpcArgs)
+      : Promise.resolve(null);
 
     const [mapRes, metaRes] = await Promise.all([mapPromise, metaPromise]);
     if (seq !== consultaSeq) return;
@@ -337,7 +388,7 @@ async function consultarMapaBi(): Promise<void> {
     if (mapRes.error) {
       const tr = traduzirErroBiSql(mapRes.error);
       mapaAtual = null;
-      metaFrequenciaAtual = null;
+      estadoMetaFrequencia = { status: 'nao_consultada', chave: '', valor: null };
       escolaPorId = new Map();
       escolaPorInep = new Map();
       setBanner('f19MapaStatusBanner', tr.mensagem, 'error');
@@ -349,10 +400,27 @@ async function consultarMapaBi(): Promise<void> {
     }
 
     mapaAtual = mapRes.data as BiMapaIndicadoresResponse;
-    metaFrequenciaAtual =
-      !metaRes.error && metaRes.data
-        ? ((metaRes.data as BiRelatorioPoloResponse).meta_frequencia_pct ?? null)
-        : null;
+    if (camadaAtiva === 'categorias') {
+      estadoMetaFrequencia = { status: 'nao_consultada', chave: '', valor: null };
+    } else if (usarCacheMeta) {
+      const cached = metaCachePorChave.get(chaveMeta)!;
+      estadoMetaFrequencia =
+        cached.status === 'definida'
+          ? { status: 'definida', chave: chaveMeta, valor: cached.valor }
+          : { status: 'ausente', chave: chaveMeta, valor: null };
+    } else if (!metaRes || metaRes.error || !metaRes.data) {
+      estadoMetaFrequencia = { status: 'erro', chave: chaveMeta, valor: null };
+    } else {
+      const metaRaw = (metaRes.data as BiRelatorioPoloResponse).meta_frequencia_pct;
+      if (metaRaw !== null && metaRaw !== undefined && Number.isFinite(Number(metaRaw))) {
+        const metaNum = Number(metaRaw);
+        metaCachePorChave.set(chaveMeta, { status: 'definida', valor: metaNum });
+        estadoMetaFrequencia = { status: 'definida', chave: chaveMeta, valor: metaNum };
+      } else {
+        metaCachePorChave.set(chaveMeta, { status: 'ausente', valor: null });
+        estadoMetaFrequencia = { status: 'ausente', chave: chaveMeta, valor: null };
+      }
+    }
     indexarEscolasMapa(mapaAtual);
     atualizarSelectPolos();
 
@@ -364,6 +432,7 @@ async function consultarMapaBi(): Promise<void> {
     renderizarMarcadores();
     renderizarLegendaETabela();
 
+    const filtroPoloNota = filtroPolo ? ` Filtro: ${formatarRotuloPolo(filtroPolo)}.` : '';
     if (mapaAtual.total_escolas === 0) {
       setBanner(
         'f19MapaStatusBanner',
@@ -373,17 +442,19 @@ async function consultarMapaBi(): Promise<void> {
     } else if (mapaAtual.com_indicadores === 0) {
       setBanner(
         'f19MapaStatusBanner',
-        `Sem indicadores no período (${formatarPeriodoBi(filtroAno, filtroBimestre)}). ${mapaAtual.total_escolas} unidade(s) mantida(s) visível(is) no mapa e na lista.`,
+        `Sem indicadores no período (${formatarPeriodoBi(filtroAno, filtroBimestre)}).${filtroPoloNota} ${mapaAtual.total_escolas} unidade(s) mantida(s) visível(is) no mapa e na lista.`,
         'warn',
       );
     } else {
-      const metaNota =
-        camadaAtiva === 'frequencia' && metaFrequenciaAtual === null
-          ? ' Meta não definida para o período.'
-          : '';
+      let metaNota = '';
+      if (camadaAtiva !== 'categorias') {
+        if (estadoMetaFrequencia.status === 'ausente') metaNota = ' Meta não definida para o período.';
+        else if (estadoMetaFrequencia.status === 'erro') metaNota = ' Meta indisponível (falha ao consultar).';
+        else if (estadoMetaFrequencia.status === 'nao_consultada') metaNota = ' Meta não consultada.';
+      }
       setBanner(
         'f19MapaStatusBanner',
-        `${mapaAtual.com_indicadores} de ${mapaAtual.total_escolas} unidade(s) com indicadores em ${formatarPeriodoBi(filtroAno, filtroBimestre)}. Agrupamento provisório.${metaNota}`,
+        `${mapaAtual.com_indicadores} de ${mapaAtual.total_escolas} unidade(s) com indicadores em ${formatarPeriodoBi(filtroAno, filtroBimestre)}.${filtroPoloNota} Agrupamento provisório.${metaNota}`,
         'ok',
       );
     }
@@ -405,10 +476,11 @@ function vincularEventosGlobais(): void {
   });
 
   window.addEventListener('olympos:bi-indicadores-atualizados', () => {
+    metaCachePorChave.clear();
     const acesso = avaliarAcessoBiEscolar(getContextoAtual(), 'aal1');
     const root = document.getElementById(ROOT_ID);
     if (acesso.podeLerBi && root && !root.classList.contains('hidden')) {
-      void consultarMapaBi();
+      void consultarMapaBi(true);
     }
   });
 }
@@ -468,13 +540,13 @@ function renderizarPainelControle(root: HTMLElement): void {
         renderizarLegendaETabela();
         setBanner('f19MapaStatusBanner', '', 'info');
       } else {
-        void consultarMapaBi();
+        void consultarMapaBi(false);
       }
     });
   });
 
-  root.querySelector('#btnF19MapaConsultar')?.addEventListener('click', () => void consultarMapaBi());
-  root.querySelector('#btnF19MapaTentarNovamente')?.addEventListener('click', () => void consultarMapaBi());
+  root.querySelector('#btnF19MapaConsultar')?.addEventListener('click', () => void consultarMapaBi(true));
+  root.querySelector('#btnF19MapaTentarNovamente')?.addEventListener('click', () => void consultarMapaBi(true));
   root.querySelector('#f19MapaEtapaSelect')?.addEventListener('change', (ev) => {
     filtroEtapa = ((ev.target as HTMLSelectElement).value as EtapaBi | 'AUTO') || 'AUTO';
     renderizarMarcadores();
@@ -589,8 +661,19 @@ export async function renderizarAbaIndicadoresFicha360(
         return;
       }
       const data = mapRes.data as BiMapaIndicadoresResponse;
-      const metaPct =
-        !metaRes.error && metaRes.data ? ((metaRes.data as BiRelatorioPoloResponse).meta_frequencia_pct ?? null) : null;
+      let estadoMetaFicha: EstadoMetaFrequenciaBi = 'nao_consultada';
+      let metaPct: number | null = null;
+      if (metaRes.error || !metaRes.data) {
+        estadoMetaFicha = 'erro';
+      } else {
+        const rawMeta = (metaRes.data as BiRelatorioPoloResponse).meta_frequencia_pct;
+        if (rawMeta !== null && rawMeta !== undefined && Number.isFinite(Number(rawMeta))) {
+          estadoMetaFicha = 'definida';
+          metaPct = Number(rawMeta);
+        } else {
+          estadoMetaFicha = 'ausente';
+        }
+      }
       const rec = (data.escolas || []).find(
         (e) => (idAlvo && String(e.escola_id) === idAlvo) || (inepAlvo && String(e.codigo_inep) === inepAlvo),
       );
@@ -616,8 +699,7 @@ export async function renderizarAbaIndicadoresFicha360(
       const rotasTxt =
         rec.rotas_ativas === null ? 'Acesso indisponível' : `${formatarInteiroBi(rec.rotas_ativas)} rota(s) ativa(s)`;
 
-      const metaMsg =
-        metaPct === null ? 'Meta não definida para o período' : `Meta de frequência: ${formatarPctBi(metaPct)}`;
+      const metaMsg = textoResumoMeta(estadoMetaFicha, metaPct);
 
       if (!rec.series || rec.series.length === 0) {
         setBanner('fichaBiStatus', `Sem indicadores no período (${formatarPeriodoBi(valid.ano, valid.bimestre)}).`, 'warn');
@@ -625,14 +707,14 @@ export async function renderizarAbaIndicadoresFicha360(
         setBanner(
           'fichaBiStatus',
           `${rec.series.length} série(s) em ${formatarPeriodoBi(valid.ano, valid.bimestre)}. ${metaMsg}.`,
-          'ok',
+          estadoMetaFicha === 'erro' ? 'warn' : 'ok',
         );
       }
 
       if (contEl) {
         const seriesRows = (rec.series || [])
           .map((s: BiSerieIndicador) => {
-            const clsFreq = classificarFrequencia(s.taxa_frequencia_pct, metaPct);
+            const clsFreq = classificarFrequenciaComEstadoMeta(s.taxa_frequencia_pct, metaPct, estadoMetaFicha);
             const clsIdeb = classificarIdebSerie(s.ideb_observado, s.ideb_meta);
             return (
               `<tr>` +

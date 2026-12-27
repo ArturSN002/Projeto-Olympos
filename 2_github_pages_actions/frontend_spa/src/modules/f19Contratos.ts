@@ -204,11 +204,18 @@ export interface BiAcessoAvaliacao {
   motivoImportacao?: string;
 }
 
+export type EstadoMetaFrequenciaBi = 'definida' | 'ausente' | 'erro' | 'nao_consultada';
+
 export type ClassificacaoFrequencia =
   | { estado: 'sem_base'; rotulo: string; tom: 'neutral' }
   | { estado: 'sem_meta'; rotulo: string; tom: 'neutral' }
   | { estado: 'abaixo_meta'; rotulo: string; tom: 'danger' }
   | { estado: 'na_meta'; rotulo: string; tom: 'ok' };
+
+export type ClassificacaoFrequenciaDetalhada =
+  | ClassificacaoFrequencia
+  | { estado: 'erro_meta'; rotulo: string; tom: 'warn' }
+  | { estado: 'meta_nao_consultada'; rotulo: string; tom: 'neutral' };
 
 export type ClassificacaoIdeb =
   | { estado: 'indisponivel'; rotulo: string; tom: 'neutral' }
@@ -353,6 +360,22 @@ export function formatarInteiroBi(val: number | null | undefined): string {
   return Math.round(Number(val)).toLocaleString('pt-BR');
 }
 
+export function formatarBaseFrequenciaBi(
+  matriculasComFrequencia: number | null | undefined,
+  matriculasAtivas: number | null | undefined,
+): string {
+  if (matriculasAtivas === null || matriculasAtivas === undefined || !Number.isFinite(Number(matriculasAtivas))) {
+    return 'Sem base';
+  }
+  const num =
+    matriculasComFrequencia === null ||
+    matriculasComFrequencia === undefined ||
+    !Number.isFinite(Number(matriculasComFrequencia))
+      ? 0
+      : Number(matriculasComFrequencia);
+  return `${formatarInteiroBi(num)} / ${formatarInteiroBi(Number(matriculasAtivas))}`;
+}
+
 export function classificarFrequencia(
   taxaPct: number | null | undefined,
   metaPct: number | null | undefined,
@@ -369,6 +392,26 @@ export function classificarFrequencia(
     return { estado: 'abaixo_meta', rotulo: 'Abaixo da meta', tom: 'danger' };
   }
   return { estado: 'na_meta', rotulo: 'Na meta ou acima', tom: 'ok' };
+}
+
+export function classificarFrequenciaComEstadoMeta(
+  taxaPct: number | null | undefined,
+  metaPct: number | null | undefined,
+  estadoMeta: EstadoMetaFrequenciaBi,
+): ClassificacaoFrequenciaDetalhada {
+  if (taxaPct === null || taxaPct === undefined || !Number.isFinite(Number(taxaPct))) {
+    return { estado: 'sem_base', rotulo: 'Sem base de frequência', tom: 'neutral' };
+  }
+  if (estadoMeta === 'erro') {
+    return { estado: 'erro_meta', rotulo: 'Meta indisponível (falha ao consultar)', tom: 'warn' };
+  }
+  if (estadoMeta === 'nao_consultada') {
+    return { estado: 'meta_nao_consultada', rotulo: 'Meta não consultada', tom: 'neutral' };
+  }
+  if (estadoMeta === 'ausente') {
+    return classificarFrequencia(taxaPct, null);
+  }
+  return classificarFrequencia(taxaPct, metaPct);
 }
 
 export function classificarIdebSerie(

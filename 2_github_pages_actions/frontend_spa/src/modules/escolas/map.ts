@@ -13,6 +13,7 @@ import {
 export type ProvedorCamadaBiMapa = (escola: Record<string, any>) => {
   iconHtml?: string;
   popupExtraHtml?: string;
+  ocultarMarcador?: boolean;
 } | null;
 
 let leafletMap: any = null;
@@ -182,6 +183,7 @@ export function renderizarMarcadores(): void {
     const rede = String(escola.rede || 'Municipal');
     const catInst = normalizarCategoriaInstitucional(escola.categoria, escola.nome);
     const biDecoracao = provedorCamadaBi ? provedorCamadaBi(escola as unknown as Record<string, any>) : null;
+    if (biDecoracao?.ocultarMarcador) return;
     const markerHtml = biDecoracao?.iconHtml || obterIconeEscola(escola, 28);
 
     const divIcon = window.L.divIcon({

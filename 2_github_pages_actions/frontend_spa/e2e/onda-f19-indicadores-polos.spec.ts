@@ -51,6 +51,48 @@ const AMOSTRA_CSV_6 = [
   '01000004,0,EJA,10,,,0,,,,,SMEB',
 ].join('\n');
 
+const ESCOLAS_BI_MULTI = [
+  ...ESCOLAS_BI_BASE,
+  {
+    escola_id: 'E',
+    codigo_inep: '01000005',
+    nome: 'Unidade Assentamento ES',
+    polo_territorial: 'POLO_ASSENTAMENTO_ESPIRITO_SANTO',
+    latitude: -5.58,
+    longitude: -35.43,
+    chamados_manutencao_abertos: 1,
+    chamados_manutencao_resolvidos: 0,
+    rotas_ids: ['R1'],
+    pdde: [],
+  },
+  {
+    escola_id: 'L',
+    codigo_inep: '01000006',
+    nome: 'Unidade Logradouro PL',
+    polo_territorial: 'POLO_LOGRADOURO_PRIMEIRA_LAGOA',
+    latitude: -5.65,
+    longitude: -35.46,
+    chamados_manutencao_abertos: 0,
+    chamados_manutencao_resolvidos: 0,
+    rotas_ids: [],
+    pdde: [],
+  },
+];
+
+const ESCOLAS_CATALOGO_MULTI = ESCOLAS_BI_MULTI.map((e) => ({
+  id: e.escola_id,
+  inep: e.codigo_inep,
+  nome: e.nome,
+  categoria: 'Escola',
+  zona: 'Rural',
+  rede: 'Municipal',
+  status: 'ATIVA',
+  lat: e.latitude,
+  lng: e.longitude,
+  latitude: e.latitude,
+  longitude: e.longitude,
+}));
+
 const SERIES_PREENCHIDAS_2098 = [
   { ano_letivo: 2098, codigo_inep: '01000001', bimestre: 0, etapa_ensino: 'REDE_GERAL', matriculas_ativas: 100, taxa_frequencia_pct: 90, taxa_distorcao_idade_serie_pct: 5.25, alertas_busca_ativa_count: 3, fonte_dados: 'SMEB' },
   { ano_letivo: 2098, codigo_inep: '01000001', bimestre: 0, etapa_ensino: 'ANOS_INICIAIS', matriculas_ativas: 70, taxa_frequencia_pct: 5, taxa_distorcao_idade_serie_pct: 0, alertas_busca_ativa_count: 1, ideb_observado: 5, ideb_meta: 6, saeb_lp: 224.75, saeb_mt: 250.5, fonte_dados: 'CENSO_SAEB_SMEB' },
@@ -76,7 +118,7 @@ test.describe('Onda F19 (Ciclo 7) — Indicadores Escolares e Relatórios por Po
     expect(biCalls).toEqual([]);
   });
 
-  test('Cenário 2: mapa sem séries preserva unidades e troca para camada preenchida exibindo Agrupamento provisório', async ({
+  test('Cenário 2: filtro de polo sem falso fora do recorte e meta de frequência preservada ao alternar camadas', async ({
     page,
   }) => {
     await setupOlymposE2EContext(page, {
@@ -86,17 +128,54 @@ test.describe('Onda F19 (Ciclo 7) — Indicadores Escolares e Relatórios por Po
       mfaAalLevel: 'aal2',
       customPermissoes: ['visao_geral.ver', 'relatorios.ver', 'chamados.ver', 'transporte.ver'],
       customPaginasPermitidas: ['visao-geral', 'escolas', 'relatorios', 'configuracoes'],
-      biEscolasBase: ESCOLAS_BI_BASE,
-      biSeriesIniciais: [],
+      atenaEscolas: ESCOLAS_CATALOGO_MULTI,
+      biEscolasBase: ESCOLAS_BI_MULTI,
+      biSeriesIniciais: SERIES_PREENCHIDAS_2098,
+      biMetaFrequenciaPorPeriodo: { '2098-0': 90 },
     });
     await page.goto('/#escolas');
     await expect(page.locator('#escolasBiCamadasRoot')).toBeVisible();
     await page.locator('#f19MapaAnoInput').fill('2098');
     await page.locator('[data-bi-camada="frequencia"]').click();
-    await expect(page.locator('#f19MapaStatusBanner')).toContainText('Sem indicadores no período');
+    await expect(page.locator('#f19MapaStatusBanner')).toContainText('2 de 4 unidade(s) com indicadores');
     await expect(page.locator('#f19MapaResumoLista')).toContainText('POLO_GRAVATA');
-    await expect(page.locator('#f19MapaResumoLista')).toContainText('Unidade teste A');
+    await expect(page.locator('#f19MapaResumoLista')).toContainText('Unidade Assentamento ES');
+    await expect(page.locator('#f19MapaLegenda')).toContainText('Meta do período: 90,00%');
+    await expect(page.locator('#f19MapaResumoLista')).toContainText('Na meta ou acima');
+    await expect(page.locator('#f19MapaResumoLista')).toContainText('Abaixo da meta');
+
+    // Filtrar por POLO_GRAVATA não deve rotular demais unidades como "Fora do recorte municipal BI"
+    await page.locator('#f19MapaPoloSelect').selectOption('POLO_GRAVATA');
+    await page.locator('#btnF19MapaConsultar').click();
+    await expect(page.locator('#f19MapaStatusBanner')).toContainText('2 de 2 unidade(s) com indicadores');
+    await expect(page.locator('#f19MapaStatusBanner')).toContainText('POLO_GRAVATA');
+    await expect(page.locator('.f19-marker-badge[title="Fora do recorte municipal BI"]')).toHaveCount(0);
+    await expect(page.locator('#f19MapaResumoLista tbody tr')).toHaveCount(2);
+
+    // Limpar filtro recupera todas as 4 unidades (inclusive as sem série)
+    await page.locator('#f19MapaPoloSelect').selectOption('');
+    await page.locator('#btnF19MapaConsultar').click();
+    await expect(page.locator('#f19MapaStatusBanner')).toContainText('2 de 4 unidade(s) com indicadores');
+    await expect(page.locator('#f19MapaResumoLista tbody tr')).toHaveCount(4);
+
+    // Alternar Frequência -> IDEB -> Manutenção -> Frequência preserva meta 90% na tabela
+    for (const camada of ['ideb', 'manutencao', 'frequencia'] as const) {
+      await page.locator(`[data-bi-camada="${camada}"]`).click();
+      await expect(page.locator('#f19MapaLegenda')).toContainText('Meta do período: 90,00%');
+      await expect(page.locator('#f19MapaResumoLista')).not.toContainText('Meta não definida para o período');
+      await expect(page.locator('#f19MapaResumoLista')).toContainText('Na meta ou acima');
+      await expect(page.locator('#f19MapaResumoLista')).toContainText('Abaixo da meta');
+    }
+
+    // Trocar para 1º bimestre vazio e voltar ao anual
+    await page.locator('#f19MapaBimestreSelect').selectOption('1');
+    await page.locator('#btnF19MapaConsultar').click();
+    await expect(page.locator('#f19MapaStatusBanner')).toContainText('Sem indicadores no período');
     await expect(page.locator('#f19MapaLegenda')).toContainText('Meta não definida para o período');
+
+    await page.locator('#f19MapaBimestreSelect').selectOption('0');
+    await page.locator('#btnF19MapaConsultar').click();
+    await expect(page.locator('#f19MapaLegenda')).toContainText('Meta do período: 90,00%');
   });
 
   test('Cenário 3: bloqueia coluna nominal/duplicata, valida CSV e XLSX mantendo INEP com zero inicial e exige AAL2 para importar', async ({
@@ -190,7 +269,7 @@ test.describe('Onda F19 (Ciclo 7) — Indicadores Escolares e Relatórios por Po
       mfaAalLevel: 'aal2',
       customPermissoes: ['visao_geral.ver', 'relatorios.ver', 'relatorios.exportar', 'escolas.editar', 'chamados.ver'],
       customPaginasPermitidas: ['visao-geral', 'escolas', 'relatorios', 'configuracoes'],
-      biEscolasBase: ESCOLAS_BI_BASE,
+      biEscolasBase: ESCOLAS_BI_MULTI,
       biSeriesIniciais: SERIES_PREENCHIDAS_2098,
       biMetaFrequenciaPorPeriodo: { '2098-0': 90 },
     });
@@ -201,7 +280,24 @@ test.describe('Onda F19 (Ciclo 7) — Indicadores Escolares e Relatórios por Po
 
     await expect(page.locator('#biPolosTabela')).toContainText('85,33%');
     await expect(page.locator('#biPolosTabela')).toContainText('Acesso indisponível');
+    await expect(page.locator('#biPolosTabela')).toContainText('POLO_ASSENTAMENTO_ESPIRITO_SANTO');
+    await expect(page.locator('#biPolosTabela')).toContainText('POLO_LOGRADOURO_PRIMEIRA_LAGOA');
+    await expect(page.locator('#biPolosTabela')).toContainText('Base: Sem base');
+    await expect(page.locator('#biPolosTabela')).not.toContainText('0 / 0');
     await expect(page.locator('#biPolosKpis')).toContainText('90,00%');
+
+    // Período vazio (1º bimestre 2098) preserva "Sem base" e zero observado em resolvidos
+    await page.locator('#biPolosBimestreSelect').selectOption('1');
+    await page.locator('#btnBiPolosConsultar').click();
+    await expect(page.locator('#biPolosKpis')).toContainText('Base de frequência: Sem base');
+    await expect(page.locator('#biPolosTabela')).toContainText('Base: Sem base');
+    await expect(page.locator('#biPolosTabela')).not.toContainText('0 / 0');
+    await expect(page.locator('#biPolosTabela')).toContainText('Resolv.: 0');
+
+    // Volta ao anual para exportar
+    await page.locator('#biPolosBimestreSelect').selectOption('0');
+    await page.locator('#btnBiPolosConsultar').click();
+    await expect(page.locator('#biPolosTabela')).toContainText('85,33%');
 
     // Exporta PDF e XLSX
     const pdfDlPromise = page.waitForEvent('download');

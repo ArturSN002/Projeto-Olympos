@@ -276,7 +276,8 @@ export async function setupOlymposE2EContext(
     route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
   );
   // Fallback SRI-idêntico para libs CDN em cdn.jsdelivr.net/npm/* caso o ambiente retorne 403
-  await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/.+/i, async (route) => {
+  // Usa page.context().route(...) para interceptar também requisições vindas do Service Worker após reload.
+  await page.context().route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/.+/i, async (route) => {
     const reqUrl = route.request().url();
     const headers = { 'Access-Control-Allow-Origin': '*' };
     const cached = jsdelivrUnpkgCache.get(reqUrl);

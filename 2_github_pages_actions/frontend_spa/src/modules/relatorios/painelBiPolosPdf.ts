@@ -30,6 +30,7 @@ import {
   type BiPoloConsolidadoItem,
   type BiRelatorioPoloResponse,
   type BimestreBi,
+  formatarBaseFrequenciaBi,
   formatarInteiroBi,
   formatarPctBi,
   formatarPeriodoBi,
@@ -123,6 +124,96 @@ function textoAbaixoMetaIdeb(p: BiPoloConsolidadoItem): string {
   return String(p.escolas_abaixo_meta_ideb);
 }
 
+function quebrarTextoPdf(
+  texto: string,
+  maxWidth: number,
+  fontObj: { widthOfTextAtSize: (text: string, size: number) => number },
+  size: number,
+): string[] {
+  const safe = toWinAnsiSafeBi(texto).trim();
+  if (!safe) return ['—'];
+  if (fontObj.widthOfTextAtSize(safe, size) <= maxWidth) return [safe];
+
+  const partirSegmentoLonga = (seg: string): string[] => {
+    if (fontObj.widthOfTextAtSize(seg, size) <= maxWidth) return [seg];
+    // Primeiro tenta quebrar após underscores mantendo o `_` ao final do segmento
+    const partes = seg.split(/(_)/);
+    const tokens: string[] = [];
+    for (let i = 0; i < partes.length; i++) {
+      if (partes[i] === '_' && tokens.length > 0) {
+        tokens[tokens.length - 1] += '_';
+      } else if (partes[i]) {
+        tokens.push(partes[i]);
+      }
+    }
+    const linhas: string[] = [];
+    let atual = '';
+    const empurrarPorCaractere = (tok: string) => {
+      let buf = '';
+      for (const ch of tok) {
+        const cand = buf + ch;
+        if (buf && fontObj.widthOfTextAtSize(cand, size) > maxWidth) {
+          linhas.push(buf);
+          buf = ch;
+        } else {
+          buf = cand;
+        }
+      }
+      atual = buf;
+    };
+
+    for (const tok of tokens) {
+      if (!atual) {
+        if (fontObj.widthOfTextAtSize(tok, size) <= maxWidth) {
+          atual = tok;
+        } else {
+          empurrarPorCaractere(tok);
+        }
+      } else {
+        const cand = atual + tok;
+        if (fontObj.widthOfTextAtSize(cand, size) <= maxWidth) {
+          atual = cand;
+        } else {
+          linhas.push(atual);
+          atual = '';
+          if (fontObj.widthOfTextAtSize(tok, size) <= maxWidth) {
+            atual = tok;
+          } else {
+            empurrarPorCaractere(tok);
+          }
+        }
+      }
+    }
+    if (atual) linhas.push(atual);
+    return linhas.length > 0 ? linhas : [seg];
+  };
+
+  const palavras = safe.split(/\s+/);
+  const linhas: string[] = [];
+  let atual = '';
+
+  for (const palavra of palavras) {
+    const cand = atual ? `${atual} ${palavra}` : palavra;
+    if (fontObj.widthOfTextAtSize(cand, size) <= maxWidth) {
+      atual = cand;
+      continue;
+    }
+    if (atual) {
+      linhas.push(atual);
+      atual = '';
+    }
+    if (fontObj.widthOfTextAtSize(palavra, size) <= maxWidth) {
+      atual = palavra;
+    } else {
+      const sub = partirSegmentoLonga(palavra);
+      linhas.push(...sub.slice(0, -1));
+      atual = sub[sub.length - 1] || '';
+    }
+  }
+  if (atual) linhas.push(atual);
+  return linhas.length > 0 ? linhas : [safe];
+}
+
 /**
  * Gera o caderno consolidado por polo em PDF vetorial (sem linhas individuais de escola).
  */
@@ -137,11 +228,46 @@ export async function gerarCadernoBiPolosPdfBytes(
 
   const pageWidth = 841.89; // A4 landscape
   const pageHeight = 595.28;
-  const margin = 36;
+  const margin = 28;
+  const bottomMargin = 36;
+  const cellPadX = 3;
+  const lineHeight = 9.2;
+  const tableWidth = 785;
+
+  const colDefs = [
+    { label: 'Polo (provisório)', w: 176, size: 6.8, bold: true },
+    { label: 'Unid.', w: 34, size: 7, bold: false },
+    { label: 'Com ind.', w: 40, size: 7, bold: false },
+    { label: 'Matr.', w: 44, size: 7, bold: false },
+    { label: 'Base Freq.', w: 56, size: 6.8, bold: false },
+    { label: 'Freq. Pond.', w: 78, size: 6.6, bold: false },
+    { label: 'Ab. Meta F.', w: 80, size: 6.5, bold: false },
+    { label: 'IDEB comp.', w: 46, size: 7, bold: false },
+    { label: 'Ab. IDEB', w: 64, size: 6.6, bold: false },
+    { label: 'Manut. Ab.', w: 56, size: 6.6, bold: false },
+    { label: 'Manut. Res.', w: 56, size: 6.6, bold: false },
+    { label: 'Rotas', w: 55, size: 6.6, bold: false },
+  ];
+  const cols: Array<{ label: string; x: number; w: number; size: number; bold: boolean }> = [];
+  let cursorX = margin;
+  for (const def of colDefs) {
+    cols.push({ ...def, x: cursorX });
+    cursorX += def.w;
+  }
+
+  const consultaStr = fmtDataHoraBr(opcoes?.dataConsultaIso || new Date().toISOString());
+  const periodoStr = formatarPeriodoBi(rel.ano_letivo, rel.bimestre);
+  const filtroStr = formatarRotuloPolo(rel.polo_territorial);
+  const coberturaTotal = (rel.polos || []).reduce((acc, p) => acc + Number(p.com_indicadores || 0), 0);
+  const metaTxt =
+    rel.meta_frequencia_pct === null || rel.meta_frequencia_pct === undefined
+      ? 'Meta não definida para o período'
+      : `${formatarPctBi(rel.meta_frequencia_pct)}`;
+
   let page = doc.addPage([pageWidth, pageHeight]);
   let y = pageHeight - margin;
 
-  const drawText = (
+  const drawLine = (
     txt: string,
     x: number,
     yPos: number,
@@ -158,115 +284,159 @@ export async function gerarCadernoBiPolosPdfBytes(
     });
   };
 
-  const ensureSpace = (needed: number) => {
-    if (y - needed < margin) {
-      page = doc.addPage([pageWidth, pageHeight]);
-      y = pageHeight - margin;
-      drawText('SMEB Ceará-Mirim/RN — Caderno Consolidado por Polo (continuação)', margin, y, 11, true);
-      y -= 20;
+  const desenharCabecalhoTabela = () => {
+    const headerLines = cols.map((c) => quebrarTextoPdf(c.label, c.w - cellPadX * 2, fontBold, 6.8));
+    const maxLines = Math.max(1, ...headerLines.map((l) => l.length));
+    const headerHeight = maxLines * 8.6 + 8;
+
+    page.drawRectangle({
+      x: margin,
+      y: y - headerHeight,
+      width: tableWidth,
+      height: headerHeight,
+      color: rgb(0.91, 0.94, 0.98),
+      borderColor: rgb(0.79, 0.84, 0.9),
+      borderWidth: 0.6,
+    });
+    for (let ci = 0; ci < cols.length; ci++) {
+      const c = cols[ci];
+      const linhas = headerLines[ci];
+      for (let li = 0; li < linhas.length; li++) {
+        drawLine(linhas[li], c.x + cellPadX, y - 10 - li * 8.6, 6.8, true, rgb(0.06, 0.09, 0.16));
+      }
     }
+    y -= headerHeight;
   };
 
-  const consultaStr = fmtDataHoraBr(opcoes?.dataConsultaIso || new Date().toISOString());
-  const coberturaTotal = (rel.polos || []).reduce((acc, p) => acc + Number(p.com_indicadores || 0), 0);
-  const metaTxt =
-    rel.meta_frequencia_pct === null || rel.meta_frequencia_pct === undefined
-      ? 'Meta não definida para o período'
-      : `${formatarPctBi(rel.meta_frequencia_pct)}`;
+  const desenharCabecalhoPagina = (continuacao: boolean) => {
+    y = pageHeight - margin;
+    if (!continuacao) {
+      drawLine('SMEB Ceará-Mirim/RN — Caderno Consolidado por Polo (BI Zero-PII)', margin, y - 10, 13.5, true);
+      y -= 24;
+      drawLine(`Período: ${periodoStr} | Filtro: ${filtroStr}`, margin, y, 9.5, false);
+      y -= 13;
+      drawLine(
+        `Cobertura: ${coberturaTotal}/${rel.total_escolas} unidades com indicadores | Polos exibidos: ${rel.total_polos} | Meta de frequência: ${metaTxt}`,
+        margin,
+        y,
+        8.6,
+      );
+      y -= 13;
+      drawLine(
+        `Consulta operacional: ${consultaStr} | Agrupamento provisório (sujeito à confirmação da SMEB)`,
+        margin,
+        y,
+        8.2,
+        false,
+        rgb(0.35, 0.25, 0.05),
+      );
+      y -= 12;
+      drawLine(
+        'Nota: Uma rota pode atender mais de um polo; não somar polos para obter o total da rede. Sem linhas individuais de escola.',
+        margin,
+        y,
+        7.8,
+        false,
+        rgb(0.28, 0.33, 0.41),
+      );
+      y -= 12;
+    } else {
+      drawLine('SMEB Ceará-Mirim/RN — Caderno Consolidado por Polo (continuação)', margin, y - 9, 11, true);
+      y -= 21;
+      drawLine(
+        `Período: ${periodoStr} | Filtro: ${filtroStr} | Meta de frequência: ${metaTxt}`,
+        margin,
+        y,
+        8.2,
+      );
+      y -= 12;
+      drawLine(
+        `Consulta operacional: ${consultaStr} | Agrupamento provisório`,
+        margin,
+        y,
+        7.8,
+        false,
+        rgb(0.35, 0.25, 0.05),
+      );
+      y -= 10;
+    }
+    desenharCabecalhoTabela();
+  };
 
-  drawText('SMEB Ceará-Mirim/RN — Caderno Consolidado por Polo (BI Zero-PII)', margin, y, 14, true);
-  y -= 18;
-  drawText(
-    `Período: ${formatarPeriodoBi(rel.ano_letivo, rel.bimestre)} | Filtro: ${formatarRotuloPolo(rel.polo_territorial)}`,
-    margin,
-    y,
-    10,
-  );
-  y -= 14;
-  drawText(
-    `Cobertura: ${coberturaTotal}/${rel.total_escolas} unidades com indicadores | Polos exibidos: ${rel.total_polos} | Meta de frequência: ${metaTxt}`,
-    margin,
-    y,
-    9,
-  );
-  y -= 14;
-  drawText(
-    `Consulta operacional: ${consultaStr} | Agrupamento provisório (sujeito à confirmação da SMEB)`,
-    margin,
-    y,
-    8.5,
-    false,
-    rgb(0.35, 0.25, 0.05),
-  );
-  y -= 14;
-  drawText(
-    'Nota: Uma rota pode atender mais de um polo; não somar polos para obter o total da rede. Sem linhas individuais de escola.',
-    margin,
-    y,
-    8,
-    false,
-    rgb(0.28, 0.33, 0.41),
-  );
-  y -= 20;
+  desenharCabecalhoPagina(false);
 
-  // Cabeçalho da tabela
-  const cols = [
-    { label: 'Polo (provisório)', x: margin, w: 145 },
-    { label: 'Unid.', x: margin + 150, w: 38 },
-    { label: 'Com ind.', x: margin + 190, w: 42 },
-    { label: 'Matr.', x: margin + 235, w: 46 },
-    { label: 'Base Freq.', x: margin + 284, w: 58 },
-    { label: 'Freq. Pond.', x: margin + 345, w: 72 },
-    { label: 'Ab. Meta F.', x: margin + 420, w: 70 },
-    { label: 'IDEB comp.', x: margin + 494, w: 52 },
-    { label: 'Ab. IDEB', x: margin + 548, w: 52 },
-    { label: 'Manut. Ab.', x: margin + 602, w: 62 },
-    { label: 'Manut. Res.', x: margin + 666, w: 62 },
-    { label: 'Rotas', x: margin + 730, w: 52 },
-  ];
+  const polos = rel.polos || [];
+  for (let rowIdx = 0; rowIdx < polos.length; rowIdx++) {
+    const p = polos[rowIdx];
+    const values = [
+      String(p.polo_territorial || ''),
+      String(p.total_escolas),
+      String(p.com_indicadores),
+      p.matriculas_ativas === null ? '—' : String(p.matriculas_ativas),
+      formatarBaseFrequenciaBi(p.matriculas_com_frequencia, p.matriculas_ativas),
+      textoFrequenciaOuSemBase(p),
+      textoAbaixoMetaFreq(p, rel.meta_frequencia_pct),
+      String(p.escolas_com_ideb_comparavel),
+      textoAbaixoMetaIdeb(p),
+      textoValorOuIndisponivel(p.chamados_manutencao_abertos),
+      textoValorOuIndisponivel(p.chamados_manutencao_resolvidos),
+      textoValorOuIndisponivel(p.rotas_ativas),
+    ];
 
-  page.drawRectangle({
-    x: margin - 2,
-    y: y - 4,
-    width: pageWidth - margin * 2 + 4,
-    height: 18,
-    color: rgb(0.93, 0.95, 0.98),
-  });
-  for (const c of cols) drawText(c.label, c.x, y + 2, 7.2, true);
-  y -= 18;
+    const wrappedCols = values.map((val, ci) => {
+      const c = cols[ci];
+      return quebrarTextoPdf(val, c.w - cellPadX * 2, c.bold ? fontBold : font, c.size);
+    });
+    const maxLines = Math.max(1, ...wrappedCols.map((l) => l.length));
+    const rowHeight = maxLines * lineHeight + 8;
 
-  for (const p of rel.polos || []) {
-    ensureSpace(18);
-    drawText(String(p.polo_territorial).slice(0, 28), cols[0].x, y, 7.2, true);
-    drawText(String(p.total_escolas), cols[1].x, y, 7.2);
-    drawText(String(p.com_indicadores), cols[2].x, y, 7.2);
-    drawText(p.matriculas_ativas === null ? '—' : String(p.matriculas_ativas), cols[3].x, y, 7.2);
-    drawText(`${p.matriculas_com_frequencia}/${p.matriculas_ativas ?? 0}`, cols[4].x, y, 7);
-    drawText(textoFrequenciaOuSemBase(p), cols[5].x, y, 7);
-    drawText(
-      rel.meta_frequencia_pct === null
-        ? 'Sem meta'
-        : textoAbaixoMetaFreq(p, rel.meta_frequencia_pct),
-      cols[6].x,
-      y,
-      6.8,
+    if (y - rowHeight < bottomMargin) {
+      page = doc.addPage([pageWidth, pageHeight]);
+      desenharCabecalhoPagina(true);
+    }
+
+    if (rowIdx % 2 === 1) {
+      page.drawRectangle({
+        x: margin,
+        y: y - rowHeight,
+        width: tableWidth,
+        height: rowHeight,
+        color: rgb(0.97, 0.98, 0.995),
+      });
+    }
+
+    for (let ci = 0; ci < cols.length; ci++) {
+      const c = cols[ci];
+      const linhas = wrappedCols[ci];
+      for (let li = 0; li < linhas.length; li++) {
+        drawLine(linhas[li], c.x + cellPadX, y - 10.5 - li * lineHeight, c.size, c.bold, rgb(0.06, 0.09, 0.16));
+      }
+    }
+
+    page.drawLine({
+      start: { x: margin, y: y - rowHeight },
+      end: { x: margin + tableWidth, y: y - rowHeight },
+      thickness: 0.4,
+      color: rgb(0.82, 0.86, 0.91),
+    });
+
+    y -= rowHeight;
+  }
+
+  const allPages = doc.getPages();
+  const totalPages = allPages.length;
+  for (let i = 0; i < totalPages; i++) {
+    const pg = allPages[i];
+    pg.drawText(
+      toWinAnsiSafeBi(`Página ${i + 1} de ${totalPages} · BI Zero-PII · Agrupamento provisório`),
+      {
+        x: margin,
+        y: 16,
+        size: 7.5,
+        font,
+        color: rgb(0.39, 0.45, 0.53),
+      },
     );
-    drawText(String(p.escolas_com_ideb_comparavel), cols[7].x, y, 7.2);
-    drawText(textoAbaixoMetaIdeb(p), cols[8].x, y, 6.8);
-    drawText(
-      p.chamados_manutencao_abertos === null ? 'Indisp.' : String(p.chamados_manutencao_abertos),
-      cols[9].x,
-      y,
-      7,
-    );
-    drawText(
-      p.chamados_manutencao_resolvidos === null ? 'Indisp.' : String(p.chamados_manutencao_resolvidos),
-      cols[10].x,
-      y,
-      7,
-    );
-    drawText(p.rotas_ativas === null ? 'Indisp.' : String(p.rotas_ativas), cols[11].x, y, 7);
-    y -= 15;
   }
 
   return doc.save();
@@ -313,7 +483,8 @@ export function construirWorkbookBiPolosXlsx(
     Total_Unidades: p.total_escolas,
     Unidades_Com_Indicadores: p.com_indicadores,
     Matriculas_Ativas: p.matriculas_ativas === null ? '—' : p.matriculas_ativas,
-    Matriculas_Com_Frequencia: p.matriculas_com_frequencia,
+    Matriculas_Com_Frequencia: p.matriculas_ativas === null ? 'Sem base' : p.matriculas_com_frequencia,
+    Base_Frequencia: formatarBaseFrequenciaBi(p.matriculas_com_frequencia, p.matriculas_ativas),
     Frequencia_Ponderada_Pct:
       p.frequencia_ponderada_pct === null ? 'Sem base de frequência' : p.frequencia_ponderada_pct,
     Unidades_Com_Frequencia: p.escolas_com_frequencia,
@@ -385,6 +556,7 @@ function renderizarKpisETabela(): void {
 
   const polos = relatorioAtual.polos || [];
   const comIndTotal = polos.reduce((a, p) => a + Number(p.com_indicadores || 0), 0);
+  const temAlgumaMatricula = polos.some((p) => p.matriculas_ativas !== null && p.matriculas_ativas !== undefined);
   const matrTotal = polos.reduce((a, p) => a + (p.matriculas_ativas ?? 0), 0);
   const baseFreqTotal = polos.reduce((a, p) => a + Number(p.matriculas_com_frequencia || 0), 0);
   const abaixoIdebTotal = polos.reduce((a, p) => a + (p.escolas_abaixo_meta_ideb ?? 0), 0);
@@ -403,7 +575,7 @@ function renderizarKpisETabela(): void {
   if (kpiEl) {
     kpiEl.innerHTML =
       `<div class="f19-kpi-card"><span class="f19-kpi-label">Unidades com indicadores</span><span class="f19-kpi-value">${comIndTotal} / ${relatorioAtual.total_escolas}</span><span class="f19-kpi-sub">${relatorioAtual.total_polos} agrupamento(s) provisório(s)</span></div>` +
-      `<div class="f19-kpi-card"><span class="f19-kpi-label">Matrículas ativas</span><span class="f19-kpi-value">${comIndTotal > 0 ? formatarInteiroBi(matrTotal) : '—'}</span><span class="f19-kpi-sub">Base de frequência: ${formatarInteiroBi(baseFreqTotal)}</span></div>` +
+      `<div class="f19-kpi-card"><span class="f19-kpi-label">Matrículas ativas</span><span class="f19-kpi-value">${temAlgumaMatricula ? formatarInteiroBi(matrTotal) : '—'}</span><span class="f19-kpi-sub">Base de frequência: ${temAlgumaMatricula ? formatarBaseFrequenciaBi(baseFreqTotal, matrTotal) : 'Sem base'}</span></div>` +
       `<div class="f19-kpi-card"><span class="f19-kpi-label">Meta de frequência</span><span class="f19-kpi-value" style="font-size:${relatorioAtual.meta_frequencia_pct === null ? '0.98rem' : '1.35rem'}">${escapeHtml(metaTxt)}</span><span class="f19-kpi-sub">${escapeHtml(formatarPeriodoBi(relatorioAtual.ano_letivo, relatorioAtual.bimestre))}</span></div>` +
       `<div class="f19-kpi-card"><span class="f19-kpi-label">Abaixo da meta IDEB</span><span class="f19-kpi-value">${compIdebTotal > 0 ? abaixoIdebTotal : '—'}</span><span class="f19-kpi-sub">${compIdebTotal} unidade(s) com IDEB comparável</span></div>`;
   }
@@ -420,7 +592,7 @@ function renderizarKpisETabela(): void {
             `<td>${formatarInteiroBi(p.total_escolas)}</td>` +
             `<td>${formatarInteiroBi(p.com_indicadores)}</td>` +
             `<td>${p.matriculas_ativas === null ? '—' : formatarInteiroBi(p.matriculas_ativas)}</td>` +
-            `<td>${escapeHtml(textoFrequenciaOuSemBase(p))}<div class="f19-subtitle">Base: ${formatarInteiroBi(p.matriculas_com_frequencia)} / ${p.matriculas_ativas === null ? '0' : formatarInteiroBi(p.matriculas_ativas)}</div></td>` +
+            `<td>${escapeHtml(textoFrequenciaOuSemBase(p))}<div class="f19-subtitle">Base: ${escapeHtml(formatarBaseFrequenciaBi(p.matriculas_com_frequencia, p.matriculas_ativas))}</div></td>` +
             `<td>${escapeHtml(textoAbaixoMetaFreq(p, relatorioAtual?.meta_frequencia_pct ?? null))}</td>` +
             `<td>${escapeHtml(textoAbaixoMetaIdeb(p))}<div class="f19-subtitle">${formatarInteiroBi(p.escolas_com_ideb_comparavel)} comparável(is)</div></td>` +
             `<td>${escapeHtml(textoValorOuIndisponivel(p.chamados_manutencao_abertos))}<div class="f19-subtitle">Resolv.: ${escapeHtml(textoValorOuIndisponivel(p.chamados_manutencao_resolvidos))}</div></td>` +
