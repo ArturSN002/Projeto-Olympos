@@ -1944,6 +1944,7 @@ export async function setupOlymposE2EContext(
           contentType: 'application/json; charset=utf-8',
           headers: {
             ...corsHeaders,
+            'access-control-expose-headers': 'content-range, retry-after',
             'Retry-After': String(options.vitrinePublicaRetryAfter ?? 12),
             'Cache-Control': 'no-store',
           },

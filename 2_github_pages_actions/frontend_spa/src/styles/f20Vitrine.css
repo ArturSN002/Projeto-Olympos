@@ -392,6 +392,48 @@ html[data-contrast='high'] .f20-detail-dl dd {
   color: #ffffff;
 }
 
+/* Garante contraste WCAG 2.2 AA (>= 4.5:1) sem transição dessincronizada nos botões da vitrine */
+.f20-shell .btn-secondary,
+.f20-shell .btn-ghost {
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  color: #0f172a;
+}
+
+.f20-shell .btn-secondary {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.f20-shell .btn-ghost {
+  background: transparent;
+  border-color: #94a3b8;
+}
+
+html[data-theme='dark'] .f20-shell .btn-secondary,
+html[data-theme='dark'] .f20-shell .btn-ghost {
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .f20-shell .btn-secondary {
+  background: #1e293b;
+  border-color: #64748b;
+}
+
+html[data-theme='dark'] .f20-shell .btn-ghost {
+  background: #0f172a;
+  border-color: #64748b;
+}
+
+html[data-contrast='high'] .f20-shell .btn-secondary,
+html[data-contrast='high'] .f20-shell .btn-ghost,
+body.high-contrast .f20-shell .btn-secondary,
+body.high-contrast .f20-shell .btn-ghost {
+  background: #000000;
+  color: #fde047;
+  border-color: #fde047;
+  border-width: 2px;
+}
+
 @media (max-width: 600px) {
   .f20-filters-grid,
   .f20-cards-grid,

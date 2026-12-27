@@ -13,7 +13,7 @@ async function conferirAtalhos(page: Page, quantidade: number) {
       return { top, height, cabe: left >= 0 && right <= innerWidth && link.scrollWidth <= link.clientWidth + 1 };
     }));
     expect(medidas.every((m) => m.cabe && m.height >= 44), JSON.stringify({ width, medidas })).toBeTruthy();
-    expect(new Set(medidas.map((m) => m.top)).size).toBe(width < 768 ? 2 : 1);
+    expect(new Set(medidas.map((m) => m.top)).size).toBe(width < 768 ? Math.ceil(quantidade / 2) : 1);
   }
 }
 
@@ -31,10 +31,13 @@ test('Portal usa datas homologadas e mantém serviços públicos separados da se
   await expect(page.locator('#page-visao-geral')).not.toContainText('REUNIÃO INTERNA DE TESTE');
   await expect(page.locator('#operacoesModularesSection')).toBeHidden();
   await expect(page.locator('#widgetAgendaVisaoGeral')).toBeHidden();
-  await expect(page.locator('#heroDualActions a:visible')).toHaveCount(3);
+  await expect(page.locator('#heroDualActions a:visible')).toHaveCount(4);
+  await expect(page.locator('#heroDualActions a[href="#escolas"]:visible')).toContainText('Encontrar escolas');
+  await expect(page.locator('#heroDualActions a[href="#comunidade"]:visible')).toContainText('Vitrine pública');
+  await expect(page.locator('#heroDualActions a[href="#diario-oficial"]:visible')).toContainText('Diário Oficial');
   await expect(page.locator('#heroDualActions .hub-transport')).toHaveAttribute('href', './transporte/');
-  await expect(page.locator('#heroDualActions a[href="#diario-oficial"]:visible')).toHaveCount(1);
-  await conferirAtalhos(page, 4);
+  await expect(page.locator('#heroDualActions .hub-transport')).toContainText('Transporte do Estudante');
+  await conferirAtalhos(page, 5);
   await page.setViewportSize({ width: 320, height: 740 });
   await expect(page.locator('#btnChatHeaderBadge')).toBeHidden();
   await expect(page.locator('#btnNotificacoesSino')).toBeHidden();

@@ -22,7 +22,6 @@ body {
   line-height: 1.6;
   min-height: 100vh;
   min-height: 100dvh;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 h1, h2, h3, h4 {

@@ -5,6 +5,7 @@ import { setupOlymposE2EContext } from './helpers/olymposMock';
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
 async function assertZeroWcagBlockers(page: import('@playwright/test').Page, label: string): Promise<void> {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   const res = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const blockers = res.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
   expect(
@@ -146,7 +147,7 @@ test.describe('Onda F20.1 (Ciclo 8) — Vitrine Pública da Rede Escolar (B9.1)'
     });
     await page.goto('/#comunidade');
     await expect(page.locator('#comunidadeStatusBanner')).toHaveAttribute('role', 'alert');
-    await expect(page.locator('#comunidadeStatusBanner')).toContainText('Aguarde');
+    await expect(page.locator('#comunidadeStatusBanner')).toContainText(/Aguarde 1[678]s/);
     await expect(page.locator('#btnComunidadeAtualizar')).toBeDisabled();
   });
 

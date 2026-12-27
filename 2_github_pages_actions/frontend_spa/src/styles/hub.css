@@ -194,7 +194,7 @@ body[data-active-page="visao-geral"] #pageHeaderSubtitle {
 
 #heroDualActions, #heroTelemetryStrip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(21%, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 12px;
   align-items: stretch;
   margin-top: 22px;
@@ -329,6 +329,7 @@ body[data-active-page="visao-geral"] #pageHeaderSubtitle {
   #heroDualActions, #heroTelemetryStrip { gap: 8px; margin-top: 16px; }
   #heroDualActions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #heroDualActions > .hub-task:last-child:nth-child(odd of .hub-task:not(.hidden)) { grid-column: 1 / -1; }
+  #heroDualActions > .hub-service:last-child:nth-child(odd of .hub-service:not(.hidden)) { grid-column: 1 / -1; }
   #heroDualActions > .hub-service { padding: 12px; font-size: .9rem; }
   #heroDualActions > .hub-task { font-size: .86rem; }
   .hub-service small { display: none; }
