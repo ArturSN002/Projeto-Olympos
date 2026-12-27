@@ -5,6 +5,7 @@ const SUPABASE_HOST = 'https://rbwizevjvbvjwtbwwyif.supabase.co';
 const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
 const MOCK_OTHER_USER_ID = '22222222-2222-4222-8222-222222222222';
 const MOCK_SESSION_ID = '33333333-3333-4333-8333-333333333333';
+const jsdelivrUnpkgCache = new Map<string, { body: Buffer; contentType: string }>();
 
 function makeMockJwt(expUnix = 2200000000, aal: 'aal1' | 'aal2' = 'aal2'): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -154,6 +155,24 @@ export interface OlymposE2EContextOptions {
   mfaAalLevel?: 'aal1' | 'aal2';
   folhaResumoPorCompetencia?: Record<string, { processada: boolean; achados: Array<Record<string, unknown>> }>;
   simularConflitoPt409ProximoSaneamento?: boolean;
+  customPermissoes?: string[];
+  customPaginasPermitidas?: string[];
+  biEscolasBase?: Array<{
+    escola_id: string;
+    codigo_inep: string;
+    nome: string;
+    polo_territorial: string;
+    latitude: number | null;
+    longitude: number | null;
+    chamados_manutencao_abertos: number;
+    chamados_manutencao_resolvidos: number;
+    rotas_ids: string[];
+    pdde: Array<{ programa_sigla: string; status_elegibilidade: string; status_adesao: string }>;
+  }>;
+  biSeriesIniciais?: Array<{ ano_letivo: number; codigo_inep: string; bimestre: number; etapa_ensino: string; matriculas_ativas?: number; taxa_frequencia_pct?: number | null; taxa_distorcao_idade_serie_pct?: number | null; alertas_busca_ativa_count?: number; ideb_observado?: number | null; ideb_meta?: number | null; saeb_lp?: number | null; saeb_mt?: number | null; fonte_dados?: string }>;
+  biMetaFrequenciaPorPeriodo?: Record<string, number>;
+  biSimularErroRede?: boolean;
+  biAtrasarMapaMs?: number;
   acervoDocumentos?: Array<Record<string, unknown>>;
   simularSemPermissaoOficioEmitir?: boolean;
   simularSemPermissaoPortariaEmitir?: boolean;
@@ -256,6 +275,44 @@ export async function setupOlymposE2EContext(
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i, (route) =>
     route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
   );
+  // Fallback SRI-idêntico para libs CDN em cdn.jsdelivr.net/npm/* caso o ambiente retorne 403
+  await page.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/.+/i, async (route) => {
+    const reqUrl = route.request().url();
+    const headers = { 'Access-Control-Allow-Origin': '*' };
+    const cached = jsdelivrUnpkgCache.get(reqUrl);
+    if (cached) {
+      return route.fulfill({
+        status: 200,
+        contentType: cached.contentType,
+        headers,
+        body: cached.body,
+      });
+    }
+    try {
+      const upstream = await route.fetch();
+      if (upstream.ok()) {
+        const body = await upstream.body();
+        const contentType = upstream.headers()['content-type'] || 'text/javascript; charset=utf-8';
+        jsdelivrUnpkgCache.set(reqUrl, { body, contentType });
+        return route.fulfill({ status: 200, contentType, headers, body });
+      }
+    } catch {
+      // Fallback para unpkg (mesmos pacotes/versões npm)
+    }
+    const unpkgUrl = reqUrl.replace(/^https:\/\/cdn\.jsdelivr\.net\/npm\//i, 'https://unpkg.com/');
+    try {
+      const resp = await fetch(unpkgUrl);
+      if (resp.ok) {
+        const body = Buffer.from(await resp.arrayBuffer());
+        const contentType = resp.headers.get('content-type') || 'text/javascript; charset=utf-8';
+        jsdelivrUnpkgCache.set(reqUrl, { body, contentType });
+        return route.fulfill({ status: 200, contentType, headers, body });
+      }
+    } catch {
+      // segue para abort
+    }
+    return route.abort('failed');
+  });
 
   let trustedDevices = [...(options.deviceTrustDevices || [
     {
@@ -454,6 +511,33 @@ export async function setupOlymposE2EContext(
   let mockAtenaSimSeq = 1;
 
   let conflitoPt409Pendente = Boolean(options.simularConflitoPt409ProximoSaneamento);
+  // F19 (Ciclo 7) BI Escolar mock store
+  const biEscolasBase = options.biEscolasBase || [];
+  const biSeriesMap = new Map<string, Record<string, any>>();
+  for (const s of options.biSeriesIniciais || []) {
+    biSeriesMap.set(`${s.ano_letivo}::${s.codigo_inep}::${s.bimestre}::${s.etapa_ensino}`, {
+      ano_letivo: s.ano_letivo,
+      codigo_inep: s.codigo_inep,
+      bimestre: s.bimestre,
+      etapa_ensino: s.etapa_ensino,
+      matriculas_ativas: s.matriculas_ativas ?? 0,
+      taxa_frequencia_pct: s.taxa_frequencia_pct ?? null,
+      taxa_distorcao_idade_serie_pct: s.taxa_distorcao_idade_serie_pct ?? null,
+      alertas_busca_ativa_count: s.alertas_busca_ativa_count ?? 0,
+      ideb_observado: s.ideb_observado ?? null,
+      ideb_meta: s.ideb_meta ?? null,
+      saeb_lp: s.saeb_lp ?? null,
+      saeb_mt: s.saeb_mt ?? null,
+      fonte_dados: s.fonte_dados || 'CENSO_SAEB_SMEB',
+    });
+  }
+  const biMetasMap = new Map<string, number>();
+  if (options.biMetaFrequenciaPorPeriodo) {
+    for (const [k, v] of Object.entries(options.biMetaFrequenciaPorPeriodo)) {
+      biMetasMap.set(k, v);
+    }
+  }
+  let biLoteSeq = 1;
   // F18.1 & F18.2 mock stores (por página)
   const mockFolhaPorComp: Record<string, { processada: boolean; achados: Array<Record<string, unknown>> }> = {};
   if (options.folhaResumoPorCompetencia) {
@@ -1397,7 +1481,9 @@ export async function setupOlymposE2EContext(
     }
     if (pathname === '/rest/v1/rpc/rpc_obter_contexto_acesso_atual') {
       if (!authenticated) return jsonOk({ autenticado: false });
-      const perms = options.transporteSomenteLeitura
+      const perms = options.customPermissoes
+        ? options.customPermissoes
+        : options.transporteSomenteLeitura
         ? ['visao_geral.ver', 'transporte.ver']
         : role === 'RH_COMISSAO'
           ? ['visao_geral.ver', 'servidores.ver', 'permutas.ver', ...(options.simularSemPermissaoOficioEmitir ? [] : ['oficios.emitir'])]
@@ -1417,7 +1503,9 @@ export async function setupOlymposE2EContext(
                 : setorCodigo === 'TRANSPORTE_ESCOLAR'
                   ? ['visao_geral.ver', 'transporte.ver', 'transporte.operar']
                   : ['visao_geral.ver', 'transporte.ver', 'transporte.operar', 'servidores.ver', 'permutas.ver', 'calendario.ver', 'oficios.ver', 'oficios.emitir', 'portarias.emitir_lote', 'certificados.ver', 'certificados.operar'];
-      const pags = options.transporteSomenteLeitura
+      const pags = options.customPaginasPermitidas
+        ? options.customPaginasPermitidas
+        : options.transporteSomenteLeitura
         ? ['visao-geral', 'transporte', 'configuracoes', 'verificar-ato']
         : role === 'RH_COMISSAO' || role === 'JURIDICO'
           ? ['visao-geral', 'servidores', 'oficios', 'papiro-cadmo', 'configuracoes', 'verificar-ato']
@@ -1434,6 +1522,213 @@ export async function setupOlymposE2EContext(
         requer_mfa: role === 'MODERADOR' || role === 'ADMIN_GABINETE' || (setorCodigo === 'RECURSOS_HUMANOS' && cargoSetor === 'ENCARREGADO'),
         permissoes: perms,
         paginas_permitidas: pags,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_bi_mapa_indicadores_rede') {
+      if (options.biAtrasarMapaMs) {
+        await new Promise((r) => setTimeout(r, options.biAtrasarMapaMs));
+      }
+      if (options.biSimularErroRede) {
+        return jsonErr(503, 'NETWORK', 'Serviço BI temporariamente indisponível.');
+      }
+      const effPerms = options.customPermissoes || (role === 'MODERADOR' ? ['relatorios.ver', 'chamados.ver', 'transporte.ver'] : []);
+      if (!authenticated || !effPerms.includes('relatorios.ver')) {
+        return jsonErr(403, '42501', 'Acesso insuficiente para consultar indicadores.');
+      }
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const ano = Number(body.p_ano);
+      const bim = Number(body.p_bimestre ?? 0);
+      const polo = body.p_polo ? String(body.p_polo).toUpperCase() : null;
+      const verCham = effPerms.includes('chamados.ver');
+      const verRotas = effPerms.includes('transporte.ver');
+      const filtradas = biEscolasBase.filter((e) => !polo || e.polo_territorial === polo);
+      const escolasResp = filtradas.map((e) => {
+        const series = Array.from(biSeriesMap.values())
+          .filter((s) => s.ano_letivo === ano && s.bimestre === bim && s.codigo_inep === e.codigo_inep)
+          .sort((a, b) => String(a.etapa_ensino).localeCompare(String(b.etapa_ensino)))
+          .map(({ ano_letivo: _a, bimestre: _b, codigo_inep: _c, ...rest }) => rest);
+        return {
+          escola_id: e.escola_id,
+          codigo_inep: e.codigo_inep,
+          nome: e.nome,
+          polo_territorial: e.polo_territorial,
+          latitude: e.latitude,
+          longitude: e.longitude,
+          series,
+          chamados_manutencao_abertos: verCham ? e.chamados_manutencao_abertos : null,
+          rotas_ativas: verRotas ? e.rotas_ids.length : null,
+          pdde: verCham ? e.pdde : null,
+        };
+      });
+      return jsonOk({
+        ano_letivo: ano,
+        bimestre: bim,
+        polo_territorial: polo,
+        total_escolas: escolasResp.length,
+        com_indicadores: escolasResp.filter((e) => e.series.length > 0).length,
+        escolas: escolasResp,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_relatorio_consolidado_polo') {
+      if (options.biSimularErroRede) {
+        return jsonErr(503, 'NETWORK', 'Serviço BI temporariamente indisponível.');
+      }
+      const effPerms = options.customPermissoes || (role === 'MODERADOR' ? ['relatorios.ver', 'chamados.ver', 'transporte.ver'] : []);
+      if (!authenticated || !effPerms.includes('relatorios.ver')) {
+        return jsonErr(403, '42501', 'Acesso insuficiente para consultar relatórios por polo.');
+      }
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const ano = Number(body.p_ano);
+      const bim = Number(body.p_bimestre ?? 0);
+      const polo = body.p_polo ? String(body.p_polo).toUpperCase() : null;
+      const metaRaw = biMetasMap.get(`${ano}-${bim}`);
+      const meta = metaRaw !== undefined ? metaRaw : null;
+      const verCham = effPerms.includes('chamados.ver');
+      const verRotas = effPerms.includes('transporte.ver');
+      const filtradas = biEscolasBase.filter((e) => !polo || e.polo_territorial === polo);
+      const byPolo = new Map<string, typeof filtradas>();
+      for (const e of filtradas) {
+        const arr = byPolo.get(e.polo_territorial) || [];
+        arr.push(e);
+        byPolo.set(e.polo_territorial, arr);
+      }
+      const polosResp = Array.from(byPolo.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([poloCod, escs]) => {
+          let comInd = 0;
+          let matrTotal = 0;
+          let baseFreqTotal = 0;
+          let pondTotal = 0;
+          let escComFreq = 0;
+          let escAbFreq = 0;
+          let escComIdeb = 0;
+          let escAbIdeb = 0;
+          const rotasSet = new Set<string>();
+          let abertos = 0;
+          let resolvidos = 0;
+          for (const e of escs) {
+            abertos += e.chamados_manutencao_abertos;
+            resolvidos += e.chamados_manutencao_resolvidos;
+            for (const r of e.rotas_ids) rotasSet.add(r);
+            const sList = Array.from(biSeriesMap.values()).filter(
+              (s) => s.ano_letivo === ano && s.bimestre === bim && s.codigo_inep === e.codigo_inep,
+            );
+            if (sList.length === 0) continue;
+            comInd++;
+            const temGeral = sList.some((s) => s.etapa_ensino === 'REDE_GERAL');
+            let eMatr = 0;
+            let eBase = 0;
+            let ePond = 0;
+            let eTemFreq = false;
+            let eTemIdeb = false;
+            let eAbIdeb = false;
+            for (const s of sList) {
+              const ehGeral = s.etapa_ensino === 'REDE_GERAL';
+              if (ehGeral === temGeral) {
+                const m = Number(s.matriculas_ativas || 0);
+                eMatr += m;
+                if (s.taxa_frequencia_pct !== null && s.taxa_frequencia_pct !== undefined && m > 0) {
+                  eBase += m;
+                  ePond += m * Number(s.taxa_frequencia_pct);
+                  eTemFreq = true;
+                }
+              }
+              if (s.ideb_observado !== null && s.ideb_meta !== null) {
+                eTemIdeb = true;
+                if (Number(s.ideb_observado) < Number(s.ideb_meta)) eAbIdeb = true;
+              }
+            }
+            matrTotal += eMatr;
+            baseFreqTotal += eBase;
+            pondTotal += ePond;
+            if (eTemFreq) {
+              escComFreq++;
+              if (meta !== null && ePond < meta * eBase) escAbFreq++;
+            }
+            if (eTemIdeb) {
+              escComIdeb++;
+              if (eAbIdeb) escAbIdeb++;
+            }
+          }
+          return {
+            polo_territorial: poloCod,
+            total_escolas: escs.length,
+            com_indicadores: comInd,
+            matriculas_ativas: comInd > 0 ? matrTotal : null,
+            matriculas_com_frequencia: baseFreqTotal,
+            frequencia_ponderada_pct: baseFreqTotal > 0 ? Math.round((pondTotal / baseFreqTotal) * 100) / 100 : null,
+            escolas_com_frequencia: escComFreq,
+            escolas_abaixo_meta_frequencia: meta !== null && escComFreq > 0 ? escAbFreq : null,
+            escolas_com_ideb_comparavel: escComIdeb,
+            escolas_abaixo_meta_ideb: escComIdeb > 0 ? escAbIdeb : null,
+            chamados_manutencao_abertos: verCham ? abertos : null,
+            chamados_manutencao_resolvidos: verCham ? resolvidos : null,
+            rotas_ativas: verRotas ? rotasSet.size : null,
+          };
+        });
+      return jsonOk({
+        ano_letivo: ano,
+        bimestre: bim,
+        polo_territorial: polo,
+        meta_frequencia_pct: meta,
+        total_polos: polosResp.length,
+        total_escolas: filtradas.length,
+        polos: polosResp,
+      });
+    }
+
+    if (pathname === '/rest/v1/rpc/rpc_bi_importar_lote_indicadores') {
+      const effPerms = options.customPermissoes || [];
+      const setorOk = setorCodigo === 'GABINETE' || (setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO');
+      if (!authenticated || mfaAal !== 'aal2' || !setorOk || !effPerms.includes('escolas.editar') || !effPerms.includes('relatorios.ver')) {
+        return jsonErr(403, '42501', 'Acesso insuficiente para importar indicadores.');
+      }
+      const body = (req.postDataJSON?.() || {}) as Record<string, any>;
+      const ano = Number(body.p_ano);
+      const linhas = Array.isArray(body.p_linhas) ? body.p_linhas : [];
+      if (!Number.isInteger(ano) || ano < 2000 || ano > 9999 || linhas.length < 1 || linhas.length > 2000) {
+        return jsonErr(400, '22023', 'Parâmetros de lote inválidos.');
+      }
+      const inepsUnicos = new Set(linhas.map((l: any) => String(l.codigo_inep || '')));
+      for (const inep of inepsUnicos) {
+        if (!biEscolasBase.some((e) => e.codigo_inep === inep)) {
+          return jsonErr(400, '23503', 'INEP sem vínculo com unidade municipal ativa.');
+        }
+      }
+      let gravadas = 0;
+      for (const l of linhas) {
+        const key = `${ano}::${l.codigo_inep}::${l.bimestre}::${l.etapa_ensino}`;
+        const nextRec = {
+          ano_letivo: ano,
+          codigo_inep: String(l.codigo_inep),
+          bimestre: Number(l.bimestre),
+          etapa_ensino: String(l.etapa_ensino),
+          matriculas_ativas: Number(l.matriculas_ativas ?? 0),
+          taxa_frequencia_pct: l.taxa_frequencia_pct ?? null,
+          taxa_distorcao_idade_serie_pct: l.taxa_distorcao_idade_serie_pct ?? null,
+          alertas_busca_ativa_count: Number(l.alertas_busca_ativa_count ?? 0),
+          ideb_observado: l.ideb_observado ?? null,
+          ideb_meta: l.ideb_meta ?? null,
+          saeb_lp: l.saeb_lp ?? null,
+          saeb_mt: l.saeb_mt ?? null,
+          fonte_dados: String(l.fonte_dados || 'CENSO_SAEB_SMEB'),
+        };
+        const prev = biSeriesMap.get(key);
+        if (!prev || JSON.stringify(prev) !== JSON.stringify(nextRec)) {
+          biSeriesMap.set(key, nextRec);
+          gravadas++;
+        }
+      }
+      const loteId = `80000000-0000-4000-8000-${String(biLoteSeq++).padStart(12, '0')}`;
+      return jsonOk({
+        lote_id: loteId,
+        ano_letivo: ano,
+        recebidas: linhas.length,
+        unidades: inepsUnicos.size,
+        gravadas,
+        inalteradas: linhas.length - gravadas,
       });
     }
 

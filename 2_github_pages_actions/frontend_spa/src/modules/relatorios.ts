@@ -5,6 +5,7 @@
 
 import '../styles/onda3.css';
 import '../styles/relatoriosPrint.css';
+import '../styles/f19Integracao.css';
 import relatoriosHtml from '../templates/pages/relatorios.html?raw';
 import { sanitizeRowsForExport } from '../core/safeSpreadsheet';
 
@@ -849,6 +850,30 @@ function bindEvents(): void {
   bindClick('btnExportarRelatorioXlsx', () => {
     void exportarRelatorioXlsxMultiAbas();
   });
+
+  const tabMensal = document.getElementById('tabRelatoriosMensal') as HTMLButtonElement | null;
+  const tabBi = document.getElementById('tabRelatoriosBiPolos') as HTMLButtonElement | null;
+  const paneMensal = document.getElementById('relatoriosMensalPane');
+  const paneBi = document.getElementById('relatoriosBiPolosPane');
+  if (tabMensal && tabBi && !(tabMensal as any)._boundTabF19) {
+    (tabMensal as any)._boundTabF19 = true;
+    const setTab = (aba: 'mensal' | 'bi') => {
+      const isBi = aba === 'bi';
+      tabMensal.classList.toggle('is-active', !isBi);
+      tabMensal.setAttribute('aria-selected', isBi ? 'false' : 'true');
+      tabBi.classList.toggle('is-active', isBi);
+      tabBi.setAttribute('aria-selected', isBi ? 'true' : 'false');
+      paneMensal?.classList.toggle('hidden', isBi);
+      paneBi?.classList.toggle('hidden', !isBi);
+      if (isBi) {
+        void import('./relatorios/painelBiPolosPdf').then((mod) => {
+          void mod.montarPainelBiPolos();
+        });
+      }
+    };
+    tabMensal.addEventListener('click', () => setTab('mensal'));
+    tabBi.addEventListener('click', () => setTab('bi'));
+  }
 }
 
 const relatoriosView = {

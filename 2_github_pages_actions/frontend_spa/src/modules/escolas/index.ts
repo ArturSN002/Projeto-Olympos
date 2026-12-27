@@ -57,6 +57,27 @@ function renderizarInterface(): void {
   }
 }
 
+function podeLerIndicadoresBi(): boolean {
+  const rbac = (window as any).OlymposRbac;
+  if (!rbac || typeof rbac.getContextoAtual !== 'function') return false;
+  const ctx = rbac.getContextoAtual();
+  if (!ctx || !ctx.autenticado || ctx.ativo === false) return false;
+  return Boolean(ctx.isModerador || (typeof rbac.temPermissao === 'function' && rbac.temPermissao('relatorios.ver')));
+}
+
+function sincronizarCamadasBiEscolas(): void {
+  const root = document.getElementById('escolasBiCamadasRoot');
+  if (!root) return;
+  if (!podeLerIndicadoresBi()) {
+    root.classList.add('hidden');
+    root.replaceChildren();
+    return;
+  }
+  void import('./mapaCamadasPedagogicas').then((mod) => {
+    void mod.montarCamadasPedagogicasEscolas();
+  });
+}
+
 function atualizarPermissoesMapa(): void {
   const canEdit = podeEditar();
   ['btnNovaEscola', 'btnImportarEscolasJson', 'btnRestaurarEscolasPadrao', 'escolasCoordLiveDisplay'].forEach((id) => {
@@ -67,6 +88,7 @@ function atualizarPermissoesMapa(): void {
     el.setAttribute('aria-hidden', canEdit ? 'false' : 'true');
   });
   if (!canEdit) fecharModal();
+  sincronizarCamadasBiEscolas();
   if (mapaPronto()) renderizarMarcadores();
   if (document.getElementById('tabelaEscolasBody')) renderizarTabela();
 }
@@ -280,6 +302,9 @@ function bindEvents(): void {
   });
 
   window.addEventListener('resize', () => invalidarTamanhoMapa());
+  window.addEventListener('olympos:auth-changed', () => {
+    sincronizarCamadasBiEscolas();
+  });
 }
 
 function init(): void {

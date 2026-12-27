@@ -10,6 +10,11 @@ import {
   podeEditar
 } from './list';
 
+export type ProvedorCamadaBiMapa = (escola: Record<string, any>) => {
+  iconHtml?: string;
+  popupExtraHtml?: string;
+} | null;
+
 let leafletMap: any = null;
 let maplibreLayer: any = null;
 let cartoTileLayer: any = null;
@@ -17,6 +22,11 @@ let themeObserverMapa: MutationObserver | null = null;
 let markersLayer: any = null;
 let tempClickMarker: any = null;
 let markerMap: Record<string, any> = {};
+let provedorCamadaBi: ProvedorCamadaBiMapa | null = null;
+
+export function registrarProvedorCamadaBiMapa(fn: ProvedorCamadaBiMapa | null): void {
+  provedorCamadaBi = fn;
+}
 
 function obterConfigEstiloMapa() {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -171,7 +181,8 @@ export function renderizarMarcadores(): void {
 
     const rede = String(escola.rede || 'Municipal');
     const catInst = normalizarCategoriaInstitucional(escola.categoria, escola.nome);
-    const markerHtml = obterIconeEscola(escola, 28);
+    const biDecoracao = provedorCamadaBi ? provedorCamadaBi(escola as unknown as Record<string, any>) : null;
+    const markerHtml = biDecoracao?.iconHtml || obterIconeEscola(escola, 28);
 
     const divIcon = window.L.divIcon({
       className: 'cadmo-leaflet-divicon escola-leaflet-divicon',
@@ -214,6 +225,7 @@ export function renderizarMarcadores(): void {
         (escola.inep ? `<div class="escola-popup-detail">INEP: <code>${escapeHtml(escola.inep)}</code></div>` : '') +
         (escola.telefone ? `<div class="escola-popup-detail">Tel: ${escapeHtml(escola.telefone)}</div>` : '') +
         `<div class="escola-popup-coords">${lat.toFixed(6)}, ${lng.toFixed(6)}</div>` +
+        (biDecoracao?.popupExtraHtml || '') +
         `<div class="escola-popup-actions"><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>${editActionsHtml}<a href="${rotaUrl}" target="_blank" rel="noopener" class="btn-map-action">${icCompass} Rota</a><button type="button" class="btn-map-action" onclick="window.OlymposViews.escolas.copiarCoordenadas(${lat}, ${lng})">${icCopy} Copiar</button></div>` +
       '</div>';
 

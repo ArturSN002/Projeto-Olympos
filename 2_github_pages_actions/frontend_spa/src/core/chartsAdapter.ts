@@ -24,6 +24,36 @@ export interface DoughnutChartConfig {
   ariaLabel: string;
 }
 
+export interface LineChartDataset {
+  label: string;
+  data: Array<number | null>;
+  borderColor: string;
+  backgroundColor?: string;
+}
+
+export interface LineChartConfig {
+  labels: string[];
+  datasets: LineChartDataset[];
+  ariaLabel: string;
+  yMin?: number;
+  yMax?: number;
+}
+
+export interface ScatterPoint {
+  x: number;
+  y: number;
+  label: string;
+}
+
+export interface ScatterChartConfig {
+  points: ScatterPoint[];
+  datasetLabel: string;
+  xLabel: string;
+  yLabel: string;
+  pointColor: string;
+  ariaLabel: string;
+}
+
 let registered = false;
 const activeCharts = new WeakMap<HTMLElement, ChartInstance>();
 
@@ -35,6 +65,10 @@ async function ensureChartModule() {
       mod.BarElement,
       mod.DoughnutController,
       mod.ArcElement,
+      mod.LineController,
+      mod.LineElement,
+      mod.PointElement,
+      mod.ScatterController,
       mod.CategoryScale,
       mod.LinearScale,
       mod.Tooltip,
@@ -213,6 +247,159 @@ export async function renderDoughnutChart(
               boxWidth: 12,
               font: { size: 11 },
             },
+          },
+        },
+      },
+    });
+
+    activeCharts.set(container, chart);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function renderLineChart(
+  container: HTMLElement | null,
+  config: LineChartConfig,
+): Promise<boolean> {
+  if (!container || typeof document === 'undefined') return false;
+  if (!config.labels.length || !config.datasets.length) {
+    destroyChartInContainer(container);
+    container.replaceChildren();
+    return false;
+  }
+
+  try {
+    const ChartCtor = await ensureChartModule();
+    destroyChartInContainer(container);
+    container.replaceChildren();
+
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', config.ariaLabel);
+    container.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      container.replaceChildren();
+      return false;
+    }
+
+    const { textColor, gridColor } = getThemeColors();
+    const chart = new ChartCtor(ctx, {
+      type: 'line',
+      data: {
+        labels: config.labels,
+        datasets: config.datasets.map((ds) => ({
+          label: ds.label,
+          data: ds.data,
+          borderColor: ds.borderColor,
+          backgroundColor: ds.backgroundColor || ds.borderColor,
+          spanGaps: false,
+          tension: 0.2,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+        })),
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: textColor } },
+          tooltip: { enabled: true },
+        },
+        scales: {
+          x: {
+            ticks: { color: textColor },
+            grid: { display: false },
+          },
+          y: {
+            min: config.yMin,
+            max: config.yMax,
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+          },
+        },
+      },
+    });
+
+    activeCharts.set(container, chart);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function renderScatterChart(
+  container: HTMLElement | null,
+  config: ScatterChartConfig,
+): Promise<boolean> {
+  if (!container || typeof document === 'undefined') return false;
+  if (!config.points.length) {
+    destroyChartInContainer(container);
+    container.replaceChildren();
+    return false;
+  }
+
+  try {
+    const ChartCtor = await ensureChartModule();
+    destroyChartInContainer(container);
+    container.replaceChildren();
+
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', config.ariaLabel);
+    container.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      container.replaceChildren();
+      return false;
+    }
+
+    const { textColor, gridColor } = getThemeColors();
+    const chart = new ChartCtor(ctx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: config.datasetLabel,
+            data: config.points.map((p) => ({ x: p.x, y: p.y })),
+            backgroundColor: config.pointColor,
+            pointRadius: 7,
+            pointHoverRadius: 9,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: textColor } },
+          tooltip: {
+            callbacks: {
+              label(ctxItem) {
+                const pt = config.points[ctxItem.dataIndex];
+                if (!pt) return '';
+                return `${pt.label}: ${pt.x} chamado(s) • ${pt.y}%`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            title: { display: true, text: config.xLabel, color: textColor },
+            beginAtZero: true,
+            ticks: { precision: 0, color: textColor },
+            grid: { color: gridColor },
+          },
+          y: {
+            title: { display: true, text: config.yLabel, color: textColor },
+            min: 0,
+            max: 100,
+            ticks: { color: textColor },
+            grid: { color: gridColor },
           },
         },
       },

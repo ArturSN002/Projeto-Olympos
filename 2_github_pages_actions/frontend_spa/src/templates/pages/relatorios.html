@@ -23,6 +23,12 @@
               <span id="relatoriosCompetenciaBadge" class="pill-badge pill-gold">Competência —</span>
             </div>
 
+            <div class="f19-tabs-bar no-print" role="tablist" aria-label="Visões de relatórios">
+              <button type="button" id="tabRelatoriosMensal" class="f19-tab-btn is-active" role="tab" aria-selected="true" aria-controls="relatoriosMensalPane">Relatório mensal</button>
+              <button type="button" id="tabRelatoriosBiPolos" class="f19-tab-btn" role="tab" aria-selected="false" aria-controls="relatoriosBiPolosPane">Indicadores por polo (BI)</button>
+            </div>
+
+            <div id="relatoriosMensalPane" role="tabpanel" aria-labelledby="tabRelatoriosMensal">
             <!-- BARRA DE FILTROS E EXPORTAÇÃO -->
             <div class="relatorios-toolbar no-print">
               <div class="relatorios-filters-group">
@@ -196,5 +202,8 @@
                 </div>
               </article>
             </div>
+            </div>
+
+            <div id="relatoriosBiPolosPane" class="hidden" role="tabpanel" aria-labelledby="tabRelatoriosBiPolos"></div>
           </div>
         </section>

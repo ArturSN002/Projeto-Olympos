@@ -34,10 +34,18 @@ export interface FichaEscola360Target {
   lng?: number | null;
 }
 
-type FichaTab = 'manutencao' | 'patrimonio' | 'rotas';
+type FichaTab = 'manutencao' | 'patrimonio' | 'rotas' | 'indicadores';
 
 let currentTarget: FichaEscola360Target | null = null;
 let currentFicha: FichaEscola360Response | null = null;
+
+function podeVerIndicadoresFicha360(): boolean {
+  const rbac = (window as any).OlymposRbac;
+  if (!rbac || typeof rbac.getContextoAtual !== 'function') return false;
+  const ctx = rbac.getContextoAtual();
+  if (!ctx || !ctx.autenticado || ctx.ativo === false) return false;
+  return Boolean(ctx.isModerador || (typeof rbac.temPermissao === 'function' && rbac.temPermissao('relatorios.ver')));
+}
 
 function getSupabaseClient(): any {
   const supa = (window as any).OlymposSupabase;
@@ -90,10 +98,12 @@ function ensureDrawerDom(): HTMLDialogElement {
           '<button type="button" id="tabFicha360Manutencao" class="ficha360-tab-btn is-active" role="tab" aria-selected="true" aria-controls="paneFicha360Manutencao" data-ficha360-tab="manutencao">Manutenção &amp; Chamados</button>' +
           '<button type="button" id="tabFicha360Patrimonio" class="ficha360-tab-btn" role="tab" tabindex="-1" aria-selected="false" aria-controls="paneFicha360Patrimonio" data-ficha360-tab="patrimonio">Patrimônio Alocado</button>' +
           '<button type="button" id="tabFicha360Rotas" class="ficha360-tab-btn" role="tab" tabindex="-1" aria-selected="false" aria-controls="paneFicha360Rotas" data-ficha360-tab="rotas">Rotas Vigentes</button>' +
+          '<button type="button" id="tabFicha360Indicadores" class="ficha360-tab-btn hidden" role="tab" tabindex="-1" aria-selected="false" aria-controls="paneFicha360Indicadores" data-ficha360-tab="indicadores">Indicadores</button>' +
         '</div>' +
         '<div id="paneFicha360Manutencao" role="tabpanel" aria-labelledby="tabFicha360Manutencao"></div>' +
         '<div id="paneFicha360Patrimonio" class="hidden" role="tabpanel" aria-labelledby="tabFicha360Patrimonio"></div>' +
         '<div id="paneFicha360Rotas" class="hidden" role="tabpanel" aria-labelledby="tabFicha360Rotas"></div>' +
+        '<div id="paneFicha360Indicadores" class="hidden" role="tabpanel" aria-labelledby="tabFicha360Indicadores"></div>' +
       '</div>' +
     '</div>';
 
@@ -146,7 +156,8 @@ function switchTab(tab: FichaTab): void {
   const panes: Record<FichaTab, string> = {
     manutencao: 'paneFicha360Manutencao',
     patrimonio: 'paneFicha360Patrimonio',
-    rotas: 'paneFicha360Rotas'
+    rotas: 'paneFicha360Rotas',
+    indicadores: 'paneFicha360Indicadores'
   };
   (Object.keys(panes) as FichaTab[]).forEach((k) => {
     document.getElementById(panes[k])?.classList.toggle('hidden', k !== tab);
@@ -157,6 +168,14 @@ function switchTab(tab: FichaTab): void {
     btn.setAttribute('aria-selected', isSel ? 'true' : 'false');
     btn.tabIndex = isSel ? 0 : -1;
   });
+  if (tab === 'indicadores') {
+    const paneInd = document.getElementById('paneFicha360Indicadores');
+    if (paneInd && podeVerIndicadoresFicha360()) {
+      void import('./mapaCamadasPedagogicas').then((mod) => {
+        void mod.renderizarAbaIndicadoresFicha360(paneInd, currentFicha?.cadastro || currentTarget);
+      });
+    }
+  }
 }
 
 function renderHeaderAndCadastro(cadastro: FichaEscola360Cadastro | FichaEscola360Target): void {
@@ -429,6 +448,9 @@ export async function openFichaEscola360Drawer(alvo: FichaEscola360Target): Prom
   currentFicha = null;
 
   const dialog = ensureDrawerDom();
+  const canBi = podeVerIndicadoresFicha360();
+  document.getElementById('tabFicha360Indicadores')?.classList.toggle('hidden', !canBi);
+  document.getElementById('paneFicha360Indicadores')?.replaceChildren();
   switchTab('manutencao');
   renderHeaderAndCadastro(alvo);
   renderConciliacaoAviso(null);
@@ -491,6 +513,7 @@ export async function openFichaEscola360Drawer(alvo: FichaEscola360Target): Prom
 }
 
 export function closeFichaEscola360Drawer(): void {
+  document.getElementById('paneFicha360Indicadores')?.replaceChildren();
   const dialog = document.getElementById('fichaEscola360Drawer');
   if (dialog) closeModal(dialog);
 }
