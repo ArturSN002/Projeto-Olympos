@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   SETORES_ORGANIZACIONAIS,
+  carregarContextoAcesso,
   computarRequerMfa,
   construirFallbackPorPerfil,
   formatarCargoSetorBadge,
   inferirCargoPorRoleLegado,
   inferirSetorPorRoleLegado,
+  isContextoConfirmadoRpc,
+  limparContextoAcesso,
   podeAcessarPagina,
   temPermissao,
 } from './rbacEngine';
@@ -146,5 +149,58 @@ describe('rbacEngine (10 Setores x 5 Níveis)', () => {
     });
     expect(temPermissao('inventario.reservar_chamado', admMem)).toBe(true);
     expect(temPermissao('inventario.baixar_ajustar', admMem)).toBe(false);
+  });
+
+  it('distingue contexto confirmado pela RPC de fallback local e deduplica chamadas concorrentes', async () => {
+    const prevApp = (window as any).OlymposApp;
+    const prevSupa = (window as any).OlymposSupabase;
+    try {
+      limparContextoAcesso();
+      (window as any).OlymposApp = {
+        getSession: () => ({
+          perfil: { id: 'ADMIN_GABINETE' },
+          profile: { role: 'ADMIN_GABINETE', setor_codigo: 'GABINETE', cargo_setor: 'ENCARREGADO', ativo: true },
+        }),
+      };
+
+      // Falha da RPC -> origem fallback_legado e não confirmado
+      const rpcFalha = vi.fn().mockRejectedValue(new Error('indisponível'));
+      (window as any).OlymposSupabase = { obterContextoAcessoAtual: rpcFalha };
+      const ctxFallback = await carregarContextoAcesso(true);
+      expect(ctxFallback.origem).toBe('fallback_legado');
+      expect(isContextoConfirmadoRpc(ctxFallback)).toBe(false);
+      expect(isContextoConfirmadoRpc()).toBe(false);
+
+      // Recuperação da RPC -> deduplica chamadas simultâneas e confirma origem 'rpc'
+      let resolveRpc!: (v: any) => void;
+      const rpcPendente = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            resolveRpc = resolve;
+          }),
+      );
+      (window as any).OlymposSupabase = { obterContextoAcessoAtual: rpcPendente };
+      const p1 = carregarContextoAcesso(false);
+      const p2 = carregarContextoAcesso(false);
+      expect(rpcPendente).toHaveBeenCalledTimes(1);
+      resolveRpc({
+        autenticado: true,
+        ativo: true,
+        setor_codigo: 'GABINETE',
+        cargo_setor: 'ENCARREGADO',
+        legacy_role: 'ADMIN_GABINETE',
+        permissoes: ['visao_geral.ver'],
+        paginas_permitidas: ['visao-geral', 'configuracoes'],
+      });
+      const [r1, r2] = await Promise.all([p1, p2]);
+      expect(r1.origem).toBe('rpc');
+      expect(r2.origem).toBe('rpc');
+      expect(isContextoConfirmadoRpc(r1)).toBe(true);
+      expect(r1.permissoes).toEqual(['visao_geral.ver']);
+    } finally {
+      limparContextoAcesso();
+      (window as any).OlymposApp = prevApp;
+      (window as any).OlymposSupabase = prevSupa;
+    }
   });
 });

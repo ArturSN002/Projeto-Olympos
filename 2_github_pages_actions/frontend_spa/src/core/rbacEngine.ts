@@ -567,6 +567,9 @@ let contextoAtual: ContextoAcessoAtual = {
   origem: 'visitante'
 };
 
+let inFlightContextPromise: Promise<ContextoAcessoAtual> | null = null;
+let contextoVersion = 0;
+
 export function inferirSetorPorRoleLegado(role: string | null | undefined, setorExpl?: string | null): SetorCodigo {
   const cleanSetor = String(setorExpl || '').trim().toUpperCase();
   if (cleanSetor && SETORES_MAP[cleanSetor]) {
@@ -691,7 +694,19 @@ export function construirFallbackPorPerfil(profileOrRole: any): ContextoAcessoAt
 export function hidratarContextoLocal(profileOrSession: any): ContextoAcessoAtual {
   const ctx = construirFallbackPorPerfil(profileOrSession?.profile || profileOrSession);
   contextoAtual = ctx;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(CONTEXT_CACHE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
   return ctx;
+}
+
+export function isContextoConfirmadoRpc(ctxArg?: ContextoAcessoAtual): boolean {
+  const ctx = ctxArg || contextoAtual;
+  return Boolean(ctx.autenticado && ctx.origem === 'rpc');
 }
 
 export async function carregarContextoAcesso(forceRefresh = false): Promise<ContextoAcessoAtual> {
@@ -700,8 +715,17 @@ export async function carregarContextoAcesso(forceRefresh = false): Promise<Cont
   const sessao = app && typeof app.getSession === 'function' ? app.getSession() : null;
 
   if (!sessao || !sessao.perfil) {
+    contextoVersion++;
+    inFlightContextPromise = null;
     const visit = construirFallbackPorPerfil('VISITANTE');
     contextoAtual = visit;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(CONTEXT_CACHE_KEY);
+      }
+    } catch {
+      // ignore
+    }
     return visit;
   }
 
@@ -709,58 +733,92 @@ export async function carregarContextoAcesso(forceRefresh = false): Promise<Cont
     return contextoAtual;
   }
 
-  if (supa && typeof supa.obterContextoAcessoAtual === 'function') {
-    try {
-      const rpcRes = await supa.obterContextoAcessoAtual();
-      if (rpcRes && rpcRes.autenticado) {
-        const legRole = rpcRes.legacy_role || rpcRes.role || sessao.perfil.id;
-        const setorCodigo = inferirSetorPorRoleLegado(legRole, rpcRes.setor_codigo);
-        const cargoSetor = inferirCargoPorRoleLegado(legRole, rpcRes.cargo_setor);
-        const isMod = setorCodigo === 'MODERADOR' || cargoSetor === 'MODERADOR' || legRole === 'MODERADOR';
-        const info = SETORES_MAP[setorCodigo] || SETORES_MAP.PEDAGOGICO;
-        const perms = Array.isArray(rpcRes.permissoes) ? rpcRes.permissoes.map(String) : [];
-        const rawPages = Array.isArray(rpcRes.paginas_permitidas)
-          ? rpcRes.paginas_permitidas.map(String)
-          : [...PUBLIC_PAGES];
-        const pagSet = new Set<string>([...PUBLIC_PAGES, ...rawPages]);
-        if (pagSet.has('chamados')) pagSet.add('pendencias');
-        if (pagSet.has('processos-seletivos')) pagSet.add('pss');
-        if (!isMod && setorCodigo !== 'GABINETE') {
-          pagSet.delete('portarias');
-          pagSet.delete('licencas');
-        }
-
-        contextoAtual = {
-          autenticado: true,
-          ativo: rpcRes.ativo !== false,
-          setorCodigo,
-          setorNome: rpcRes.setor_nome || info.nome,
-          siglaOficio: rpcRes.setor_sigla || rpcRes.sigla_oficio || info.siglaOficio,
-          cargoSetor,
-          roleLegado: legRole || info.legacyRole,
-          requerMfa: Boolean(rpcRes.requer_mfa ?? computarRequerMfa(setorCodigo, cargoSetor, legRole)),
-          isModerador: isMod,
-          isGabinete: setorCodigo === 'GABINETE',
-          isEncarregado: cargoSetor === 'ENCARREGADO',
-          permissoes: perms,
-          paginasPermitidas: Array.from(pagSet),
-          origem: 'rpc'
-        };
-        try {
-          if (typeof sessionStorage !== 'undefined') {
-            sessionStorage.setItem(CONTEXT_CACHE_KEY, JSON.stringify(contextoAtual));
-          }
-        } catch {
-          // ignore storage quota errors
-        }
-        return contextoAtual;
-      }
-    } catch (err) {
-      console.warn('[OlymposRbac] RPC contexto indisponível, usando fallback legado:', err);
-    }
+  if (!forceRefresh && inFlightContextPromise) {
+    return inFlightContextPromise;
   }
 
-  return hidratarContextoLocal(sessao);
+  const reqVersion = contextoVersion;
+  const task = (async (): Promise<ContextoAcessoAtual> => {
+    if (supa && typeof supa.obterContextoAcessoAtual === 'function') {
+      try {
+        const rpcRes = await supa.obterContextoAcessoAtual();
+        if (reqVersion !== contextoVersion) {
+          return getContextoAtual();
+        }
+        if (rpcRes && rpcRes.autenticado === false) {
+          const visit = construirFallbackPorPerfil('VISITANTE');
+          contextoAtual = visit;
+          try {
+            if (typeof sessionStorage !== 'undefined') {
+              sessionStorage.removeItem(CONTEXT_CACHE_KEY);
+            }
+          } catch {
+            // ignore
+          }
+          return visit;
+        }
+        if (rpcRes && rpcRes.autenticado) {
+          const legRole = rpcRes.legacy_role || rpcRes.role || sessao.perfil.id;
+          const setorCodigo = inferirSetorPorRoleLegado(legRole, rpcRes.setor_codigo);
+          const cargoSetor = inferirCargoPorRoleLegado(legRole, rpcRes.cargo_setor);
+          const isMod = setorCodigo === 'MODERADOR' || cargoSetor === 'MODERADOR' || legRole === 'MODERADOR';
+          const info = SETORES_MAP[setorCodigo] || SETORES_MAP.PEDAGOGICO;
+          const perms = Array.isArray(rpcRes.permissoes) ? rpcRes.permissoes.map(String) : [];
+          const rawPages = Array.isArray(rpcRes.paginas_permitidas)
+            ? rpcRes.paginas_permitidas.map(String)
+            : [...PUBLIC_PAGES];
+          const pagSet = new Set<string>([...PUBLIC_PAGES, ...rawPages]);
+          if (pagSet.has('chamados')) pagSet.add('pendencias');
+          if (pagSet.has('processos-seletivos')) pagSet.add('pss');
+          if (!isMod && setorCodigo !== 'GABINETE') {
+            pagSet.delete('portarias');
+            pagSet.delete('licencas');
+          }
+
+          contextoAtual = {
+            autenticado: true,
+            ativo: rpcRes.ativo !== false,
+            setorCodigo,
+            setorNome: rpcRes.setor_nome || info.nome,
+            siglaOficio: rpcRes.setor_sigla || rpcRes.sigla_oficio || info.siglaOficio,
+            cargoSetor,
+            roleLegado: legRole || info.legacyRole,
+            requerMfa: Boolean(rpcRes.requer_mfa ?? computarRequerMfa(setorCodigo, cargoSetor, legRole)),
+            isModerador: isMod,
+            isGabinete: setorCodigo === 'GABINETE',
+            isEncarregado: cargoSetor === 'ENCARREGADO',
+            permissoes: perms,
+            paginasPermitidas: Array.from(pagSet),
+            origem: 'rpc'
+          };
+          try {
+            if (typeof sessionStorage !== 'undefined') {
+              sessionStorage.setItem(CONTEXT_CACHE_KEY, JSON.stringify(contextoAtual));
+            }
+          } catch {
+            // ignore storage quota errors
+          }
+          return contextoAtual;
+        }
+      } catch (err) {
+        console.warn('[OlymposRbac] RPC contexto indisponível, usando fallback legado:', err);
+      }
+    }
+
+    if (reqVersion !== contextoVersion) {
+      return getContextoAtual();
+    }
+    return hidratarContextoLocal(sessao);
+  })();
+
+  inFlightContextPromise = task;
+  try {
+    return await task;
+  } finally {
+    if (inFlightContextPromise === task) {
+      inFlightContextPromise = null;
+    }
+  }
 }
 
 export function getContextoAtual(): ContextoAcessoAtual {
@@ -772,6 +830,8 @@ export function getContextoAtual(): ContextoAcessoAtual {
 }
 
 export function limparContextoAcesso(): void {
+  contextoVersion++;
+  inFlightContextPromise = null;
   contextoAtual = construirFallbackPorPerfil('VISITANTE');
   try {
     if (typeof sessionStorage !== 'undefined') {
@@ -884,6 +944,7 @@ const OlymposRbacApi = {
   computarRequerMfa,
   construirFallbackPorPerfil,
   hidratarContextoLocal,
+  isContextoConfirmadoRpc,
   carregarContextoAcesso,
   getContextoAtual,
   limparContextoAcesso,

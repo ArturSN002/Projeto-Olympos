@@ -181,7 +181,7 @@ describe('Atendimento Conversacional Oficial — Contratos, Cliente Anônimo e S
     expect(simularAtendimentoLocal('4', catalogoDesativado).resposta).toContain('desativada');
   });
 
-  it('aplica a elegibilidade estrita do console (encarregado ativo do Gabinete + mural.publicar + AAL2)', () => {
+  it('aplica a elegibilidade estrita do console (origem RPC + encarregado ativo do Gabinete + mural.publicar + AAL2)', () => {
     expect(
       avaliarElegibilidadeConsoleAtendimento(
         {
@@ -190,6 +190,7 @@ describe('Atendimento Conversacional Oficial — Contratos, Cliente Anônimo e S
           setorCodigo: 'GABINETE',
           cargoSetor: 'ENCARREGADO',
           permissoes: ['mural.publicar'],
+          origem: 'rpc',
         },
         'aal2',
       ),
@@ -203,18 +204,37 @@ describe('Atendimento Conversacional Oficial — Contratos, Cliente Anônimo e S
           setorCodigo: 'GABINETE',
           cargoSetor: 'ENCARREGADO',
           permissoes: ['mural.publicar'],
+          origem: 'rpc',
         },
         'aal1',
       ),
     ).toBe('REQUER_AAL2');
 
+    // Fail-closed: fallback local ou origem ausente não libera o console nem consulta tabelas
+    for (const origem of ['fallback_legado', undefined, null] as const) {
+      expect(
+        avaliarElegibilidadeConsoleAtendimento(
+          {
+            autenticado: true,
+            ativo: true,
+            setorCodigo: 'GABINETE',
+            cargoSetor: 'ENCARREGADO',
+            permissoes: ['mural.publicar'],
+            origem,
+          },
+          'aal2',
+        ),
+      ).toBe('PERMISSOES_NAO_CONFIRMADAS');
+    }
+
     const negados = [
-      { autenticado: false, ativo: true, setorCodigo: 'GABINETE', cargoSetor: 'ENCARREGADO', permissoes: ['mural.publicar'] },
-      { autenticado: true, ativo: false, setorCodigo: 'GABINETE', cargoSetor: 'ENCARREGADO', permissoes: ['mural.publicar'] },
-      { autenticado: true, ativo: true, setorCodigo: 'MODERADOR', cargoSetor: 'MODERADOR', permissoes: ['mural.publicar'] },
-      { autenticado: true, ativo: true, setorCodigo: 'NUTRICAO', cargoSetor: 'ENCARREGADO', permissoes: ['mural.publicar'] },
-      { autenticado: true, ativo: true, setorCodigo: 'GABINETE', cargoSetor: 'MEMBRO', permissoes: ['mural.publicar'] },
-      { autenticado: true, ativo: true, setorCodigo: 'GABINETE', cargoSetor: 'ENCARREGADO', permissoes: [] },
+      { autenticado: false, ativo: true, setorCodigo: 'GABINETE', cargoSetor: 'ENCARREGADO', permissoes: ['mural.publicar'], origem: 'rpc' },
+      { autenticado: true, ativo: false, setorCodigo: 'GABINETE', cargoSetor: 'ENCARREGADO', permissoes: ['mural.publicar'], origem: 'rpc' },
+      { autenticado: true, ativo: true, setorCodigo: 'MODERADOR', cargoSetor: 'MODERADOR', permissoes: ['mural.publicar'], origem: 'rpc' },
+      { autenticado: true, ativo: true, setorCodigo: 'NUTRICAO', cargoSetor: 'ENCARREGADO', permissoes: ['mural.publicar'], origem: 'rpc' },
+      { autenticado: true, ativo: true, setorCodigo: 'NUTRICAO', cargoSetor: 'ENCARREGADO', permissoes: ['mural.publicar'], origem: 'fallback_legado' },
+      { autenticado: true, ativo: true, setorCodigo: 'GABINETE', cargoSetor: 'MEMBRO', permissoes: ['mural.publicar'], origem: 'rpc' },
+      { autenticado: true, ativo: true, setorCodigo: 'GABINETE', cargoSetor: 'ENCARREGADO', permissoes: [], origem: 'rpc' },
     ];
     for (const ctx of negados) {
       expect(avaliarElegibilidadeConsoleAtendimento(ctx, 'aal2')).toBe('NEGADO');

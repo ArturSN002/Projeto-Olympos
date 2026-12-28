@@ -71,39 +71,91 @@ async function obterAalAtual(): Promise<string> {
   return 'aal1';
 }
 
-function obterContextoElegibilidade(): {
+async function obterContextoConfirmado(forcarRefresh: boolean): Promise<{
   autenticado: boolean;
   ativo: boolean;
   setorCodigo: string | null;
   cargoSetor: string | null;
   permissoes: string[];
-} {
-  const rbac = (window as any).OlymposRbac;
-  const ctx = rbac && typeof rbac.getContextoAtual === 'function' ? rbac.getContextoAtual() : null;
-  if (ctx) {
-    const perms = Array.isArray(ctx.permissoes) ? ctx.permissoes.slice() : [];
-    if (
-      typeof rbac.temPermissao === 'function' &&
-      rbac.temPermissao('mural.publicar') &&
-      !perms.includes('mural.publicar')
-    ) {
-      perms.push('mural.publicar');
-    }
+  origem: string | null;
+}> {
+  const appSess = window.OlymposApp?.getSession?.();
+  if (!appSess || !appSess.perfil) {
     return {
-      autenticado: Boolean(ctx.autenticado),
-      ativo: ctx.ativo !== false,
-      setorCodigo: ctx.setorCodigo || null,
-      cargoSetor: ctx.cargoSetor || null,
-      permissoes: perms,
+      autenticado: false,
+      ativo: false,
+      setorCodigo: null,
+      cargoSetor: null,
+      permissoes: [],
+      origem: 'visitante',
+    };
+  }
+
+  const rbac = (window as any).OlymposRbac;
+  let ctx = rbac && typeof rbac.getContextoAtual === 'function' ? rbac.getContextoAtual() : null;
+  if (
+    rbac &&
+    typeof rbac.carregarContextoAcesso === 'function' &&
+    (forcarRefresh || !ctx || ctx.origem !== 'rpc')
+  ) {
+    ctx = await rbac.carregarContextoAcesso(forcarRefresh);
+  }
+  if (!ctx) {
+    return {
+      autenticado: false,
+      ativo: false,
+      setorCodigo: null,
+      cargoSetor: null,
+      permissoes: [],
+      origem: null,
     };
   }
   return {
-    autenticado: false,
-    ativo: false,
-    setorCodigo: null,
-    cargoSetor: null,
-    permissoes: [],
+    autenticado: Boolean(ctx.autenticado),
+    ativo: ctx.ativo !== false,
+    setorCodigo: ctx.setorCodigo || null,
+    cargoSetor: ctx.cargoSetor || null,
+    permissoes: Array.isArray(ctx.permissoes) ? ctx.permissoes.slice() : [],
+    origem: typeof ctx.origem === 'string' ? ctx.origem : null,
   };
+}
+
+function renderizarPermissoesNaoConfirmadas(root: HTMLElement): void {
+  root.classList.remove('hidden');
+  root.replaceChildren();
+
+  const card = document.createElement('section');
+  card.className = 'f20-shell f20-atendimento-card f20-console-card';
+  card.setAttribute('aria-labelledby', 'consoleAtendPermAvisoTitulo');
+
+  const badge = document.createElement('span');
+  badge.className = 'f20-badge f20-badge--warn';
+  badge.textContent = 'Permissões não confirmadas';
+
+  const h = document.createElement('h3');
+  h.id = 'consoleAtendPermAvisoTitulo';
+  h.className = 'f20-atendimento-title';
+  h.textContent = 'Atendimento oficial · Acesso aguardando confirmação';
+
+  const p = document.createElement('p');
+  p.className = 'f20-note';
+  p.setAttribute('role', 'alert');
+  p.textContent =
+    'Não foi possível confirmar suas permissões efetivas no servidor. Por segurança, o console editorial e as métricas permanecem bloqueados até a confirmação. Nenhuma consulta às tabelas foi enviada.';
+
+  const btnWrap = document.createElement('div');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'btnConsoleAtendReconfirmarPermissoes';
+  btn.className = 'btn btn-secondary btn-sm';
+  btn.textContent = 'Tentar confirmar novamente';
+  btn.addEventListener('click', () => {
+    void reavaliarConsoleAtendimentoConversacional(true);
+  });
+  btnWrap.appendChild(btn);
+
+  card.append(badge, h, p, btnWrap);
+  root.appendChild(card);
 }
 
 function isTabelaAusente(err: any): boolean {
@@ -429,7 +481,7 @@ function renderizarEsqueletoAutorizado(root: HTMLElement): void {
     '</section>';
 
   document.getElementById('btnConsoleAtendRecarregar')?.addEventListener('click', () => {
-    void carregarDadosConsole();
+    void reavaliarConsoleAtendimentoConversacional(true);
   });
   document.getElementById('consoleAtendFiltroCanal')?.addEventListener('change', (ev) => {
     filtroCanalAtual = ((ev.target as HTMLSelectElement).value || '') as '' | AtendimentoCanal;
@@ -498,12 +550,16 @@ async function carregarDadosConsole(): Promise<void> {
   }
 }
 
-export async function reavaliarConsoleAtendimentoConversacional(): Promise<void> {
+export async function reavaliarConsoleAtendimentoConversacional(forcarRefresh = false): Promise<void> {
   const root = rootIdAtual ? document.getElementById(rootIdAtual) : null;
   if (!root) return;
 
   const seq = ++evalSeq;
-  const ctx = obterContextoElegibilidade();
+  if (forcarRefresh) {
+    limparDadosEmMemoria();
+  }
+  const ctx = await obterContextoConfirmado(forcarRefresh);
+  if (seq !== evalSeq) return;
   const aal = await obterAalAtual();
   if (seq !== evalSeq) return;
 
@@ -512,6 +568,12 @@ export async function reavaliarConsoleAtendimentoConversacional(): Promise<void>
     limparDadosEmMemoria();
     root.classList.add('hidden');
     root.replaceChildren();
+    return;
+  }
+
+  if (status === 'PERMISSOES_NAO_CONFIRMADAS') {
+    limparDadosEmMemoria();
+    renderizarPermissoesNaoConfirmadas(root);
     return;
   }
 

@@ -80,9 +80,14 @@ export interface ContextoElegibilidadeConsole {
   setorCodigo?: string | null;
   cargoSetor?: string | null;
   permissoes?: string[];
+  origem?: 'rpc' | 'fallback_legado' | 'visitante' | string | null;
 }
 
-export type ElegibilidadeConsoleAtendimento = 'AUTORIZADO' | 'REQUER_AAL2' | 'NEGADO';
+export type ElegibilidadeConsoleAtendimento =
+  | 'AUTORIZADO'
+  | 'REQUER_AAL2'
+  | 'PERMISSOES_NAO_CONFIRMADAS'
+  | 'NEGADO';
 
 export const ATENDIMENTO_MAX_CHARS = 128;
 export const ATENDIMENTO_MAX_BYTES = 1024;
@@ -531,6 +536,7 @@ export function avaliarElegibilidadeConsoleAtendimento(
 ): ElegibilidadeConsoleAtendimento {
   if (!ctx || !ctx.autenticado || ctx.ativo === false) return 'NEGADO';
   if (ctx.setorCodigo !== 'GABINETE' || ctx.cargoSetor !== 'ENCARREGADO') return 'NEGADO';
+  if (ctx.origem !== 'rpc') return 'PERMISSOES_NAO_CONFIRMADAS';
   const perms = Array.isArray(ctx.permissoes) ? ctx.permissoes : [];
   if (!perms.includes('mural.publicar')) return 'NEGADO';
   if (String(aal || '').toLowerCase() !== 'aal2') return 'REQUER_AAL2';

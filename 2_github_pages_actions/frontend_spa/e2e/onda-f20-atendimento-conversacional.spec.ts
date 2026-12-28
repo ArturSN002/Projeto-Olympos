@@ -274,6 +274,101 @@ test.describe('Atendimento Conversacional Oficial — Widget Público (inativo p
     expect(consultasTabela).toEqual([]);
   });
 
+  test('Console falha de forma segura quando RPC de permissões cai e respeita negação ao recuperar', async ({
+    page,
+  }) => {
+    const consultasTabela: string[] = [];
+    page.on('request', (req) => {
+      if (
+        req.url().includes('/rest/v1/atendimento_intencoes_catalogo') ||
+        req.url().includes('/rest/v1/atendimento_metricas_diarias')
+      ) {
+        consultasTabela.push(req.url());
+      }
+    });
+
+    await setupOlymposE2EContext(page, {
+      authenticated: true,
+      role: 'ADMIN_GABINETE',
+      setorCodigo: 'GABINETE',
+      cargoSetor: 'ENCARREGADO',
+      mfaAalLevel: 'aal2',
+      customPermissoes: ['visao_geral.ver', 'oficios.ver'],
+    });
+
+    let bloquearRpc = true;
+    await page.route('**/rest/v1/rpc/rpc_obter_contexto_acesso_atual', async (route) => {
+      if (bloquearRpc) {
+        return route.abort('failed');
+      }
+      return route.fallback();
+    });
+
+    await page.goto('/#configuracoes');
+    await selecionarSubtabAjustes(page, /Automações/i);
+
+    const root = page.locator('#configAtendimentoConversacionalRoot');
+    await expect(root).toBeVisible();
+    await expect(root).toContainText('Não foi possível confirmar suas permissões efetivas');
+    await expect(root.locator('#consoleAtendCatalogoLista')).toHaveCount(0);
+    expect(consultasTabela).toEqual([]);
+
+    // Recupera a RPC sem `mural.publicar` -> console oculto e zero GETs nas tabelas
+    bloquearRpc = false;
+    await page.locator('#btnConsoleAtendReconfirmarPermissoes').click();
+    await expect(root).toBeHidden();
+    expect(consultasTabela).toEqual([]);
+  });
+
+  test('Console recupera com mural.publicar e limpa conteúdo anterior se a RPC voltar a falhar', async ({ page }) => {
+    const consultasTabela: string[] = [];
+    page.on('request', (req) => {
+      if (
+        req.url().includes('/rest/v1/atendimento_intencoes_catalogo') ||
+        req.url().includes('/rest/v1/atendimento_metricas_diarias')
+      ) {
+        consultasTabela.push(req.url());
+      }
+    });
+
+    await setupOlymposE2EContext(page, {
+      authenticated: true,
+      role: 'ADMIN_GABINETE',
+      setorCodigo: 'GABINETE',
+      cargoSetor: 'ENCARREGADO',
+      mfaAalLevel: 'aal2',
+      customPermissoes: ['visao_geral.ver', 'mural.publicar'],
+    });
+
+    let bloquearRpc = true;
+    await page.route('**/rest/v1/rpc/rpc_obter_contexto_acesso_atual', async (route) => {
+      if (bloquearRpc) {
+        return route.abort('failed');
+      }
+      return route.fallback();
+    });
+
+    await page.goto('/#configuracoes');
+    await selecionarSubtabAjustes(page, /Automações/i);
+
+    const root = page.locator('#configAtendimentoConversacionalRoot');
+    await expect(root).toContainText('Não foi possível confirmar suas permissões efetivas');
+    expect(consultasTabela).toEqual([]);
+
+    // Recupera RPC com `mural.publicar` -> carrega catálogo e métricas
+    bloquearRpc = false;
+    await page.locator('#btnConsoleAtendReconfirmarPermissoes').click();
+    await expect(root).toContainText('Escolas e matrículas');
+    expect(consultasTabela).toHaveLength(2);
+
+    // Derruba novamente a RPC e aciona "Atualizar dados" -> limpa conteúdo anterior sem novos GETs
+    bloquearRpc = true;
+    await page.locator('#btnConsoleAtendRecarregar').click();
+    await expect(root).toContainText('Não foi possível confirmar suas permissões efetivas');
+    await expect(root.locator('#consoleAtendCatalogoLista')).toHaveCount(0);
+    expect(consultasTabela).toHaveLength(2);
+  });
+
   test('Console permanece oculto e sem consultas para Nutrição', async ({ page }) => {
     const consultasTabela: string[] = [];
     page.on('request', (req) => {
