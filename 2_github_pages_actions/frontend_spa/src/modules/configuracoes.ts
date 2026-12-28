@@ -113,6 +113,26 @@ let auditoriaLoadPromise: Promise<void> | null = null;
 let rbacLoadPromise: Promise<void> | null = null;
 let iaGovLoadPromise: Promise<void> | null = null;
 let telemetriaLoadPromise: Promise<void> | null = null;
+let consoleAtendimentoLoadPromise: Promise<void> | null = null;
+let reavaliarConsoleAtendimentoRef: (() => void) | null = null;
+
+async function mountConsoleAtendimentoEmAjustes(): Promise<void> {
+  const root = document.getElementById('configAtendimentoConversacionalRoot');
+  if (!root) return;
+  if (consoleAtendimentoLoadPromise) return consoleAtendimentoLoadPromise;
+  consoleAtendimentoLoadPromise = (async () => {
+    const mod = await import('./comunicacao/consoleAtendimentoConversacional');
+    reavaliarConsoleAtendimentoRef = () => {
+      void mod.reavaliarConsoleAtendimentoConversacional();
+    };
+    await mod.mountConsoleAtendimentoConversacional('configAtendimentoConversacionalRoot');
+  })();
+  try {
+    await consoleAtendimentoLoadPromise;
+  } finally {
+    consoleAtendimentoLoadPromise = null;
+  }
+}
 
 async function mountPipelineTelemetriaEmAjustes(): Promise<void> {
   const root = document.getElementById('pipelineTelemetriaPanelRoot');
@@ -285,6 +305,7 @@ if (typeof window !== 'undefined') {
   };
   (window as any).OlymposConfigAutomacoesMount = () => {
     mountTelegramConfig('configTelegramRoot');
+    void mountConsoleAtendimentoEmAjustes();
     void mountIaGovernancaEmAjustes();
     void mountPipelineTelemetriaEmAjustes();
   };
@@ -382,6 +403,7 @@ export async function mount(): Promise<void> {
     authListenerBound = true;
     window.addEventListener('olympos:auth-changed', () => {
       atualizarPainelSegurancaMfaSessoes();
+      reavaliarConsoleAtendimentoRef?.();
 
       window.OlymposApp?.aplicarControleAcessoModularEDrive?.();
       window.OlymposViews?.configuracoes?.revalidarSubtabAtiva?.();

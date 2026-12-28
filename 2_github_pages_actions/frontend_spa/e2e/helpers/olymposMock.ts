@@ -185,6 +185,12 @@ export interface OlymposE2EContextOptions {
   vitrinePublicaStatus?: number;
   vitrinePublicaRetryAfter?: number;
   vitrinePublicaDelayMs?: number;
+  ativarWidgetAtendimentoPublico?: boolean;
+  atendimentoEdgeStatus?: number;
+  atendimentoRetryAfter?: number;
+  atendimentoCatalogo?: Array<Record<string, unknown>>;
+  atendimentoMetricas?: Array<Record<string, unknown>>;
+  simularB92NaoImplantada?: boolean;
 }
 
 export async function setupOlymposE2EContext(
@@ -239,8 +245,13 @@ export async function setupOlymposE2EContext(
   };
 
   await page.addInitScript(
-    ({ isAuth, sessionJson, profileJson, tourKey, authStorageVal }) => {
+    ({ isAuth, sessionJson, profileJson, tourKey, authStorageVal, ativarWidgetAtendimento }) => {
       try {
+        if (ativarWidgetAtendimento) {
+          (window as any).__OLYMPOS_ATENDIMENTO_PUBLICO_ATIVO__ = true;
+        } else {
+          delete (window as any).__OLYMPOS_ATENDIMENTO_PUBLICO_ATIVO__;
+        }
         if (!isAuth) {
           sessionStorage.removeItem('olympos_session_rbac');
           sessionStorage.removeItem('olympos_rbac_profile_cache');
@@ -260,6 +271,7 @@ export async function setupOlymposE2EContext(
       sessionJson: JSON.stringify(sessionObj),
       profileJson: JSON.stringify(profileObj),
       tourKey: `olympos_onboarding_seen_${role}_${MOCK_USER_ID}`,
+      ativarWidgetAtendimento: options.ativarWidgetAtendimentoPublico === true,
       authStorageVal: JSON.stringify({
         access_token: jwt,
         token_type: 'bearer',
@@ -1912,6 +1924,227 @@ export async function setupOlymposE2EContext(
         reversao_de: null,
       });
       return jsonOk({ ok: true, alterada: true, historico_id: id, rota_id: rotaId, turno, ordem_aplicada: depois, reversao_de: null });
+    }
+
+    if (pathname === '/rest/v1/atendimento_intencoes_catalogo') {
+      if (options.simularB92NaoImplantada) {
+        return jsonErr(404, 'PGRST205', 'Could not find the table public.atendimento_intencoes_catalogo');
+      }
+      const effPerms = options.customPermissoes || [];
+      const autorizado =
+        authenticated &&
+        role !== 'MODERADOR' &&
+        setorCodigo === 'GABINETE' &&
+        cargoSetor === 'ENCARREGADO' &&
+        effPerms.includes('mural.publicar') &&
+        mfaAal === 'aal2';
+      if (!autorizado) {
+        return jsonErr(403, '42501', 'Acesso restrito ao encarregado ativo do Gabinete com AAL2.');
+      }
+      if (req.method() === 'GET') {
+        const dados = options.atendimentoCatalogo || [
+          {
+            intencao: 'ESCOLAS',
+            atalho: 1,
+            titulo: 'Escolas e matrículas',
+            orientacao: 'Consulte a unidade pelo INEP. A divulgação do calendário não garante vaga.',
+            ativo: true,
+          },
+          {
+            intencao: 'AUTENTICIDADE',
+            atalho: 2,
+            titulo: 'Autenticidade de ato ou certificado',
+            orientacao: 'Use o código de verificação do ato ou o identificador do certificado. Não envie arquivos.',
+            ativo: true,
+          },
+          {
+            intencao: 'TRANSPORTE',
+            atalho: 3,
+            titulo: 'Rotas e mural do transporte',
+            orientacao: 'Consulte os detalhes das rotas e os avisos no Portal do Estudante.',
+            ativo: true,
+          },
+          {
+            intencao: 'DIARIO',
+            atalho: 4,
+            titulo: 'Diário Oficial',
+            orientacao: 'Consulte as publicações da SMEB pelo código FEMURN.',
+            ativo: true,
+          },
+          {
+            intencao: 'PROTOCOLO',
+            atalho: null,
+            titulo: 'Situação de protocolo',
+            orientacao: 'Informe apenas o número do protocolo de pendência.',
+            ativo: true,
+          },
+        ];
+        return jsonOk(dados);
+      }
+      if (req.method() === 'PATCH') {
+        const patchBody = (req.postDataJSON?.() || {}) as Record<string, unknown>;
+        const orientacao = typeof patchBody.orientacao === 'string' ? patchBody.orientacao.trim() : '';
+        if (
+          !orientacao ||
+          orientacao.length > 240 ||
+          /[<>@\p{Cc}]|([0-9][. ()+-]*){8}|:\/\//u.test(orientacao)
+        ) {
+          return jsonErr(400, '23514', 'Orientação editorial fora da regra da migração 104.');
+        }
+        return jsonOk([patchBody]);
+      }
+    }
+
+    if (pathname === '/rest/v1/atendimento_metricas_diarias') {
+      if (options.simularB92NaoImplantada) {
+        return jsonErr(404, 'PGRST205', 'Could not find the table public.atendimento_metricas_diarias');
+      }
+      const effPerms = options.customPermissoes || [];
+      const autorizado =
+        authenticated &&
+        role !== 'MODERADOR' &&
+        setorCodigo === 'GABINETE' &&
+        cargoSetor === 'ENCARREGADO' &&
+        effPerms.includes('mural.publicar') &&
+        mfaAal === 'aal2';
+      if (!autorizado) {
+        return jsonErr(403, '42501', 'Acesso restrito ao encarregado ativo do Gabinete com AAL2.');
+      }
+      const metricas = options.atendimentoMetricas || [
+        { dia: '2026-12-27', canal: 'WEB_PUBLICO', intencao: 'MENU', consultas: 12 },
+        { dia: '2026-12-27', canal: 'TELEGRAM', intencao: 'DIARIO', consultas: 5 },
+      ];
+      return jsonOk(metricas);
+    }
+
+    if (pathname === '/functions/v1/atendimento-conversacional') {
+      if (req.method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: corsHeaders });
+      }
+      if (req.method() !== 'POST') {
+        return route.fulfill({
+          status: 405,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'METODO_INVALIDO' }),
+        });
+      }
+      if (url.search) {
+        return route.fulfill({
+          status: 422,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'CONSULTA_INVALIDA' }),
+        });
+      }
+      if (options.atendimentoEdgeStatus === 429) {
+        return route.fulfill({
+          status: 429,
+          contentType: 'application/json; charset=utf-8',
+          headers: {
+            ...corsHeaders,
+            'access-control-expose-headers': 'content-range, retry-after',
+            'Retry-After': String(options.atendimentoRetryAfter ?? 14),
+            'Cache-Control': 'no-store',
+          },
+          body: JSON.stringify({ ok: false, codigo: 'LIMITE_DE_CONSULTAS' }),
+        });
+      }
+      if (options.atendimentoEdgeStatus === 503) {
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'ATENDIMENTO_INDISPONIVEL' }),
+        });
+      }
+      if (options.atendimentoEdgeStatus === 422) {
+        return route.fulfill({
+          status: 422,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'MENSAGEM_INVALIDA' }),
+        });
+      }
+      const rawBuf = req.postDataBuffer?.() || Buffer.from('');
+      if (rawBuf.byteLength > 1024) {
+        return route.fulfill({
+          status: 413,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'CORPO_EXCEDIDO' }),
+        });
+      }
+      const ct = String(req.headers()['content-type'] || '').split(';')[0].trim().toLowerCase();
+      if (ct !== 'application/json') {
+        return route.fulfill({
+          status: 415,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'USE_JSON' }),
+        });
+      }
+      let parsed: Record<string, unknown>;
+      try {
+        parsed = JSON.parse(rawBuf.toString('utf8'));
+      } catch {
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'JSON_INVALIDO' }),
+        });
+      }
+      const msg = typeof parsed?.mensagem === 'string' ? parsed.mensagem.trim() : '';
+      if (!parsed || Object.keys(parsed).length !== 1 || !msg || msg.length > 128) {
+        return route.fulfill({
+          status: 422,
+          contentType: 'application/json; charset=utf-8',
+          headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+          body: JSON.stringify({ ok: false, codigo: 'MENSAGEM_INVALIDA' }),
+        });
+      }
+      const low = msg.toLowerCase();
+      let intencao = 'NAO_RECONHECIDA';
+      let resposta =
+        'Opção não reconhecida.\n1 · Escolas e matrículas\n2 · Autenticidade de ato ou certificado\n3 · Rotas e mural do transporte\n4 · Diário Oficial\n/status · Situação de protocolo\nDigite o número da opção. Não envie informações pessoais.';
+      if (low === 'menu' || low === '0' || low === '/menu') {
+        intencao = 'MENU';
+        resposta =
+          'Atendimento oficial da SMEB\n1 · Escolas e matrículas\n2 · Autenticidade de ato ou certificado\n3 · Rotas e mural do transporte\n4 · Diário Oficial\n/status · Situação de protocolo\nDigite o número da opção. Não envie informações pessoais.';
+      } else if (low === '1') {
+        intencao = 'ESCOLAS';
+        resposta =
+          'Consulte a unidade pelo INEP. A divulgação do calendário não garante vaga.\nPeríodo geral de matrículas 2027 · 05/01/2027 a 20/01/2027\nPara endereço e turnos, digite 1 seguido do INEP de oito dígitos.';
+      } else if (/^1\s+01000001$/.test(low)) {
+        intencao = 'ESCOLAS';
+        resposta =
+          'Consulte a unidade pelo INEP. A divulgação do calendário não garante vaga.\nE.M. Vitrine Gravatá\nEstrada Principal, s/n\nTurnos · Matutino, Vespertino';
+      } else if (/^2\s+smeb-form-[0-9a-f]{32}$/.test(low)) {
+        intencao = 'AUTENTICIDADE';
+        resposta =
+          'Use o código de verificação do ato ou o identificador do certificado. Não envie arquivos.\nCertificado registrado na Lira. Confira o QR para validar o documento apresentado.';
+      } else if (/^2\s+[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(low)) {
+        intencao = 'AUTENTICIDADE';
+        resposta =
+          'Use o código de verificação do ato ou o identificador do certificado. Não envie arquivos.\nAssinatura conferida para o registro. Para comparar o arquivo, valide o PDF no Hub.';
+      } else if (low === '3') {
+        intencao = 'TRANSPORTE';
+        resposta =
+          'Consulte os detalhes das rotas e os avisos no Portal do Estudante.\nRotas ativas · 2\nCódigos (até 5) · R01, R02\nAvisos oficiais vigentes · 1\nAssuntos · aviso geral';
+      } else if (low === '4' || /^4\s+abcdef12$/.test(low)) {
+        intencao = 'DIARIO';
+        resposta = 'Consulte as publicações da SMEB pelo código FEMURN.\n27/12/2026 · FEMURN ABCDEF12';
+      } else if (/^\/?status\s+pend-2026-100001-123$/.test(low)) {
+        intencao = 'PROTOCOLO';
+        resposta = 'Informe apenas o número do protocolo de pendência.\nSituação · Em análise';
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json; charset=utf-8',
+        headers: { ...corsHeaders, 'Cache-Control': 'no-store' },
+        body: JSON.stringify({ ok: true, intencao, resposta }),
+      });
     }
 
     if (pathname === '/functions/v1/rede-escolar-publica') {

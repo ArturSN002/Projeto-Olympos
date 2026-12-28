@@ -448,3 +448,201 @@ body.high-contrast .f20-shell .btn-ghost {
     height: 230px;
   }
 }
+
+/* Atendimento conversacional oficial (widget público + console editorial) */
+.f20-atendimento-card {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--f20-border);
+  background: var(--f20-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.f20-console-card {
+  margin-top: 1rem;
+  background: var(--f20-surface);
+}
+
+.f20-atendimento-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.f20-atendimento-title {
+  margin: 0.35rem 0 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--f20-text);
+}
+
+.f20-atendimento-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.f20-atendimento-guide,
+.f20-atendimento-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--f20-border);
+}
+
+.f20-atendimento-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.f20-atendimento-input-row .input-clean {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.f20-atendimento-response {
+  padding: 0.8rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--f20-border);
+  background: var(--f20-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.f20-atendimento-response-meta {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--f20-muted);
+}
+
+.f20-atendimento-response-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--f20-text);
+}
+
+.f20-atendimento-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.f20-atendimento-item {
+  padding: 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--f20-border);
+  background: var(--f20-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.f20-atendimento-item-head,
+.f20-atendimento-item-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.f20-atendimento-item-title {
+  margin-left: 0.5rem;
+  color: var(--f20-text);
+}
+
+.f20-atendimento-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--f20-text);
+  cursor: pointer;
+}
+
+.f20-atendimento-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.6rem;
+}
+
+.f20-atendimento-metric-tile {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--f20-border);
+  background: var(--f20-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.f20-atendimento-metric-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--f20-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.f20-console-card .btn-secondary,
+.f20-console-card .btn-ghost {
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  color: #0f172a;
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+html[data-theme='dark'] .f20-console-card .btn-secondary,
+html[data-theme='dark'] .f20-console-card .btn-ghost {
+  color: #f8fafc;
+  background: #1e293b;
+  border-color: #64748b;
+}
+
+html[data-contrast='high'] .f20-atendimento-card,
+html[data-contrast='high'] .f20-atendimento-response,
+html[data-contrast='high'] .f20-atendimento-item,
+html[data-contrast='high'] .f20-atendimento-metric-tile,
+html[data-contrast='high'] .f20-console-card .btn-secondary,
+html[data-contrast='high'] .f20-console-card .btn-ghost,
+body.high-contrast .f20-atendimento-card,
+body.high-contrast .f20-atendimento-response,
+body.high-contrast .f20-atendimento-item,
+body.high-contrast .f20-atendimento-metric-tile {
+  background: #000000;
+  color: #fde047;
+  border-color: #fde047;
+  border-width: 2px;
+}
+
+html[data-contrast='high'] .f20-atendimento-response-text,
+html[data-contrast='high'] .f20-atendimento-title,
+html[data-contrast='high'] .f20-atendimento-item-title,
+html[data-contrast='high'] .f20-atendimento-metric-value,
+body.high-contrast .f20-atendimento-response-text {
+  color: #ffffff;
+}
+
+@media (max-width: 600px) {
+  .f20-atendimento-input-row {
+    flex-direction: column;
+  }
+  .f20-atendimento-shortcuts .btn {
+    flex: 1 1 auto;
+  }
+}

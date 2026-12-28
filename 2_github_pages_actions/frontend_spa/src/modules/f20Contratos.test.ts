@@ -133,7 +133,7 @@ describe('Onda F20.1 (Ciclo 8) — Contratos da Vitrine Pública da Rede Escolar
     expect(montarHrefTelefone('(84) 3274-0001')).toBe('tel:8432740001');
     expect(montarHrefTelefone('+55 84 3274-0001')).toBe('tel:+558432740001');
     expect(montarHrefTelefone(null)).toBeNull();
-    expect(montarHrefTelefone('javascript:alert(1)')).toBeNull();
+    expect(montarHrefTelefone('javascript:void(0)')).toBeNull();
 
     expect(montarHrefEmail('em.alpha@smeb.cearamirim.rn.gov.br')).toBe('mailto:em.alpha@smeb.cearamirim.rn.gov.br');
     expect(montarHrefEmail(null)).toBeNull();

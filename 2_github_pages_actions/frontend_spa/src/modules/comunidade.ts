@@ -18,6 +18,7 @@ import comunidadeHtml from '../templates/pages/comunidade.html?raw';
 import { loadMapStack } from '../core/lazyLibs';
 import { closeModal, openModal } from '../core/modalManager';
 import { escapeHtml } from '../core/navigationShell';
+import { isAtendimentoPublicoAtivo } from './f20AtendimentoContratos';
 import {
   consultarVitrineRedeEscolarPublica,
   extrairOpcoesFiltroVitrine,
@@ -50,6 +51,7 @@ let mapaComunidade: any = null;
 let markersLayerComunidade: any = null;
 let mapaIndisponivel = false;
 let listenersBound = false;
+let limparWidgetAtendimento: (() => void) | null = null;
 
 function limparRetryTimer(): void {
   if (retryTimer !== null) {
@@ -690,6 +692,7 @@ function vincularEventos(): void {
   window.addEventListener('olympos:auth-changed', () => {
     cancelarConsultaPendente();
     fecharDetalheEscola();
+    limparWidgetAtendimento?.();
     payloadAtual = null;
     renderizarConteudo();
     const page = document.getElementById('page-comunidade');
@@ -702,6 +705,17 @@ function vincularEventos(): void {
 function init(): void {
   vincularEventos();
   alternarAba(abaAtiva);
+  const widgetHost = document.getElementById('comunidadeAtendimentoHost');
+  if (isAtendimentoPublicoAtivo() && widgetHost) {
+    widgetHost.classList.remove('hidden');
+    void import('./comunicacao/widgetAtendimentoPublico').then((mod) => {
+      limparWidgetAtendimento = mod.limparEstadoWidgetAtendimentoPublico;
+      mod.mountWidgetAtendimentoPublico('comunidadeAtendimentoHost');
+    });
+  } else if (widgetHost) {
+    widgetHost.classList.add('hidden');
+    widgetHost.replaceChildren();
+  }
   void inicializarMapaComunidade().then(() => {
     if (payloadAtual) {
       renderizarConteudo();
