@@ -83,7 +83,10 @@
                     <div>Perfil de Acesso: <strong id="configUserRole">Acesso Público</strong></div>
                     <div class="ol-settings-meta-muted">Páginas Habilitadas: <span id="configUserTabs">Páginas públicas</span></div>
                   </div>
-                  <button id="configLogoutBtn" class="btn btn-secondary btn-sm">Trocar Usuário / Encerrar Sessão</button>
+                  <div class="button-group">
+                    <button id="configLogoutBtn" type="button" class="btn btn-secondary btn-sm hidden" data-requires-auth="true">Trocar Usuário / Encerrar Sessão</button>
+                    <button id="configLoginBtn" type="button" class="btn btn-primary btn-sm" data-visitante-only="true">Entrar com conta institucional</button>
+                  </div>
 
                   <div class="ol-settings-block">
                     <div class="ol-settings-row">
@@ -139,46 +142,54 @@
                 <div class="ol-settings-section" id="cardSegurancaMfaSessoes">
                   <div class="ol-settings-head">
                     <div>
-                      <span class="ol-settings-eyebrow">Segurança da conta · 2FA e sessões</span>
+                      <span class="ol-settings-eyebrow">Segurança e verificação</span>
                       <h3 class="ol-settings-title">Segurança da conta e dispositivos</h3>
                     </div>
-                    <span id="configMfaAalBadge" class="pill-badge pill-gold">2FA Padrão</span>
+                    <span id="configMfaAalBadge" class="pill-badge pill-gold hidden" data-requires-auth="true">2FA Padrão</span>
                   </div>
-                  <p class="section-desc ol-settings-desc">
-                    Perfis de governança (Moderador, Gabinete e Encarregados de áreas sensíveis) exigem verificação em duas etapas (2FA) e encerramento automático por inatividade.
-                  </p>
-                  <div class="button-group ol-settings-actions-gap">
-                    <button type="button" id="btnAtivarMfaConfig" class="btn btn-secondary btn-sm">Configurar 2FA (TOTP)</button>
-                    <button type="button" id="btnAtualizarSessoesConfig" class="btn btn-ghost btn-sm">Atualizar Sessões</button>
-                    <button type="button" id="btnEncerrarTodasSessoesConfig" class="btn btn-danger btn-sm">Encerrar em todos os dispositivos</button>
+                  <div id="configSegurancaVisitanteAviso" class="ol-settings-block" data-visitante-only="true">
+                    <p class="section-desc ol-settings-desc">
+                      Recursos de verificação em duas etapas (2FA), sessões ativas, aparelhos confiáveis e gestão de chaves institucionais ficam disponíveis após login. O verificador público de atos permanece acessível abaixo.
+                    </p>
                   </div>
-                  <div id="listaSessoesAtivasConfig" class="output-panel ol-settings-output">
-                    Faça login para consultar sessões ativas registradas.
-                  </div>
-                  <div class="ol-settings-block">
-                    <div class="ol-settings-row ol-settings-actions-gap">
-                      <strong class="ol-settings-row-title">Aparelhos Confiáveis (Janela de 15 min pós-logout)</strong>
-                      <button type="button" id="btnRevogarTodosDispositivosConfig" class="btn btn-ghost btn-sm">Revogar todos</button>
+                  <div id="configSegurancaContaBloco" class="hidden" data-requires-auth="true">
+                    <p class="section-desc ol-settings-desc">
+                      Perfis de governança (Moderador, Gabinete e Encarregados de áreas sensíveis) exigem verificação em duas etapas (2FA) e encerramento automático por inatividade.
+                    </p>
+                    <div class="button-group ol-settings-actions-gap">
+                      <button type="button" id="btnAtivarMfaConfig" class="btn btn-secondary btn-sm hidden" data-requires-auth="true">Configurar 2FA (TOTP)</button>
+                      <button type="button" id="btnAtualizarSessoesConfig" class="btn btn-ghost btn-sm hidden" data-requires-auth="true">Atualizar Sessões</button>
+                      <button type="button" id="btnEncerrarTodasSessoesConfig" class="btn btn-danger btn-sm hidden" data-requires-auth="true">Encerrar em todos os dispositivos</button>
                     </div>
-                    <div id="listaDispositivosConfiaveisConfig" class="output-panel ol-settings-output">
-                      Autentique-se para visualizar ou revogar aparelhos confiáveis.
+                    <div id="listaSessoesAtivasConfig" class="output-panel ol-settings-output">
+                      Faça login para consultar sessões ativas registradas.
                     </div>
-                  </div>
-                  <div class="ol-settings-audit-cta" data-access-roles="MODERADOR">
-                    <a href="#auditoria" class="btn btn-primary btn-sm ol-settings-audit-link" data-page="auditoria">
-                      <span class="svg-icon-inline" data-icon="shieldCheck"></span>
-                      <span>Abrir trilha de auditoria</span>
-                    </a>
+                    <div class="ol-settings-block">
+                      <div class="ol-settings-row ol-settings-actions-gap">
+                        <strong class="ol-settings-row-title">Aparelhos Confiáveis (Janela de 15 min pós-logout)</strong>
+                        <button type="button" id="btnRevogarTodosDispositivosConfig" class="btn btn-ghost btn-sm hidden" data-requires-auth="true">Revogar todos</button>
+                      </div>
+                      <div id="statusRevogacaoDispositivosConfig" class="ol-muted-note hidden" role="status" aria-live="polite"></div>
+                      <div id="listaDispositivosConfiaveisConfig" class="output-panel ol-settings-output">
+                        Autentique-se para visualizar ou revogar aparelhos confiáveis.
+                      </div>
+                    </div>
+                    <div class="ol-settings-audit-cta" data-access-roles="MODERADOR">
+                      <a href="#auditoria" class="btn btn-primary btn-sm ol-settings-audit-link" data-page="auditoria">
+                        <span class="svg-icon-inline" data-icon="shieldCheck"></span>
+                        <span>Abrir trilha de auditoria</span>
+                      </a>
+                    </div>
                   </div>
                   <div class="ol-settings-block" id="cardAssinaturaInstitucionalConfig">
                     <div class="ol-settings-row ol-settings-actions-gap">
                       <div>
                         <strong class="ol-settings-row-title">Assinatura institucional verificável (ECDSA P-256)</strong>
-                        <span class="ol-settings-row-desc">Cadastre ou revogue chaves públicas de assinatura de Ofícios e Portarias SMEB/Gabinete (exige MFA AAL2). A custódia definitiva, Lira e Gov.br/ICP-Brasil seguem fora deste piloto.</span>
+                        <span class="ol-settings-row-desc">Verifique a autenticidade pública de Ofícios e Portarias SMEB/Gabinete. Operadores autorizados com MFA AAL2 também podem gerenciar chaves públicas. A custódia definitiva, Lira e Gov.br/ICP-Brasil seguem fora deste piloto.</span>
                       </div>
                     </div>
                     <div class="button-group">
-                      <button type="button" id="btnAbrirGestaoChavesAtos" class="btn btn-secondary btn-sm">Gerenciar chaves ECDSA P-256</button>
+                      <button type="button" id="btnAbrirGestaoChavesAtos" class="btn btn-secondary btn-sm hidden" data-requires-auth="true">Gerenciar chaves ECDSA P-256</button>
                       <a href="#verificar-ato" id="btnAbrirVerificadorPublicoConfig" class="btn btn-ghost btn-sm" data-page="verificar-ato">Abrir verificador público</a>
                     </div>
                   </div>

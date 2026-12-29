@@ -95,9 +95,25 @@ a {
   border: 0 !important;
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 180ms;
+html {
+  view-transition-name: none;
+}
+
+#view-root {
+  view-transition-name: olympos-content;
+}
+
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none !important;
+}
+
+::view-transition-old(olympos-content),
+::view-transition-new(olympos-content) {
+  animation-duration: 140ms;
   animation-timing-function: ease-out;
 }
 

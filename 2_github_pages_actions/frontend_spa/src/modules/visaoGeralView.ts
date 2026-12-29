@@ -318,7 +318,10 @@ function bindEvents(): void {
     alvo?.focus({ preventScroll: true });
     alvo?.scrollIntoView({ block: 'start' });
   };
-  bindClick('btnConhecerPortal', () => void import('../core/onboardingTour').then(m => m.reverTourGuiado('VISITANTE')));
+  bindClick('btnConhecerPortal', (ev) => {
+    const triggerEl = (ev.currentTarget as HTMLElement | null) || document.getElementById('btnConhecerPortal');
+    void import('../core/onboardingTour').then((m) => m.reverTourGuiado('VISITANTE', triggerEl));
+  });
   bindClick('btnVisitanteIrAgenda', () => irParaSecao('agendaEscolarTitulo'));
   bindClick('btnVisitanteIrNoticias', () => irParaSecao('municipalNewsTitle'));
 

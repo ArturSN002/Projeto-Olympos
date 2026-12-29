@@ -147,6 +147,8 @@
   #pssWizardHost { margin: var(--people-gap) 0; max-width: 100%; }
   #pssSubtabsNav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; padding: 0; border: none; }
   #pssSubtabsNav .pss-subtab-btn { display: flex; align-items: center; justify-content: start; text-align: left; gap: 9px; }
+  #pssSubtabsNav .pss-subtab-btn.is-outside-phase,
+  #pssSubtabsNav .pss-subtab-btn[hidden] { display: none; }
   #pssSubtabsNav .pss-subtab-btn span { font: 600 .82rem/1 var(--font-body); border-radius: 50%; display: grid; place-items: center; width: 23px; height: 23px; flex: none; background: color-mix(in srgb,currentColor 10%,transparent); }
   #page-processos-seletivos .pss-grid-2 { grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); }
   #page-processos-seletivos .pss-grid-3 { grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); }

@@ -348,9 +348,57 @@ function hasBlockingModalOpen(): boolean {
   });
 }
 
-async function launchDriverTour(role: OnboardingRoleId, userId?: string): Promise<void> {
+function restaurarFocoPosTour(triggerEl: HTMLElement | null): void {
+  const focar = () => {
+    const candidatos: Array<HTMLElement | null> = [
+      triggerEl,
+      document.getElementById('btnConhecerPortal'),
+      document.getElementById('btnReverTourGuiadoConfig'),
+      document.getElementById('pageHeaderTitle'),
+      document.getElementById('view-root'),
+    ];
+    for (const el of candidatos) {
+      if (!el || !el.isConnected) continue;
+      if (el.id !== 'view-root' && !isElementVisibleForTour(el)) continue;
+      if (
+        (el.id === 'pageHeaderTitle' || el.id === 'view-root') &&
+        el.tabIndex < 0 &&
+        !el.hasAttribute('tabindex')
+      ) {
+        el.tabIndex = -1;
+      }
+      try {
+        el.focus({ preventScroll: true });
+        if (document.activeElement === el) return;
+      } catch {
+        // tenta próximo destino contextual
+      }
+    }
+  };
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => window.setTimeout(focar, 0));
+  } else {
+    setTimeout(focar, 0);
+  }
+}
+
+async function launchDriverTour(
+  role: OnboardingRoleId,
+  userId?: string,
+  triggerExplicito?: HTMLElement | null,
+): Promise<void> {
   if (tourEmExecucao) return;
   if (hasBlockingModalOpen()) return;
+
+  const rawActive = typeof document !== 'undefined' ? document.activeElement : null;
+  const triggerEl =
+    triggerExplicito instanceof HTMLElement
+      ? triggerExplicito
+      : rawActive instanceof HTMLElement &&
+          rawActive !== document.body &&
+          rawActive !== document.documentElement
+        ? rawActive
+        : null;
 
   tourEmExecucao = true;
   try {
@@ -375,11 +423,16 @@ async function launchDriverTour(role: OnboardingRoleId, userId?: string): Promis
     });
 
     let persisted = false;
+    let focoRestaurado = false;
     const finalizar = () => {
       tourEmExecucao = false;
       if (!persisted) {
         persisted = true;
         void persistOnboardingSeen(role, userId);
+      }
+      if (!focoRestaurado) {
+        focoRestaurado = true;
+        restaurarFocoPosTour(triggerEl);
       }
     };
 
@@ -387,12 +440,22 @@ async function launchDriverTour(role: OnboardingRoleId, userId?: string): Promis
       showProgress: true,
       animate: true,
       allowClose: true,
+      allowKeyboardControl: true,
       popoverClass: 'olympos-driver-popover',
       nextBtnText: 'Próximo →',
       prevBtnText: '← Anterior',
       doneBtnText: 'Concluir',
       progressText: '{{current}} de {{total}}',
       steps,
+      onPopoverRender: (popover) => {
+        if (popover?.closeButton) {
+          popover.closeButton.setAttribute('aria-label', 'Fechar');
+          popover.closeButton.setAttribute('title', 'Fechar');
+        }
+        if (popover?.wrapper) {
+          popover.wrapper.setAttribute('aria-label', 'Tour guiado do Hub Olympos');
+        }
+      },
       onDestroyStarted: () => {
         finalizar();
         driverObj.destroy();
@@ -452,13 +515,16 @@ export async function iniciarOnboardingSeNecessario(roleId?: string | null): Pro
   return true;
 }
 
-export async function reverTourGuiado(roleId?: string | null): Promise<void> {
+export async function reverTourGuiado(
+  roleId?: string | null,
+  triggerEl?: HTMLElement | null,
+): Promise<void> {
   const sessao = window.OlymposApp?.getSession?.();
   const resolvedRole = normalizeOnboardingRole(
     roleId || sessao?.perfil?.id || sessao?.profile?.role || 'VISITANTE'
   );
   const userId = String(sessao?.user?.id || sessao?.profile?.id || '').trim() || undefined;
-  await launchDriverTour(resolvedRole, userId);
+  await launchDriverTour(resolvedRole, userId, triggerEl);
 }
 
 export const OlymposOnboarding = {

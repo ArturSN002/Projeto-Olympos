@@ -175,6 +175,62 @@ let suppressNextHashChange = false;
 let navSequence = 0;
 let hasCompletedInitialRoute = false;
 
+const TRANSPORTE_VALID_TABS = new Set([
+  'painel',
+  'semestres',
+  'rotas',
+  'paradas',
+  'auditoria',
+  'mural',
+  'templates',
+  'lgpd',
+]);
+const PSS_VALID_TABS = new Set([
+  'editais',
+  'mapeamento',
+  'triagem',
+  'checkin',
+  'notas',
+  'segunda-fase',
+  'recursos',
+  'publicacoes',
+]);
+const CHAMADOS_VALID_VISOES = new Set(['tabela', 'kanban', 'setor', 'pdde']);
+const CHAMADOS_ALLOWED_CONTEXT_PARAMS = ['inep', 'escola', 'protocolo'] as const;
+
+function sanitizarQueryChamados(rawQuery: string): { visao: string | null; query: string } {
+  const out = new URLSearchParams();
+  let visao: string | null = null;
+  if (rawQuery) {
+    try {
+      const inp = new URLSearchParams(rawQuery.replace(/^\?/, ''));
+      const rawVisao = (inp.get('visao') || '').trim().toLowerCase();
+      if (CHAMADOS_VALID_VISOES.has(rawVisao)) {
+        visao = rawVisao;
+        if (rawVisao !== 'tabela') out.set('visao', rawVisao);
+      }
+      for (const k of CHAMADOS_ALLOWED_CONTEXT_PARAMS) {
+        const v = (inp.get(k) || '').trim();
+        if (v) out.set(k, v);
+      }
+    } catch {
+      // ignore invalid query
+    }
+  }
+  const str = out.toString();
+  return { visao, query: str ? '?' + str : '' };
+}
+
+function sanitizarSubtabTransporte(rawTab: string | null): string | null {
+  const t = String(rawTab || '').trim().toLowerCase();
+  return TRANSPORTE_VALID_TABS.has(t) ? t : null;
+}
+
+function sanitizarSubtabPss(rawTab: string | null): string | null {
+  const t = String(rawTab || '').trim().toLowerCase();
+  return PSS_VALID_TABS.has(t) ? t : null;
+}
+
 function resolverSubtabAutorizadaAtual(pageId: string, subtabPreferida?: string | null): string | null {
   let candidata: string | null = subtabPreferida !== undefined ? subtabPreferida : activeSubtab;
   if (!candidata) {
@@ -331,13 +387,28 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
     pageId = 'configuracoes';
     targetSubtab = 'auditoria';
   }
-  if ((pageId === 'configuracoes' || pageId === 'portarias') && !targetSubtab && preservedQuery) {
+  if (
+    (pageId === 'configuracoes' ||
+      pageId === 'portarias' ||
+      pageId === 'transporte' ||
+      pageId === 'processos-seletivos') &&
+    !targetSubtab &&
+    preservedQuery
+  ) {
     try {
       const tabQuery = new URLSearchParams(preservedQuery.replace(/^\?/, '')).get('tab');
-      if (tabQuery) targetSubtab = tabQuery.trim();
+      if (tabQuery) {
+        if (pageId === 'transporte') targetSubtab = sanitizarSubtabTransporte(tabQuery);
+        else if (pageId === 'processos-seletivos') targetSubtab = sanitizarSubtabPss(tabQuery);
+        else targetSubtab = tabQuery.trim();
+      }
     } catch {
       // ignore invalid query
     }
+  }
+  const chamadosQueryInfo = pageId === 'chamados' ? sanitizarQueryChamados(preservedQuery) : null;
+  if (pageId === 'chamados' && chamadosQueryInfo?.visao) {
+    targetSubtab = chamadosQueryInfo.visao;
   }
   if (pageId === 'configuracoes' && targetSubtab === 'busca' && !podeAcessarAcervoFailClosed()) {
     window.OlymposViews?.busca?.limparEstado?.(
@@ -411,6 +482,12 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
   let nextHash = '#' + pageId;
   if (pageId === 'certificados' || pageId === 'inventario' || pageId === 'verificar-ato') {
     nextHash += preservedQuery;
+  } else if (pageId === 'chamados' && chamadosQueryInfo) {
+    nextHash += chamadosQueryInfo.query;
+  } else if (pageId === 'transporte' && targetSubtab && targetSubtab !== 'painel') {
+    nextHash += '?tab=' + encodeURIComponent(targetSubtab);
+  } else if (pageId === 'processos-seletivos' && targetSubtab && targetSubtab !== 'editais') {
+    nextHash += '?tab=' + encodeURIComponent(targetSubtab);
   } else if (pageId === 'portarias' && targetSubtab && targetSubtab !== 'lote') {
     nextHash += '?tab=' + encodeURIComponent(targetSubtab);
   } else if (pageId === 'configuracoes' && targetSubtab && targetSubtab !== 'conexao') {
@@ -523,16 +600,35 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
           }
         }
 
-        if (window.OlymposApp && typeof window.OlymposApp.aplicarControleAcessoModularEDrive === 'function') {
-          window.OlymposApp.aplicarControleAcessoModularEDrive();
+        if (pageId === 'transporte') {
+          window.OlymposViews?.transporte?.sincronizarAbaDaUrl?.(targetSubtab || null);
         }
-        if (window.OlymposRbac && typeof window.OlymposRbac.aplicarAtributosPermissaoDom === 'function') {
-          window.OlymposRbac.aplicarAtributosPermissaoDom();
+
+        if (pageId === 'processos-seletivos') {
+          window.OlymposPss?.setTab?.(targetSubtab || 'editais', 'none');
         }
-        dispararCarregamentoPagina(pageId);
+
+        if (pageId === 'chamados') {
+          window.OlymposChamados?.sincronizarVisaoDaUrl?.();
+        }
       },
-      { skip: shouldSkipTransition }
+      {
+        skip: shouldSkipTransition,
+        focusTarget: document.getElementById('pageHeaderTitle'),
+        focusOnlyIfLost: true,
+      }
     );
+
+    queueMicrotask(() => {
+      if (currentSeq !== navSequence) return;
+      if (window.OlymposApp && typeof window.OlymposApp.aplicarControleAcessoModularEDrive === 'function') {
+        window.OlymposApp.aplicarControleAcessoModularEDrive();
+      }
+      if (window.OlymposRbac && typeof window.OlymposRbac.aplicarAtributosPermissaoDom === 'function') {
+        window.OlymposRbac.aplicarAtributosPermissaoDom();
+      }
+      dispararCarregamentoPagina(pageId);
+    });
   }
 
   if (window.OlymposRouteLoader && typeof window.OlymposRouteLoader.loadRoute === 'function') {
@@ -623,6 +719,53 @@ export function init(): void {
     }
     atualizarCabecalho(activePage, resolverSubtabAutorizadaAtual(activePage));
   });
+  const sincronizarApenasSubtab = (route: string, query: string): boolean => {
+    const params = new URLSearchParams(query.replace(/^\?/, ''));
+    if (route === 'transporte') {
+      const tab = sanitizarSubtabTransporte(params.get('tab'));
+      window.OlymposViews?.transporte?.sincronizarAbaDaUrl?.(tab);
+      return true;
+    }
+    if (route === 'processos-seletivos') {
+      const tab = sanitizarSubtabPss(params.get('tab')) || 'editais';
+      window.OlymposPss?.setTab?.(tab, 'none');
+      return true;
+    }
+    if (route === 'chamados') {
+      window.OlymposChamados?.sincronizarVisaoDaUrl?.();
+      return true;
+    }
+    if (route === 'configuracoes') {
+      const tab = (params.get('tab') || '').trim() || 'conexao';
+      window.OlymposViews?.configuracoes?.alternarSubtab?.(tab, 'none');
+      atualizarCabecalho('configuracoes', tab);
+      return true;
+    }
+    if (route === 'portarias') {
+      const tab = (params.get('tab') || '').trim() || 'lote';
+      window.OlymposViews?.portarias?.alternarSubtab?.(tab);
+      atualizarCabecalho('portarias', tab);
+      return true;
+    }
+    return false;
+  };
+
+  window.addEventListener('popstate', () => {
+    const parsed = extrairRotaEQueryHash(window.location.hash);
+    const normalizedRoute =
+      parsed.route === 'pendencias'
+        ? 'chamados'
+        : parsed.route === 'ajustes'
+          ? 'configuracoes'
+          : parsed.route === 'pss'
+            ? 'processos-seletivos'
+            : parsed.route;
+    if (normalizedRoute === activePage && sincronizarApenasSubtab(normalizedRoute, parsed.query)) {
+      return;
+    }
+    navegarPara(parsed.route, true, parsed.query);
+  });
+
   window.addEventListener('hashchange', () => {
     if (suppressNextHashChange) {
       suppressNextHashChange = false;

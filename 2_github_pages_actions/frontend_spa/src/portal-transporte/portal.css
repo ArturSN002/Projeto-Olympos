@@ -104,9 +104,25 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 160ms;
+html {
+  view-transition-name: none;
+}
+
+#portalMain {
+  view-transition-name: portal-content;
+}
+
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none !important;
+}
+
+::view-transition-old(portal-content),
+::view-transition-new(portal-content) {
+  animation-duration: 140ms;
   animation-timing-function: ease-out;
 }
 
@@ -556,6 +572,11 @@ body {
 
 .portal-nav-dropdown.open > .portal-dropdown-menu {
   display: flex;
+}
+
+.portal-dropdown-menu[hidden],
+.portal-mobile-dropdown-menu[hidden] {
+  display: none !important;
 }
 
 .portal-dropdown-item {

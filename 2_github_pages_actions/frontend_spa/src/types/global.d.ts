@@ -66,7 +66,26 @@ interface Window {
   OlymposCommandPalette?: any;
   OlymposDraftGuard?: any;
   OlymposFilterState?: any;
-  OlymposDeviceTrust?: any;
+  OlymposDeviceTrust?: {
+    registrarAparelhoConfiavel?: (jwtToken: string, userId: string, label?: string) => Promise<any>;
+    marcarJanelaCurtaPosLogout?: (jwtToken: string, userId: string) => Promise<boolean>;
+    tentarValidarAparelhoConfiavel?: (jwtToken: string, userId: string) => Promise<any>;
+    listarAparelhosConfiaveis?: (jwtToken: string) => Promise<any[]>;
+    revogarAparelho?: (
+      jwtToken: string,
+      opts?: { userId?: string; deviceId?: string; allDevices?: boolean }
+    ) => Promise<{
+      ok: boolean;
+      remoteConfirmed: boolean;
+      localCleared: boolean;
+      status?: number;
+      reason?: 'missing_token' | 'unauthorized' | 'forbidden' | 'network_error' | 'server_error';
+      message?: string;
+    }>;
+    getActiveTrustToken?: () => string;
+    setActiveTrustToken?: (token: string) => void;
+    clearActiveTrustToken?: () => void;
+  };
   OlymposOfflineCache?: any;
   OlymposPwa?: any;
   OlymposCertificadosCrypto?: any;

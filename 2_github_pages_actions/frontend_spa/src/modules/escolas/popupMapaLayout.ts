@@ -19,7 +19,8 @@ export function obterOpcoesPopupMapa(map: any): Record<string, any> {
   const L = typeof window !== 'undefined' ? window.L : undefined;
 
   if (width > 0 && width <= 520) {
-    const maxWidth = Math.max(200, Math.min(272, Math.floor(width - 52)));
+    const maxOuter = Math.max(180, Math.floor(width - 24));
+    const maxWidth = Math.max(136, Math.min(272, maxOuter - 48));
     const maxHeight = Math.max(150, Math.min(215, Math.floor((height || 340) - 118)));
     return {
       maxWidth,
@@ -58,19 +59,48 @@ export function ajustarPopupDentroDoMapa(map: any): void {
   }
   popup.update?.();
 
-  const popupEl = popup.getElement?.() as HTMLElement | null;
+  let popupEl = popup.getElement?.() as HTMLElement | null;
   if (!popupEl) return;
-  const cardEl = (popupEl.querySelector('.leaflet-popup-content-wrapper') || popupEl) as HTMLElement;
+  let cardEl = (popupEl.querySelector('.leaflet-popup-content-wrapper') || popupEl) as HTMLElement;
+  let contentEl = popupEl.querySelector('.leaflet-popup-content') as HTMLElement | null;
 
   const mapRect = container.getBoundingClientRect();
-  const popupRect = cardEl.getBoundingClientRect();
-  if (mapRect.width <= 0 || mapRect.height <= 0 || popupRect.width <= 0 || popupRect.height <= 0) return;
+  if (mapRect.width <= 0 || mapRect.height <= 0) return;
+
+  const safeLeftBase = mapRect.left + 12;
+  const safeRight = mapRect.right - 12;
+  const maxOuter = Math.floor(safeRight - safeLeftBase);
+
+  let cardRect = cardEl.getBoundingClientRect();
+  if (cardRect.width <= 0 || cardRect.height <= 0) return;
+
+  if (maxOuter > 0 && cardRect.width > maxOuter && popup.options) {
+    const contentRect = contentEl?.getBoundingClientRect();
+    const overheadW = contentRect
+      ? Math.max(40, Math.ceil(cardRect.width - contentRect.width))
+      : 48;
+    popup.options.maxWidth = Math.max(120, Math.floor(maxOuter - overheadW - 2));
+    popup.update?.();
+    popupEl = popup.getElement?.() as HTMLElement | null;
+    if (!popupEl) return;
+    cardEl = (popupEl.querySelector('.leaflet-popup-content-wrapper') || popupEl) as HTMLElement;
+    contentEl = popupEl.querySelector('.leaflet-popup-content') as HTMLElement | null;
+    cardRect = cardEl.getBoundingClientRect();
+  }
+
+  const closeEl = popupEl.querySelector('.leaflet-popup-close-button') as HTMLElement | null;
+  const closeRect = closeEl?.getBoundingClientRect();
+  const effLeft = closeRect && closeRect.width > 0 ? Math.min(cardRect.left, closeRect.left) : cardRect.left;
+  const effRight = closeRect && closeRect.width > 0 ? Math.max(cardRect.right, closeRect.right) : cardRect.right;
+  const effTop = closeRect && closeRect.height > 0 ? Math.min(cardRect.top, closeRect.top) : cardRect.top;
+  const effBottom = closeRect && closeRect.height > 0 ? Math.max(cardRect.bottom, closeRect.bottom) : cardRect.bottom;
+  const effWidth = effRight - effLeft;
+  const effHeight = effBottom - effTop;
 
   const zoomRect = container.querySelector('.leaflet-control-zoom')?.getBoundingClientRect();
   const attrRect = container.querySelector('.leaflet-control-attribution')?.getBoundingClientRect();
 
-  let safeLeft = mapRect.left + 8;
-  const safeRight = mapRect.right - 8;
+  let safeLeft = safeLeftBase;
   let safeTop = mapRect.top + 8;
   let safeBottom =
     attrRect && attrRect.height > 0 ? Math.min(mapRect.bottom - 8, attrRect.top - 6) : mapRect.bottom - 24;
@@ -78,13 +108,13 @@ export function ajustarPopupDentroDoMapa(map: any): void {
   if (zoomRect && zoomRect.width > 0 && zoomRect.height > 0) {
     const zoomEmbaixo = zoomRect.top >= mapRect.top + mapRect.height / 2;
     if (zoomEmbaixo) {
-      const cruzaHorizontal = popupRect.right > zoomRect.left - 4 && popupRect.left < zoomRect.right + 4;
+      const cruzaHorizontal = effRight > zoomRect.left - 4 && effLeft < zoomRect.right + 4;
       if (cruzaHorizontal) {
         safeBottom = Math.min(safeBottom, zoomRect.top - 8);
       }
     } else {
-      const cabeADireita = popupRect.width <= safeRight - (zoomRect.right + 8);
-      const cabeAbaixo = popupRect.height <= safeBottom - (zoomRect.bottom + 8);
+      const cabeADireita = effWidth <= safeRight - (zoomRect.right + 8);
+      const cabeAbaixo = effHeight <= safeBottom - (zoomRect.bottom + 8);
       if (cabeADireita) {
         safeLeft = Math.max(safeLeft, zoomRect.right + 8);
       } else if (cabeAbaixo) {
@@ -96,16 +126,16 @@ export function ajustarPopupDentroDoMapa(map: any): void {
   let dx = 0;
   let dy = 0;
 
-  if (popupRect.left < safeLeft) {
-    dx = popupRect.left - safeLeft;
-  } else if (popupRect.right > safeRight) {
-    dx = popupRect.right - safeRight;
+  if (effLeft < safeLeft) {
+    dx = effLeft - safeLeft;
+  } else if (effRight > safeRight) {
+    dx = effRight - safeRight;
   }
 
-  if (popupRect.top < safeTop) {
-    dy = popupRect.top - safeTop;
-  } else if (popupRect.bottom > safeBottom) {
-    dy = popupRect.bottom - safeBottom;
+  if (effTop < safeTop) {
+    dy = effTop - safeTop;
+  } else if (effBottom > safeBottom) {
+    dy = effBottom - safeBottom;
   }
 
   if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
@@ -116,6 +146,9 @@ export function ajustarPopupDentroDoMapa(map: any): void {
 export function vincularResponsividadePopupMapa(map: any, containerEl: HTMLElement): void {
   if (!map || !containerEl || BOUND_MAPS.has(map)) return;
   BOUND_MAPS.add(map);
+
+  let ultimoAcionadorPopup: HTMLElement | null = null;
+  let focoEstavaNoPopup = false;
 
   const reajustarPopup = () => {
     map.invalidateSize?.(false);
@@ -131,10 +164,53 @@ export function vincularResponsividadePopupMapa(map: any, containerEl: HTMLEleme
     }
   };
 
-  map.on?.('popupopen', () => {
+  map.on?.('popupopen', (evt: any) => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active !== document.body && !containerEl.querySelector('.leaflet-popup')?.contains(active)) {
+      ultimoAcionadorPopup = active;
+    } else if (evt?.popup?._source?.getElement?.()) {
+      ultimoAcionadorPopup = evt.popup._source.getElement();
+    }
+    focoEstavaNoPopup = false;
+    const closeBtn = evt?.popup?.getElement?.()?.querySelector?.('.leaflet-popup-close-button') as HTMLElement | null;
+    if (closeBtn) {
+      closeBtn.setAttribute('aria-label', 'Fechar ficha da escola');
+    }
     ajustarPopupDentroDoMapa(map);
     requestAnimationFrame(() => ajustarPopupDentroDoMapa(map));
     window.setTimeout(() => ajustarPopupDentroDoMapa(map), 120);
+  });
+
+  map.on?.('popupclose', () => {
+    const active = document.activeElement as HTMLElement | null;
+    const devolveFoco =
+      focoEstavaNoPopup ||
+      !active ||
+      active === document.body ||
+      active === document.documentElement;
+    if (devolveFoco && ultimoAcionadorPopup && ultimoAcionadorPopup.isConnected) {
+      try {
+        ultimoAcionadorPopup.focus({ preventScroll: true });
+      } catch {
+        // ignore
+      }
+    }
+    focoEstavaNoPopup = false;
+  });
+
+  document.addEventListener('keydown', (ev: KeyboardEvent) => {
+    if (ev.key !== 'Escape') return;
+    if (document.querySelector('dialog[open]')) return;
+    const popup = map?._popup;
+    if (!popup || (typeof popup.isOpen === 'function' && !popup.isOpen())) return;
+    const popupEl = popup.getElement?.() as HTMLElement | null;
+    if (popupEl && popupEl.contains(document.activeElement)) {
+      focoEstavaNoPopup = true;
+    }
+    const rect = containerEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    ev.stopPropagation();
+    map.closePopup?.();
   });
 
   if (typeof ResizeObserver !== 'undefined') {

@@ -203,6 +203,7 @@ test.describe('Onda F18 (Ciclo 6) — Auditoria Preventiva da Folha & Assinatura
     const dlg = page.locator('#modalComplianceFolhaTce');
     await expect(dlg).toBeVisible();
     await expect(dlg.locator('#f18FolhaConteudo')).toBeVisible();
+    await expect(dlg.locator('#f18FolhaPerfilInfo')).toContainText('AAL2');
 
     // Competência sem lote
     await dlg.locator('#f18FolhaCompetenciaInput').fill('2099-01');
@@ -648,6 +649,9 @@ test.describe('Onda F18 (Ciclo 6) — Auditoria Preventiva da Folha & Assinatura
     await page.goto('/#servidores');
     await page.locator('#btnAbrirComplianceFolhaTce').click();
     const dlg = page.locator('#modalComplianceFolhaTce');
+    await expect(dlg).toBeVisible();
+    await expect(dlg.locator('#f18FolhaConteudo')).toBeVisible();
+    await expect(dlg.locator('#f18FolhaPerfilInfo')).toContainText('AAL2');
     await dlg.locator('#f18FolhaCompetenciaInput').fill('2099-02');
     await dlg.locator('#btnF18FolhaConsultar').click();
     await expect(dlg.locator('#f18FolhaKpiPendentes')).toHaveText('5');

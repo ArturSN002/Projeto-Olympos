@@ -226,10 +226,13 @@ export async function encerrarEmTodosDispositivos(): Promise<void> {
       }
       const jwt = (await getJwtToken()) || '';
       if ((window as any).OlymposDeviceTrust && typeof (window as any).OlymposDeviceTrust.revogarAparelho === 'function') {
-        await (window as any).OlymposDeviceTrust.revogarAparelho(jwt, {
+        const resRev = await (window as any).OlymposDeviceTrust.revogarAparelho(jwt, {
           userId: userData?.user?.id,
           allDevices: true,
         });
+        if (!resRev?.remoteConfirmed) {
+          console.warn('[SessionGuard] Revogação remota de aparelhos não confirmada:', resRev?.reason || 'desconhecido');
+        }
       }
       await client.auth.signOut({ scope: 'global' });
     } catch (e) {

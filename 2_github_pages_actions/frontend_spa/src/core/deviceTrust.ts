@@ -124,6 +124,38 @@ function arrayBufferToBase64(buf: ArrayBuffer): string {
   return btoa(bin);
 }
 
+export type RevogacaoMotivoErro =
+  | 'missing_token'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'network_error'
+  | 'server_error';
+
+export interface RevogarAparelhoResultado {
+  ok: boolean;
+  remoteConfirmed: boolean;
+  localCleared: boolean;
+  status?: number;
+  reason?: RevogacaoMotivoErro;
+  message?: string;
+}
+
+class DeviceTrustEdgeError extends Error {
+  status?: number;
+  reason: Exclude<RevogacaoMotivoErro, 'missing_token'>;
+
+  constructor(
+    message: string,
+    reason: Exclude<RevogacaoMotivoErro, 'missing_token'>,
+    status?: number,
+  ) {
+    super(message);
+    this.name = 'DeviceTrustEdgeError';
+    this.reason = reason;
+    this.status = status;
+  }
+}
+
 async function callDeviceTrustEdge(jwtToken: string, body: Record<string, unknown>): Promise<any> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -133,14 +165,22 @@ async function callDeviceTrustEdge(jwtToken: string, body: Record<string, unknow
   const anon = getAnonKey();
   if (anon) headers['apikey'] = anon;
 
-  const resp = await fetchWithTimeout(getDeviceTrustEndpoint(), {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  }, 15_000);
+  let resp: Response;
+  try {
+    resp = await fetchWithTimeout(getDeviceTrustEndpoint(), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    }, 15_000);
+  } catch (err) {
+    const msg = err instanceof Error && err.message ? err.message : 'Falha de rede ao contactar o servidor.';
+    throw new DeviceTrustEdgeError(msg, 'network_error');
+  }
   const json = await resp.json().catch(() => ({ ok: false }));
   if (!resp.ok || json.ok === false) {
-    throw new Error(json.mensagem || json.code || `HTTP ${resp.status}`);
+    const reason: Exclude<RevogacaoMotivoErro, 'missing_token'> =
+      resp.status === 401 ? 'unauthorized' : resp.status === 403 ? 'forbidden' : 'server_error';
+    throw new DeviceTrustEdgeError(json.mensagem || json.code || `HTTP ${resp.status}`, reason, resp.status);
   }
   return json;
 }
@@ -284,29 +324,61 @@ export async function listarAparelhosConfiaveis(jwtToken: string): Promise<any[]
 export async function revogarAparelho(
   jwtToken: string,
   opts: { userId?: string; deviceId?: string; allDevices?: boolean } = {}
-): Promise<boolean> {
+): Promise<RevogarAparelhoResultado> {
+  const tokenLimpo = String(jwtToken || '').trim();
   clearActiveTrustToken();
-  try {
-    if (jwtToken) {
-      await callDeviceTrustEdge(jwtToken, {
-        action: 'revoke',
-        deviceId: opts.deviceId || '',
-        allDevices: Boolean(opts.allDevices),
-      });
-    }
-  } catch {
-    // Segue com limpeza local mesmo se sessão já expirou
-  }
+  let localCleared = false;
   try {
     if (opts.allDevices || !opts.userId) {
       await idbClearAll();
     } else {
       await idbDeleteRecord(opts.userId);
     }
+    localCleared = true;
   } catch {
-    // ignore
+    localCleared = false;
   }
-  return true;
+
+  if (!tokenLimpo) {
+    return {
+      ok: false,
+      remoteConfirmed: false,
+      localCleared,
+      reason: 'missing_token',
+      message: 'Sessão sem token válido para confirmar revogação no servidor.',
+    };
+  }
+
+  try {
+    await callDeviceTrustEdge(tokenLimpo, {
+      action: 'revoke',
+      deviceId: opts.deviceId || '',
+      allDevices: Boolean(opts.allDevices),
+    });
+    return {
+      ok: true,
+      remoteConfirmed: true,
+      localCleared,
+    };
+  } catch (err) {
+    if (err instanceof DeviceTrustEdgeError) {
+      return {
+        ok: false,
+        remoteConfirmed: false,
+        localCleared,
+        status: err.status,
+        reason: err.reason,
+        message: err.message,
+      };
+    }
+    return {
+      ok: false,
+      remoteConfirmed: false,
+      localCleared,
+      reason: 'server_error',
+      message: err instanceof Error ? err.message : 'Falha desconhecida ao revogar no servidor.',
+    };
+  }
 }
 
 const deviceTrustApi = {

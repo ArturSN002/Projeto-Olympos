@@ -108,4 +108,53 @@ describe('Onda F7 — viewTransition', () => {
     expect(startSpy).toHaveBeenCalledTimes(2);
     expect(focusSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('QA-06: transição obsoleta não rouba foco e pointerdown em controle de navegação aborta transição ativa', async () => {
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    const skipFirst = vi.fn();
+    let resolveFirst!: () => void;
+    const firstFinished = new Promise<void>((r) => {
+      resolveFirst = r;
+    });
+
+    const startSpy = vi
+      .fn()
+      .mockImplementationOnce((cb: () => void) => {
+        cb();
+        return { finished: firstFinished, skipTransition: skipFirst };
+      })
+      .mockImplementationOnce((cb: () => void) => {
+        cb();
+        return { finished: Promise.resolve(), skipTransition: vi.fn() };
+      });
+    (document as unknown as { startViewTransition?: unknown }).startViewTransition = startSpy;
+
+    const btnStale = document.createElement('button');
+    const btnFinal = document.createElement('button');
+    document.body.append(btnStale, btnFinal);
+    const staleFocus = vi.spyOn(btnStale, 'focus');
+    const finalFocus = vi.spyOn(btnFinal, 'focus');
+
+    const p1 = runViewTransition(() => {}, { focusTarget: btnStale });
+    btnFinal.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(skipFirst).toHaveBeenCalledTimes(1);
+
+    const p2 = runViewTransition(() => {}, { focusTarget: btnFinal });
+    resolveFirst();
+    await Promise.all([p1, p2]);
+
+    expect(staleFocus).not.toHaveBeenCalled();
+    expect(finalFocus).toHaveBeenCalledTimes(1);
+
+    // pointerdown diretamente em HTML (supressão de hit-testing do Blink) também aborta transição ativa
+    const skipThird = vi.fn();
+    startSpy.mockImplementationOnce((cb: () => void) => {
+      cb();
+      return { finished: new Promise<void>(() => {}), skipTransition: skipThird };
+    });
+    const p3 = runViewTransition(() => {});
+    document.documentElement.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(skipThird).toHaveBeenCalledTimes(1);
+    void p3;
+  });
 });

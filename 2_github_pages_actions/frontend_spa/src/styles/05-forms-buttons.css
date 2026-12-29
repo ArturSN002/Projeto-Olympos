@@ -184,18 +184,47 @@ textarea.input-clean:user-invalid {
 }
 
 .btn-mini-accent {
-  background: var(--accent-gold-soft);
-  color: var(--accent-gold);
-  border-color: var(--accent-gold-border);
+  background: var(--ol-gold-soft);
+  color: #7A5000;
+  border-color: var(--ol-gold-border);
 }
 
-.btn-mini-accent:hover {
-  background: var(--accent-gold);
+.btn-mini-accent:hover:not(:disabled) {
+  background: #7A5000;
   color: #FFFFFF;
+  border-color: #7A5000;
 }
 
-[data-theme="light"] .btn-mini-accent {
-  color: #0F4FA8;
+.btn-mini-accent:focus-visible:not(:disabled) {
+  outline: 2px solid var(--ol-focus);
+  outline-offset: 2px;
+}
+
+.btn-mini-accent:active:not(:disabled) {
+  background: #5C3B00;
+  color: #FFFFFF;
+  border-color: #5C3B00;
+}
+
+html[data-theme="dark"] .btn-mini-accent,
+[data-theme="dark"] .btn-mini-accent {
+  background: var(--ol-gold-soft);
+  color: #F5B942;
+  border-color: var(--ol-gold-border);
+}
+
+html[data-theme="dark"] .btn-mini-accent:hover:not(:disabled),
+[data-theme="dark"] .btn-mini-accent:hover:not(:disabled) {
+  background: #F5B942;
+  color: #14171F;
+  border-color: #F5B942;
+}
+
+html[data-theme="dark"] .btn-mini-accent:active:not(:disabled),
+[data-theme="dark"] .btn-mini-accent:active:not(:disabled) {
+  background: #E0A32A;
+  color: #14171F;
+  border-color: #E0A32A;
 }
 
 /* ==========================================================================

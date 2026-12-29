@@ -1184,6 +1184,10 @@ export async function handleLoginSubmit(): Promise<void> {
         showToast('Bem-vindo(a), ' + (profile.full_name || authResult.user.email) + '!');
 
         const curPage = window.OlymposRouter.getPaginaAtual();
+        const hashRaw = window.location.hash.replace(/^#/, '').trim();
+        const qIdx = hashRaw.indexOf('?');
+        const hashRoute = qIdx >= 0 ? hashRaw.slice(0, qIdx).trim() : hashRaw;
+        const hashQuery = qIdx >= 0 && hashRoute === curPage ? hashRaw.slice(qIdx) : undefined;
         if (curPage === 'visao-geral') {
           if (window.OlymposViews && window.OlymposViews.visaoGeral) {
             window.OlymposViews.visaoGeral.recarregar();
@@ -1191,7 +1195,7 @@ export async function handleLoginSubmit(): Promise<void> {
             window.OlymposRouter.navegarPara('visao-geral', true);
           }
         } else {
-          window.OlymposRouter.navegarPara(curPage, true);
+          window.OlymposRouter.navegarPara(curPage, true, hashQuery);
         }
         agendarPreloadInicial_(true);
         acionarOnboardingTour(role);
@@ -1298,7 +1302,12 @@ export async function handleLoginSubmit(): Promise<void> {
         if (window.OlymposViews && window.OlymposViews.visaoGeral) {
           window.OlymposViews.visaoGeral.recarregar();
         }
-        window.OlymposRouter.navegarPara(window.OlymposRouter.getPaginaAtual(), true);
+        const curLoginPage = window.OlymposRouter.getPaginaAtual();
+        const hashRawLogin = window.location.hash.replace(/^#/, '').trim();
+        const qIdxLogin = hashRawLogin.indexOf('?');
+        const hashRouteLogin = qIdxLogin >= 0 ? hashRawLogin.slice(0, qIdxLogin).trim() : hashRawLogin;
+        const hashQueryLogin = qIdxLogin >= 0 && hashRouteLogin === curLoginPage ? hashRawLogin.slice(qIdxLogin) : undefined;
+        window.OlymposRouter.navegarPara(curLoginPage, true, hashQueryLogin);
         acionarOnboardingTour(obterRoleIdSessao(res));
       } else {
         showToast((res && res.mensagem) || 'Credenciais inválidas. Configure o Supabase no botão abaixo.', true);
@@ -1502,10 +1511,13 @@ export function initSession(): void {
           }
           if (window.OlymposRouter) {
             const targetPage = initialHash || window.OlymposRouter.getPaginaAtual();
-            if (targetPage === 'visao-geral' && window.OlymposViews && window.OlymposViews.visaoGeral) {
+            const parsedTarget = String(targetPage || '').split('?');
+            const targetRoute = parsedTarget[0].trim();
+            const targetQuery = parsedTarget.length > 1 ? '?' + parsedTarget.slice(1).join('?') : undefined;
+            if (targetRoute === 'visao-geral' && window.OlymposViews && window.OlymposViews.visaoGeral) {
               window.OlymposViews.visaoGeral.recarregar();
             } else {
-              window.OlymposRouter.navegarPara(targetPage, true);
+              window.OlymposRouter.navegarPara(targetRoute, true, targetQuery);
             }
           }
           agendarPreloadInicial_(true);

@@ -47,6 +47,7 @@ function bindEvents(): void {
 
   bind('configTestarApiBtn', 'click', testarConexaoApi);
   bind('configLogoutBtn', 'click', () => window.OlymposApp.fazerLogout());
+  bind('configLoginBtn', 'click', () => window.OlymposApp?.solicitarLogin?.());
   bind('ajustesSecao', 'change', (event: Event) => alternarSubtab((event.target as HTMLSelectElement).value, 'push'));
   bind('configTemaSelect', 'change', (e: Event) => {
     window.OlymposApp.definirTema((e.target as HTMLSelectElement).value);
@@ -804,6 +805,10 @@ function carregarValoresAtuais(): void {
       userTabs.textContent = (session.perfil.abasPermitidas || []).map((aba: string) =>
         nomes[aba] || aba.replace(/-/g, ' ').replace(/^./, v => v.toUpperCase())).join(' · ');
     }
+  } else {
+    if (userLabel) userLabel.textContent = 'Visitante (não autenticado)';
+    if (userRole) userRole.textContent = 'Acesso Público';
+    if (userTabs) userTabs.textContent = 'Páginas públicas';
   }
 }
 
@@ -893,6 +898,7 @@ export const configuracoesView = {
   init,
   alternarSubtab,
   revalidarSubtabAtiva,
+  carregarValoresAtuais,
   carregarUsuarios,
   abrirModalEditarUsuario,
   fecharModalEditarUsuario,

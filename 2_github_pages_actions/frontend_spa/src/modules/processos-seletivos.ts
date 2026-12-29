@@ -45,6 +45,55 @@ interface PssRuntimeState {
   itensConv: PssConvocacaoItem[];
 }
 
+const PSS_VALID_TABS = new Set([
+  'editais',
+  'mapeamento',
+  'triagem',
+  'checkin',
+  'notas',
+  'segunda-fase',
+  'recursos',
+  'publicacoes',
+]);
+
+function sanitizarPssTab(raw: string | null | undefined): string {
+  const val = String(raw || '').trim().toLowerCase();
+  return PSS_VALID_TABS.has(val) ? val : 'editais';
+}
+
+function lerPssTabDaUrl(): { tab: string; invalida: boolean } {
+  const hash = String(window.location.hash || '');
+  const qIdx = hash.indexOf('?');
+  if (qIdx < 0) return { tab: 'editais', invalida: false };
+  try {
+    const raw = (new URLSearchParams(hash.slice(qIdx + 1)).get('tab') || '').trim().toLowerCase();
+    if (!raw) return { tab: 'editais', invalida: false };
+    if (!PSS_VALID_TABS.has(raw)) return { tab: 'editais', invalida: true };
+    return { tab: raw, invalida: false };
+  } catch {
+    return { tab: 'editais', invalida: true };
+  }
+}
+
+function setActiveTab(tab: string, historyMode: 'push' | 'replace' | 'none' = 'push'): void {
+  const safeTab = sanitizarPssTab(tab);
+  state.activeTab = safeTab;
+  if (historyMode !== 'none') {
+    const route = String(window.location.hash || '').replace(/^#/, '').split('?')[0].trim();
+    if (route === 'processos-seletivos' || route === 'pss') {
+      const nextHash =
+        safeTab === 'editais'
+          ? '#processos-seletivos'
+          : `#processos-seletivos?tab=${encodeURIComponent(safeTab)}`;
+      if (window.location.hash !== nextHash) {
+        if (historyMode === 'push') window.history.pushState(window.history.state, '', nextHash);
+        else window.history.replaceState(window.history.state, '', nextHash);
+      }
+    }
+  }
+  renderActiveTab();
+}
+
 const state: PssRuntimeState = {
   editais: [],
   selectedEditalId: '',
@@ -412,11 +461,13 @@ function renderActiveTab(): void {
     el.classList.toggle('hidden', state.activeTab !== tabKey);
   });
 
-  document.querySelectorAll<HTMLElement>('.pss-subtab-btn').forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>('.pss-subtab-btn').forEach((btn) => {
     const active = btn.dataset.pssTab === state.activeTab;
     const phase = btn.dataset.pssPhase || etapaDoAssistente(btn.dataset.pssTab || '');
+    const outside = phase !== etapa;
     btn.classList.toggle('is-active', active);
-    btn.classList.toggle('is-outside-phase', phase !== etapa);
+    btn.classList.toggle('is-outside-phase', outside);
+    btn.hidden = outside;
     btn.tabIndex = active ? 0 : -1;
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
@@ -573,7 +624,7 @@ export async function mount(): Promise<void> {
 
     const nav = document.getElementById('pssSubtabsNav');
     nav?.addEventListener('keydown', (ev) => {
-      const tabs = Array.from(nav.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(.is-outside-phase)'));
+      const tabs = Array.from(nav.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(.is-outside-phase):not([hidden])'));
       const index = tabs.indexOf(ev.target as HTMLButtonElement);
       if (index < 0) return;
       const destino: Record<string, number> = {
@@ -610,11 +661,10 @@ export async function mount(): Promise<void> {
       const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-roteiro-tab]');
       const tabKey = btn?.dataset.roteiroTab;
       if (!tabKey) return;
-      state.activeTab = tabKey;
       document.getElementById('pssRoteiroPanel')?.classList.add('hidden');
       document.getElementById('btnPssVerRoteiro')?.setAttribute('aria-expanded', 'false');
-      renderActiveTab();
-      document.querySelector<HTMLButtonElement>(`.pss-subtab-btn[data-pss-tab="${tabKey}"]`)?.focus();
+      setActiveTab(tabKey, 'push');
+      document.querySelector<HTMLButtonElement>(`.pss-subtab-btn[data-pss-tab="${sanitizarPssTab(tabKey)}"]`)?.focus();
     });
 
     document.getElementById('pssRoteiroPanel')?.addEventListener('keydown', (ev) => {
@@ -657,8 +707,7 @@ export async function mount(): Promise<void> {
       const stepEl = (ev.target as HTMLElement | null)?.closest<HTMLElement>('[data-pss-step]');
       const stepTab = stepEl?.getAttribute('data-pss-step');
       if (stepTab && stepTab !== etapaDoAssistente(state.activeTab)) {
-        state.activeTab = stepTab;
-        renderActiveTab();
+        setActiveTab(stepTab, 'push');
       }
     });
 
@@ -668,8 +717,7 @@ export async function mount(): Promise<void> {
 
     document.getElementById('btnPssToggleNovoEdital')?.addEventListener('click', () => {
       state.showNewEditalForm = state.activeTab !== 'editais' || !state.showNewEditalForm;
-      state.activeTab = 'editais';
-      renderActiveTab();
+      setActiveTab('editais', 'push');
       document.getElementById('pssNewNumEdital')?.focus();
     });
 
@@ -678,20 +726,21 @@ export async function mount(): Promise<void> {
       if (!raw || typeof raw.closest !== 'function') return;
       const btn = raw.closest<HTMLElement>('.pss-subtab-btn');
       if (!btn?.dataset.pssTab || btn.dataset.pssTab === state.activeTab) return;
-      state.activeTab = btn.dataset.pssTab;
-      renderActiveTab();
+      setActiveTab(btn.dataset.pssTab, 'push');
     });
   }
 
   if (typeof window !== 'undefined') {
     window.OlymposPss = {
       reload: loadAllPssData,
-      setTab: (tab: string) => {
-        state.activeTab = tab;
-        renderActiveTab();
+      setTab: (tab: string, historyMode: 'push' | 'replace' | 'none' = 'push') => {
+        setActiveTab(tab, historyMode);
       }
     };
   }
+
+  const fromUrl = lerPssTabDaUrl();
+  setActiveTab(fromUrl.tab, fromUrl.invalida ? 'replace' : 'none');
 
   await loadAllPssData();
 }

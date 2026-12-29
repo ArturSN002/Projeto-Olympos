@@ -160,9 +160,68 @@ describe('deviceTrust (ECDSA P-256 Não-Exportável + Edge Device-Trust)', () =>
     expect(lista).toHaveLength(1);
 
     const revoked = await revogarAparelho('jwt-aal1', { userId: 'user-1', deviceId: 'dev-001' });
-    expect(revoked).toBe(true);
+    expect(revoked).toEqual({ ok: true, remoteConfirmed: true, localCleared: true });
     expect(getActiveTrustToken()).toBe('');
     expect(idbMap.has('user-1')).toBe(false);
+  });
+
+  it('distingue falta de token, 401, 403 e falha de rede na revogação sem falso sucesso remoto', async () => {
+    const semeiaLocal = () => {
+      idbMap.set('user-r', {
+        userId: 'user-r',
+        deviceId: 'dev-r',
+        privateKey: {} as CryptoKey,
+        publicKeyJwk: {},
+        deviceLabel: 'Test',
+        trustedUntil: new Date(Date.now() + 60_000).toISOString(),
+      });
+      setActiveTrustToken('tok-local');
+    };
+
+    // 1. Falta de token -> não chama fetch, limpa local, remoteConfirmed=false
+    const fetchMissing = vi.fn();
+    vi.stubGlobal('fetch', fetchMissing);
+    semeiaLocal();
+    const resMissing = await revogarAparelho('', { userId: 'user-r', deviceId: 'dev-r' });
+    expect(resMissing.ok).toBe(false);
+    expect(resMissing.remoteConfirmed).toBe(false);
+    expect(resMissing.localCleared).toBe(true);
+    expect(resMissing.reason).toBe('missing_token');
+    expect(fetchMissing).not.toHaveBeenCalled();
+    expect(getActiveTrustToken()).toBe('');
+    expect(idbMap.has('user-r')).toBe(false);
+
+    // 2. HTTP 401 (sessão expirada)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, mensagem: 'Expirado' }), { status: 401 })));
+    semeiaLocal();
+    const res401 = await revogarAparelho('jwt-exp', { userId: 'user-r', deviceId: 'dev-r' });
+    expect(res401.ok).toBe(false);
+    expect(res401.remoteConfirmed).toBe(false);
+    expect(res401.localCleared).toBe(true);
+    expect(res401.reason).toBe('unauthorized');
+    expect(res401.status).toBe(401);
+    expect(idbMap.has('user-r')).toBe(false);
+
+    // 3. HTTP 403 (recusado)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: false, mensagem: 'Recusado' }), { status: 403 })));
+    semeiaLocal();
+    const res403 = await revogarAparelho('jwt-neg', { userId: 'user-r', deviceId: 'dev-r' });
+    expect(res403.ok).toBe(false);
+    expect(res403.remoteConfirmed).toBe(false);
+    expect(res403.localCleared).toBe(true);
+    expect(res403.reason).toBe('forbidden');
+    expect(res403.status).toBe(403);
+    expect(idbMap.has('user-r')).toBe(false);
+
+    // 4. Falha de rede
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    semeiaLocal();
+    const resNet = await revogarAparelho('jwt-ok', { userId: 'user-r', deviceId: 'dev-r' });
+    expect(resNet.ok).toBe(false);
+    expect(resNet.remoteConfirmed).toBe(false);
+    expect(resNet.localCleared).toBe(true);
+    expect(resNet.reason).toBe('network_error');
+    expect(idbMap.has('user-r')).toBe(false);
   });
 
   it('rejeita e remove localmente registro expirado sem chamar endpoint challenge', async () => {

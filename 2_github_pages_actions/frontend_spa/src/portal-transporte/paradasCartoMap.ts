@@ -45,6 +45,76 @@ let coordsById = new Map<string, [number, number]>();
 let fiscalAtivoNoMapa = false;
 let modoCapturaAtivo = false;
 let initPromise: Promise<{ pronto: boolean; motivo?: string }> | null = null;
+let maplibreFalhou = false;
+let webglSuportadoCache: boolean | null = null;
+let invalidateTimer: number | null = null;
+
+function suportaWebGL(): boolean {
+  if (webglSuportadoCache !== null) return webglSuportadoCache;
+  if (typeof document === 'undefined') {
+    webglSuportadoCache = false;
+    return false;
+  }
+  try {
+    const canvas = document.createElement('canvas');
+    const gl =
+      canvas.getContext('webgl2') ||
+      canvas.getContext('webgl') ||
+      canvas.getContext('experimental-webgl');
+    if (gl && typeof (gl as any).getExtension === 'function') {
+      try {
+        (gl as any).getExtension('WEBGL_lose_context')?.loseContext?.();
+      } catch {
+        // ignore
+      }
+      webglSuportadoCache = true;
+      return true;
+    }
+  } catch {
+    // WebGL indisponível
+  }
+  webglSuportadoCache = false;
+  return false;
+}
+
+function limparCamadaMaplibreParcial(layer?: any): void {
+  maplibreFalhou = true;
+  const alvo = layer || maplibreLayer;
+  if (leafletMap && alvo) {
+    try {
+      const events = typeof alvo.getEvents === 'function' ? alvo.getEvents() : null;
+      if (events && typeof events === 'object') {
+        for (const [evtName, handler] of Object.entries(events)) {
+          if (typeof handler === 'function') {
+            leafletMap.off(evtName, handler, alvo);
+          }
+        }
+      }
+      if (typeof alvo._animateZoom === 'function') {
+        leafletMap.off('zoomanim', alvo._animateZoom, alvo);
+      }
+      if (typeof alvo._zoomEnd === 'function') {
+        leafletMap.off('zoomend', alvo._zoomEnd, alvo);
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      leafletMap.removeLayer(alvo);
+    } catch {
+      // ignore
+    }
+  }
+  const container = leafletMap?.getContainer?.() as HTMLElement | undefined;
+  if (container) {
+    container.querySelectorAll('.leaflet-gl-layer, .maplibregl-map').forEach((node) => {
+      node.remove();
+    });
+  }
+  if (!layer || maplibreLayer === layer) {
+    maplibreLayer = null;
+  }
+}
 
 function obterConfigCarto() {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -73,7 +143,12 @@ export function aplicarCamadaCartoPortal(): void {
     }).addTo(leafletMap);
   }
 
+  if (maplibreFalhou || !suportaWebGL()) {
+    return;
+  }
+
   if (typeof (window as any).maplibregl !== 'undefined' && typeof L.maplibreGL === 'function') {
+    let layerEmCriacao: any = null;
     try {
       if (maplibreLayer && typeof maplibreLayer.getMaplibreMap === 'function') {
         const glMap = maplibreLayer.getMaplibreMap();
@@ -81,26 +156,27 @@ export function aplicarCamadaCartoPortal(): void {
           glMap.setStyle(cfg.cartoGlStyle);
         }
       } else {
-        const layer = L.maplibreGL({
+        layerEmCriacao = L.maplibreGL({
           style: cfg.cartoGlStyle,
           transformRequest: cfg.transformRequest,
           attributionControl: false,
         });
-        if (layer) {
-          layer.on('error', () => {
-            if (maplibreLayer && leafletMap && leafletMap.hasLayer(maplibreLayer)) {
-              try {
-                leafletMap.removeLayer(maplibreLayer);
-              } catch {
-                // fallback raster permanece ativo
-              }
-            }
-          });
-          maplibreLayer = layer.addTo(leafletMap);
+        if (layerEmCriacao) {
+          layerEmCriacao.on('error', () => limparCamadaMaplibreParcial(layerEmCriacao));
+          maplibreLayer = layerEmCriacao.addTo(leafletMap);
+          const glMap = typeof maplibreLayer.getMaplibreMap === 'function' ? maplibreLayer.getMaplibreMap() : null;
+          if (!glMap) {
+            limparCamadaMaplibreParcial(layerEmCriacao);
+          } else {
+            glMap.on?.('error', () => limparCamadaMaplibreParcial(layerEmCriacao));
+            glMap.getCanvas?.()?.addEventListener?.('webglcontextlost', () =>
+              limparCamadaMaplibreParcial(layerEmCriacao),
+            );
+          }
         }
       }
     } catch {
-      // Fallback Carto Raster ativo sem WebGL
+      limparCamadaMaplibreParcial(layerEmCriacao || maplibreLayer);
     }
   }
 }
@@ -147,7 +223,7 @@ export async function inicializarMapaParadasPortal(
   }
 
   if (leafletMap) {
-    window.setTimeout(() => leafletMap?.invalidateSize?.(), 120);
+    invalidarMapaParadasPortal();
     return { pronto: true };
   }
 
@@ -186,7 +262,7 @@ export async function inicializarMapaParadasPortal(
         });
       }
 
-      window.setTimeout(() => leafletMap?.invalidateSize?.(), 160);
+      invalidarMapaParadasPortal();
       return { pronto: true };
     } catch {
       return { pronto: false, motivo: 'Não foi possível carregar o mapa Carto agora (lista de pontos disponível ao lado).' };
@@ -294,10 +370,13 @@ export function atualizarMarcadoresMapaParadasPortal(opts: AtualizarMapaParadasP
   });
 
   if (opts.fitBounds && boundsCoords.length > 0) {
-    if (boundsCoords.length === 1) {
-      leafletMap.setView(boundsCoords[0], 15);
-    } else {
-      leafletMap.fitBounds(boundsCoords, { padding: [36, 36], maxZoom: 15 });
+    const container = leafletMap.getContainer?.() as HTMLElement | undefined;
+    if (container && container.offsetWidth > 0 && container.offsetHeight > 0) {
+      if (boundsCoords.length === 1) {
+        leafletMap.setView(boundsCoords[0], 15);
+      } else {
+        leafletMap.fitBounds(boundsCoords, { padding: [36, 36], maxZoom: 15 });
+      }
     }
   }
 }
@@ -327,7 +406,17 @@ export function recentralizarMapaParadasPortal(): void {
 }
 
 export function invalidarMapaParadasPortal(): void {
-  window.setTimeout(() => leafletMap?.invalidateSize?.(), 120);
+  if (invalidateTimer !== null) {
+    window.clearTimeout(invalidateTimer);
+    invalidateTimer = null;
+  }
+  invalidateTimer = window.setTimeout(() => {
+    invalidateTimer = null;
+    const container = leafletMap?.getContainer?.() as HTMLElement | undefined;
+    if (leafletMap && container && container.offsetWidth > 0 && container.offsetHeight > 0) {
+      leafletMap.invalidateSize?.({ animate: false });
+    }
+  }, 120);
 }
 
 export function definirModoCapturaMapaPortal(ativo: boolean): void {

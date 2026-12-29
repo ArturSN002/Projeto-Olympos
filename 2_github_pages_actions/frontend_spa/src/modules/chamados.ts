@@ -16,8 +16,44 @@ import { setButtonBusy } from '../core/uiStates';
 export const routeId = 'chamados';
 export const htmlTemplate = chamadosHtml;
 
-function ativarVisaoExternaChamados(modo: 'setor' | 'pdde'): void {
+type ChamadosVisaoModo = 'tabela' | 'kanban' | 'setor' | 'pdde';
+const CHAMADOS_VALID_VISOES: ReadonlySet<ChamadosVisaoModo> = new Set(['tabela', 'kanban', 'setor', 'pdde']);
+const CHAMADOS_CONTEXT_KEYS = ['inep', 'escola', 'protocolo'] as const;
+
+function sincronizarUrlVisaoChamados(
+  modo: ChamadosVisaoModo,
+  historyMode: 'push' | 'replace' | 'none' = 'push',
+): void {
+  if (historyMode === 'none') return;
+  const hash = String(window.location.hash || '');
+  const clean = hash.replace(/^#/, '').trim();
+  const qIdx = clean.indexOf('?');
+  const route = (qIdx >= 0 ? clean.slice(0, qIdx) : clean).trim();
+  if (route !== 'chamados' && route !== 'pendencias') return;
+
+  const out = new URLSearchParams();
+  if (modo !== 'tabela') out.set('visao', modo);
+  if (qIdx >= 0) {
+    try {
+      const existing = new URLSearchParams(clean.slice(qIdx + 1));
+      for (const k of CHAMADOS_CONTEXT_KEYS) {
+        const val = (existing.get(k) || '').trim();
+        if (val) out.set(k, val);
+      }
+    } catch {
+      // ignore invalid query
+    }
+  }
+  const qs = out.toString();
+  const nextHash = `#${route}${qs ? '?' + qs : ''}`;
+  if (window.location.hash === nextHash) return;
+  if (historyMode === 'push') window.history.pushState(window.history.state, '', nextHash);
+  else window.history.replaceState(window.history.state, '', nextHash);
+}
+
+function ativarVisaoExternaChamados(modo: 'setor' | 'pdde', historyMode: 'push' | 'replace' | 'none' = 'push'): void {
   deactivateKanbanForExternalView();
+  sincronizarUrlVisaoChamados(modo, historyMode);
   const btnSetor = document.getElementById('btnChamadosViewSetor');
   const btnPdde = document.getElementById('btnChamadosViewPdde');
   const setorRoot = document.getElementById('chamadosPrazosSetorRoot');
@@ -52,6 +88,7 @@ function bindChamadosOnda2Events(): void {
     btnTabela._boundOnda2 = true;
     btnTabela.addEventListener('click', () => {
       setKanbanViewMode('tabela');
+      sincronizarUrlVisaoChamados('tabela', 'push');
     });
   }
 
@@ -59,20 +96,21 @@ function bindChamadosOnda2Events(): void {
     btnKanban._boundOnda2 = true;
     btnKanban.addEventListener('click', () => {
       setKanbanViewMode('kanban');
+      sincronizarUrlVisaoChamados('kanban', 'push');
     });
   }
 
   if (btnSetor && !btnSetor._boundF14) {
     btnSetor._boundF14 = true;
     btnSetor.addEventListener('click', () => {
-      ativarVisaoExternaChamados('setor');
+      ativarVisaoExternaChamados('setor', 'push');
     });
   }
 
   if (btnPdde && !btnPdde._boundF14) {
     btnPdde._boundF14 = true;
     btnPdde.addEventListener('click', () => {
-      ativarVisaoExternaChamados('pdde');
+      ativarVisaoExternaChamados('pdde', 'push');
     });
   }
 
@@ -241,17 +279,27 @@ function consumirPrefillChamadoEscola360(): void {
 function aplicarFiltrosHashChamados(): void {
   const hash = String(window.location.hash || '');
   const qIdx = hash.indexOf('?');
-  if (qIdx < 0) return;
+  if (qIdx < 0) {
+    setKanbanViewMode('tabela');
+    return;
+  }
   const params = new URLSearchParams(hash.slice(qIdx + 1));
   const inepParam = (params.get('inep') || '').trim();
   const escolaParam = (params.get('escola') || '').trim();
   const protoParam = (params.get('protocolo') || '').trim();
-  const visaoParam = (params.get('visao') || '').trim().toLowerCase();
+  const rawVisao = (params.get('visao') || '').trim().toLowerCase();
+  const visaoValida = CHAMADOS_VALID_VISOES.has(rawVisao as ChamadosVisaoModo)
+    ? (rawVisao as ChamadosVisaoModo)
+    : null;
+  if (rawVisao && !visaoValida) {
+    sincronizarUrlVisaoChamados('tabela', 'replace');
+  }
   const sig = window.OlymposSignals;
-  if (visaoParam === 'setor' || visaoParam === 'pdde') {
-    ativarVisaoExternaChamados(visaoParam);
+  if (visaoValida === 'setor' || visaoValida === 'pdde') {
+    ativarVisaoExternaChamados(visaoValida, 'none');
     return;
   }
+  setKanbanViewMode(visaoValida === 'kanban' ? 'kanban' : 'tabela');
   if (!sig) return;
 
   let mudou = false;
@@ -386,6 +434,12 @@ async function handleSubmitNovaPendencia(ev: Event): Promise<void> {
 export async function mount(): Promise<void> {
   mountChamadosKanban('chamadosKanbanRoot');
   bindChamadosOnda2Events();
+
+  if (typeof window !== 'undefined') {
+    window.OlymposChamados = {
+      sincronizarVisaoDaUrl: aplicarFiltrosHashChamados,
+    };
+  }
 
   const btnNova = document.getElementById('btnNovaPendenciaInterna') as any;
   if (btnNova && !btnNova._boundOnda6) {

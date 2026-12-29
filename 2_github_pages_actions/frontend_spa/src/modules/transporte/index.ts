@@ -63,6 +63,31 @@ export const htmlTemplate = transporteHtml;
 export const modalTemplates = [{ id: 'modalTranspSemestre', html: transporteModalsHtml }];
 
 type TranspTab = 'painel' | 'semestres' | 'rotas' | 'paradas' | 'auditoria' | 'mural' | 'templates' | 'lgpd';
+type RecursoStatus = 'loading' | 'ok' | 'error' | 'cache';
+
+const TRANSP_VALID_TABS: readonly TranspTab[] = [
+  'painel',
+  'semestres',
+  'rotas',
+  'paradas',
+  'auditoria',
+  'mural',
+  'templates',
+  'lgpd',
+];
+const TRANSP_TABS_AUDITAR: ReadonlySet<TranspTab> = new Set(['auditoria', 'lgpd']);
+const TRANSP_TABS_VER: ReadonlySet<TranspTab> = new Set(['mural', 'templates']);
+
+const CACHE_LOCAL_KEY = 'olympos_transp_backoffice_cache_v1';
+
+interface CacheLocalTransporte {
+  salvoEm: string;
+  stats: TransporteDashboardStats | null;
+  semestres: TransporteSemestre[];
+  rotas: TransporteRota[];
+  frota: TransporteVeiculo[];
+  paradas: TransporteParada[];
+}
 
 const state = {
   mounted: false,
@@ -72,6 +97,14 @@ const state = {
   frota: [] as TransporteVeiculo[],
   paradas: [] as TransporteParada[],
   stats: null as TransporteDashboardStats | null,
+  statusRecursos: {
+    stats: 'loading' as RecursoStatus,
+    semestres: 'loading' as RecursoStatus,
+    rotas: 'loading' as RecursoStatus,
+    frota: 'loading' as RecursoStatus,
+    paradas: 'loading' as RecursoStatus,
+  },
+  cacheSalvoEm: null as string | null,
   mapaPronto: false,
   auditoriaFila: [] as any[],
   auditoriaDossie: null as { inscricao: any; estudante: any; anexos: any[]; fotoDataUrl?: string | null } | null,
@@ -95,6 +128,79 @@ function getSb(): any {
 function temPerm(perm: string): boolean {
   const rbac = (window as any).OlymposRbac;
   return Boolean(rbac && typeof rbac.temPermissao === 'function' && rbac.temPermissao(perm));
+}
+
+function rbacJaResolvido(): boolean {
+  const rbac = (window as any).OlymposRbac;
+  const ctx = rbac && typeof rbac.getContextoAtual === 'function' ? rbac.getContextoAtual() : null;
+  if (!ctx) return false;
+  return Boolean(ctx.autenticado === true || ctx.autenticado === false || ctx.erroPermissao);
+}
+
+function resolverAbaTransporteAutorizada(tabRaw: string | null | undefined): {
+  tab: TranspTab;
+  autorizado: boolean;
+  aguardandoRbac: boolean;
+  invalida: boolean;
+} {
+  const limpa = String(tabRaw || '').trim().toLowerCase();
+  if (!limpa) {
+    return { tab: 'painel', autorizado: true, aguardandoRbac: false, invalida: false };
+  }
+  if (!TRANSP_VALID_TABS.includes(limpa as TranspTab)) {
+    return { tab: 'painel', autorizado: false, aguardandoRbac: false, invalida: true };
+  }
+  const cand = limpa as TranspTab;
+  const exigeAuditar = TRANSP_TABS_AUDITAR.has(cand);
+  const exigeVer = TRANSP_TABS_VER.has(cand);
+  if (!exigeAuditar && !exigeVer) {
+    return { tab: cand, autorizado: true, aguardandoRbac: false, invalida: false };
+  }
+  const perm = exigeAuditar ? 'transporte.auditar' : 'transporte.ver';
+  if (temPerm(perm)) {
+    return { tab: cand, autorizado: true, aguardandoRbac: false, invalida: false };
+  }
+  const hidratando = Boolean(window.OlymposAuthBootstrap?.isHydratingSession?.());
+  if (hidratando || !rbacJaResolvido()) {
+    return { tab: 'painel', autorizado: false, aguardandoRbac: true, invalida: false };
+  }
+  return { tab: 'painel', autorizado: false, aguardandoRbac: false, invalida: false };
+}
+
+function lerTabDaUrlTransporte(): string | null {
+  const hash = String(window.location.hash || '');
+  const qIdx = hash.indexOf('?');
+  if (qIdx < 0) return null;
+  try {
+    return new URLSearchParams(hash.slice(qIdx + 1)).get('tab');
+  } catch {
+    return null;
+  }
+}
+
+function atualizarUrlAbaTransporte(tab: TranspTab, historyMode: 'push' | 'replace' | 'none'): void {
+  if (historyMode === 'none') return;
+  const route = String(window.location.hash || '').replace(/^#/, '').split('?')[0].trim();
+  if (route !== 'transporte') return;
+  const nextHash = tab === 'painel' ? '#transporte' : `#transporte?tab=${encodeURIComponent(tab)}`;
+  if (window.location.hash === nextHash) return;
+  if (historyMode === 'push') window.history.pushState(window.history.state, '', nextHash);
+  else window.history.replaceState(window.history.state, '', nextHash);
+}
+
+function sincronizarAbaDaUrl(tabExplicita?: string | null): void {
+  const raw = tabExplicita !== undefined ? tabExplicita : lerTabDaUrlTransporte();
+  const res = resolverAbaTransporteAutorizada(raw);
+  if (res.aguardandoRbac) {
+    // Mantém URL intacta enquanto RBAC/sessão termina de carregar, sem exibir painel restrito.
+    switchTab('painel', 'none');
+    return;
+  }
+  if (res.invalida || (!res.autorizado && raw)) {
+    switchTab('painel', 'replace');
+    return;
+  }
+  switchTab(res.tab, 'none');
 }
 
 function bindOnce(el: EventTarget | null, evt: string, fn: EventListenerOrEventListenerObject): void {
@@ -152,16 +258,77 @@ function fmtDataBr(iso: string | null | undefined): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso);
 }
 
-function atualizarContadorAba(id: string, count: number): void {
+function lerCacheLocalTransporte(): CacheLocalTransporte | null {
+  try {
+    const raw = localStorage.getItem(CACHE_LOCAL_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CacheLocalTransporte>;
+    if (!parsed || !parsed.salvoEm || !Array.isArray(parsed.rotas) || !Array.isArray(parsed.paradas)) {
+      return null;
+    }
+    return {
+      salvoEm: String(parsed.salvoEm),
+      stats: parsed.stats || null,
+      semestres: Array.isArray(parsed.semestres) ? parsed.semestres : [],
+      rotas: parsed.rotas,
+      frota: Array.isArray(parsed.frota) ? parsed.frota : [],
+      paradas: parsed.paradas,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function salvarCacheLocalTransporte(): void {
+  try {
+    const snap: CacheLocalTransporte = {
+      salvoEm: new Date().toISOString(),
+      stats: state.stats,
+      semestres: state.semestres,
+      rotas: state.rotas,
+      frota: state.frota,
+      paradas: state.paradas,
+    };
+    localStorage.setItem(CACHE_LOCAL_KEY, JSON.stringify(snap));
+    state.cacheSalvoEm = snap.salvoEm;
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function formatarDataHoraCopiaBr(iso: string | null): string {
+  if (!iso) return 'data indisponível';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return 'data indisponível';
+  return dt.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function atualizarContadorAba(
+  id: string,
+  count: number,
+  status: RecursoStatus = 'ok',
+  ocultarQuandoZero = false,
+): void {
   const el = document.getElementById(id);
   if (!el) return;
-  if (count > 0) {
-    el.textContent = String(count);
-    el.classList.remove('hidden');
-  } else {
+  if (status === 'loading' || status === 'error') {
+    el.textContent = '…';
+    el.classList.add('hidden');
+    return;
+  }
+  if (ocultarQuandoZero && count <= 0) {
     el.textContent = '0';
     el.classList.add('hidden');
+    return;
   }
+  el.textContent = String(count);
+  el.classList.remove('hidden');
 }
 
 function atualizarKpis(): void {
@@ -169,32 +336,103 @@ function atualizarKpis(): void {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   };
+  const copiaLabel = () => `Cópia local de ${formatarDataHoraCopiaBr(state.cacheSalvoEm)}`;
 
-  const semAtual =
-    state.stats?.semestre_atual || state.semestres.find((s) => s.status === 'ATUAL') || null;
-  const rotasAtivas =
-    state.stats?.rotas_ativas ?? state.rotas.filter((r) => r.ativa).length;
-  const veiculosAtivos =
-    state.stats?.veiculos_ativos ?? state.frota.filter((v) => v.status_veiculo === 'ATIVO').length;
-  const paradasAtivas =
-    state.stats?.paradas_ativas ?? state.paradas.filter((p) => p.ativa).length;
+  const stSem = state.statusRecursos.semestres;
+  const stStats = state.statusRecursos.stats;
+  if (stSem === 'loading' && stStats === 'loading') {
+    setText('transpKpiSemestreAtual', '…');
+    setText('transpKpiSemestreSub', 'Consultando semestre…');
+  } else if (stSem === 'error' && stStats === 'error') {
+    setText('transpKpiSemestreAtual', '—');
+    setText('transpKpiSemestreSub', 'Falha ao consultar');
+  } else {
+    const semAtual =
+      state.stats?.semestre_atual || state.semestres.find((s) => s.status === 'ATUAL') || null;
+    setText('transpKpiSemestreAtual', semAtual ? semAtual.label : 'Não definido');
+    setText(
+      'transpKpiSemestreSub',
+      stSem === 'cache'
+        ? copiaLabel()
+        : semAtual
+          ? `Código ${semAtual.codigo} • ${semAtual.status}`
+          : 'Cadastre um semestre na aba Semestres',
+    );
+  }
 
-  setText('transpKpiSemestreAtual', semAtual ? semAtual.label : 'Não definido');
-  setText(
-    'transpKpiSemestreSub',
-    semAtual ? `Código ${semAtual.codigo} • ${semAtual.status}` : 'Cadastre um semestre na aba Semestres'
-  );
-  setText('transpKpiRotasAtivas', String(rotasAtivas));
-  setText('transpKpiRotasSub', `${state.rotas.length} rota(s) no catálogo`);
-  setText('transpKpiVeiculosAtivos', String(veiculosAtivos));
-  setText('transpKpiVeiculosSub', `${state.frota.length} veículo(s) na frota`);
-  setText('transpKpiParadasAtivas', String(paradasAtivas));
-  setText('transpKpiParadasSub', `${state.paradas.length} parada(s) mapeada(s)`);
+  const stRotas = state.statusRecursos.rotas;
+  if (stRotas === 'loading') {
+    setText('transpKpiRotasAtivas', '…');
+    setText('transpKpiRotasSub', 'Consultando rotas…');
+  } else if (stRotas === 'error') {
+    setText('transpKpiRotasAtivas', '—');
+    setText('transpKpiRotasSub', 'Falha ao consultar');
+  } else {
+    const rotasAtivas =
+      stStats === 'ok' && state.stats?.rotas_ativas !== undefined
+        ? state.stats.rotas_ativas
+        : state.rotas.filter((r) => r.ativa).length;
+    setText('transpKpiRotasAtivas', String(rotasAtivas));
+    setText(
+      'transpKpiRotasSub',
+      stRotas === 'cache'
+        ? copiaLabel()
+        : state.rotas.length === 0
+          ? 'Nenhuma rota cadastrada'
+          : `${state.rotas.length} rota(s) no catálogo`,
+    );
+  }
 
-  setText('transpOverviewInscricoesAtivas', String(state.stats?.inscricoes_ativas ?? '—'));
-  setText('transpOverviewAnexosConfirmados', String(state.stats?.anexos_confirmados ?? '—'));
-  atualizarContadorAba('transpBadgeRotas', state.rotas.length);
-  atualizarContadorAba('transpBadgeParadas', state.paradas.length);
+  const stFrota = state.statusRecursos.frota;
+  if (stFrota === 'loading') {
+    setText('transpKpiVeiculosAtivos', '…');
+    setText('transpKpiVeiculosSub', 'Consultando frota…');
+  } else if (stFrota === 'error') {
+    setText('transpKpiVeiculosAtivos', '—');
+    setText('transpKpiVeiculosSub', 'Falha ao consultar');
+  } else {
+    const veiculosAtivos =
+      stStats === 'ok' && state.stats?.veiculos_ativos !== undefined
+        ? state.stats.veiculos_ativos
+        : state.frota.filter((v) => v.status_veiculo === 'ATIVO').length;
+    setText('transpKpiVeiculosAtivos', String(veiculosAtivos));
+    setText(
+      'transpKpiVeiculosSub',
+      stFrota === 'cache'
+        ? copiaLabel()
+        : state.frota.length === 0
+          ? 'Nenhum veículo cadastrado'
+          : `${state.frota.length} veículo(s) na frota`,
+    );
+  }
+
+  const stParadas = state.statusRecursos.paradas;
+  if (stParadas === 'loading') {
+    setText('transpKpiParadasAtivas', '…');
+    setText('transpKpiParadasSub', 'Consultando paradas…');
+  } else if (stParadas === 'error') {
+    setText('transpKpiParadasAtivas', '—');
+    setText('transpKpiParadasSub', 'Falha ao consultar');
+  } else {
+    const paradasAtivas =
+      stStats === 'ok' && state.stats?.paradas_ativas !== undefined
+        ? state.stats.paradas_ativas
+        : state.paradas.filter((p) => p.ativa).length;
+    setText('transpKpiParadasAtivas', String(paradasAtivas));
+    setText(
+      'transpKpiParadasSub',
+      stParadas === 'cache'
+        ? copiaLabel()
+        : state.paradas.length === 0
+          ? 'Nenhuma parada cadastrada'
+          : `${state.paradas.length} parada(s) mapeada(s)`,
+    );
+  }
+
+  setText('transpOverviewInscricoesAtivas', stStats === 'ok' || stStats === 'cache' ? String(state.stats?.inscricoes_ativas ?? '—') : '—');
+  setText('transpOverviewAnexosConfirmados', stStats === 'ok' || stStats === 'cache' ? String(state.stats?.anexos_confirmados ?? '—') : '—');
+  atualizarContadorAba('transpBadgeRotas', state.rotas.length, stRotas);
+  atualizarContadorAba('transpBadgeParadas', state.paradas.length, stParadas);
 }
 
 function popularSelectsRotas(): void {
@@ -217,6 +455,14 @@ function popularSelectsRotas(): void {
 function renderTabelaSemestres(): void {
   const tbody = document.getElementById('transpSemestresTbody');
   if (!tbody) return;
+  if (state.statusRecursos.semestres === 'loading') {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:1.25rem;">Consultando semestres…</td></tr>';
+    return;
+  }
+  if (state.statusRecursos.semestres === 'error') {
+    mostrarErroTabela(tbody, 6, {}, recarregar);
+    return;
+  }
 
   const canManage = temPerm('transporte.gerir_semestres');
   const rows = ordenarSemestres(state.semestres);
@@ -271,98 +517,120 @@ function renderTabelaRotasEFrota(): void {
 
   const rotasTbody = document.getElementById('transpRotasTbody');
   if (rotasTbody) {
-    const rows = state.rotas.filter((r) => {
-      if (!q) return true;
-      const hay = [r.codigo, r.nome, r.origem, r.destino].filter(Boolean).join(' ').toLowerCase();
-      return hay.includes(q);
-    });
-    if (rows.length === 0) {
-      rotasTbody.innerHTML =
-        '<tr><td colspan="6" style="text-align:center; padding:1.25rem;">Nenhuma rota localizada.</td></tr>';
+    if (state.statusRecursos.rotas === 'loading') {
+      rotasTbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:1.25rem;">Consultando rotas…</td></tr>';
+    } else if (state.statusRecursos.rotas === 'error') {
+      mostrarErroTabela(rotasTbody, 6, {}, recarregar);
     } else {
-      rotasTbody.innerHTML = rows
-        .map((r) => `
-        <tr>
-          <td><span class="transp-code-pill">${escapeHtml(r.codigo)}</span></td>
-          <td>
-            <strong>${escapeHtml(r.nome)}</strong>
-            <div class="transp-submeta">${escapeHtml(r.origem || 'Origem n/d')} → ${escapeHtml(r.destino || 'Destino n/d')}</div>
-          </td>
-          <td>${escapeHtml(formatarTurnosLabel(r.turnos))}</td>
-          <td>${escapeHtml(String(r.capacidade_estimada))} vagas</td>
-          <td><span class="status-badge ${r.ativa ? 'success' : 'warning'}">${r.ativa ? 'Ativa' : 'Inativa'}</span></td>
-          <td>
-            <div class="transp-header-actions">
-              ${
-                canOperate
-                  ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-rota" data-id="${escapeHtml(r.id)}">Editar</button>`
-                  : ''
-              }
-              ${
-                r.ativa && temPerm('transporte.ver')
-                  ? `<button type="button" class="btn btn-ghost btn-sm transp-btn-revisar-rota" data-id="${escapeHtml(r.id)}">Revisar itinerário</button>`
-                  : !canOperate
-                    ? '<span class="transp-submeta">—</span>'
+      const rows = state.rotas.filter((r) => {
+        if (!q) return true;
+        const hay = [r.codigo, r.nome, r.origem, r.destino].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+      if (rows.length === 0) {
+        rotasTbody.innerHTML = q
+          ? '<tr><td colspan="6" style="text-align:center; padding:1.25rem;">Nenhuma rota corresponde à busca.</td></tr>'
+          : '<tr><td colspan="6" style="text-align:center; padding:1.25rem;">Nenhuma rota cadastrada.</td></tr>';
+      } else {
+        rotasTbody.innerHTML = rows
+          .map((r) => `
+          <tr>
+            <td><span class="transp-code-pill">${escapeHtml(r.codigo)}</span></td>
+            <td>
+              <strong>${escapeHtml(r.nome)}</strong>
+              <div class="transp-submeta">${escapeHtml(r.origem || 'Origem n/d')} → ${escapeHtml(r.destino || 'Destino n/d')}</div>
+            </td>
+            <td>${escapeHtml(formatarTurnosLabel(r.turnos))}</td>
+            <td>${escapeHtml(String(r.capacidade_estimada))} vagas</td>
+            <td><span class="status-badge ${r.ativa ? 'success' : 'warning'}">${r.ativa ? 'Ativa' : 'Inativa'}</span></td>
+            <td>
+              <div class="transp-header-actions">
+                ${
+                  canOperate
+                    ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-rota" data-id="${escapeHtml(r.id)}">Editar</button>`
                     : ''
-              }
-            </div>
-          </td>
-        </tr>`)
-        .join('');
+                }
+                ${
+                  r.ativa && temPerm('transporte.ver')
+                    ? `<button type="button" class="btn btn-ghost btn-sm transp-btn-revisar-rota" data-id="${escapeHtml(r.id)}">Revisar itinerário</button>`
+                    : !canOperate
+                      ? '<span class="transp-submeta">—</span>'
+                      : ''
+                }
+              </div>
+            </td>
+          </tr>`)
+          .join('');
+      }
+      enhanceTable(document.getElementById('transpRotasTable') as HTMLTableElement | null);
     }
-    enhanceTable(document.getElementById('transpRotasTable') as HTMLTableElement | null);
   }
 
   const frotaTbody = document.getElementById('transpFrotaTbody');
   if (frotaTbody) {
-    const rows = state.frota.filter((v) => {
-      if (!q) return true;
-      const rNome = v.rota_id ? rotaById.get(v.rota_id)?.nome || '' : '';
-      const hay = [v.placa, v.apelido, v.modelo, rNome].filter(Boolean).join(' ').toLowerCase();
-      return hay.includes(q);
-    });
-    if (rows.length === 0) {
-      frotaTbody.innerHTML =
-        '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Nenhum veículo cadastrado.</td></tr>';
+    if (state.statusRecursos.frota === 'loading') {
+      frotaTbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Consultando frota…</td></tr>';
+    } else if (state.statusRecursos.frota === 'error') {
+      mostrarErroTabela(frotaTbody, 5, {}, recarregar);
     } else {
-      frotaTbody.innerHTML = rows
-        .map((v) => {
-          const rota = v.rota_id ? rotaById.get(v.rota_id) : undefined;
-          const badgeCls =
-            v.status_veiculo === 'ATIVO'
-              ? 'success'
-              : v.status_veiculo === 'RESERVA'
-                ? 'info'
-                : v.status_veiculo === 'MANUTENCAO'
-                  ? 'warning'
-                  : 'danger';
-          return `
-          <tr>
-            <td><span class="transp-code-pill">${escapeHtml(v.placa)}</span></td>
-            <td>
-              <strong>${escapeHtml(v.apelido || v.modelo || 'Veículo')}</strong>
-              <div class="transp-submeta">${escapeHtml(v.modelo || '')} • ${escapeHtml(String(v.capacidade))} lugares</div>
-            </td>
-            <td>${rota ? escapeHtml(rota.nome) : '<span class="transp-submeta">Sem vínculo</span>'}</td>
-            <td><span class="status-badge ${badgeCls}">${escapeHtml(v.status_veiculo)}</span></td>
-            <td>
-              ${
-                canOperate
-                  ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-veiculo" data-id="${escapeHtml(v.id)}">Editar</button>`
-                  : '<span class="transp-submeta">—</span>'
-              }
-            </td>
-          </tr>`;
-        })
-        .join('');
+      const rows = state.frota.filter((v) => {
+        if (!q) return true;
+        const rNome = v.rota_id ? rotaById.get(v.rota_id)?.nome || '' : '';
+        const hay = [v.placa, v.apelido, v.modelo, rNome].filter(Boolean).join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+      if (rows.length === 0) {
+        frotaTbody.innerHTML = q
+          ? '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Nenhum veículo corresponde à busca.</td></tr>'
+          : '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Nenhum veículo cadastrado.</td></tr>';
+      } else {
+        frotaTbody.innerHTML = rows
+          .map((v) => {
+            const rota = v.rota_id ? rotaById.get(v.rota_id) : undefined;
+            const badgeCls =
+              v.status_veiculo === 'ATIVO'
+                ? 'success'
+                : v.status_veiculo === 'RESERVA'
+                  ? 'info'
+                  : v.status_veiculo === 'MANUTENCAO'
+                    ? 'warning'
+                    : 'danger';
+            return `
+            <tr>
+              <td><span class="transp-code-pill">${escapeHtml(v.placa)}</span></td>
+              <td>
+                <strong>${escapeHtml(v.apelido || v.modelo || 'Veículo')}</strong>
+                <div class="transp-submeta">${escapeHtml(v.modelo || '')} • ${escapeHtml(String(v.capacidade))} lugares</div>
+              </td>
+              <td>${rota ? escapeHtml(rota.nome) : '<span class="transp-submeta">Sem vínculo</span>'}</td>
+              <td><span class="status-badge ${badgeCls}">${escapeHtml(v.status_veiculo)}</span></td>
+              <td>
+                ${
+                  canOperate
+                    ? `<button type="button" class="btn btn-secondary btn-sm transp-btn-edit-veiculo" data-id="${escapeHtml(v.id)}">Editar</button>`
+                    : '<span class="transp-submeta">—</span>'
+                }
+              </td>
+            </tr>`;
+          })
+          .join('');
+      }
+      enhanceTable(document.getElementById('transpFrotaTable') as HTMLTableElement | null);
     }
-    enhanceTable(document.getElementById('transpFrotaTable') as HTMLTableElement | null);
   }
 }
 
 function renderTabelaParadas(): void {
   const tbody = document.getElementById('transpParadasTbody');
   if (!tbody) return;
+  if (state.statusRecursos.paradas === 'loading') {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.25rem;">Consultando paradas…</td></tr>';
+    return;
+  }
+  if (state.statusRecursos.paradas === 'error') {
+    mostrarErroTabela(tbody, 5, {}, recarregar);
+    return;
+  }
   const canOperate = temPerm('transporte.operar');
   const rotaById = new Map(state.rotas.map((r) => [r.id, r]));
 
@@ -481,8 +749,14 @@ async function garantirMapaQuandoAbaVisivel(): Promise<void> {
   }
 }
 
-function switchTab(tab: TranspTab): void {
-  state.tab = tab;
+function switchTab(tab: TranspTab, historyMode: 'push' | 'replace' | 'none' = 'push'): void {
+  const resAuth = resolverAbaTransporteAutorizada(tab);
+  const effectiveTab: TranspTab = resAuth.autorizado ? resAuth.tab : 'painel';
+  state.tab = effectiveTab;
+  if (!resAuth.aguardandoRbac) {
+    atualizarUrlAbaTransporte(effectiveTab, resAuth.autorizado ? historyMode : 'replace');
+  }
+  tab = effectiveTab;
   document.getElementById('page-transporte')?.setAttribute('data-sec', tab);
   let activeBtn: HTMLButtonElement | null = null;
   document.querySelectorAll<HTMLButtonElement>('[data-transp-tab]').forEach((btn) => {
@@ -799,7 +1073,13 @@ function bindEventsOnce(): void {
       }
     };
   });
-  bindOnce(window, 'olympos:auth-changed', () => closeModal('modalTranspAuditoriaDetalhe'));
+  bindOnce(window, 'olympos:auth-changed', () => {
+    closeModal('modalTranspAuditoriaDetalhe');
+    const route = String(window.location.hash || '').replace(/^#/, '').split('?')[0].trim();
+    if (route === 'transporte') {
+      sincronizarAbaDaUrl();
+    }
+  });
   bindOnce(window, 'hashchange', () => {
     if (window.location.hash.split('?')[0] !== '#transporte') closeModal('modalTranspAuditoriaDetalhe');
   });
@@ -1068,6 +1348,22 @@ export async function recarregar(): Promise<void> {
   if (badge) badge.textContent = 'Consultando transporte…';
   (window as any).OlymposRbac?.aplicarAtributosPermissaoDom?.(document.getElementById('page-transporte'));
 
+  const cacheLocal = lerCacheLocalTransporte();
+  const temConfirmado =
+    state.statusRecursos.rotas === 'ok' ||
+    state.statusRecursos.paradas === 'ok' ||
+    state.statusRecursos.semestres === 'ok';
+  if (!temConfirmado) {
+    state.statusRecursos = {
+      stats: 'loading',
+      semestres: 'loading',
+      rotas: 'loading',
+      frota: 'loading',
+      paradas: 'loading',
+    };
+    renderAll();
+  }
+
   try {
     const sb = getSb();
     const [statsRes, semRes, rotasRes, frotaRes, paradasRes] = await Promise.all([
@@ -1079,23 +1375,124 @@ export async function recarregar(): Promise<void> {
     ]);
 
     if (consulta !== sequenciaPainel) return;
+
+    const usarCache = (chave: keyof typeof state.statusRecursos, aplicar: (c: CacheLocalTransporte) => void) => {
+      if (cacheLocal) {
+        state.cacheSalvoEm = cacheLocal.salvoEm;
+        aplicar(cacheLocal);
+        state.statusRecursos[chave] = 'cache';
+      } else {
+        state.statusRecursos[chave] = 'error';
+      }
+    };
+
     if (!statsRes.error && statsRes.data) {
       state.stats = statsRes.data as TransporteDashboardStats;
+      state.statusRecursos.stats = 'ok';
+    } else {
+      usarCache('stats', (c) => {
+        state.stats = c.stats;
+      });
     }
-    if (!semRes.error && Array.isArray(semRes.data)) state.semestres = semRes.data;
-    if (!rotasRes.error && Array.isArray(rotasRes.data)) state.rotas = rotasRes.data;
-    if (!frotaRes.error && Array.isArray(frotaRes.data)) state.frota = frotaRes.data;
-    if (!paradasRes.error && Array.isArray(paradasRes.data)) state.paradas = paradasRes.data;
+
+    if (!semRes.error && Array.isArray(semRes.data)) {
+      state.semestres = semRes.data;
+      state.statusRecursos.semestres = 'ok';
+    } else {
+      usarCache('semestres', (c) => {
+        state.semestres = c.semestres;
+      });
+    }
+
+    if (!rotasRes.error && Array.isArray(rotasRes.data)) {
+      state.rotas = rotasRes.data;
+      state.statusRecursos.rotas = 'ok';
+    } else {
+      usarCache('rotas', (c) => {
+        state.rotas = c.rotas;
+      });
+    }
+
+    if (!frotaRes.error && Array.isArray(frotaRes.data)) {
+      state.frota = frotaRes.data;
+      state.statusRecursos.frota = 'ok';
+    } else {
+      usarCache('frota', (c) => {
+        state.frota = c.frota;
+      });
+    }
+
+    if (!paradasRes.error && Array.isArray(paradasRes.data)) {
+      state.paradas = paradasRes.data;
+      state.statusRecursos.paradas = 'ok';
+    } else {
+      usarCache('paradas', (c) => {
+        state.paradas = c.paradas;
+      });
+    }
+
+    const todosOk =
+      state.statusRecursos.semestres === 'ok' &&
+      state.statusRecursos.rotas === 'ok' &&
+      state.statusRecursos.frota === 'ok' &&
+      state.statusRecursos.paradas === 'ok';
+    if (todosOk) {
+      salvarCacheLocalTransporte();
+    }
+
     const erros = [statsRes, semRes, rotasRes, frotaRes, paradasRes]
-      .flatMap((res, i) => res.error ? [['indicadores', 'semestres', 'rotas', 'frota', 'paradas'][i]] : []);
-    const sessao = [statsRes, semRes, rotasRes, frotaRes, paradasRes].some(r => r.status === 401);
-    const restrito = [statsRes, semRes, rotasRes, frotaRes, paradasRes].some(r => r.status === 403 || r.error?.code === '42501');
-    if (badge) badge.textContent = sessao ? 'Sessão expirada. Entre novamente.' : erros.length ? (restrito ? 'Acesso restrito · ' : 'Dados incompletos · ') + erros.join(', ') + '. Os valores anteriores podem estar desatualizados.'
-      : !state.semestres.length ? 'Sem semestre cadastrado'
-      : temPerm('transporte.operar') ? 'Acesso de edição' : 'Somente leitura';
+      .flatMap((res, i) => (res.error ? [['indicadores', 'semestres', 'rotas', 'frota', 'paradas'][i]] : []));
+    const sessao = [statsRes, semRes, rotasRes, frotaRes, paradasRes].some((r) => r.status === 401);
+    const restrito = [statsRes, semRes, rotasRes, frotaRes, paradasRes].some(
+      (r) => r.status === 403 || r.error?.code === '42501',
+    );
+    const usouCache = Object.values(state.statusRecursos).includes('cache');
+    if (badge) {
+      badge.textContent = sessao
+        ? 'Sessão expirada. Entre novamente.'
+        : erros.length
+          ? usouCache
+            ? `Falha na consulta (${erros.join(', ')}) · Cópia local de ${formatarDataHoraCopiaBr(state.cacheSalvoEm)}`
+            : `${restrito ? 'Acesso restrito · ' : 'Falha na consulta · '}${erros.join(', ')}. Atualize para tentar novamente.`
+          : !state.semestres.length
+            ? 'Sem semestre cadastrado'
+            : temPerm('transporte.operar')
+              ? 'Acesso de edição'
+              : 'Somente leitura';
+    }
   } catch {
     if (consulta !== sequenciaPainel) return;
-    if (badge) badge.textContent = navigator.onLine ? 'Transporte indisponível. Atualize para tentar novamente.' : 'Sem conexão. Os dados exibidos podem estar desatualizados.';
+    if (cacheLocal) {
+      state.cacheSalvoEm = cacheLocal.salvoEm;
+      state.stats = cacheLocal.stats;
+      state.semestres = cacheLocal.semestres;
+      state.rotas = cacheLocal.rotas;
+      state.frota = cacheLocal.frota;
+      state.paradas = cacheLocal.paradas;
+      state.statusRecursos = {
+        stats: 'cache',
+        semestres: 'cache',
+        rotas: 'cache',
+        frota: 'cache',
+        paradas: 'cache',
+      };
+      if (badge) {
+        badge.textContent = `${navigator.onLine ? 'Falha na consulta' : 'Sem conexão'} · Cópia local de ${formatarDataHoraCopiaBr(cacheLocal.salvoEm)}`;
+      }
+    } else {
+      state.statusRecursos = {
+        stats: 'error',
+        semestres: 'error',
+        rotas: 'error',
+        frota: 'error',
+        paradas: 'error',
+      };
+      if (badge) {
+        badge.textContent = navigator.onLine
+          ? 'Transporte indisponível. Atualize para tentar novamente.'
+          : 'Sem conexão. Não há cópia local disponível.';
+      }
+    }
   }
 
   renderAll();
@@ -1335,7 +1732,7 @@ async function carregarFilaAuditoria(): Promise<void> {
     if (error) throw error;
 
     const c = data?.contadores || {};
-    atualizarContadorAba('transpBadgeAuditoria', Number(c.pendentes ?? 0));
+    atualizarContadorAba('transpBadgeAuditoria', Number(c.pendentes ?? 0), 'ok', true);
     const contBox = document.getElementById('transpAuditoriaContadores');
     if (contBox) {
       contBox.innerHTML = `
@@ -1576,12 +1973,17 @@ export async function mount(): Promise<void> {
   state.mounted = true;
 
   const apiObj = {
-    init: () => void recarregar(),
-    recarregar
+    init: () => {
+      sincronizarAbaDaUrl();
+      void recarregar();
+    },
+    recarregar,
+    sincronizarAbaDaUrl,
   };
   (window as any).OlymposViews = (window as any).OlymposViews || {};
   (window as any).OlymposViews.transporte = apiObj;
 
+  sincronizarAbaDaUrl();
   // A inicialização do roteador chama recarregar uma única vez.
 }
 
@@ -1703,7 +2105,7 @@ async function carregarMuralStaff(): Promise<void> {
     const rows: any[] = Array.isArray(data?.avisos) ? data.avisos : [];
     state.muralAvisos = rows;
     const pendentesMod = rows.filter((r) => r.status_moderacao === 'PENDENTE_MODERACAO').length;
-    atualizarContadorAba('transpBadgeMural', pendentesMod);
+    atualizarContadorAba('transpBadgeMural', pendentesMod, 'ok', true);
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1rem;">Nenhum aviso no mural.</td></tr>';
       return;

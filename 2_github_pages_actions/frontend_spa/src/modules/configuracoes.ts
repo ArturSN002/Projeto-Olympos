@@ -6,6 +6,7 @@ import { mountMemoriasGovernanca } from '../core/memoriasGovernanca';
 import { mountTelegramConfig } from './telegramConfig';
 import { reverTourGuiado } from '../core/onboardingTour';
 import { isHighContrastEnabled, setHighContrast } from '../core/shortcuts';
+import type { RevogarAparelhoResultado } from '../core/deviceTrust';
 import '../data/memoriasCatalogo';
 import './personasView';
 import './configuracoesView';
@@ -17,6 +18,49 @@ export const modalTemplates = [
   { id: 'modalNovoUsuario', html: usuariosModalsHtml },
   { id: 'memoriaModal', html: memoriaModalHtml }
 ];
+
+function descreverResultadoRevogacao(
+  res: RevogarAparelhoResultado | undefined,
+  todos: boolean,
+): { texto: string; isErr: boolean } {
+  if (res?.remoteConfirmed) {
+    return {
+      texto: todos
+        ? 'Revogação de todos os aparelhos confiáveis confirmada no servidor.'
+        : 'Revogação do aparelho confirmada no servidor.',
+      isErr: false,
+    };
+  }
+  const motivoMap: Record<string, string> = {
+    missing_token: 'sessão sem token válido',
+    unauthorized: 'sessão expirada (401)',
+    forbidden: 'permissão recusada pelo servidor (403)',
+    network_error: 'falha de rede ao contactar o servidor',
+    server_error: 'erro no servidor',
+  };
+  const detalhe = res?.reason ? motivoMap[res.reason] || res.reason : 'indisponibilidade do serviço';
+  const baseLocal = res?.localCleared
+    ? 'Apenas os dados locais deste navegador foram limpos.'
+    : 'Não foi possível confirmar a limpeza local nem a revogação remota.';
+  return {
+    texto: `${baseLocal} A revogação remota não foi confirmada (${detalhe}).`,
+    isErr: true,
+  };
+}
+
+function atualizarStatusRevogacao(texto: string, isErr: boolean): void {
+  const el = document.getElementById('statusRevogacaoDispositivosConfig');
+  if (!el) return;
+  if (!texto) {
+    el.textContent = '';
+    el.classList.add('hidden');
+    el.style.color = '';
+    return;
+  }
+  el.textContent = texto;
+  el.classList.remove('hidden');
+  el.style.color = isErr ? 'var(--danger)' : 'var(--success, var(--accent-primary))';
+}
 
 async function atualizarPainelSegurancaMfaSessoes(): Promise<void> {
   const badge = document.getElementById('configMfaAalBadge');
@@ -68,7 +112,7 @@ async function atualizarPainelSegurancaMfaSessoes(): Promise<void> {
       return;
     }
     try {
-      const devices = await window.OlymposDeviceTrust.listarAparelhosConfiaveis(jwt);
+      const devices = await window.OlymposDeviceTrust.listarAparelhosConfiaveis?.(jwt);
       const ativos = (devices || []).filter((d: any) => !d.revoked_at);
       if (ativos.length === 0) {
         devEl.textContent = 'Nenhum aparelho confiável ativo registrado no momento.';
@@ -97,8 +141,10 @@ async function atualizarPainelSegurancaMfaSessoes(): Promise<void> {
             : true;
           if (!ok) return;
           const uid = window.OlymposApp?.getSession?.()?.user?.id || '';
-          await window.OlymposDeviceTrust.revogarAparelho(jwt, { userId: uid, deviceId: id });
-          window.OlymposApp?.showToast?.('Aparelho removido da lista de confiança.');
+          const res = await window.OlymposDeviceTrust?.revogarAparelho?.(jwt, { userId: uid, deviceId: id });
+          const feedback = descreverResultadoRevogacao(res, false);
+          atualizarStatusRevogacao(feedback.texto, feedback.isErr);
+          window.OlymposApp?.showToast?.(feedback.texto, feedback.isErr);
           void atualizarPainelSegurancaMfaSessoes();
         });
       });
@@ -418,13 +464,16 @@ function bindSecurityPanelEvents(): void {
     if (!confirmed) return;
     const jwt = (await getJwtToken()) || '';
     const uid = window.OlymposApp?.getSession?.()?.user?.id || '';
-    await window.OlymposDeviceTrust?.revogarAparelho?.(jwt, { userId: uid, allDevices: true });
-    window.OlymposApp?.showToast?.('Todos os aparelhos confiáveis foram revogados.');
+    const res = await window.OlymposDeviceTrust?.revogarAparelho?.(jwt, { userId: uid, allDevices: true });
+    const feedback = descreverResultadoRevogacao(res, true);
+    atualizarStatusRevogacao(feedback.texto, feedback.isErr);
+    window.OlymposApp?.showToast?.(feedback.texto, feedback.isErr);
     void atualizarPainelSegurancaMfaSessoes();
   });
 
   bindOnce('btnReverTourGuiadoConfig', () => {
-    void reverTourGuiado();
+    const triggerEl = document.getElementById('btnReverTourGuiadoConfig');
+    void reverTourGuiado(undefined, triggerEl);
   });
 
   bindOnce('btnAbrirGestaoChavesAtos', () => {
@@ -455,6 +504,10 @@ export async function mount(): Promise<void> {
     authListenerBound = true;
     window.addEventListener('olympos:auth-changed', () => {
       window.OlymposViews?.busca?.limparEstado?.();
+      window.OlymposViews?.configuracoes?.carregarValoresAtuais?.();
+      if (!window.OlymposApp?.getSession?.()?.perfil) {
+        atualizarStatusRevogacao('', false);
+      }
       atualizarPainelSegurancaMfaSessoes();
       reavaliarConsoleAtendimentoRef?.();
 

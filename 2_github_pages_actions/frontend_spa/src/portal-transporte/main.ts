@@ -249,6 +249,7 @@ const portalState = {
   muralCategoriaFiltro: 'TODOS' as MuralCategoriaFiltro,
   rotaMapaSelecionadaId: '',
   paradaMapaSelecionadaId: '',
+  catalogoOrigemRotulo: '',
   mapaCartoPronto: false,
   mapaCartoStatusMsg: '',
   fiscalPickMode: false,
@@ -959,25 +960,25 @@ function renderizarMobileSidebar(): void {
       </button>
 
       <div class="portal-nav-dropdown portal-mobile-dropdown${groupOpen === 'estudante' ? ' open active' : ''}" id="portalMobileDropdownEstudante">
-        <button type="button" class="portal-nav-link portal-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="${groupOpen === 'estudante' ? 'true' : 'false'}" aria-controls="portalMobileMenuEstudante">
+        <button type="button" class="portal-nav-link portal-nav-dropdown-trigger" aria-expanded="${groupOpen === 'estudante' ? 'true' : 'false'}" aria-controls="portalMobileMenuEstudante">
           <span>Estudante</span>
           <span class="portal-dropdown-caret" aria-hidden="true">${getPortalIconSvg('chevronDown')}</span>
         </button>
-        <div id="portalMobileMenuEstudante" class="portal-dropdown-menu portal-mobile-dropdown-menu" role="menu">
-          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('consulta')}" role="menuitem" data-portal-tab="consulta"${ariaCurrent('consulta')}>${getPortalIconSvg('search')}<span>Consultar inscrição</span></button>
-          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('conta')}" role="menuitem" data-portal-tab="conta"${ariaCurrent('conta')}>${getPortalIconSvg('user')}<span>Área do Estudante</span></button>
-          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('carteira')}" role="menuitem" data-portal-tab="carteira"${ariaCurrent('carteira')}>${getPortalIconSvg('idCard')}<span>Minha carteirinha</span></button>
+        <div id="portalMobileMenuEstudante" class="portal-dropdown-menu portal-mobile-dropdown-menu"${groupOpen === 'estudante' ? '' : ' hidden'} aria-label="Opções de Estudante">
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('consulta')}" data-portal-tab="consulta"${ariaCurrent('consulta')}>${getPortalIconSvg('search')}<span>Consultar inscrição</span></button>
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('conta')}" data-portal-tab="conta"${ariaCurrent('conta')}>${getPortalIconSvg('user')}<span>Área do Estudante</span></button>
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('carteira')}" data-portal-tab="carteira"${ariaCurrent('carteira')}>${getPortalIconSvg('idCard')}<span>Minha carteirinha</span></button>
         </div>
       </div>
 
       <div class="portal-nav-dropdown portal-mobile-dropdown${groupOpen === 'inscricoes' ? ' open active' : ''}" id="portalMobileDropdownInscricoes">
-        <button type="button" class="portal-nav-link portal-nav-dropdown-trigger" aria-haspopup="true" aria-expanded="${groupOpen === 'inscricoes' ? 'true' : 'false'}" aria-controls="portalMobileMenuInscricoes">
+        <button type="button" class="portal-nav-link portal-nav-dropdown-trigger" aria-expanded="${groupOpen === 'inscricoes' ? 'true' : 'false'}" aria-controls="portalMobileMenuInscricoes">
           <span>Inscrições</span>
           <span class="portal-dropdown-caret" aria-hidden="true">${getPortalIconSvg('chevronDown')}</span>
         </button>
-        <div id="portalMobileMenuInscricoes" class="portal-dropdown-menu portal-mobile-dropdown-menu" role="menu">
-          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('inscricao')}" role="menuitem" data-portal-tab="inscricao"${ariaCurrent('inscricao')}>${getPortalIconSvg('filePlus')}<span>Inscrição e renovação</span></button>
-          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('resgate')}" role="menuitem" data-portal-tab="resgate"${ariaCurrent('resgate')}>${getPortalIconSvg('upload')}<span>Substituir anexos</span></button>
+        <div id="portalMobileMenuInscricoes" class="portal-dropdown-menu portal-mobile-dropdown-menu"${groupOpen === 'inscricoes' ? '' : ' hidden'} aria-label="Opções de Inscrições">
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('inscricao')}" data-portal-tab="inscricao"${ariaCurrent('inscricao')}>${getPortalIconSvg('filePlus')}<span>Inscrição e renovação</span></button>
+          <button type="button" class="portal-nav-link portal-dropdown-item${isActive('resgate')}" data-portal-tab="resgate"${ariaCurrent('resgate')}>${getPortalIconSvg('upload')}<span>Substituir anexos</span></button>
         </div>
       </div>
 
@@ -1023,16 +1024,39 @@ function renderizarMobileSidebar(): void {
   `;
 }
 
+function obterItensMenuDropdown(dd: HTMLElement): HTMLElement[] {
+  const menu = dd.querySelector<HTMLElement>('.portal-dropdown-menu');
+  if (!menu) return [];
+  return Array.from(
+    menu.querySelectorAll<HTMLElement>('button:not([disabled]):not([hidden]), a[href]:not([hidden])'),
+  ).filter((el) => !el.closest('[hidden]'));
+}
+
+function definirEstadoDropdown(
+  dd: HTMLElement,
+  abrir: boolean,
+  opts?: { devolverFoco?: boolean; focarItem?: 'primeiro' | 'ultimo' },
+): void {
+  const trigger = dd.querySelector<HTMLElement>('.portal-nav-dropdown-trigger, .portal-user-capsule-btn, #portalNotifBtn');
+  const menu = dd.querySelector<HTMLElement>('.portal-dropdown-menu');
+  const tinhaFoco = dd.contains(document.activeElement);
+  dd.classList.toggle('open', abrir);
+  trigger?.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  if (menu) menu.hidden = !abrir;
+  if (abrir && opts?.focarItem) {
+    const itens = obterItensMenuDropdown(dd);
+    const alvo = opts.focarItem === 'ultimo' ? itens[itens.length - 1] : itens[0];
+    alvo?.focus();
+  }
+  if (!abrir && opts?.devolverFoco && tinhaFoco && trigger && getComputedStyle(trigger).display !== 'none') {
+    trigger.focus();
+  }
+}
+
 function fecharTodosDropdowns(exceto?: HTMLElement | null, devolverFoco = false): void {
   document.querySelectorAll<HTMLElement>('.portal-header .portal-nav-dropdown.open').forEach((dd) => {
     if (exceto && dd === exceto) return;
-    const trigger = dd.querySelector<HTMLElement>('.portal-nav-dropdown-trigger, .portal-user-capsule-btn, #portalNotifBtn');
-    const tinhaFoco = dd.contains(document.activeElement);
-    dd.classList.remove('open');
-    trigger?.setAttribute('aria-expanded', 'false');
-    if (devolverFoco && tinhaFoco && trigger && getComputedStyle(trigger).display !== 'none') {
-      trigger.focus();
-    }
+    definirEstadoDropdown(dd, false, { devolverFoco });
   });
 }
 
@@ -1253,6 +1277,13 @@ function alternarAba(tab: PortalTab, registrar = true): void {
   if (resgate) resgate.textContent = visitante ? 'Entrar para ver meus anexos' : 'Ver meus anexos';
   atualizarEstadoInicialResgate();
 
+  const headingTarget =
+    portalBooted && !sameTab
+      ? tab === 'inicio'
+        ? document.querySelector<HTMLElement>('.portal-home-title')
+        : $('portalHeroTitle')
+      : null;
+
   void runViewTransition(
     () => {
       if (portalState.tab !== tab) return;
@@ -1274,14 +1305,14 @@ function alternarAba(tab: PortalTab, registrar = true): void {
         renderizarPaginaInicial();
       } else if (tab === 'ajustes') {
         renderizarPainelAjustes();
+      } else if (tab === 'rotas-mural') {
+        invalidarMapaParadasPortal();
       }
       if (portalBooted && !sameTab) {
-        const heading = tab === 'inicio' ? document.querySelector<HTMLElement>('.portal-home-title') : $('portalHeroTitle');
-        heading?.focus({ preventScroll: true });
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     },
-    { skip: sameTab || !portalBooted }
+    { skip: sameTab || !portalBooted, focusTarget: headingTarget }
   );
 
   void sincronizarWakeLockPortal(tab);
@@ -2700,11 +2731,18 @@ function renderizarContribuicaoMural(rotas: readonly RotaCatalogoDTO[]): void {
   const seletor = $('muralInputRota') as HTMLSelectElement | null;
   if (seletor && mount.dataset.autor === portalState.sessao.conta.id) {
     const previa = seletor.value;
-    seletor.replaceChildren(new Option('Aviso geral', ''), ...rotas.map(r => new Option(r.nome, r.id)));
-    if (rotas.some(r => r.id === previa)) seletor.value = previa;
+    const rotuloCat = `todo o catálogo — ${rotas.length} ${rotas.length === 1 ? 'rota' : 'rotas'}`;
+    const lbl = mount.querySelector<HTMLLabelElement>('label[for="muralInputRota"]');
+    if (lbl) lbl.textContent = `Rota relacionada (${rotuloCat}, opcional)`;
+    seletor.replaceChildren(
+      new Option('Aviso geral (todo o catálogo)', ''),
+      ...rotas.map((r) => new Option(r.nome, r.id)),
+    );
+    if (rotas.some((r) => r.id === previa)) seletor.value = previa;
     return;
   }
   mount.dataset.autor = portalState.sessao.conta.id;
+  const rotuloCatInicial = `todo o catálogo — ${rotas.length} ${rotas.length === 1 ? 'rota' : 'rotas'}`;
   mount.innerHTML = `
     <form id="formMuralContribuir" class="portal-subbox portal-stack" novalidate>
       <strong>Enviar Aviso Comunitário para Moderação SMEB</strong>
@@ -2714,9 +2752,9 @@ function renderizarContribuicaoMural(rotas: readonly RotaCatalogoDTO[]): void {
           <input id="muralInputTitulo" type="text" maxlength="120" placeholder="Ex.: Ponto provisório na parada central" required />
         </div>
         <div class="portal-field">
-          <label for="muralInputRota">Rota relacionada (opcional)</label>
+          <label for="muralInputRota">Rota relacionada (${escapeHtmlPortal(rotuloCatInicial)}, opcional)</label>
           <select id="muralInputRota">
-            <option value="">Aviso geral</option>
+            <option value="">Aviso geral (todo o catálogo)</option>
             ${rotas.map((r) => `<option value="${escapeHtmlPortal(r.id)}">${escapeHtmlPortal(r.nome)}</option>`).join('')}
           </select>
         </div>
@@ -3282,24 +3320,73 @@ function montarModaisParadaFiscal(): void {
   });
 }
 
+function limparFiltrosRotasMural(): void {
+  const turnoEl = $('rotasMuralTurnoFilter') as HTMLSelectElement | null;
+  const buscaEl = $('rotasMuralBusca') as HTMLInputElement | null;
+  if (turnoEl) turnoEl.value = '';
+  if (buscaEl) buscaEl.value = '';
+  portalState.rotaMapaSelecionadaId = '';
+  portalState.paradaMapaSelecionadaId = '';
+  if (catalogoMuralMemoria) {
+    renderizarCatalogoEMural(catalogoMuralMemoria);
+  }
+}
+
+function atualizarFaixaStatusRotasMural(
+  snap: SnapshotCatalogoMural,
+  rotasFiltradas: readonly RotaCatalogoDTO[],
+  paradasVisiveis: readonly ParadaCatalogoDTO[],
+  avisosVigentes: readonly AvisoMuralDTO[],
+): void {
+  const statusEl = $('rotasMuralStatusModo');
+  const turnoFiltro = ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value || '';
+  const buscaFiltro = ($('rotasMuralBusca') as HTMLInputElement | null)?.value?.trim() || '';
+  const filtroAtivo = Boolean(turnoFiltro || buscaFiltro || portalState.rotaMapaSelecionadaId);
+  $('btnLimparFiltrosRotasMural')?.classList.toggle('hidden', !filtroAtivo);
+
+  if (!statusEl) return;
+  const rCat = snap.rotas.length;
+  const pCat = snap.paradas.length;
+  const aCat = avisosVigentes.length;
+  const rExib = rotasFiltradas.length;
+  const pExib = paradasVisiveis.length;
+
+  statusEl.dataset.catalogoRotas = String(rCat);
+  statusEl.dataset.exibindoRotas = String(rExib);
+  statusEl.dataset.catalogoParadas = String(pCat);
+  statusEl.dataset.exibindoParadas = String(pExib);
+
+  const resumoCat = `Catálogo: ${rCat} ${rCat === 1 ? 'rota' : 'rotas'} · ${pCat} ${pCat === 1 ? 'parada' : 'paradas'} · ${aCat} ${aCat === 1 ? 'aviso' : 'avisos'}`;
+  const resumoExib = `Exibindo: ${rExib} ${rExib === 1 ? 'rota' : 'rotas'} · ${pExib} ${pExib === 1 ? 'parada' : 'paradas'}${filtroAtivo ? ' (filtro ativo)' : ''}`;
+  const sufixo = portalState.catalogoOrigemRotulo ? ` · ${portalState.catalogoOrigemRotulo}` : '';
+  statusEl.textContent = `${resumoCat} | ${resumoExib}${sufixo}`;
+}
+
 function sincronizarPainelMapaParadas(
   snap: SnapshotCatalogoMural,
   rotasFiltradas: readonly RotaCatalogoDTO[],
   fitBounds = false,
-): void {
+): ParadaCatalogoDTO[] {
   const isFiscal = usuarioEhFiscal();
   const rotaSelect = $('rotasMapaRotaSelect') as HTMLSelectElement | null;
   if (portalState.rotaMapaSelecionadaId && !rotasFiltradas.some((r) => r.id === portalState.rotaMapaSelecionadaId)) {
     portalState.rotaMapaSelecionadaId = '';
   }
 
+  const turnoFiltro = ($('rotasMuralTurnoFilter') as HTMLSelectElement | null)?.value || '';
+  const buscaFiltro = ($('rotasMuralBusca') as HTMLInputElement | null)?.value?.trim() || '';
+  const filtroAtivo = Boolean(turnoFiltro || buscaFiltro || portalState.rotaMapaSelecionadaId);
+
   const rotaAtiva = portalState.rotaMapaSelecionadaId
     ? rotasFiltradas.find((r) => r.id === portalState.rotaMapaSelecionadaId) || null
     : null;
 
   if (rotaSelect) {
+    const labelTodas = filtroAtivo
+      ? `Todas as rotas exibidas (${rotasFiltradas.length} de ${snap.rotas.length} no catálogo)`
+      : `Todas as rotas do catálogo (${snap.rotas.length})`;
     rotaSelect.innerHTML =
-      `<option value="">Todas as rotas (${rotasFiltradas.length})</option>` +
+      `<option value="">${escapeHtmlPortal(labelTodas)}</option>` +
       rotasFiltradas
         .map(
           (r) =>
@@ -3324,9 +3411,17 @@ function sincronizarPainelMapaParadas(
     const od = rotaAtiva ? [rotaAtiva.origem, rotaAtiva.destino].filter(Boolean).join(' → ') : '';
     headingSub.textContent = od || 'Mapa Carto oficial dos pontos de embarque da SMEB Ceará-Mirim';
   }
-  const countTxt = `${paradasVisiveis.length} ${paradasVisiveis.length === 1 ? 'parada' : 'paradas'}`;
+  const countTxt = filtroAtivo
+    ? `Exibindo ${paradasVisiveis.length} de ${snap.paradas.length} ${snap.paradas.length === 1 ? 'parada' : 'paradas'}`
+    : `${paradasVisiveis.length} ${paradasVisiveis.length === 1 ? 'parada' : 'paradas'}`;
   if (countPill) countPill.textContent = rotaAtiva ? `${rotaAtiva.codigo} • ${countTxt}` : countTxt;
-  if (sidebarPill) sidebarPill.textContent = rotaAtiva ? rotaAtiva.codigo : `${rotasFiltradas.length} ${rotasFiltradas.length === 1 ? 'rota' : 'rotas'}`;
+  if (sidebarPill) {
+    sidebarPill.textContent = rotaAtiva
+      ? rotaAtiva.codigo
+      : filtroAtivo
+        ? `${rotasFiltradas.length} de ${snap.rotas.length} ${snap.rotas.length === 1 ? 'rota' : 'rotas'}`
+        : `${rotasFiltradas.length} ${rotasFiltradas.length === 1 ? 'rota' : 'rotas'}`;
+  }
 
   $('fiscalMapaToolbar')?.classList.toggle('hidden', !isFiscal);
   if (!isFiscal) {
@@ -3336,7 +3431,12 @@ function sincronizarPainelMapaParadas(
   const listEl = $('rotasParadasList');
   if (listEl) {
     if (paradasVisiveis.length === 0) {
-      listEl.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('mapPin')}</span><p>Nenhum ponto de embarque cadastrado para o filtro atual.</p></div>`;
+      if (filtroAtivo && snap.paradas.length > 0) {
+        listEl.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('mapPin')}</span><p>Nenhum ponto exibido para o filtro atual (${snap.paradas.length} no catálogo).</p><button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-limpar-filtros-rotas="1">Limpar filtros</button></div>`;
+        listEl.querySelector<HTMLButtonElement>('[data-limpar-filtros-rotas]')?.addEventListener('click', limparFiltrosRotasMural);
+      } else {
+        listEl.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('mapPin')}</span><p>Nenhum ponto de embarque cadastrado para o filtro atual.</p></div>`;
+      }
     } else {
       listEl.innerHTML = paradasVisiveis
         .map((p, idx) => {
@@ -3432,6 +3532,7 @@ function sincronizarPainelMapaParadas(
       });
     }
   });
+  return paradasVisiveis;
 }
 
 function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
@@ -3513,18 +3614,28 @@ function renderizarCatalogoEMural(snap: SnapshotCatalogoMural): void {
     }
   }
 
+  const filtroAtivo = Boolean(turnoFiltro || busca.trim() || portalState.rotaMapaSelecionadaId);
   const rotasFiltradas = filtrarRotasCatalogo(snap.rotas, turnoFiltro, busca);
   const paradasMapa = agruparParadasPorRota(snap.paradas);
-  sincronizarPainelMapaParadas(snap, rotasFiltradas, true);
+  const paradasVisiveis = sincronizarPainelMapaParadas(snap, rotasFiltradas, true);
+  atualizarFaixaStatusRotasMural(snap, rotasFiltradas, paradasVisiveis, avisosVigentes);
 
   if (rotasBox) {
     if (rotasFiltradas.length === 0) {
-      rotasBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('route')}</span><p>Nenhuma rota encontrada para o filtro selecionado.</p></div>`;
+      if (filtroAtivo && snap.rotas.length > 0) {
+        rotasBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('route')}</span><p>Nenhuma rota exibida para o filtro selecionado (${snap.rotas.length} no catálogo).</p><button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-limpar-filtros-rotas="1">Limpar filtros</button></div>`;
+        rotasBox.querySelector<HTMLButtonElement>('[data-limpar-filtros-rotas]')?.addEventListener('click', limparFiltrosRotasMural);
+      } else {
+        rotasBox.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('route')}</span><p>Nenhuma rota encontrada para o filtro selecionado.</p></div>`;
+      }
     } else {
+      const tituloRotas = filtroAtivo
+        ? `Rotas exibidas (${rotasFiltradas.length} de ${snap.rotas.length} no catálogo)`
+        : `Rotas Disponíveis (${rotasFiltradas.length})`;
       rotasBox.innerHTML = `
         <div class="portal-stack">
           <div class="portal-section-subhead">
-            <h3>Rotas Disponíveis (${rotasFiltradas.length})</h3>
+            <h3>${tituloRotas}</h3>
           </div>
           <div class="portal-rotas-grid">
             ${rotasFiltradas
@@ -3591,26 +3702,26 @@ async function carregarCatalogoRotasEMural(forcarRede = false): Promise<void> {
       } catch {
         // O catálogo em memória continua disponível nesta sessão.
       }
+      portalState.catalogoOrigemRotulo = salvo
+        ? 'Catálogo salvo para consulta offline.'
+        : 'Consulta online. A cópia offline não foi atualizada.';
       renderizarCatalogoEMural(snap);
-      if (statusEl) {
-        const resumo = `${snap.rotas.length} ${snap.rotas.length === 1 ? 'rota' : 'rotas'} · ${snap.avisos.length} ${snap.avisos.length === 1 ? 'aviso' : 'avisos'}`;
-        statusEl.textContent = resumo + (salvo ? ' · Catálogo salvo para consulta offline.' : ' · Consulta online. A cópia offline não foi atualizada.');
-      }
       return;
     } catch (err) {
       if (snapLocal) {
         catalogoMuralMemoria = snapLocal;
+        portalState.catalogoOrigemRotulo = `Sem atualização. Cópia de ${new Date(snapLocal.atualizadoEm).toLocaleString('pt-BR')}.`;
         renderizarCatalogoEMural(snapLocal);
-        if (statusEl) statusEl.textContent = `Sem atualização. Cópia de ${new Date(snapLocal.atualizadoEm).toLocaleString('pt-BR')}.`;
         return;
       }
     }
   }
   if (snapLocal) {
     catalogoMuralMemoria = snapLocal;
+    portalState.catalogoOrigemRotulo = `Sem internet. Cópia de ${new Date(snapLocal.atualizadoEm).toLocaleString('pt-BR')}.`;
     renderizarCatalogoEMural(snapLocal);
-    if (statusEl) statusEl.textContent = `Sem internet. Cópia de ${new Date(snapLocal.atualizadoEm).toLocaleString('pt-BR')}.`;
   } else if (statusEl) {
+    portalState.catalogoOrigemRotulo = '';
     statusEl.textContent = 'Conecte-se ao menos uma vez para carregar e salvar as rotas disponíveis offline.';
   }
 }
@@ -4014,8 +4125,7 @@ function bindEventos(): void {
         const insideMobile = Boolean(dd.closest('#portalMobileSidebar'));
         const isOpen = dd.classList.contains('open');
         if (!insideMobile) fecharTodosDropdowns(dd);
-        dd.classList.toggle('open', !isOpen);
-        ddTrigger.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+        definirEstadoDropdown(dd, !isOpen);
         if (!isOpen && ddTrigger.id === 'portalNotifBtn') {
           if (portalState.sessao?.conta.papel === 'ESTUDANTE' && !portalState.notificacoesCarregadas) {
             void carregarNotificacoesHeaderSobDemanda();
@@ -4032,9 +4142,61 @@ function bindEventos(): void {
     }
   });
 
+  document.addEventListener('focusout', (e: FocusEvent) => {
+    const target = e.target as Element | null;
+    const dd = target?.closest<HTMLElement>('.portal-nav-dropdown.open');
+    if (!dd) return;
+    const next = e.relatedTarget;
+    if (next instanceof Node && !dd.contains(next)) {
+      definirEstadoDropdown(dd, false);
+    }
+  });
+
   document.addEventListener('keydown', (e: KeyboardEvent) => {
+    const active = document.activeElement as HTMLElement | null;
+    const dd = active?.closest<HTMLElement>('.portal-nav-dropdown');
+
+    if (dd && active && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      const trigger = dd.querySelector<HTMLElement>('.portal-nav-dropdown-trigger, .portal-user-capsule-btn, #portalNotifBtn');
+      const insideMenu = Boolean(active.closest('.portal-dropdown-menu'));
+      if (active === trigger && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        e.preventDefault();
+        if (!dd.closest('#portalMobileSidebar')) fecharTodosDropdowns(dd);
+        definirEstadoDropdown(dd, true, { focarItem: e.key === 'ArrowUp' ? 'ultimo' : 'primeiro' });
+        return;
+      }
+      if (insideMenu && dd.classList.contains('open')) {
+        const itens = obterItensMenuDropdown(dd);
+        const idx = itens.indexOf(active);
+        if (idx >= 0 && itens.length > 0) {
+          e.preventDefault();
+          const prox =
+            e.key === 'ArrowDown'
+              ? (idx + 1) % itens.length
+              : e.key === 'ArrowUp'
+                ? (idx - 1 + itens.length) % itens.length
+                : e.key === 'Home'
+                  ? 0
+                  : itens.length - 1;
+          itens[prox].focus();
+          return;
+        }
+      }
+    }
+
     if (e.key === 'Escape') {
-      fecharTodosDropdowns(undefined, true);
+      const abertoHeader = document.querySelector<HTMLElement>('.portal-header .portal-nav-dropdown.open');
+      if (abertoHeader) {
+        e.preventDefault();
+        fecharTodosDropdowns(undefined, true);
+        return;
+      }
+      const ddMobileFocado = active?.closest<HTMLElement>('#portalMobileSidebar .portal-nav-dropdown.open');
+      if (ddMobileFocado) {
+        e.preventDefault();
+        definirEstadoDropdown(ddMobileFocado, false, { devolverFoco: true });
+        return;
+      }
       fecharMobileSidebar(true);
     }
   });
@@ -4123,6 +4285,7 @@ function bindEventos(): void {
   });
 
   $('btnRotasMuralAtualizar')?.addEventListener('click', () => void carregarCatalogoRotasEMural(true));
+  $('btnLimparFiltrosRotasMural')?.addEventListener('click', limparFiltrosRotasMural);
   $('rotasMuralTurnoFilter')?.addEventListener('change', () => {
     if (catalogoMuralMemoria) renderizarCatalogoEMural(catalogoMuralMemoria);
   });
@@ -4350,6 +4513,7 @@ function hidratarSecoesEstaticas(): void {
           <input id="rotasMuralBusca" type="search" maxlength="80" placeholder="Ex.: UFRN, IFRN, Natal, Centro..." />
         </div>
         <div class="portal-field-action">
+          <button type="button" id="btnLimparFiltrosRotasMural" class="btn-portal btn-portal-ghost btn-portal-sm hidden">Limpar filtros</button>
           <button type="button" id="btnRotasMuralAtualizar" class="btn-portal btn-portal-secondary btn-portal-sm"><span data-portal-icon="refresh"></span>Atualizar</button>
         </div>
       </div>
@@ -4768,14 +4932,19 @@ async function initPortal(): Promise<void> {
   renderizarPainelAjustes();
   renderizarPopoverNotificacoes();
 
+  let abriuPorValidar = false;
   try {
     const params = new URLSearchParams(window.location.search);
     const validarParam = (params.get('validar') || '').trim();
     if (validarParam) {
+      abriuPorValidar = true;
       const inp = $('cartorioCodigoInput') as HTMLInputElement | null;
       if (inp) inp.value = validarParam;
       alternarAba('cartorio', false);
       void executarValidacaoCartorio(validarParam);
+    } else if (params.has('validar') && !location.hash) {
+      abriuPorValidar = true;
+      alternarAba('cartorio', false);
     }
   } catch {
     // ignore URLSearchParams error
@@ -4785,7 +4954,7 @@ async function initPortal(): Promise<void> {
     if (Object.hasOwn(HERO_CONTEXT, destino) || destino === 'inicio') alternarAba(destino as PortalTab, false);
   };
   window.addEventListener('popstate', restaurarSecao);
-  if (location.hash) restaurarSecao();
+  if (location.hash && !abriuPorValidar) restaurarSecao();
   portalBooted = true;
 }
 

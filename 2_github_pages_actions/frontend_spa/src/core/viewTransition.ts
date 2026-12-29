@@ -14,6 +14,68 @@ interface ViewTransitionLike {
 type StartViewTransitionFn = (update: () => void | Promise<void>) => ViewTransitionLike;
 
 let activeTransition: ViewTransitionLike | null = null;
+let transitionSeq = 0;
+let pointerSkipBound = false;
+let lastAbortedPointerAt = 0;
+
+const NAV_CONTROL_SELECTOR = 'a, button, [role="menuitem"], [data-page], [data-portal-tab]';
+
+function abortActiveTransition(): void {
+  if (!activeTransition) return;
+  const current = activeTransition;
+  activeTransition = null;
+  if (typeof current.skipTransition === 'function') {
+    try {
+      current.skipTransition();
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function ensurePointerSkipListener(): void {
+  if (pointerSkipBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+    return;
+  }
+  pointerSkipBound = true;
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      if (!activeTransition) return;
+      lastAbortedPointerAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      abortActiveTransition();
+    },
+    { capture: true, passive: true }
+  );
+  window.addEventListener(
+    'click',
+    (ev) => {
+      if (!ev.isTrusted) return;
+      const target = ev.target;
+      const onRoot = target === document.documentElement || target === document.body;
+      if (!onRoot) {
+        lastAbortedPointerAt = 0;
+        return;
+      }
+      const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const recentAbort = lastAbortedPointerAt > 0 && now - lastAbortedPointerAt < 350;
+      if (!activeTransition && !recentAbort) return;
+      abortActiveTransition();
+      lastAbortedPointerAt = 0;
+      if (typeof document.elementFromPoint === 'function' && (ev.clientX !== 0 || ev.clientY !== 0)) {
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+        const realTarget =
+          hit && typeof hit.closest === 'function' ? hit.closest<HTMLElement>(NAV_CONTROL_SELECTOR) : null;
+        if (realTarget && realTarget !== target) {
+          ev.stopImmediatePropagation();
+          ev.preventDefault();
+          realTarget.click();
+        }
+      }
+    },
+    { capture: true }
+  );
+}
 
 function hasOpenModalDialog(): boolean {
   if (typeof document === 'undefined' || typeof document.querySelector !== 'function') {
@@ -35,15 +97,33 @@ function prefersReducedMotion(): boolean {
 
 export async function runViewTransition(
   updateDom: () => void | Promise<void>,
-  opts?: { skip?: boolean; focusTarget?: HTMLElement | null }
+  opts?: { skip?: boolean; focusTarget?: HTMLElement | null; focusOnlyIfLost?: boolean }
 ): Promise<void> {
+  ensurePointerSkipListener();
+  const mySeq = ++transitionSeq;
+
   const applyFocus = () => {
-    if (opts?.focusTarget && !hasOpenModalDialog() && typeof opts.focusTarget.focus === 'function') {
-      try {
-        opts.focusTarget.focus({ preventScroll: true });
-      } catch {
-        // ignore focus errors on detached elements
+    if (mySeq !== transitionSeq) return;
+    if (!opts?.focusTarget || hasOpenModalDialog() || typeof opts.focusTarget.focus !== 'function') {
+      return;
+    }
+    if (opts.focusOnlyIfLost && typeof document !== 'undefined') {
+      const cur = document.activeElement;
+      const perdido =
+        !cur ||
+        cur === document.body ||
+        cur === document.documentElement ||
+        !cur.isConnected ||
+        Boolean((cur as Element).closest?.('.hidden'));
+      if (!perdido) return;
+    }
+    try {
+      if (!opts.focusTarget.hasAttribute('tabindex') && opts.focusTarget.tabIndex < 0) {
+        opts.focusTarget.tabIndex = -1;
       }
+      opts.focusTarget.focus({ preventScroll: true });
+    } catch {
+      // ignore focus errors on detached elements
     }
   };
 
@@ -57,34 +137,22 @@ export async function runViewTransition(
     Boolean(opts?.skip) || typeof startVt !== 'function' || prefersReducedMotion() || hasOpenModalDialog();
 
   if (shouldSkip) {
-    if (activeTransition && typeof activeTransition.skipTransition === 'function') {
-      try {
-        activeTransition.skipTransition();
-      } catch {
-        // ignore
-      }
-      activeTransition = null;
-    }
+    abortActiveTransition();
     await updateDom();
     applyFocus();
     return;
   }
 
-  if (activeTransition && typeof activeTransition.skipTransition === 'function') {
-    try {
-      activeTransition.skipTransition();
-    } catch {
-      // ignore
-    }
-  }
+  abortActiveTransition();
 
   let transition: ViewTransitionLike;
   try {
-    transition = startVt.call(document, async () => {
-      await updateDom();
+    transition = startVt.call(document, () => {
+      if (mySeq !== transitionSeq) return;
+      return updateDom();
     });
   } catch {
-    activeTransition = null;
+    if (activeTransition) activeTransition = null;
     await updateDom();
     applyFocus();
     return;
