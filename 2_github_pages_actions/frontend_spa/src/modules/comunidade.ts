@@ -23,6 +23,10 @@ import {
   renderLegendaSimbolosEscolasHtml,
   renderMarcadorEscolaHtml,
 } from './escolas/simbolosMapa';
+import {
+  obterOpcoesPopupMapa,
+  vincularResponsividadePopupMapa,
+} from './escolas/popupMapaLayout';
 import { isAtendimentoPublicoAtivo } from './f20AtendimentoContratos';
 import {
   consultarVitrineRedeEscolarPublica,
@@ -129,6 +133,7 @@ function selecionarUnidadeComunidade(inep: string, opcoes?: { focarMapa?: boolea
   if (opcoes?.focarMapa && mapaComunidade) {
     const alvo = ultimasEscolasComunidade.find((e) => e.inep === inep);
     if (alvo && temCoordenadasValidas(alvo)) {
+      mapaComunidade.closePopup?.();
       mapaComunidade.setView([alvo.latitude, alvo.longitude], Math.max(15, mapaComunidade.getZoom()), {
         animate: false,
       });
@@ -484,10 +489,10 @@ function atualizarMarcadoresMapa(escolas: VitrineEscolaPublica[], ajustarEnquadr
           });
         }
       });
-      marker.bindPopup(popups.join('<hr>'), { maxHeight: 300 });
+      marker.bindPopup(popups.join('<hr>'), obterOpcoesPopupMapa(mapaComunidade));
     } else {
       const unica = escolasGrupo[0];
-      marker.bindPopup(popups[0], { maxHeight: 300 });
+      marker.bindPopup(popups[0], obterOpcoesPopupMapa(mapaComunidade));
       marker.on('click', () => {
         selectedInepComunidade = unica.inep;
         sincronizarSelecaoCardComunidade(unica.inep, true);
@@ -561,9 +566,12 @@ async function inicializarMapaComunidade(): Promise<void> {
     mapaComunidade = window.L.map(mapEl.id, {
       center: [-5.634, -35.428],
       zoom: 11,
-      zoomControl: true,
+      zoomControl: false,
       scrollWheelZoom: true,
     });
+    if (typeof window.L.control?.zoom === 'function') {
+      window.L.control.zoom({ position: 'bottomright' }).addTo(mapaComunidade);
+    }
     tileLayerComunidade = window.L.tileLayer(obterUrlTilesComunidade(), {
       subdomains: 'abcd',
       maxZoom: 20,
@@ -577,6 +585,7 @@ async function inicializarMapaComunidade(): Promise<void> {
     });
     tileLayerComunidade.addTo(mapaComunidade);
     markersLayerComunidade = window.L.layerGroup().addTo(mapaComunidade);
+    vincularResponsividadePopupMapa(mapaComunidade, mapEl);
     mapaComunidade.on('zoomend', () => {
       if (ultimasEscolasComunidade.length > 0) {
         atualizarMarcadoresMapa(ultimasEscolasComunidade, false);

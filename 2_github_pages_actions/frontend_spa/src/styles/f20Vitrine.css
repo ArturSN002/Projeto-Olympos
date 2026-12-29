@@ -260,9 +260,9 @@ html[data-contrast='high'] .f20-map-canvas .leaflet-control-attribution a {
   gap: 0.3rem;
   padding: 0.35rem 0.65rem;
   border-radius: 8px;
-  border: 1px solid #93c5fd;
-  background: #eff6ff;
-  color: #1e3a8a;
+  border: 1px solid #1D4ED8;
+  background: #E5EDFF;
+  color: #1E3A8A;
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
@@ -504,11 +504,16 @@ html[data-theme='dark'] .f20-shell {
 
 html[data-theme='dark'] .f20-badge--info,
 html[data-theme='dark'] .f20-status-banner,
-html[data-theme='dark'] .f20-tab-btn[aria-selected='true'],
-html[data-theme='dark'] .f20-contact-link {
+html[data-theme='dark'] .f20-tab-btn[aria-selected='true'] {
   background: rgba(30, 64, 175, 0.38);
   color: #dbeafe;
   border-color: #60a5fa;
+}
+
+html[data-theme='dark'] .f20-contact-link {
+  background: #24365A;
+  color: #E4E7EC;
+  border-color: #7BA4FA;
 }
 
 html[data-theme='dark'] .f20-badge--warn,
@@ -625,7 +630,7 @@ body.high-contrast .f20-shell .btn-ghost {
     text-align: center;
   }
   .f20-map-canvas {
-    height: 230px;
+    height: 340px;
   }
 }
 

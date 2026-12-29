@@ -47,6 +47,27 @@ test.describe('Onda F21 — Lote 4 UI V2 (Consistência Hub + Portal do Estudant
     await expect(page).toHaveURL(/#configuracoes\?tab=auditoria$/);
     await expect(page.locator('#pageHeaderTitle')).toHaveText('Auditoria');
 
+    // Revalidação pós-e7bcf15: evento tardio olympos:auth-changed deve preservar títulos das 3 subabas
+    for (const [hash, expectedTitle] of [
+      ['#licencas', 'Licenças e afastamentos'],
+      ['#personas', 'Personas e memórias'],
+      ['#auditoria', 'Auditoria'],
+    ] as const) {
+      await page.goto(`/${hash}`);
+      await expect(page.locator('#pageHeaderTitle')).toHaveText(expectedTitle);
+      await page.evaluate(() => {
+        window.dispatchEvent(new CustomEvent('olympos:auth-changed'));
+      });
+      await page.waitForTimeout(120);
+      await expect(page.locator('#pageHeaderTitle'), `Título preservado após auth-changed em ${hash}`).toHaveText(expectedTitle);
+    }
+
+    // Voltar e Avançar preservam o título da subaba
+    await page.goBack();
+    await expect(page.locator('#pageHeaderTitle')).toHaveText('Personas e memórias');
+    await page.goForward();
+    await expect(page.locator('#pageHeaderTitle')).toHaveText('Auditoria');
+
     // Distinção clara entre Painel interno (#transporte) e Portal do Estudante (/transporte/)
     await page.goto('/#transporte');
     await expect(page.locator('#pageHeaderEyebrow')).toContainText(/Gestão interna/i);

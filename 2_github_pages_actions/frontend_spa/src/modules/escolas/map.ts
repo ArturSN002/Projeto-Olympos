@@ -16,6 +16,7 @@ import {
   montarHrefEmail,
   montarHrefTelefone
 } from '../f20Contratos';
+import { obterOpcoesPopupMapa, vincularResponsividadePopupMapa } from './popupMapaLayout';
 
 export type ProvedorCamadaBiMapa = (escola: Record<string, any>) => {
   iconHtml?: string;
@@ -118,13 +119,17 @@ export function inicializarMapa(onMapClickValidar: () => void): void {
     leafletMap = window.L.map(mapEl.id, {
       center: [-5.634, -35.428],
       zoom: 11,
-      zoomControl: true,
+      zoomControl: false,
       scrollWheelZoom: true
     });
+    if (typeof window.L.control?.zoom === 'function') {
+      window.L.control.zoom({ position: 'bottomright' }).addTo(leafletMap);
+    }
 
     aplicarCamadaBaseMapa();
     markersLayer = window.L.layerGroup().addTo(leafletMap);
-  leafletMap.on('zoomend', renderizarMarcadores);
+    vincularResponsividadePopupMapa(leafletMap, mapEl);
+    leafletMap.on('zoomend', renderizarMarcadores);
     leafletMap.on('click', (e: any) => tratarCliqueMapa(e, onMapClickValidar));
 
     if (!themeObserverMapa && typeof MutationObserver !== 'undefined') {
@@ -370,7 +375,7 @@ export function renderizarMarcadores(): void {
         }
       });
     }
-    marker.bindPopup(fichas.join('<hr>'), { maxHeight: 300 });
+    marker.bindPopup(fichas.join('<hr>'), obterOpcoesPopupMapa(leafletMap));
     markersLayer.addLayer(marker);
   });
 }

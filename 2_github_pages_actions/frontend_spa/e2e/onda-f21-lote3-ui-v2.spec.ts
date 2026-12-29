@@ -211,6 +211,118 @@ test.describe('Onda F21 — Lote 3 UI V2 (Comunidade, Escolas e revisão Lote 2)
         await assertZeroWcagBlockers(page, `Comunidade (${theme}, ${width}px)`);
       }
     }
+
+    // Revalidação pós-e7bcf15: contraste >= 4.5:1 em tel:/mailto: e geometria 100% dentro do mapa (0 sobreposição)
+    const medirPopup = async () =>
+      page.evaluate(() => {
+        const parseRgba = (s: string): [number, number, number, number] => {
+          const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+          if (!m) return [255, 255, 255, 1];
+          return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+        };
+        const lum = ([r, g, b]: [number, number, number]) => {
+          const ch = (v: number) => {
+            const x = v / 255;
+            return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+        };
+        const ratio = (c1: [number, number, number], c2: [number, number, number]) => {
+          const l1 = lum(c1);
+          const l2 = lum(c2);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        const effectiveBg = (el: Element): [number, number, number] => {
+          const chain: Array<[number, number, number, number]> = [];
+          let cur: Element | null = el;
+          while (cur) {
+            const bg = parseRgba(getComputedStyle(cur).backgroundColor);
+            if (bg[3] > 0) chain.unshift(bg);
+            if (bg[3] >= 1) break;
+            cur = cur.parentElement;
+          }
+          let out: [number, number, number] = [255, 255, 255];
+          for (const [r, g, b, a] of chain) {
+            out = [
+              Math.round(r * a + out[0] * (1 - a)),
+              Math.round(g * a + out[1] * (1 - a)),
+              Math.round(b * a + out[2] * (1 - a)),
+            ];
+          }
+          return out;
+        };
+
+        const mapa = document.getElementById('comunidadeMapaCanvas')!;
+        const popup = document.querySelector('#comunidadeMapaCanvas .leaflet-popup-content-wrapper')!;
+        const zoom = document.querySelector('#comunidadeMapaCanvas .leaflet-control-zoom');
+        const mapRect = mapa.getBoundingClientRect();
+        const popRect = popup.getBoundingClientRect();
+        const zoomRect = zoom?.getBoundingClientRect();
+
+        const interW = Math.max(0, Math.min(popRect.right, mapRect.right) - Math.max(popRect.left, mapRect.left));
+        const interH = Math.max(0, Math.min(popRect.bottom, mapRect.bottom) - Math.max(popRect.top, mapRect.top));
+        const prop = Math.round(((interW * interH) / (popRect.width * popRect.height)) * 100);
+
+        let textosSobrepostos = 0;
+        if (zoomRect) {
+          const walker = document.createTreeWalker(popup, NodeFilter.SHOW_TEXT);
+          let node: Node | null = walker.nextNode();
+          while (node) {
+            if (node.textContent?.trim()) {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              const rect = range.getBoundingClientRect();
+              const hitX = rect.left < zoomRect.right && rect.right > zoomRect.left;
+              const hitY = rect.top < zoomRect.bottom && rect.bottom > zoomRect.top;
+              if (rect.width > 0 && rect.height > 0 && hitX && hitY) textosSobrepostos++;
+            }
+            node = walker.nextNode();
+          }
+        }
+
+        const links = Array.from(popup.querySelectorAll('a[href^="tel:"], a[href^="mailto:"]')).map((a) => {
+          const fg = parseRgba(getComputedStyle(a).color);
+          const bg = effectiveBg(a);
+          return { href: a.getAttribute('href'), razao: Number(ratio([fg[0], fg[1], fg[2]], bg).toFixed(2)) };
+        });
+
+        return { prop, textosSobrepostos, links };
+      });
+
+    // 1) Abertura direta em 390px (claro e escuro)
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await page.goto('/#comunidade');
+    await expect(cardRural).toBeVisible();
+    await cardRural.getByRole('button', { name: 'Ver no mapa' }).click();
+    await expect(page.locator('#comunidadeMapaCanvas .leaflet-popup-content-wrapper')).toBeVisible();
+    await page.waitForTimeout(300);
+    for (const theme of ['light', 'dark'] as const) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      await page.waitForTimeout(80);
+      const m = await medirPopup();
+      expect(m.prop, `Proporção popup dentro do mapa (direto 390px ${theme})`).toBe(100);
+      expect(m.textosSobrepostos, `Textos sob zoom (direto 390px ${theme})`).toBe(0);
+      expect(m.links.length).toBeGreaterThanOrEqual(2);
+      for (const l of m.links) {
+        expect(l.razao, `Contraste link ${l.href} (${theme})`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+
+    // 2) Redimensionamento 1280 -> 390 -> 1920 com a ficha aberta
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(250);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    const mResize390 = await medirPopup();
+    expect(mResize390.prop, 'Proporção popup após resize 1280->390').toBe(100);
+    expect(mResize390.textosSobrepostos, 'Textos sob zoom após resize 1280->390').toBe(0);
+
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.waitForTimeout(250);
+    const mResize1920 = await medirPopup();
+    expect(mResize1920.prop, 'Proporção popup após resize 390->1920').toBe(100);
+    expect(mResize1920.textosSobrepostos, 'Textos sob zoom após resize 390->1920').toBe(0);
   });
 
   test('Comunidade (sem chave CARTO + tile bloqueado): busca e lista continuam funcionais', async ({ page }) => {

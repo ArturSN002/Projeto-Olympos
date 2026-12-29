@@ -170,9 +170,61 @@ export const PAGES: Record<string, PageMeta> = {
 };
 
 let activePage = 'visao-geral';
+let activeSubtab: string | null = null;
 let suppressNextHashChange = false;
 let navSequence = 0;
 let hasCompletedInitialRoute = false;
+
+function resolverSubtabAutorizadaAtual(pageId: string, subtabPreferida?: string | null): string | null {
+  let candidata: string | null = subtabPreferida !== undefined ? subtabPreferida : activeSubtab;
+  if (!candidata) {
+    const { route, query } = extrairRotaEQueryHash(window.location.hash);
+    if (route === 'licencas' && pageId === 'portarias') {
+      candidata = 'licencas';
+    } else if (route === 'personas' && pageId === 'configuracoes') {
+      candidata = 'personas';
+    } else if (route === 'auditoria' && pageId === 'configuracoes') {
+      candidata = 'auditoria';
+    } else if (query) {
+      try {
+        candidata = new URLSearchParams(query.replace(/^\?/, '')).get('tab')?.trim() || null;
+      } catch {
+        candidata = null;
+      }
+    }
+  }
+  if (!candidata) {
+    const tabBtn = document.querySelector<HTMLElement>(
+      `#page-${pageId} [role="tab"][aria-selected="true"][data-subtab]`
+    );
+    candidata = tabBtn?.getAttribute('data-subtab')?.trim() || null;
+  }
+  if (!candidata) return null;
+
+  const sessaoAtual =
+    window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
+  const temSessao = Boolean(sessaoAtual && sessaoAtual.perfil);
+  const podePagina = (p: string): boolean => {
+    try {
+      return typeof window.OlymposApp?.podeAcessarPagina === 'function'
+        ? window.OlymposApp.podeAcessarPagina(p) === true
+        : false;
+    } catch {
+      return false;
+    }
+  };
+
+  if (pageId === 'portarias' && candidata === 'licencas') {
+    return temSessao && podePagina('licencas') ? 'licencas' : null;
+  }
+  if (pageId === 'configuracoes' && (candidata === 'personas' || candidata === 'auditoria')) {
+    return temSessao && podePagina(candidata) ? candidata : null;
+  }
+  if (pageId === 'configuracoes' && candidata === 'busca') {
+    return temSessao && podePagina('busca') ? 'busca' : null;
+  }
+  return candidata;
+}
 
 function extrairRotaEQueryHash(rawHash: string): { route: string; query: string } {
   const clean = String(rawHash || '').replace(/^#/, '').trim();
@@ -351,6 +403,7 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
 
   const prevPage = activePage;
   activePage = pageId;
+  activeSubtab = targetSubtab;
   if (document.body) {
     document.body.setAttribute('data-active-page', pageId);
     document.body.classList.toggle('hub-module', pageId !== 'visao-geral' && pageId !== 'kiosk');
@@ -490,12 +543,16 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
 }
 
 export function atualizarCabecalho(pageId: string, subtab?: string | null): void {
+  if (subtab !== undefined && pageId === activePage) {
+    activeSubtab = subtab;
+  }
+  const effectiveSubtab = resolverSubtabAutorizadaAtual(pageId, subtab);
   const effectiveKey =
-    pageId === 'portarias' && subtab === 'licencas'
+    pageId === 'portarias' && effectiveSubtab === 'licencas'
       ? 'licencas'
-      : pageId === 'configuracoes' && subtab === 'personas'
+      : pageId === 'configuracoes' && effectiveSubtab === 'personas'
         ? 'personas'
-        : pageId === 'configuracoes' && subtab === 'auditoria'
+        : pageId === 'configuracoes' && effectiveSubtab === 'auditoria'
           ? 'auditoria'
           : pageId;
   const meta = PAGES[effectiveKey] || PAGES[pageId];
@@ -548,7 +605,24 @@ export function atualizarCabecalho(pageId: string, subtab?: string | null): void
 }
 
 export function init(): void {
-  window.addEventListener('olympos:auth-changed', () => atualizarCabecalho(activePage));
+  window.addEventListener('olympos:auth-changed', () => {
+    const sessao =
+      window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
+    if (!sessao && !PUBLIC_PAGES.includes(activePage)) {
+      const hidratando =
+        window.OlymposAuthBootstrap &&
+        typeof window.OlymposAuthBootstrap.isHydratingSession === 'function' &&
+        window.OlymposAuthBootstrap.isHydratingSession();
+      if (!hidratando) {
+        activeSubtab = null;
+        navegarPara('visao-geral', true);
+        return;
+      }
+      atualizarCabecalho(activePage, null);
+      return;
+    }
+    atualizarCabecalho(activePage, resolverSubtabAutorizadaAtual(activePage));
+  });
   window.addEventListener('hashchange', () => {
     if (suppressNextHashChange) {
       suppressNextHashChange = false;

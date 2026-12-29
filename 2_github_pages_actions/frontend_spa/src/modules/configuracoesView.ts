@@ -264,7 +264,7 @@ function alternarSubtab(subtabId: string, historyMode: 'push' | 'replace' | 'non
     }
   }
   subtabAtiva = subtabId;
-  if (historyMode !== 'none' && /^#(?:configuracoes|ajustes|auditoria|oraculo|busca)(?:\?|$)/.test(location.hash)) {
+  if (historyMode !== 'none' && /^#(?:configuracoes|ajustes|auditoria|personas|oraculo|busca)(?:\?|$)/.test(location.hash)) {
     const hash = subtabId === 'conexao' ? '#configuracoes' : '#configuracoes?tab=' + encodeURIComponent(subtabId);
     const alias = (subtabId === 'auditoria' || subtabId === 'oraculo' || subtabId === 'busca') && location.hash === '#' + subtabId;
     if (!alias && location.hash !== hash) {
@@ -273,6 +273,12 @@ function alternarSubtab(subtabId: string, historyMode: 'push' | 'replace' | 'non
     }
   }
   sincronizarSubtabsUi5(subtabId);
+  const router = window.OlymposRouter as
+    | { getPaginaAtual?: () => string; atualizarCabecalho?: (p: string, s?: string | null) => void }
+    | undefined;
+  if (!router?.getPaginaAtual || router.getPaginaAtual() === 'configuracoes') {
+    router?.atualizarCabecalho?.('configuracoes', subtabId);
+  }
 
   document.querySelectorAll('.subnav-tab[data-subtab], .subtab-btn[data-subtab]').forEach((btn) => {
     const isCurrent = btn.getAttribute('data-subtab') === subtabId;

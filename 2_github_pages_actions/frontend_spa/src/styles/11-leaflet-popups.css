@@ -175,6 +175,49 @@
   color: #0369A1 !important;
 }
 
+.leaflet-container .leaflet-popup-content-wrapper a.f20-contact-link,
+[data-theme="dark"] .leaflet-container .leaflet-popup-content-wrapper a.f20-contact-link,
+html[data-theme="dark"] .leaflet-container .leaflet-popup-content-wrapper a.f20-contact-link {
+  background: #E5EDFF !important;
+  color: #1E3A8A !important;
+  border: 1px solid #1E3A8A !important;
+  text-decoration: none;
+}
+
+.leaflet-container .leaflet-popup-content-wrapper a.f20-contact-link:hover,
+[data-theme="dark"] .leaflet-container .leaflet-popup-content-wrapper a.f20-contact-link:hover,
+html[data-theme="dark"] .leaflet-container .leaflet-popup-content-wrapper a.f20-contact-link:hover {
+  background: #1E3A8A !important;
+  color: #FFFFFF !important;
+  border-color: #172E6E !important;
+}
+
+html[data-contrast="high"] .leaflet-container .leaflet-popup-content-wrapper a.f20-contact-link {
+  background: #000000 !important;
+  color: #FFDF00 !important;
+  border: 2px solid #000000 !important;
+}
+
+@media (max-width: 600px) {
+  .escola-map-popup,
+  .cadmo-map-popup {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .leaflet-popup-content {
+    margin: 10px 24px 10px 12px;
+    max-height: 215px;
+    overflow-y: auto;
+  }
+
+  .leaflet-popup-content-wrapper a.f20-contact-link {
+    font-size: 0.8rem;
+    padding: 0.28rem 0.55rem;
+  }
+}
+
 /* ==========================================================================
    TOOLBAR DE FILTROS DO MAPA DAS ESCOLAS & POLIMENTO GLOBAL DE RESPONSIVIDADE
    Suporte ergonômico de 320px (mobile compacto) a 1440px+ (desktop amplo)
