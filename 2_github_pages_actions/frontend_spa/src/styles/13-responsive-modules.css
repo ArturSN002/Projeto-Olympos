@@ -591,7 +591,7 @@ body.is-visitante #page-visao-geral .quick-modules-grid {
   margin-top: 4px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--accent-primary, var(--accent-gold));
+  color: var(--ol-link, var(--accent-link));
   text-decoration: none;
 }
 
@@ -2145,7 +2145,7 @@ body[data-active-page]:not([data-active-page="visao-geral"]) .hero-lead-subtitle
 .back-to-top-fab:hover {
   transform: translateY(-2px);
   border-color: var(--accent-primary);
-  color: var(--accent-primary);
+  color: var(--ol-link, var(--accent-link));
   background: var(--bg-surface);
 }
 

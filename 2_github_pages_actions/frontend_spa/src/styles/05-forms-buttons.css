@@ -137,7 +137,7 @@ textarea.input-clean:user-invalid {
 .btn-ghost:hover:not(:disabled) {
   background: var(--bg-surface-hover);
   border-color: var(--border-strong);
-  color: var(--accent-primary);
+  color: var(--ol-link, var(--accent-link));
 }
 
 .btn-danger {

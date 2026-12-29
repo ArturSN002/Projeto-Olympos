@@ -127,6 +127,7 @@ test.describe('Onda F21 — Lote 2 UI V2 (PSS, Diário Oficial e Pesquisa/Acervo
   test('Diário Oficial (visitante): oculta ações internas, badges de área e metadados de IA/planilha', async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await setupOlymposE2EContext(page, {
       authenticated: false,
       role: 'VISITANTE',
@@ -141,11 +142,17 @@ test.describe('Onda F21 — Lote 2 UI V2 (PSS, Diário Oficial e Pesquisa/Acervo
     const visitorHtml = await page.locator('#prometheusTableBody').innerHTML();
     expect(visitorHtml).not.toMatch(/Persona:|gemini-internal-test|PlanilhaInterna_2026/i);
 
-    for (const theme of ['light', 'dark'] as const) {
+    for (const [theme, expectedBg] of [
+      ['light', 'rgb(242, 244, 247)'],
+      ['dark', 'rgb(20, 23, 31)'],
+    ] as const) {
       await page.evaluate((t) => {
         localStorage.setItem('olympos_theme', t);
         document.documentElement.setAttribute('data-theme', t);
       }, theme);
+      await expect
+        .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+        .toBe(expectedBg);
       await assertZeroWcagBlockers(page, `Diário Visitante (${theme})`);
     }
   });

@@ -178,7 +178,7 @@
   font-family: var(--font-mono);
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--accent-primary, #4E8DF5);
+  color: var(--ol-link, var(--accent-link));
 }
 
 .kanban-card-open-btn {

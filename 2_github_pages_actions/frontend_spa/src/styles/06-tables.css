@@ -121,7 +121,7 @@ html.light-theme .table-clean tbody tr:nth-child(even) {
 
 .clean-table th.th-sortable[aria-sort="ascending"],
 .clean-table th.th-sortable[aria-sort="descending"] {
-  color: var(--accent-primary, var(--text-main));
+  color: var(--ol-link, var(--accent-link));
 }
 
 .th-sort-indicator {

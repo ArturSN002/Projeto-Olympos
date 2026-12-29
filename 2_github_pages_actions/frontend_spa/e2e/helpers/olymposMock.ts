@@ -1,5 +1,6 @@
 import { webcrypto } from 'node:crypto';
 import type { Page } from '@playwright/test';
+import { construirFallbackPorPerfil } from '../../src/core/rbacEngine';
 
 const SUPABASE_HOST = 'https://rbwizevjvbvjwtbwwyif.supabase.co';
 const MOCK_USER_ID = '11111111-1111-4111-8111-111111111111';
@@ -1499,45 +1500,37 @@ export async function setupOlymposE2EContext(
     }
     if (pathname === '/rest/v1/rpc/rpc_obter_contexto_acesso_atual') {
       if (!authenticated) return jsonOk({ autenticado: false });
-      const perms = options.customPermissoes
-        ? options.customPermissoes
+      const ctxBase = construirFallbackPorPerfil({
+        role,
+        setor_codigo: options.setorCodigo,
+        cargo_setor: options.cargoSetor,
+      });
+      let perms = options.customPermissoes
+        ? [...options.customPermissoes]
         : options.transporteSomenteLeitura
-        ? ['visao_geral.ver', 'transporte.ver']
-        : role === 'RH_COMISSAO'
-          ? ['visao_geral.ver', 'servidores.ver', 'permutas.ver', ...(options.simularSemPermissaoOficioEmitir ? [] : ['oficios.emitir'])]
-          : role === 'JURIDICO'
-            ? ['visao_geral.ver', 'servidores.ver', 'permutas.ver', 'oficios.emitir']
-            : setorCodigo === 'GABINETE' && cargoSetor === 'ENCARREGADO'
-              ? [
-                  'visao_geral.ver',
-                  'servidores.ver',
-                  'oficios.ver',
-                  ...(options.simularSemPermissaoOficioEmitir ? [] : ['oficios.emitir']),
-                  ...(options.simularSemPermissaoPortariaEmitir ? [] : ['portarias.emitir_lote']),
-                  'auditoria.ver',
-                ]
-              : setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO'
-                ? ['visao_geral.ver', 'servidores.ver']
-                : setorCodigo === 'TRANSPORTE_ESCOLAR'
-                  ? ['visao_geral.ver', 'transporte.ver', 'transporte.operar']
-                  : ['visao_geral.ver', 'transporte.ver', 'transporte.operar', 'servidores.ver', 'permutas.ver', 'calendario.ver', 'oficios.ver', 'oficios.emitir', 'portarias.emitir_lote', 'certificados.ver', 'certificados.operar'];
+          ? ['visao_geral.ver', 'transporte.ver']
+          : [...ctxBase.permissoes];
+      if (!options.customPermissoes) {
+        if (options.simularSemPermissaoOficioEmitir) {
+          perms = perms.filter((p) => p !== 'oficios.emitir');
+        }
+        if (options.simularSemPermissaoPortariaEmitir) {
+          perms = perms.filter((p) => p !== 'portarias.emitir_lote');
+        }
+      }
       const pags = options.customPaginasPermitidas
-        ? options.customPaginasPermitidas
+        ? [...options.customPaginasPermitidas]
         : options.transporteSomenteLeitura
-        ? ['visao-geral', 'transporte', 'configuracoes', 'verificar-ato']
-        : role === 'RH_COMISSAO' || role === 'JURIDICO'
-          ? ['visao-geral', 'servidores', 'oficios', 'papiro-cadmo', 'configuracoes', 'verificar-ato']
-          : setorCodigo === 'PEDAGOGICO' && cargoSetor === 'ENCARREGADO'
-            ? ['visao-geral', 'servidores', 'configuracoes', 'verificar-ato']
-            : ['visao-geral', 'oficios', 'portarias', 'certificados', 'relatorios', 'chamados', 'calendario', 'papiro-cadmo', 'servidores', 'processos-seletivos', 'mural', 'chat', 'diario-oficial', 'escolas', 'inventario', 'transporte', 'configuracoes', 'auditoria', 'verificar-ato'];
+          ? ['visao-geral', 'transporte', 'configuracoes', 'verificar-ato']
+          : [...ctxBase.paginasPermitidas];
       return jsonOk({
         autenticado: true,
         ativo: true,
-        setor_codigo: setorCodigo,
-        setor_nome: setorCodigo,
-        cargo_setor: cargoSetor,
+        setor_codigo: ctxBase.setorCodigo,
+        setor_nome: ctxBase.setorNome,
+        cargo_setor: ctxBase.cargoSetor,
         legacy_role: role,
-        requer_mfa: role === 'MODERADOR' || role === 'ADMIN_GABINETE' || (setorCodigo === 'RECURSOS_HUMANOS' && cargoSetor === 'ENCARREGADO'),
+        requer_mfa: ctxBase.requerMfa,
         permissoes: perms,
         paginas_permitidas: pags,
       });

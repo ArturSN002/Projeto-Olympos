@@ -50,7 +50,7 @@
 
 .btn-chat-header.has-unread {
   border-color: var(--accent-primary);
-  color: var(--accent-primary);
+  color: var(--ol-link, var(--accent-link));
 }
 
 .mural-card-anexo,
@@ -164,7 +164,7 @@
   font-weight: 700;
   font-size: 0.72rem;
   background: var(--accent-gold-soft);
-  color: var(--accent-primary);
+  color: var(--ol-link, var(--accent-link));
 }
 
 .mural-countdown-badge.is-today {
@@ -290,7 +290,7 @@
 
 .mural-tag.is-pin {
   background: var(--accent-gold-soft);
-  color: var(--accent-primary);
+  color: var(--ol-link, var(--accent-link));
 }
 
 .mural-tag.is-tv {

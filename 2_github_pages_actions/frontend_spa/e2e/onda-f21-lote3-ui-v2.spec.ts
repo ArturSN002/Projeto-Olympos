@@ -313,15 +313,13 @@ test.describe('Onda F21 — Lote 3 UI V2 (Comunidade, Escolas e revisão Lote 2)
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.waitForTimeout(250);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(300);
+    await expect.poll(async () => (await medirPopup()).prop, { timeout: 5000 }).toBe(100);
     const mResize390 = await medirPopup();
-    expect(mResize390.prop, 'Proporção popup após resize 1280->390').toBe(100);
     expect(mResize390.textosSobrepostos, 'Textos sob zoom após resize 1280->390').toBe(0);
 
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.waitForTimeout(250);
+    await expect.poll(async () => (await medirPopup()).prop, { timeout: 5000 }).toBe(100);
     const mResize1920 = await medirPopup();
-    expect(mResize1920.prop, 'Proporção popup após resize 390->1920').toBe(100);
     expect(mResize1920.textosSobrepostos, 'Textos sob zoom após resize 390->1920').toBe(0);
   });
 

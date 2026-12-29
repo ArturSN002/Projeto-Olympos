@@ -110,7 +110,7 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     await expect(page.locator('#subpaneAjustesPersonas #homeMemoriasPanel')).toBeHidden();
   });
 
-  test('Ajustes para Gabinete libera Oráculo, Usuários, Personas e atalhos Drive mantendo Auditoria restrita ao Moderador', async ({ page }) => {
+  test('Ajustes para Gabinete libera Pesquisa, Acervo, Usuários, Personas e atalhos Drive mantendo Auditoria restrita ao Moderador', async ({ page }) => {
     await setupOlymposE2EContext(page, {
       authenticated: true,
       role: 'ADMIN_GABINETE',
@@ -121,10 +121,11 @@ test.describe('Autenticação, RBAC e Confiabilidade de Aparelho', () => {
     await page.goto('/#configuracoes');
     const tabsContainer = page.locator('#configSubtabsUi5');
     await expect(tabsContainer.getByRole('tab', { name: 'Conectividade & Gateway' })).toBeVisible();
-    await expect(tabsContainer.getByRole('tab', { name: 'Oráculo Semântico' })).toBeVisible();
+    await expect(tabsContainer.getByRole('tab', { name: 'Pesquisa' })).toBeVisible();
+    await expect(tabsContainer.getByRole('tab', { name: 'Acervo' })).toBeVisible();
     await expect(tabsContainer.getByRole('tab', { name: 'Aparência & Tema' })).toBeVisible();
     await expect(tabsContainer.getByRole('tab', { name: 'Usuários & Permissões' })).toBeVisible();
-    await expect(tabsContainer.locator('[role="tab"]')).toHaveCount(6);
+    await expect(tabsContainer.locator('[role="tab"]')).toHaveCount(7);
     await expect(page.locator('#subtabBtnAjustesPersonas')).toBeVisible();
     await expect(page.locator('#subtabBtnAjustesAutomacoes')).toBeVisible();
     await expect(page.locator('#subtabBtnAjustesAuditoria')).toHaveCount(0);

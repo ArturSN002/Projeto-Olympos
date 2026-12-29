@@ -316,7 +316,7 @@ function renderDetalhesTicket(): void {
     const anexos = extrairAnexosTicket(activeTicket);
     const anexosHtml = anexos.length
       ? anexos
-          .map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-primary); text-decoration:underline; margin-right:8px;">Anexo ${i + 1} ↗</a>`)
+          .map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--ol-link); text-decoration:underline; margin-right:8px;">Anexo ${i + 1} ↗</a>`)
           .join('')
       : '<span class="text-muted">Nenhum anexo</span>';
 

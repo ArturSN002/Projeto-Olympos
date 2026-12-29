@@ -566,7 +566,7 @@ function renderFila(): void {
           linksAnexos
             .map((url, idx) => {
               const label = linksAnexos.length > 1 ? `Ver Documento Anexo ${idx + 1} ↗` : 'Ver Documento Anexo ↗';
-              return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-primary); text-decoration: underline;">${iconPaperclip} ${label}</a>`;
+              return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color: var(--ol-link); text-decoration: underline;">${iconPaperclip} ${label}</a>`;
             })
             .join('') +
           `</div>`

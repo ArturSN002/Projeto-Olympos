@@ -331,3 +331,11 @@ html[data-contrast="high"] .chamados-view-btn[aria-pressed="true"] {
     min-height: 44px;
   }
 }
+
+html.ol-trocando-tema,
+html.ol-trocando-tema *,
+html.ol-trocando-tema *::before,
+html.ol-trocando-tema *::after {
+  transition: none !important;
+  animation-duration: 0s !important;
+}

@@ -96,8 +96,17 @@ export function syncMetaColorScheme(scheme?: 'light' | 'dark' | 'light dark'): v
 
 export function definirTema(theme: string): void {
   const target = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', target);
-  syncMetaColorScheme(document.documentElement.getAttribute('data-contrast') === 'high' ? 'dark' : target);
+  const root = document.documentElement;
+  root.classList.add('ol-trocando-tema');
+  root.setAttribute('data-theme', target);
+  syncMetaColorScheme(root.getAttribute('data-contrast') === 'high' ? 'dark' : target);
+  void root.offsetHeight;
+  const liberar = () => root.classList.remove('ol-trocando-tema');
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(liberar);
+  } else {
+    liberar();
+  }
   try {
     localStorage.setItem('olympos_theme', target);
   } catch {

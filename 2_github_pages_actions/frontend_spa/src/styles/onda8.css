@@ -64,7 +64,7 @@
 .diario-resumo-details summary {
   cursor: pointer;
   font-weight: 600;
-  color: var(--accent-primary, #6366f1);
+  color: var(--ol-link, var(--accent-link));
 }
 
 .ia-gov-panel {

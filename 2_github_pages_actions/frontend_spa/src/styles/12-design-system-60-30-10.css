@@ -377,7 +377,7 @@
 .hero-dual-actions .btn-ghost:hover {
   background: var(--bg-surface-hover);
   border-color: var(--border-strong);
-  color: var(--accent-primary);
+  color: var(--ol-link, var(--accent-link));
 }
 
 /* Telemetria Científica em 2 e 3 Colunas */
@@ -702,7 +702,7 @@
 .btn-atendimento-chamado:hover {
   background: var(--bg-surface-hover);
   border-color: var(--accent-primary);
-  color: var(--accent-primary);
+  color: var(--ol-link, var(--accent-link));
 }
 
 /* Linha de Pesquisa Editorial */

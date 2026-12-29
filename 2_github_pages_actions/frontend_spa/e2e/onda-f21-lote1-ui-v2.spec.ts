@@ -105,12 +105,12 @@ test.describe('Onda F21 — Lote 1 UI V2 (Ardósia Editorial, Ofícios Ultrawide
         localStorage.setItem('olympos_theme', t);
         document.documentElement.setAttribute('data-theme', t);
       }, spec.theme);
-      const colors = await page.evaluate(() => ({
-        bg: getComputedStyle(document.body).backgroundColor,
-        surface: getComputedStyle(document.querySelector('#oficiosAcervoCard')!).backgroundColor,
-      }));
-      expect(colors.bg).toBe(spec.bg);
-      expect(colors.surface).toBe(spec.surface);
+      await expect
+        .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
+        .toBe(spec.bg);
+      await expect
+        .poll(() => page.evaluate(() => getComputedStyle(document.querySelector('#oficiosAcervoCard')!).backgroundColor))
+        .toBe(spec.surface);
 
       for (const width of [390, 2560]) {
         await page.setViewportSize({ width, height: 900 });

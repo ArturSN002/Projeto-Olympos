@@ -96,23 +96,47 @@ test('PSS permite percorrer as oito abas no celular e alternar o assistente', as
   await page.locator('#btnPssToggleWizard').click();
   await expect(page.locator('#pssUi5Wizard')).toBeVisible();
   await expect(page.locator('#pssUi5Wizard [data-pss-step][selected] .pss-tip')).toHaveCount(1);
-  await page.locator('#btnPssToggleWizard').click();
   const modulo = page.locator('#page-processos-seletivos');
-  const tabs = modulo.getByRole('tab');
-  await expect(tabs).toHaveCount(8);
-  await tabs.first().focus();
-  for (let i = 0; i < 8; i++) {
-    if (i > 0) await page.keyboard.press('ArrowRight');
-    await expect(tabs.nth(i)).toBeFocused();
-    await expect(tabs.nth(i)).toHaveAttribute('aria-selected', 'true');
-    const etapa = ['editais', 'mapeamento', 'mapeamento', 'mapeamento', 'notas', 'notas', 'notas', 'publicacoes'][i];
-    await expect(page.locator('#pssUi5Wizard [data-pss-step][selected]')).toHaveAttribute('data-pss-step', etapa);
-    await expect(modulo.getByRole('tabpanel')).toHaveCount(1);
-    await expect(modulo.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', await tabs.nth(i).getAttribute('id') || '');
-    await conferirLargura(page);
+  const fases: Array<{ step: string; count: number }> = [
+    { step: 'editais', count: 1 },
+    { step: 'mapeamento', count: 3 },
+    { step: 'notas', count: 3 },
+    { step: 'publicacoes', count: 1 },
+  ];
+  for (const fase of fases) {
+    await page.locator(`[data-pss-step="${fase.step}"]`).click();
+    await expect(page.locator('#pssUi5Wizard [data-pss-step][selected]')).toHaveAttribute('data-pss-step', fase.step);
+    const tabsVisiveis = modulo.locator('#pssSubtabsNav .pss-subtab-btn:not(.is-outside-phase)');
+    await expect(tabsVisiveis).toHaveCount(fase.count);
+    await tabsVisiveis.first().focus();
+    for (let i = 0; i < fase.count; i++) {
+      if (i > 0) await page.keyboard.press('ArrowRight');
+      await expect(tabsVisiveis.nth(i)).toBeFocused();
+      await expect(tabsVisiveis.nth(i)).toHaveAttribute('aria-selected', 'true');
+      await expect(modulo.getByRole('tabpanel')).toHaveCount(1);
+      await expect(modulo.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', (await tabsVisiveis.nth(i).getAttribute('id')) || '');
+      await conferirLargura(page);
+    }
+    await page.keyboard.press('Home');
+    await expect(tabsVisiveis.first()).toBeFocused();
   }
+  await page.locator('#btnPssToggleWizard').click();
+  await expect(page.locator('#pssWizardHost')).toBeHidden();
+  const btnRoteiro = page.locator('#btnPssVerRoteiro');
+  await btnRoteiro.click();
+  await expect(btnRoteiro).toHaveAttribute('aria-expanded', 'true');
+  const roteiroPanel = page.locator('#pssRoteiroPanel');
+  await expect(roteiroPanel).toBeVisible();
+  const roteiroItems = roteiroPanel.locator('[data-roteiro-tab]');
+  await expect(roteiroItems).toHaveCount(8);
+  await roteiroItems.first().focus();
+  await page.keyboard.press('End');
+  await expect(roteiroItems.last()).toBeFocused();
   await page.keyboard.press('Home');
-  await expect(tabs.first()).toBeFocused();
+  await expect(roteiroItems.first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(roteiroPanel).toBeHidden();
+  await expect(btnRoteiro).toBeFocused();
   await page.locator('#btnPssToggleNovoEdital').click();
   await expect(page.locator('#pssNewNumEdital')).toBeFocused();
   await conferirLargura(page);

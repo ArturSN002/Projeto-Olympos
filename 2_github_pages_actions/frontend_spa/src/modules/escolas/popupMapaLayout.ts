@@ -31,9 +31,10 @@ export function obterOpcoesPopupMapa(map: any): Record<string, any> {
     };
   }
 
+  const maxHeight = Math.max(150, Math.min(220, Math.floor((height || 340) - 115)));
   return {
     maxWidth: 300,
-    maxHeight: 260,
+    maxHeight,
     autoPan: true,
     keepInView: true,
     autoPanPaddingTopLeft: L?.point ? L.point(16, 14) : [16, 14],
