@@ -69,6 +69,11 @@ function ensurePointerSkipListener(): void {
         if (realTarget && realTarget !== target) {
           ev.stopImmediatePropagation();
           ev.preventDefault();
+          try {
+            realTarget.focus({ preventScroll: true });
+          } catch {
+            // ignore
+          }
           realTarget.click();
         }
       }
@@ -97,17 +102,23 @@ function prefersReducedMotion(): boolean {
 
 export async function runViewTransition(
   updateDom: () => void | Promise<void>,
-  opts?: { skip?: boolean; focusTarget?: HTMLElement | null; focusOnlyIfLost?: boolean }
+  opts?: {
+    skip?: boolean;
+    focusTarget?: HTMLElement | (() => HTMLElement | null) | null;
+    focusOnlyIfLost?: boolean;
+  }
 ): Promise<void> {
   ensurePointerSkipListener();
   const mySeq = ++transitionSeq;
 
   const applyFocus = () => {
     if (mySeq !== transitionSeq) return;
-    if (!opts?.focusTarget || hasOpenModalDialog() || typeof opts.focusTarget.focus !== 'function') {
+    const targetEl =
+      typeof opts?.focusTarget === 'function' ? opts.focusTarget() : opts?.focusTarget || null;
+    if (!targetEl || hasOpenModalDialog() || typeof targetEl.focus !== 'function') {
       return;
     }
-    if (opts.focusOnlyIfLost && typeof document !== 'undefined') {
+    if (opts?.focusOnlyIfLost && typeof document !== 'undefined') {
       const cur = document.activeElement;
       const perdido =
         !cur ||
@@ -118,12 +129,21 @@ export async function runViewTransition(
       if (!perdido) return;
     }
     try {
-      if (!opts.focusTarget.hasAttribute('tabindex') && opts.focusTarget.tabIndex < 0) {
-        opts.focusTarget.tabIndex = -1;
+      if (!targetEl.hasAttribute('tabindex') && targetEl.tabIndex < 0) {
+        targetEl.tabIndex = -1;
       }
-      opts.focusTarget.focus({ preventScroll: true });
+      targetEl.focus({ preventScroll: true });
     } catch {
       // ignore focus errors on detached elements
+    }
+  };
+
+  const applyFocusWithRafGuard = () => {
+    applyFocus();
+    if (opts?.focusOnlyIfLost && typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => {
+        if (mySeq === transitionSeq) applyFocus();
+      });
     }
   };
 
@@ -139,7 +159,7 @@ export async function runViewTransition(
   if (shouldSkip) {
     abortActiveTransition();
     await updateDom();
-    applyFocus();
+    applyFocusWithRafGuard();
     return;
   }
 
@@ -154,7 +174,7 @@ export async function runViewTransition(
   } catch {
     if (activeTransition) activeTransition = null;
     await updateDom();
-    applyFocus();
+    applyFocusWithRafGuard();
     return;
   }
 
@@ -168,5 +188,5 @@ export async function runViewTransition(
       activeTransition = null;
     }
   }
-  applyFocus();
+  applyFocusWithRafGuard();
 }

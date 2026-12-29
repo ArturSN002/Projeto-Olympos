@@ -196,7 +196,7 @@ body.kiosk-mode-active .app-main {
 }
 /* Manter os quatro quadrantes no enquadramento. As listas extensas avançam em blocos. */
 @media (min-width: 1025px) and (min-height: 650px) {
-  #page-kiosk .kiosk-shell { height: 100dvh; box-sizing: border-box; padding: 1.5vh 1.2vw; gap: 1.5vh; }
+  #page-kiosk .kiosk-shell { height: 100dvh; max-height: 100dvh; overflow: hidden; box-sizing: border-box; padding: 1.5vh 1.2vw; gap: 1.5vh; }
   #page-kiosk .kiosk-topbar { padding: 1vh 1vw; gap: .7vw; }
   #page-kiosk .kiosk-grid-4 { min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 1.5vh; }
   #page-kiosk .kiosk-quadrant { padding: 1.4vh 1vw; gap: 1vh; min-height: 0; }

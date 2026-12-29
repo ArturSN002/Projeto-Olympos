@@ -271,8 +271,10 @@ test.describe('Onda F22.3 — QA-04, QA-03 e QA-05', () => {
     await dialogConfirm.click();
     await expect(pageAuth.locator('#statusRevogacaoDispositivosConfig')).toContainText(/não foi confirmada|apenas os dados locais/i);
 
-    // Pós-logout: os 6 controles voltam a ficar ocultos
+    // Pós-logout: aguarda conclusão assíncrona do logout antes de reabrir Ajustes
     await pageAuth.click('#configLogoutBtn');
+    await expect(pageAuth.locator('#userBadgeName')).toHaveText('Entrar');
+    await expect(pageAuth).toHaveURL(/#visao-geral/);
     await pageAuth.goto('/#configuracoes?tab=aparencia');
     await expect(pageAuth.locator('#subpaneAjustesAparencia')).toBeVisible();
     for (const sel of SEIS_CONTROLES_CONTA) {

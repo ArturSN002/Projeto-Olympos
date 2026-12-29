@@ -1312,7 +1312,16 @@ function alternarAba(tab: PortalTab, registrar = true): void {
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
     },
-    { skip: sameTab || !portalBooted, focusTarget: headingTarget }
+    {
+      skip: sameTab || !portalBooted,
+      focusTarget: () =>
+        (tab === 'inicio'
+          ? document.querySelector<HTMLElement>('#viewInicio h1, #viewInicio h2')
+          : $('portalHeroTitle')) ||
+        $('portalMain') ||
+        headingTarget,
+      focusOnlyIfLost: true,
+    }
   );
 
   void sincronizarWakeLockPortal(tab);
