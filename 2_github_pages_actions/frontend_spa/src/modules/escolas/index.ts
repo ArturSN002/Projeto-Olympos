@@ -53,6 +53,7 @@ import {
   salvarEscolaSubmit,
   validarCoordenadasForm
 } from './modal';
+import { renderLegendaSimbolosEscolasHtml } from './simbolosMapa';
 
 interface BoundElement extends HTMLElement {
   _bound?: boolean;
@@ -113,7 +114,7 @@ function adaptEscolaVitrineParaCatalogo(v: VitrineEscolaPublica): Record<string,
     id: `inep_${v.inep}`,
     inep: v.inep,
     nome: v.nome,
-    categoria: v.categoria || 'Escola',
+    categoria: v.categoria || '',
     rede: 'Municipal',
     zona: v.zona || 'Urbana',
     bairroDistrito: v.bairro_distrito || '',
@@ -179,6 +180,20 @@ function atualizarPermissoesMapa(): void {
   });
   const maisAcoes = document.getElementById('escolasMaisAcoesMenu');
   if (maisAcoes) maisAcoes.classList.toggle('hidden', !modoInterno);
+
+  const legendaEl = document.getElementById('escolasMapaLegenda');
+  if (legendaEl) {
+    legendaEl.innerHTML = renderLegendaSimbolosEscolasHtml({ incluirRedes: modoInterno });
+  }
+
+  // Rede permanece restrita à gestão interna enquanto VitrineEscolaPublica não inclui `rede`
+  const redeField = document.getElementById('escolaFiltroRedeSelect')?.closest('.filter-select-field') as HTMLElement | null;
+  if (redeField) redeField.classList.toggle('hidden', !modoInterno);
+  ['kpiEscolasEstaduais', 'kpiEscolasFederais', 'kpiEscolasPrivadas'].forEach((id) => {
+    const card = document.getElementById(id)?.closest('.stat-card') as HTMLElement | null;
+    if (card) card.classList.toggle('hidden', !modoInterno);
+  });
+
   if (!canEdit) fecharModal();
   sincronizarCamadasBiEscolas();
   if (mapaPronto()) renderizarMarcadores();
@@ -574,6 +589,7 @@ function bindEvents(): void {
         void window.OlymposOfflineCache?.clearOfflineSnapshot?.('escolas');
       }
       escolasState.supabaseInicialCarregado = false;
+      escolasState.selectedEscolaId = null;
       escolasState.paginaTabelaAtual = 1;
       atualizarPermissoesMapa();
       renderizarInterface();

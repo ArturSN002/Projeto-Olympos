@@ -1341,6 +1341,21 @@ export function initSession(): void {
         } else {
           authState.currentUserSession = sessionObj;
           aplicarSessaoNaInterface(authState.currentUserSession);
+          if (window.OlymposRbac && typeof window.OlymposRbac.carregarContextoAcesso === 'function') {
+            window.OlymposRbac.carregarContextoAcesso(true)
+              .then((ctxAtualizado: any) => {
+                if (authState.currentUserSession && ctxAtualizado && ctxAtualizado.autenticado) {
+                  authState.currentUserSession.perfil.abasPermitidas = ctxAtualizado.paginasPermitidas;
+                  authState.currentUserSession.profile = Object.assign({}, authState.currentUserSession.profile || {}, {
+                    setor_codigo: ctxAtualizado.setorCodigo,
+                    cargo_setor: ctxAtualizado.cargoSetor,
+                    ativo: ctxAtualizado.ativo
+                  });
+                  aplicarSessaoNaInterface(authState.currentUserSession);
+                }
+              })
+              .catch(() => {});
+          }
           if (window.OlymposSessionGuard && typeof window.OlymposSessionGuard.startIdleMonitor === 'function') {
             window.OlymposSessionGuard.startIdleMonitor(cachedRole);
           }

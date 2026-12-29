@@ -33,6 +33,11 @@ test('Onda 41 mantém navegação por barra lateral no celular e orienta CPF e P
   await expect(sidebar.locator('#portalMobileDropdownEstudante > .portal-nav-dropdown-trigger')).toBeVisible();
   await expect(sidebar.locator('#portalMobileDropdownInscricoes > .portal-nav-dropdown-trigger')).toBeVisible();
 
+  await sidebar.locator('#portalMobileDropdownInscricoes > .portal-nav-dropdown-trigger').scrollIntoViewIfNeeded();
+  await expect(sidebar.locator('.portal-drawer-shortcuts')).toHaveCount(0);
+  await expect(sidebar.locator('[data-portal-open-login-modal="ESTUDANTE"]')).toHaveCount(0);
+  await expect(sidebar.locator('[data-portal-access="ESTUDANTE"]')).toHaveCount(1);
+  await expect(sidebar.locator('[data-portal-access="FISCAL"]')).toHaveCount(1);
   await abrirSecaoPortal(page, 'inscricao');
   await expect(page.locator('#viewInscricao')).toBeVisible();
   await page.locator('#btnStep1Avancar').click();
@@ -170,10 +175,10 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await expect(page.locator('[data-step-indicator="1"]')).toHaveAttribute('data-step-state', 'done');
     await expect(page.locator('[data-step-indicator="2"]')).toHaveAttribute('data-step-state', 'active');
 
-    // 5. Paridade cromática 60-30-10 & Ajustes (tema + status do sistema) + WCAG 2.2 AA em 2 temas (1280px e 360px), sem Alto Contraste
+    // 5. Paridade cromática Ardósia Editorial & Ajustes (tema + status do sistema) + WCAG 2.2 AA em 2 temas (1280px e 360px)
     const themeExpectations = [
-      { choice: 'light', bg: 'rgb(248, 249, 250)', meta: '#F8F9FA' },
-      { choice: 'dark', bg: 'rgb(11, 13, 18)', meta: '#0B0D12' },
+      { choice: 'light', bg: 'rgb(242, 244, 247)', meta: '#F2F4F7' },
+      { choice: 'dark', bg: 'rgb(20, 23, 31)', meta: '#14171F' },
     ] as const;
 
     for (const vp of [
@@ -202,6 +207,8 @@ test.describe('Onda 33 — Design System Editorial 60-30-10 no Portal Dual-PWA (
     await expect(page.locator('#viewAjustes')).toBeVisible();
     await expect(page.locator('#portalAjustesStatusRede')).toBeVisible();
     await expect(page.locator('#viewAjustes [data-theme-choice="high-contrast"]')).toHaveCount(0);
+    await expect(page.locator('#portalContraste')).toContainText('Reforçar limites e contraste');
+    await expect(page.locator('#portalContaPill')).toHaveCount(0);
     await expect(page.locator('#viewAjustes')).toContainText('2026.1');
 
     for (const vp of [

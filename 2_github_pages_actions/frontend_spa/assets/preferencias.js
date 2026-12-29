@@ -26,7 +26,7 @@
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', high ? '#000000' : tema === 'dark' ? '#0B0D12' : '#F8F9FA');
+      metaTheme.setAttribute('content', high ? '#000000' : tema === 'dark' ? '#14171F' : '#F2F4F7');
     }
     const metaScheme = document.querySelector('meta[name="color-scheme"]');
     if (metaScheme) {

@@ -29,30 +29,163 @@
 .pss-subtab-btn {
   min-height: 40px;
   padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border-strong);
+  background: var(--ol-surface);
+  color: var(--ol-ink);
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
+.pss-subtab-btn.is-outside-phase {
+  display: none;
+}
+
 .pss-subtab-btn:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-surface-hover);
+  border-color: var(--ol-link);
+  background: var(--ol-surface-subtle);
 }
 
 .pss-subtab-btn:focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--ol-focus);
   outline-offset: 2px;
 }
 
 .pss-subtab-btn.is-active {
-  background: var(--accent-primary, #4E8DF5);
-  color: var(--accent-contrast, #ffffff);
-  border-color: var(--accent-primary, #4E8DF5);
+  background: var(--ol-primary);
+  color: var(--ol-on-primary);
+  border-color: transparent;
+}
+
+html[data-theme="dark"]:not([data-contrast="high"]) .pss-subtab-btn.is-active:hover {
+  border-color: var(--ol-border-strong);
+}
+
+.pss-roteiro-panel {
+  margin-top: 12px;
+  padding: 16px;
+}
+
+.pss-roteiro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.pss-roteiro-group {
+  border: 1px solid var(--ol-border);
+  border-radius: var(--ol-r-md);
+  background: var(--ol-surface-subtle);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.pss-roteiro-group-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ol-ink-secondary);
+}
+
+.pss-roteiro-task {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border-strong);
+  background: var(--ol-surface);
+  color: var(--ol-ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+
+.pss-roteiro-task:hover {
+  border-color: var(--ol-link);
+  background: var(--ol-primary-soft);
+}
+
+.pss-roteiro-task.is-active {
+  background: var(--ol-primary-soft);
+  border-color: var(--ol-link);
+  color: var(--ol-link);
+  font-weight: 600;
+}
+
+.pss-crit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pss-crit-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--ol-primary-soft);
+  color: var(--ol-link);
+  border: 1px solid var(--ol-primary-border);
+}
+
+.pss-crit-chip--more {
+  background: var(--ol-surface-subtle);
+  color: var(--ol-ink-secondary);
+  border-color: var(--ol-border-strong);
+}
+
+.pss-governance-card {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--ol-danger) 40%, var(--ol-border));
+  border-left: 4px solid var(--ol-danger);
+  border-radius: var(--ol-r-lg);
+  background: var(--ol-surface);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.pss-alert-error {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--ol-r-md);
+  border: 1px solid color-mix(in srgb, var(--ol-danger) 45%, transparent);
+  background: var(--ol-danger-soft);
+  color: var(--ol-danger);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.pss-grade-input.is-unassessed {
+  border-style: dashed;
+  background: var(--ol-surface-subtle);
+}
+
+.pss-review-strip {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-subtle);
+  font-size: 0.84rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
 }
 
 .pss-panel {
@@ -132,12 +265,13 @@
 }
 
 .pss-grade-input {
-  width: 78px;
+  width: 82px;
+  min-height: 36px;
   padding: 5px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-elevated, var(--bg-surface));
-  color: var(--text-primary);
+  border-radius: var(--ol-r-sm);
+  border: 1px solid var(--ol-border-strong);
+  background: var(--ol-field-bg);
+  color: var(--ol-ink);
   font-size: 0.85rem;
   text-align: right;
   font-variant-numeric: tabular-nums;

@@ -57,6 +57,7 @@ export interface ContextoAcessoAtual {
   permissoes: string[];
   paginasPermitidas: string[];
   origem: 'rpc' | 'fallback_legado' | 'visitante';
+  erroPermissao?: boolean;
 }
 
 export const SETORES_ORGANIZACIONAIS: SetorInfo[] = [
@@ -739,13 +740,16 @@ export async function carregarContextoAcesso(forceRefresh = false): Promise<Cont
 
   const reqVersion = contextoVersion;
   const task = (async (): Promise<ContextoAcessoAtual> => {
+    let rpcFalhou = false;
     if (supa && typeof supa.obterContextoAcessoAtual === 'function') {
       try {
         const rpcRes = await supa.obterContextoAcessoAtual();
         if (reqVersion !== contextoVersion) {
           return getContextoAtual();
         }
-        if (rpcRes && rpcRes.autenticado === false) {
+        if (!rpcRes) {
+          rpcFalhou = true;
+        } else if (rpcRes.autenticado === false) {
           const visit = construirFallbackPorPerfil('VISITANTE');
           contextoAtual = visit;
           try {
@@ -789,7 +793,8 @@ export async function carregarContextoAcesso(forceRefresh = false): Promise<Cont
             isEncarregado: cargoSetor === 'ENCARREGADO',
             permissoes: perms,
             paginasPermitidas: Array.from(pagSet),
-            origem: 'rpc'
+            origem: 'rpc',
+            erroPermissao: false
           };
           try {
             if (typeof sessionStorage !== 'undefined') {
@@ -801,6 +806,7 @@ export async function carregarContextoAcesso(forceRefresh = false): Promise<Cont
           return contextoAtual;
         }
       } catch (err) {
+        rpcFalhou = true;
         console.warn('[OlymposRbac] RPC contexto indisponível, usando fallback legado:', err);
       }
     }
@@ -808,7 +814,19 @@ export async function carregarContextoAcesso(forceRefresh = false): Promise<Cont
     if (reqVersion !== contextoVersion) {
       return getContextoAtual();
     }
-    return hidratarContextoLocal(sessao);
+    const fallbackCtx = hidratarContextoLocal(sessao);
+    if (rpcFalhou) {
+      fallbackCtx.erroPermissao = true;
+      contextoAtual = fallbackCtx;
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(CONTEXT_CACHE_KEY, JSON.stringify(fallbackCtx));
+        }
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+    return fallbackCtx;
   })();
 
   inFlightContextPromise = task;

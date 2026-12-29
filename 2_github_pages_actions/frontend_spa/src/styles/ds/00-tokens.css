@@ -10,27 +10,28 @@ html.light-theme,
 [data-theme="light"] {
   color-scheme: light;
 
-  /* 90% Neutros & Superfícies (Scientific Daylight) */
-  --ol-bg: #F8F9FA;
-  --ol-surface: #FFFFFF;
-  --ol-surface-subtle: #F1F5F9;
-  --ol-surface-hover: #F3F5F8;
-  --ol-border: #E2E6EC;
-  --ol-border-strong: #CBD5E1;
+  /* 90% Neutros & Superfícies (Ardósia Editorial — Claro) */
+  --ol-bg: #F2F4F7;
+  --ol-surface: #FAFBFD;
+  --ol-surface-subtle: #EAEFF5;
+  --ol-surface-hover: #E5EBF3;
+  --ol-field-bg: #FFFFFF;
+  --ol-border: #D9DFE8;
+  --ol-border-strong: #788396;
 
   /* Tipografia */
-  --ol-ink: #111318;
-  --ol-ink-secondary: #4B5563;
-  --ol-ink-muted: #475569;
+  --ol-ink: #181D27;
+  --ol-ink-secondary: #475467;
+  --ol-ink-muted: #475467;
 
   /* 8% Cobalto Institucional Olympos */
-  --ol-primary: #203887;
-  --ol-primary-hover: #162863;
+  --ol-primary: #1E3A8A;
+  --ol-primary-hover: #172E6E;
   --ol-on-primary: #FFFFFF;
-  --ol-link: #1A56C4;
-  --ol-focus: #1A73E8;
-  --ol-primary-soft: rgba(32, 56, 135, 0.08);
-  --ol-primary-border: rgba(32, 56, 135, 0.24);
+  --ol-link: #1D4ED8;
+  --ol-focus: #1D4ED8;
+  --ol-primary-soft: #E5EDFF;
+  --ol-primary-border: rgba(30, 58, 138, 0.34);
 
   /* 2% Ouro de Marca (Olympos & Hermes) */
   --ol-gold: #7A5000;
@@ -41,7 +42,7 @@ html.light-theme,
   /* Semânticas Operacionais */
   --ol-ok: #047857;
   --ol-ok-soft: rgba(5, 150, 105, 0.10);
-  --ol-warn: #B45309;
+  --ol-warn: #92400E;
   --ol-warn-soft: rgba(217, 119, 6, 0.12);
   --ol-danger: #B91C1C;
   --ol-danger-soft: rgba(220, 38, 38, 0.10);
@@ -64,15 +65,15 @@ html.light-theme,
   /* Layout Canônico */
   --ol-topbar-h: 56px;
   --ol-sidebar-w: 236px;
-  --ol-content-max: 1280px;
+  --ol-content-max: 1960px;
 
   /* Aliases legados adicionais (aposentadoria de 01-tokens.css) */
   --bg-surface-tint: rgba(15, 23, 42, 0.04);
   --brand-gold-glow: rgba(122, 80, 0, 0.12);
-  --aurora-start: #203887;
-  --aurora-end: #1A56C4;
+  --aurora-start: #1E3A8A;
+  --aurora-end: #1D4ED8;
   --ease-deepmind: cubic-bezier(0.16, 1, 0.3, 1);
-  --container-max: 1280px;
+  --container-max: 1960px;
 
   /* Ponte de Aliases Compatíveis (Camada 1 + Camada 3 -> v2) */
   --bg-base: var(--ol-bg);
@@ -137,24 +138,26 @@ html.dark,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --ol-bg: #0B0D12;
-  --ol-surface: #131720;
-  --ol-surface-subtle: #181D29;
-  --ol-surface-hover: #1E2433;
-  --ol-border: #222938;
-  --ol-border-strong: #313B4F;
+  /* Ardósia Editorial — Escuro */
+  --ol-bg: #14171F;
+  --ol-surface: #1B202B;
+  --ol-surface-subtle: #232937;
+  --ol-surface-hover: #2A3142;
+  --ol-field-bg: #232937;
+  --ol-border: #303849;
+  --ol-border-strong: #8696AE;
 
-  --ol-ink: #F1F3F5;
-  --ol-ink-secondary: #B0B8C5;
-  --ol-ink-muted: #8490A3;
+  --ol-ink: #E4E7EC;
+  --ol-ink-secondary: #A4AEBF;
+  --ol-ink-muted: #A4AEBF;
 
-  --ol-primary: #8AB4F8;
-  --ol-primary-hover: #A8C7FA;
-  --ol-on-primary: #0B1120;
-  --ol-link: #8AB4F8;
-  --ol-focus: #8AB4F8;
-  --ol-primary-soft: rgba(138, 180, 248, 0.12);
-  --ol-primary-border: rgba(138, 180, 248, 0.28);
+  --ol-primary: #3B6CE7;
+  --ol-primary-hover: #305CCC;
+  --ol-on-primary: #FFFFFF;
+  --ol-link: #7BA4FA;
+  --ol-focus: #7BA4FA;
+  --ol-primary-soft: #24365A;
+  --ol-primary-border: rgba(123, 164, 250, 0.42);
 
   --ol-gold: #F5B942;
   --ol-gold-emblem: #F59E0B;
@@ -174,8 +177,8 @@ html.dark,
 
   --bg-surface-tint: rgba(255, 255, 255, 0.04);
   --brand-gold-glow: rgba(245, 185, 66, 0.16);
-  --aurora-start: #8AB4F8;
-  --aurora-end: #A8C7FA;
+  --aurora-start: #3B6CE7;
+  --aurora-end: #7BA4FA;
 }
 
 html[data-contrast="high"],
@@ -187,6 +190,7 @@ html[data-theme="high-contrast"],
   --ol-surface: #000000;
   --ol-surface-subtle: #0D0D0D;
   --ol-surface-hover: #1A1A1A;
+  --ol-field-bg: #000000;
   --ol-border: #FFFFFF;
   --ol-border-strong: #FFFFFF;
 
@@ -231,8 +235,8 @@ html[data-contrast="high"] body,
 html[data-theme="high-contrast"] body {
   --hub-display: var(--ol-font-sans);
   --hub-body: var(--ol-font-sans);
-  --hub-gap: clamp(12px, 2.5vw, 28px);
-  --hub-width: min(1240px, 100% - 2 * var(--hub-gap));
+  --hub-gap: clamp(14px, 2vw, 32px);
+  --hub-width: min(var(--ol-content-max, 1960px), 100% - 2 * var(--hub-gap));
   --hub-panel: var(--ol-surface);
   --hub-card: var(--ol-surface-subtle);
   --hub-line: var(--ol-border);

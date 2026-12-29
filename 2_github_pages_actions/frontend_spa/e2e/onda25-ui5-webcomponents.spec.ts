@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { selecionarSubtabAjustes, setupOlymposE2EContext } from './helpers/olymposMock';
 
 test.describe('Fase 4 — Primitivos Nativos DS v2 (Zero SAP UI5, 3 Temas & WCAG 2.2 AA)', () => {
-  test('renderiza abas nativas com 7 sub-abas em #configuracoes, navega por teclado, alterna 3 temas e mantém WCAG 2.2 AA', async ({ page }) => {
+  test('renderiza abas nativas com 8 sub-abas em #configuracoes, navega por teclado, alterna 3 temas e mantém WCAG 2.2 AA', async ({ page }) => {
     const pageErrors: string[] = [];
     const cspErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -18,7 +18,7 @@ test.describe('Fase 4 — Primitivos Nativos DS v2 (Zero SAP UI5, 3 Temas & WCAG
 
     const tabsContainer = page.locator('#configSubtabsUi5');
     await expect(tabsContainer).toBeVisible();
-    await expect(tabsContainer.locator('[role="tab"]')).toHaveCount(7);
+    await expect(tabsContainer.locator('[role="tab"]')).toHaveCount(8);
     await expect(page.locator('ui5-tabcontainer, ui5-tab')).toHaveCount(0);
 
     const hasUi5FontFaceStyle = await page.evaluate(() => {

@@ -2,6 +2,7 @@
  * Hub Olympos V5.9 — Submódulo Escolas: Dados, Sanitização e Listagem/KPIs/Tabela
  */
 import type { EscolaSeedRecord } from '../../data/escolasCearaMirim';
+import { renderMarcadorEscolaHtml } from './simbolosMapa';
 
 export const STORAGE_KEY = 'olympos_escolas_municipais';
 export const CATEGORIAS_INSTITUCIONAIS = ['Escola', 'Centro de Educação Infantil', 'Instituição'] as const;
@@ -60,6 +61,7 @@ export interface EscolasState {
   paginaTabelaAtual: number;
   itensTabelaPorPagina: number;
   supabaseInicialCarregado: boolean;
+  selectedEscolaId: string | null;
 }
 
 export const escolasState: EscolasState = {
@@ -72,7 +74,8 @@ export const escolasState: EscolasState = {
   sortModeEscolas: 'nome_asc',
   paginaTabelaAtual: 1,
   itensTabelaPorPagina: 15,
-  supabaseInicialCarregado: false
+  supabaseInicialCarregado: false,
+  selectedEscolaId: null
 };
 
 export function escapeHtml(str: unknown): string {
@@ -205,99 +208,28 @@ export function obterIconePorRedeECategoria(
   return 'I';
 }
 
-const MAP_GLYPHS_SVGS: Record<string, string> = {
-  cei: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="8" height="9" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/><path d="M8 11V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v7"/><circle cx="12" cy="7.5" r="1"/></svg>',
-  inst_sede: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10L12 4l9 6"/><path d="M5 10h14M6 20h12M7.5 10v10M12 10v10M16.5 10v10"/></svg>',
-  inst_especial: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-9-9.5C1.5 7.5 4.5 4 8 4c1.9 0 3.2 1 4 2.2C12.8 5 14.1 4 16 4c3.5 0 6.5 3.5 5 7.5-2 5-9 9.5-9 9.5z"/><path d="M12 9v4M10 11h4"/></svg>',
-  inst_tecnico: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
-  inst_generic: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
-  seg_infantil: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2 2.5 4 4.5 4 7a4 4 0 0 1-8 0c0-2.5 2-4.5 4-7z"/><path d="M12 14v7M8 18h8"/></svg>',
-  seg_fund1: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 7v6"/></svg>',
-  seg_fund2: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M10 7v6M14 7v6"/></svg>',
-  seg_medio: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
-  seg_eja: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 8.5 8.5A9 9 0 1 1 12 3z"/><path d="M15 7h4M17 5v4"/></svg>',
-  seg_especial: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-4-8.5-8.5A5 5 0 0 1 12 6.5a5 5 0 0 1 8.5 6C18.5 17 12 21 12 21z"/></svg>',
-  seg_tecnico: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 19 6 19 18 12 22 5 18 5 6"/><circle cx="12" cy="12" r="2.5"/></svg>',
-  combo_infantil_fund1: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3V10z"/><circle cx="9.5" cy="14" r="1.5"/><path d="M14.5 12v4"/></svg>',
-  combo_infantil_fund1_fund2: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 15h12M8 10h8M10 5h4"/></svg>',
-  combo_fund1_fund2: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/><path d="M7 9v6M17 9v6"/></svg>',
-  combo_fund2_medio: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-4 9 4-9 4-9-4z"/><path d="M7 13v5h10v-5"/><path d="M10 15.5h4"/></svg>',
-  combo_eja_fund1_fund2: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4a5 5 0 0 0 6 7A7 7 0 1 1 9 4z"/><path d="M14 14h7v6h-7z"/></svg>',
-  combo_multi: '<svg viewBox="0 0 24 24" width="__SZ__" height="__SZ__" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>'
-};
-
-function normalizarChaveSegmento(seg: string): string {
-  const s = String(seg || '').toLowerCase();
-  if (s.includes('sede')) return 'sede';
-  if (s.includes('especial') || s.includes('inclus')) return 'especial';
-  if (s.includes('infantil') || s.includes('creche') || s.includes('cei')) return 'infantil';
-  if (s.includes('fundamental ii') || s.includes('anos finais')) return 'fund2';
-  if (s.includes('fundamental i') || s.includes('anos iniciais')) return 'fund1';
-  if (s.includes('técnico') || s.includes('tecnico')) return 'tecnico';
-  if (s.includes('médio') || s.includes('medio')) return 'medio';
-  if (s.includes('eja')) return 'eja';
-  return 'fund1';
-}
-
-function resolverGlyphKeyEscola(escola: EscolaSeedRecord, catInst: string, segmentos: string[]): { key: string; sig: string } {
-  const nLow = String((escola && escola.nome) || '').toLowerCase();
-  if (catInst === 'Centro de Educação Infantil') return { key: 'cei', sig: 'cei' };
-  if (nLow.includes('smeb sede') || segmentos.some((s) => s.toLowerCase().includes('sede'))) {
-    return { key: 'inst_sede', sig: 'inst_sede' };
-  }
-  if (nLow.includes('cemai') || (catInst === 'Instituição' && segmentos.some((s) => s.toLowerCase().includes('especial')))) {
-    return { key: 'inst_especial', sig: 'inst_especial' };
-  }
-  if (catInst === 'Instituição') {
-    if (segmentos.some((s) => { const l = s.toLowerCase(); return l.includes('técnico') || l.includes('tecnico'); })) {
-      return { key: 'inst_tecnico', sig: 'inst_tecnico' };
-    }
-    return { key: 'inst_generic', sig: 'inst_generic' };
-  }
-
-  const uniq: string[] = [];
-  segmentos.forEach((s) => {
-    const k = normalizarChaveSegmento(s);
-    if (uniq.indexOf(k) === -1) uniq.push(k);
-  });
-  uniq.sort();
-  const sig = uniq.join('+');
-
-  if (uniq.length <= 1) {
-    const single = uniq[0] || 'fund1';
-    return { key: `seg_${single}`, sig: sig || 'fund1' };
-  }
-  if (sig === 'fund1+infantil') return { key: 'combo_infantil_fund1', sig };
-  if (sig === 'fund1+fund2+infantil') return { key: 'combo_infantil_fund1_fund2', sig };
-  if (sig === 'fund1+fund2') return { key: 'combo_fund1_fund2', sig };
-  if (sig === 'fund2+medio') return { key: 'combo_fund2_medio', sig };
-  if (sig === 'eja+fund1+fund2') return { key: 'combo_eja_fund1_fund2', sig };
-  return { key: 'combo_multi', sig };
-}
-
-export function obterIconeEscola(escola: EscolaSeedRecord, sizePx?: number): string {
+export function obterIconeEscola(escola: EscolaSeedRecord, sizePx?: number, selecionado?: boolean): string {
   const esc = escola || {};
+  const modoInterno = isModoInternoEscolas();
   const redeRaw = String(esc.rede || 'Municipal').trim();
   const redeNorm = ['Municipal', 'Estadual', 'Federal', 'Privada'].includes(redeRaw) ? redeRaw : 'Municipal';
   const zonaNorm = String(esc.zona || 'Urbana').toLowerCase().includes('rural') ? 'Rural' : 'Urbana';
-  const catInst = normalizarCategoriaInstitucional(esc.categoria, esc.nome);
-  const segs = Array.isArray(esc.segmentos) && esc.segmentos.length > 0 ? esc.segmentos.map(String) : normalizarSegmentosDeCategoria(catInst, esc.nome);
+  const segs = Array.isArray(esc.segmentos) ? esc.segmentos.map(String) : undefined;
+  const corRede = modoInterno ? obterCorPorRedeECategoria(redeNorm, esc.categoria, zonaNorm, esc.nome) : null;
+  const modo = typeof sizePx === 'number' && sizePx < 36 ? 'lista' : 'mapa';
 
-  const cor = obterCorPorRedeECategoria(redeNorm, catInst, zonaNorm, esc.nome);
-  const ink = cor === '#FACC15' ? '#1E293B' : '#FFFFFF';
-  const sz = typeof sizePx === 'number' && sizePx >= 18 && sizePx <= 32 ? sizePx : 28;
-  const svgSz = Math.max(12, Math.round(sz * 0.54));
-
-  const resolved = resolverGlyphKeyEscola(esc, catInst, segs);
-  const rawSvg = MAP_GLYPHS_SVGS[resolved.key] || MAP_GLYPHS_SVGS.seg_fund1;
-  const svgHtml = rawSvg.replace(/__SZ__/g, String(svgSz));
-
-  const radius = catInst === 'Centro de Educação Infantil' ? '8px' : catInst === 'Instituição' ? '6px' : '50%';
-  const borderStyle = zonaNorm === 'Rural' ? `border: 2px dashed #FFFFFF; outline: 1.5px solid ${cor};` : 'border: 2.5px solid #FFFFFF;';
-  const ringShadow = catInst === 'Instituição' ? 'box-shadow: 0 0 0 1.5px #D4AF37, 0 2px 6px rgba(0,0,0,0.4);' : 'box-shadow: 0 2px 6px rgba(0,0,0,0.38);';
-
-  const titleText = escapeHtml(`${catInst} • ${redeNorm} (${zonaNorm}) — ${segs.join(', ')}`);
-  return `<div class="escola-marker-badge" data-cat="${escapeHtml(catInst)}" data-rede="${escapeHtml(redeNorm)}" data-zona="${escapeHtml(zonaNorm)}" data-combo="${escapeHtml(resolved.sig)}" title="${titleText}" style="background:${cor}; width:${sz}px; height:${sz}px; border-radius:${radius}; ${borderStyle} ${ringShadow} color:${ink}; cursor:pointer;">${svgHtml}</div>`;
+  return renderMarcadorEscolaHtml({
+    nome: esc.nome,
+    categoria: esc.categoria,
+    zona: zonaNorm,
+    segmentos: segs,
+    rede: modoInterno ? redeNorm : null,
+    corOverride: corRede,
+    modo,
+    selecionado: Boolean(selecionado),
+    inep: esc.inep ? String(esc.inep) : null,
+    id: esc.id ? String(esc.id) : null
+  });
 }
 
 export function sanitizarRegistroEscola(esc: any): EscolaSeedRecord {
@@ -605,8 +537,15 @@ export function renderizarTabela(): void {
   let html = '';
   const mapaDisponivel = Boolean(document.getElementById('mapaEscolasCearaMirim'));
   pag.items.forEach((escola: EscolaSeedRecord) => {
-    const lat = parseFloat(String(escola.lat));
-    const lng = parseFloat(String(escola.lng));
+    const hasCoords =
+      escola.lat !== null &&
+      escola.lat !== undefined &&
+      escola.lng !== null &&
+      escola.lng !== undefined &&
+      Number.isFinite(Number(escola.lat)) &&
+      Number.isFinite(Number(escola.lng));
+    const lat = hasCoords ? Number(escola.lat) : NaN;
+    const lng = hasCoords ? Number(escola.lng) : NaN;
     const rede = String(escola.rede || 'Municipal');
     const catInst = normalizarCategoriaInstitucional(escola.categoria, escola.nome);
     const redeClass = `pill-rede-${rede.toLowerCase()}`;
@@ -615,7 +554,8 @@ export function renderizarTabela(): void {
         ? escola.segmentos.map(String)
         : normalizarSegmentosDeCategoria(catInst, escola.nome);
     const segsHtml = segmentos.map((s) => `<span class="pill-segmento">${escapeHtml(s)}</span>`).join('');
-    const iconBadgeHtml = obterIconeEscola(escola, 22);
+    const isSelected = Boolean(escolasState.selectedEscolaId && String(escola.id) === escolasState.selectedEscolaId);
+    const iconBadgeHtml = obterIconeEscola(escola, 28, isSelected);
     const icPinRow = window.OlymposIcons ? window.OlymposIcons.fromEmojiOrKey('mapPin') : '';
     const icEditRow = window.OlymposIcons ? window.OlymposIcons.fromEmojiOrKey('edit') : '';
     const icTrashRow = window.OlymposIcons ? window.OlymposIcons.fromEmojiOrKey('trash') : '';
@@ -623,17 +563,21 @@ export function renderizarTabela(): void {
     const acaoFichaHtml = modoInterno
       ? `<button type="button" class="btn btn-primary btn-mini" title="Abrir Ficha Escola 360" onclick="window.OlymposViews.escolas.abrirFicha360('${escapeHtml(escola.id)}')">Ficha 360</button>`
       : `<button type="button" class="btn btn-primary btn-mini" title="Abrir Ficha pública" onclick="window.OlymposViews.escolas.abrirFichaPublica('${escapeHtml(escola.inep || '')}')">Ficha pública</button>`;
+    const coordHtml = hasCoords
+      ? `<span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary);">${lat.toFixed(6)}, ${lng.toFixed(6)}</span>`
+      : '<span class="text-muted" style="font-size: 11.5px;">Sem coordenadas</span>';
 
-    html += `<tr data-escola-id="${escapeHtml(escola.id)}">`;
-    html += `<td data-label="Unidade Escolar"><div style="display: flex; align-items: center; gap: 8px;">${iconBadgeHtml}<div><strong style="color: var(--text-main); font-size: 13px;">${escapeHtml(escola.nome)}</strong><div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(catInst)}${escola.inep ? ` • INEP: <code>${escapeHtml(escola.inep)}</code>` : ''}${diretorMeta}</div></div></div></td>`;
-    html += `<td data-label="Rede"><span class="pill-badge pill-rede ${redeClass}">${escapeHtml(rede)}</span></td>`;
+    html += `<tr data-escola-id="${escapeHtml(escola.id)}"${isSelected ? ' class="is-selected" aria-current="true"' : ''}>`;
+    const catExibicao = !modoInterno && !String(escola.categoria || '').trim() ? 'Categoria não informada' : catInst;
+    html += `<td data-label="Unidade Escolar"><div style="display: flex; align-items: center; gap: 8px;">${iconBadgeHtml}<div><strong style="color: var(--text-main); font-size: 13px;">${escapeHtml(escola.nome)}</strong><div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(catExibicao)}${escola.inep ? ` • INEP: <code>${escapeHtml(escola.inep)}</code>` : ''}${diretorMeta}</div></div></div></td>`;
+    html += `<td data-label="Rede">${modoInterno ? `<span class="pill-badge pill-rede ${redeClass}">${escapeHtml(rede)}</span>` : '<span class="text-muted">—</span>'}</td>`;
     html += `<td data-label="Segmentos Atendidos">${segsHtml}</td>`;
     html += `<td data-label="Zona"><span style="font-size: 12px; font-weight: 600;">${escapeHtml(escola.zona || 'Urbana')}</span></td>`;
     html += `<td data-label="Bairro / Distrito">${escapeHtml(escola.bairroDistrito || '—')}</td>`;
-    html += `<td data-label="Coordenadas"><span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary);">${lat.toFixed(6)}, ${lng.toFixed(6)}</span></td>`;
+    html += `<td data-label="Coordenadas">${coordHtml}</td>`;
     html += '<td data-label="Ações" class="text-right" style="white-space: nowrap;"><div class="escola-row-actions" style="display: inline-flex; gap: 6px; flex-wrap: wrap;">';
     html += acaoFichaHtml;
-    if (mapaDisponivel) html += `<button type="button" class="btn btn-secondary btn-mini" title="Visualizar e centralizar no mapa" onclick="window.OlymposViews.escolas.centralizarEscola(${lat}, ${lng}, '${escapeHtml(escola.id)}')">${icPinRow} Mapa</button>`;
+    if (mapaDisponivel && hasCoords) html += `<button type="button" class="btn btn-secondary btn-mini" title="Visualizar e centralizar no mapa" onclick="window.OlymposViews.escolas.centralizarEscola(${lat}, ${lng}, '${escapeHtml(escola.id)}')">${icPinRow} Mapa</button>`;
     if (canEdit) {
       html += `<button type="button" class="btn btn-secondary btn-mini" title="Editar informações cadastrais" onclick="window.OlymposViews.escolas.abrirModalEdicao('${escapeHtml(escola.id)}')">${icEditRow} Editar</button>`;
       html += `<button type="button" class="btn btn-ghost btn-mini" aria-label="Excluir escola" title="Excluir escola" onclick="window.OlymposViews.escolas.excluirEscola('${escapeHtml(escola.id)}')">${icTrashRow}</button>`;

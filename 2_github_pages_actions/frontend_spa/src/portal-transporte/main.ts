@@ -995,14 +995,6 @@ function renderizarMobileSidebar(): void {
       </button>
     </nav>
 
-    <div class="portal-drawer-shortcuts">
-      <span class="portal-drawer-section-title">Atalhos rápidos</span>
-      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="carteira"><span>${getPortalIconSvg('idCard')}<span>Minha Carteirinha</span></span>${getPortalIconSvg('arrowUpRight')}</button>
-      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="consulta"><span>${getPortalIconSvg('search')}<span>Consultar Inscrição</span></span>${getPortalIconSvg('arrowUpRight')}</button>
-      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="conta"><span>${getPortalIconSvg('user')}<span>Área do Estudante</span></span>${getPortalIconSvg('arrowUpRight')}</button>
-      <button type="button" class="portal-drawer-shortcut-btn" data-portal-goto="resgate"><span>${getPortalIconSvg('upload')}<span>Substituir Anexos</span></span>${getPortalIconSvg('arrowUpRight')}</button>
-    </div>
-
     <div class="portal-drawer-access-section">
       <span class="portal-drawer-section-title">Acesso ao Portal</span>
       ${
@@ -1016,9 +1008,8 @@ function renderizarMobileSidebar(): void {
         <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-logout="true">${getPortalIconSvg('logOut')}Sair da Conta</button>
       `
           : `
-        <button type="button" class="btn-portal btn-portal-primary btn-portal-sm" data-portal-open-login-modal="ESTUDANTE">${getPortalIconSvg('lock')}Entrar como estudante</button>
-        <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-access="ESTUDANTE">${getPortalIconSvg('user')}Entrar como Estudante</button>
-        <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-access="FISCAL">${getPortalIconSvg('briefcase')}Entrar como Servidor</button>
+        <button type="button" class="btn-portal btn-portal-primary btn-portal-sm" data-portal-access="ESTUDANTE">${getPortalIconSvg('user')}Entrar como Estudante</button>
+        <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-access="FISCAL">${getPortalIconSvg('briefcase')}Entrar como Servidor</button>
       `
       }
       <button type="button" id="btnMobileResetCache" class="portal-drawer-reset-btn">
@@ -1032,11 +1023,16 @@ function renderizarMobileSidebar(): void {
   `;
 }
 
-function fecharTodosDropdowns(exceto?: HTMLElement | null): void {
+function fecharTodosDropdowns(exceto?: HTMLElement | null, devolverFoco = false): void {
   document.querySelectorAll<HTMLElement>('.portal-header .portal-nav-dropdown.open').forEach((dd) => {
     if (exceto && dd === exceto) return;
+    const trigger = dd.querySelector<HTMLElement>('.portal-nav-dropdown-trigger, .portal-user-capsule-btn, #portalNotifBtn');
+    const tinhaFoco = dd.contains(document.activeElement);
     dd.classList.remove('open');
-    dd.querySelector('.portal-nav-dropdown-trigger, .portal-user-capsule-btn')?.setAttribute('aria-expanded', 'false');
+    trigger?.setAttribute('aria-expanded', 'false');
+    if (devolverFoco && tinhaFoco && trigger && getComputedStyle(trigger).display !== 'none') {
+      trigger.focus();
+    }
   });
 }
 
@@ -1085,10 +1081,14 @@ function renderizarPainelAjustes(): void {
           <h3 class="portal-etapa-titulo">Aparência</h3>
           <p class="portal-muted">Escolha o tema visual mais confortável para leitura diurna ou noturna.</p>
         </div>
-        <button type="button" class="btn-portal btn-portal-secondary" id="portalContraste" aria-pressed="${document.documentElement.dataset.contrast === 'high'}">Alto contraste</button>
         <div class="portal-theme-bar" role="group" aria-label="Tema visual do portal">
           <button type="button" class="theme-btn${tema === 'light' ? ' active' : ''}" data-theme-choice="light" aria-pressed="${tema === 'light' ? 'true' : 'false'}">${getPortalIconSvg('sun')}<span>Claro</span></button>
           <button type="button" class="theme-btn${tema === 'dark' ? ' active' : ''}" data-theme-choice="dark" aria-pressed="${tema === 'dark' ? 'true' : 'false'}">${getPortalIconSvg('moon')}<span>Escuro</span></button>
+        </div>
+        <div class="portal-stack" aria-labelledby="portalAjustesA11yTitulo">
+          <strong id="portalAjustesA11yTitulo">Acessibilidade</strong>
+          <p class="portal-muted">Aumente a definição das bordas e o contraste de texto quando precisar de reforço visual.</p>
+          <button type="button" class="btn-portal btn-portal-secondary" id="portalContraste" aria-pressed="${document.documentElement.dataset.contrast === 'high'}">Reforçar limites e contraste</button>
         </div>
       </div>
 
@@ -1127,7 +1127,7 @@ function renderizarPainelAjustes(): void {
           <button type="button" id="btnAjustesRecarregarListas" class="btn-portal btn-portal-secondary btn-portal-sm">${getPortalIconSvg('refresh')}Atualizar status e listas</button>
           <button type="button" id="btnAjustesLimparCache" class="btn-portal btn-portal-ghost btn-portal-sm">${getPortalIconSvg('trash')}Limpar rotas e avisos salvos</button>
         </div>
-        <p class="portal-muted">A limpeza remove somente as rotas e os avisos salvos neste aparelho. A carteirinha e as vistorias são preservadas.</p>
+        <p class="portal-muted">A limpeza remove somente as rotas e os avisos salvos neste aparelho. Não encerra sua sessão e preserva a carteirinha offline (a cópia da carteirinha pode ser removida na própria página Carteirinha) e as vistorias pendentes.</p>
       </div>
     </div>
   `;
@@ -1149,69 +1149,14 @@ function renderizarQuickStartPortal(): void {
   const mount = $('portalQuickStart');
   if (!mount) return;
   const temDossie = Boolean($('consultaResultadoBox')?.querySelector('#consultaIdAluno'));
-  mount.classList.toggle('hidden', temDossie);
-
-  const sess = portalState.sessao;
-  const contaTitulo = sess ? `Logado: ${sess.conta.nomeExibicao}` : 'Área do Estudante';
-  const contaDesc = sess
-    ? 'Ver comunicados, carteira e alertas do perfil.'
-    : 'Entrar para consultar status, anexos e alertas.';
-
-  const cards: Array<{ tab: PortalTab; icon: PortalIconName; titulo: string; desc: string }> = [
-    {
-      tab: 'inscricao',
-      icon: 'filePlus',
-      titulo: 'Inscrição e Renovação',
-      desc: 'Solicitar vaga ou renovar cadastro semestral.',
-    },
-    {
-      tab: 'carteira',
-      icon: 'idCard',
-      titulo: 'Minha Carteirinha',
-      desc: 'Apresentar credencial e QR Code mesmo offline.',
-    },
-    {
-      tab: 'rotas-mural',
-      icon: 'route',
-      titulo: 'Rotas e Mural',
-      desc: 'Consultar itinerários, paradas e avisos oficiais.',
-    },
-    {
-      tab: 'conta',
-      icon: 'user',
-      titulo: contaTitulo,
-      desc: contaDesc,
-    },
-  ];
-
+  if (temDossie || portalState.sessao) {
+    mount.classList.add('hidden');
+    mount.replaceChildren();
+    return;
+  }
+  mount.classList.remove('hidden');
   mount.innerHTML = `
-    <div class="portal-quick-head">
-      <span class="portal-kv-label">Acesso rápido ao portal</span>
-    </div>
-    <div class="portal-quick-grid">
-      ${cards
-        .map(
-          (c) => `
-        <button type="button" class="portal-quick-card" data-portal-goto="${c.tab}">
-          <span class="portal-quick-icon" aria-hidden="true">${getPortalIconSvg(c.icon)}</span>
-          <span class="portal-quick-copy">
-            <strong>${escapeHtmlPortal(c.titulo)}</strong>
-            <span class="portal-muted">${escapeHtmlPortal(c.desc)}</span>
-          </span>
-          <span class="portal-quick-arrow" aria-hidden="true">${getPortalIconSvg('chevronRight')}</span>
-        </button>
-      `,
-        )
-        .join('')}
-    </div>
-    <div class="portal-utility-strip">
-      <span class="portal-kv-label">Outros serviços</span>
-      <div class="portal-inline-actions">
-        <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-goto="resgate">${getPortalIconSvg('upload')}Substituir anexos</button>
-        <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-goto="cartorio">${getPortalIconSvg('shieldCheck')}Cartório Digital</button>
-        <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-goto="fiscal">${getPortalIconSvg('qrCode')}Fiscalização QR</button>
-      </div>
-    </div>
+    <p class="portal-muted">Entre com sua conta de estudante pelo menu <strong>Entrar</strong> para acompanhar pareceres, protocolo e documentos enviados.</p>
   `;
 }
 
@@ -1246,7 +1191,7 @@ function sincronizarMetasTemaPortal(): void {
   }
   const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.content = high ? '#000000' : dark ? '#0B0D12' : '#F8F9FA';
+    metaTheme.content = high ? '#000000' : dark ? '#14171F' : '#F2F4F7';
   }
 }
 
@@ -1306,6 +1251,7 @@ function alternarAba(tab: PortalTab, registrar = true): void {
   if (consulta) consulta.textContent = visitante ? 'Entrar para consultar inscrição' : 'Consultar situação';
   const resgate = $('btnResgateCarregar');
   if (resgate) resgate.textContent = visitante ? 'Entrar para ver meus anexos' : 'Ver meus anexos';
+  atualizarEstadoInicialResgate();
 
   void runViewTransition(
     () => {
@@ -1933,6 +1879,15 @@ async function handleSubmeterInscricao(): Promise<void> {
   }
 }
 
+function atualizarEstadoInicialResgate(): void {
+  const orientacao = $('resgateOrientacaoTexto');
+  if (!orientacao) return;
+  const isEstudante = portalState.sessao?.conta.papel === 'ESTUDANTE';
+  orientacao.textContent = isEstudante
+    ? 'Sessão de estudante ativa. Clique em Ver meus anexos para conferir se há devolução documental pendente.'
+    : 'Entre com sua conta de estudante para conferir o parecer e substituir o documento solicitado.';
+}
+
 async function handleCarregarAnexosResgate(e: Event): Promise<void> {
   e.preventDefault();
   const box = $('resgateListaBox');
@@ -1949,13 +1904,18 @@ async function handleCarregarAnexosResgate(e: Event): Promise<void> {
     if (obterSessaoCampoLocal()?.token !== sessao.token) return;
     if (!res.encontrado || !res.dados) {
       if (box) {
-        box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('info')}</span><p>Nenhuma inscrição disponível para sua conta.</p></div>`;
+        box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('info')}</span><p><strong>Sem inscrição encontrada.</strong> Sua sessão está ativa, mas não há inscrição vinculada a esta conta neste semestre.</p></div>`;
       }
       return;
     }
 
     if (res.dados.podeResgatarDocumentos === false) {
-      if (box) box.textContent = 'Esta inscrição não permite substituição de anexos no momento. ' + (res.dados.parecerEstudante || '');
+      if (box) {
+        const parecerHtml = res.dados.parecerEstudante
+          ? `<p class="portal-muted"><strong>Parecer da SMEB:</strong> ${escapeHtmlPortal(String(res.dados.parecerEstudante))}</p>`
+          : '';
+        box.innerHTML = `<div class="portal-empty-state"><span class="portal-empty-badge">${getPortalIconSvg('check')}</span><p><strong>Nenhuma devolução documental pendente.</strong> Sua sessão está ativa e não há arquivo aguardando substituição no momento.</p>${parecerHtml}</div>`;
+      }
       return;
     }
     portalState.resgateAnexosAtuais = Array.isArray(res.dados.anexos) ? res.dados.anexos : [];
@@ -1969,8 +1929,15 @@ async function handleCarregarAnexosResgate(e: Event): Promise<void> {
     $('resgateConfirmarWrap')?.classList.remove('hidden');
   } catch (err) {
     if (obterSessaoCampoLocal()?.token !== sessao.token) return;
-    if (box) box.textContent = '';
-    showToast((err as Error).message, true);
+    const status = (err as { status?: number })?.status || 0;
+    if (box) {
+      if (status === 401 || status === 403) {
+        box.innerHTML = `<div class="portal-empty-state" role="alert"><span class="portal-empty-badge">${getPortalIconSvg('alertTriangle')}</span><p><strong>Sua sessão expirou.</strong> Entre novamente para carregar seus anexos.</p><button type="button" class="btn-portal btn-portal-primary btn-portal-sm" data-portal-goto="conta">Entrar novamente</button></div>`;
+      } else {
+        box.innerHTML = `<div class="portal-empty-state" role="alert"><span class="portal-empty-badge">${getPortalIconSvg('alertTriangle')}</span><p><strong>Não foi possível consultar seus anexos agora.</strong> Verifique a conexão e tente novamente em instantes.</p></div>`;
+      }
+    }
+    showToast(status === 401 || status === 403 ? 'Sua sessão expirou. Entre novamente para carregar seus anexos.' : 'Não foi possível consultar seus anexos agora. Tente novamente.', true);
   }
 }
 
@@ -2097,6 +2064,7 @@ async function handleConfirmarResgate(): Promise<void> {
 
 function atualizarPainelConta(): void {
   sincronizarAcaoIdentificacao();
+  atualizarEstadoInicialResgate();
   renderizarQuickStartPortal();
   renderizarMenuAcessoHeader();
   renderizarMobileSidebar();
@@ -2105,18 +2073,7 @@ function atualizarPainelConta(): void {
   }
   atualizarStatusSistemaAjustes();
   const logadaBox = $('contaLogadaBox');
-  const contaPill = $('portalContaPill');
   const sess = portalState.sessao;
-
-  if (contaPill) {
-    if (sess) {
-      contaPill.textContent = `${sess.conta.nomeExibicao} (${sess.conta.papel})`;
-      contaPill.classList.remove('hidden');
-    } else {
-      contaPill.textContent = '';
-      contaPill.classList.add('hidden');
-    }
-  }
 
   if (!logadaBox) return;
   if (!sess) {
@@ -2161,12 +2118,7 @@ function atualizarPainelConta(): void {
               <button type="button" id="btnAuthIrFiscal" class="btn-portal btn-portal-primary btn-portal-sm">Abrir Módulo de Fiscalização QR</button>
               <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="rotas-mural">${getPortalIconSvg('mapPin')}Gerenciar Pontos de Embarque</button>
             </div>`
-          : `<div class="portal-actions-row">
-              <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="consulta">${getPortalIconSvg('search')}Ver inscrição</button>
-              <button type="button" class="btn-portal btn-portal-secondary btn-portal-sm" data-portal-goto="carteira">${getPortalIconSvg('idCard')}Carteirinha</button>
-              <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-goto="resgate">${getPortalIconSvg('upload')}Substituir anexos</button>
-              <button type="button" class="btn-portal btn-portal-ghost btn-portal-sm" data-portal-goto="rotas-mural">${getPortalIconSvg('route')}Rotas e Mural</button>
-            </div>`
+          : ''
       }
       <div class="portal-actions-row portal-push-row">
         <button type="button" id="btnPushVapidToggle" class="btn-portal btn-portal-secondary btn-portal-sm" disabled>${getPortalIconSvg('bell')}<span data-push-label>Ativar alertas</span></button>
@@ -2241,6 +2193,33 @@ const formatoDataHoraPortal = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Fortaleza',
 });
 
+function humanizarErroCarteira(err: unknown): { titulo: string; detalhe: string; tipo: 'sessao' | 'pendente' | 'indisponivel' } {
+  const status = Number((err as { status?: number })?.status || 0);
+  const rawMsg = String((err as Error)?.message || '').trim();
+  const ehTecnico = /TypeError|SyntaxError|ReferenceError|Failed to fetch|NetworkError|Unexpected token|JSON|\bat\s+\w+\s*\(/i.test(rawMsg);
+  if (status === 401 || status === 403) {
+    return {
+      tipo: 'sessao',
+      titulo: 'Sua sessão expirou.',
+      detalhe: 'Entre novamente com sua conta de estudante para emitir ou atualizar sua carteirinha.',
+    };
+  }
+  if (status === 404 || (!ehTecnico && /pendente|em an[aá]lise|n[aã]o aprovada|aguardando|indispon[ií]vel para emiss/i.test(rawMsg))) {
+    return {
+      tipo: 'pendente',
+      titulo: 'Carteirinha ainda não disponível.',
+      detalhe: !ehTecnico && rawMsg ? rawMsg : 'Sua inscrição ainda está em análise ou não possui credencial liberada para este semestre.',
+    };
+  }
+  return {
+    tipo: 'indisponivel',
+    titulo: 'Não foi possível atualizar sua carteirinha.',
+    detalhe: !ehTecnico && rawMsg
+      ? rawMsg
+      : 'O serviço está temporariamente indisponível ou sem conexão. Tente novamente usando o botão Atualizar carteirinha.',
+  };
+}
+
 async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
   const box = $('carteiraDigitalBox');
   const statusModo = $('carteiraStatusModo');
@@ -2293,8 +2272,13 @@ async function carregarCarteiraDigital(forcarRede = false): Promise<void> {
         exibirCopiaOffline(snapLocal);
         return;
       }
-      box.innerHTML = `<div class="portal-subbox"><p>${escapeHtmlPortal((err as Error).message)}</p></div>`;
-      statusModo.textContent = 'Não foi possível atualizar sua carteirinha.';
+      const erro = humanizarErroCarteira(err);
+      const acaoSessao =
+        erro.tipo === 'sessao'
+          ? '<button type="button" class="btn-portal btn-portal-primary btn-portal-sm" data-portal-goto="conta">Entrar novamente</button>'
+          : '';
+      box.innerHTML = `<div class="portal-empty-state" role="alert"><span class="portal-empty-badge">${getPortalIconSvg(erro.tipo === 'pendente' ? 'info' : 'alertTriangle')}</span><p><strong>${escapeHtmlPortal(erro.titulo)}</strong> ${escapeHtmlPortal(erro.detalhe)}</p>${acaoSessao}</div>`;
+      statusModo.textContent = erro.titulo;
       atualizarAcoesCarteira(false, false);
       return;
     }
@@ -2345,12 +2329,26 @@ function labelVereditoCartorio(veredito: string): string {
 
 async function executarValidacaoCartorio(codigoRaw: string): Promise<void> {
   const box = $('cartorioResultadoBox');
+  const campoInput = $('cartorioCodigoInput') as HTMLInputElement | null;
+  const campoErro = $('cartorioCampoErro');
   if (!box) return;
   const parsed = normalizarConsultaCartorio(codigoRaw);
   if (parsed.tipo === 'INVALIDO') {
+    const msg = 'Formato inválido. Informe um código QR OLYMPOS-CM, protocolo CM-AAAA-NNNN ou hash com pelo menos 12 caracteres hexadecimais.';
+    if (campoErro) {
+      campoErro.textContent = msg;
+      campoErro.classList.remove('hidden');
+    }
+    campoInput?.setAttribute('aria-invalid', 'true');
+    campoInput?.focus();
     showToast('Informe um QR OLYMPOS-CM, protocolo CM-AAAA-NNNN ou hash >= 12 hex.', true);
     return;
   }
+  if (campoErro) {
+    campoErro.textContent = '';
+    campoErro.classList.add('hidden');
+  }
+  campoInput?.removeAttribute('aria-invalid');
 
   box.innerHTML = '<div class="portal-skeleton" aria-label="Consultando autenticidade no Cartório Digital"></div>';
   try {
@@ -3838,8 +3836,25 @@ function registrarServiceWorkerPortal(): void {
       portalState.swStatus = 'Sem registro ativo';
     });
 
-  $('btnAdiarAtualizacao')?.addEventListener('click', () => $('portalSwBanner')?.classList.add('hidden'));
+  $('btnAdiarAtualizacao')?.addEventListener('click', () => {
+    const btnUpd = $('btnPortalSwAtualizar');
+    if (btnUpd) {
+      delete btnUpd.dataset.confirmUpdate;
+      btnUpd.textContent = 'Atualizar agora';
+    }
+    $('portalSwBanner')?.classList.add('hidden');
+  });
   $('btnPortalSwAtualizar')?.addEventListener('click', () => {
+    const btnUpd = $('btnPortalSwAtualizar');
+    const temRascunho = Array.from(
+      document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('#viewInscricao input[type="text"], #viewInscricao input[type="email"], #viewResgate input[type="text"]'),
+    ).some((el) => el.value.trim().length > 0);
+    if (temRascunho && btnUpd && btnUpd.dataset.confirmUpdate !== '1') {
+      btnUpd.dataset.confirmUpdate = '1';
+      btnUpd.textContent = 'Atualizar e descartar rascunho';
+      showToast('Há dados preenchidos no formulário. Conclua o envio ou clique novamente para atualizar.', false);
+      return;
+    }
     portalState.swWaiting?.postMessage({ type: 'SKIP_WAITING' });
     window.location.reload();
   });
@@ -4019,8 +4034,8 @@ function bindEventos(): void {
 
   document.addEventListener('keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
-      fecharTodosDropdowns();
-      fecharMobileSidebar();
+      fecharTodosDropdowns(undefined, true);
+      fecharMobileSidebar(true);
     }
   });
 
@@ -4049,6 +4064,14 @@ function bindEventos(): void {
 
   $('inscRotaId')?.addEventListener('change', () => atualizarPontosInscricao());
   bindMascaraCpf('inscCpfInput');
+  $('cartorioCodigoInput')?.addEventListener('input', (e) => {
+    (e.target as HTMLInputElement).removeAttribute('aria-invalid');
+    const erroEl = $('cartorioCampoErro');
+    if (erroEl) {
+      erroEl.textContent = '';
+      erroEl.classList.add('hidden');
+    }
+  });
   $('inscCpfInput')?.addEventListener('input', (e) => {
     (e.target as HTMLInputElement).removeAttribute('aria-invalid');
     informarNoFormulario('inscStep1Feedback', '');
@@ -4250,9 +4273,6 @@ function montarAtmosferaEHero(): void {
     hero.innerHTML = `
       <div class="portal-hero-top">
         <span class="eyebrow-pill"><span class="eyebrow-dot" aria-hidden="true"></span><span id="portalHeroEyebrow">PORTAL HERMES • TRANSPORTE SMEB</span></span>
-        <div class="portal-hero-meta">
-          <span id="portalContaPill" class="portal-badge badge-info hidden"></span>
-        </div>
       </div>
       <h1 id="portalHeroTitle" class="portal-hero-title" tabindex="-1"><span id="portalHeroAccent"></span></h1>
       <p id="portalHeroSub" class="portal-hero-sub"></p>

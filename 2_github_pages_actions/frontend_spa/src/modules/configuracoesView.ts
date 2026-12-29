@@ -33,7 +33,7 @@ function init(initialSubtab?: string): void {
   if (initialSubtab) subtabAtiva = initialSubtab;
   bindEvents();
   carregarValoresAtuais();
-  alternarSubtab(subtabAtiva);
+  alternarSubtab(subtabAtiva, 'replace');
 }
 
 function bindEvents(): void {
@@ -47,7 +47,7 @@ function bindEvents(): void {
 
   bind('configTestarApiBtn', 'click', testarConexaoApi);
   bind('configLogoutBtn', 'click', () => window.OlymposApp.fazerLogout());
-  bind('ajustesSecao', 'change', (event: Event) => alternarSubtab((event.target as HTMLSelectElement).value));
+  bind('ajustesSecao', 'change', (event: Event) => alternarSubtab((event.target as HTMLSelectElement).value, 'push'));
   bind('configTemaSelect', 'change', (e: Event) => {
     window.OlymposApp.definirTema((e.target as HTMLSelectElement).value);
   });
@@ -59,7 +59,7 @@ function bindEvents(): void {
       const target = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[role="tab"][data-subtab]');
       const nextTab = target?.getAttribute('data-subtab') || '';
       if (nextTab) {
-        alternarSubtab(nextTab);
+        alternarSubtab(nextTab, 'push');
       }
     });
     tabsContainer.addEventListener('keydown', (ev: Event) => {
@@ -79,7 +79,7 @@ function bindEvents(): void {
       const nextBtn = tabs[nextIdx];
       nextBtn.focus();
       const nextTab = nextBtn.getAttribute('data-subtab') || '';
-      if (nextTab) alternarSubtab(nextTab);
+      if (nextTab) alternarSubtab(nextTab, 'push');
     });
   }
 
@@ -143,8 +143,26 @@ function bindEvents(): void {
   });
 }
 
+function podeAcessarBuscaAjustesFailClosed(): boolean {
+  const session = window.OlymposApp?.getSession?.();
+  const role = String(session?.perfil?.id || session?.profile?.role || '').toUpperCase();
+  const isAuth = Boolean(session && (session.perfil || session.user || session.token) && role && role !== 'VISITANTE');
+  if (!isAuth) return false;
+  try {
+    const ctx = window.OlymposRbac?.getContextoAtual?.() as Record<string, any> | undefined;
+    if (ctx && (ctx.erroPermissao || ctx.autenticado === false || ctx.ativo === false)) {
+      return false;
+    }
+    if (typeof window.OlymposApp?.podeAcessarPagina !== 'function') return false;
+    return window.OlymposApp.podeAcessarPagina('busca') === true;
+  } catch {
+    return false;
+  }
+}
+
 function podeAcessarSubtabAjustes(subtabId: string): boolean {
-  if (subtabId === 'conexao' || subtabId === 'aparencia') return true;
+  if (subtabId === 'conexao' || subtabId === 'aparencia' || subtabId === 'oraculo') return true;
+  if (subtabId === 'busca') return podeAcessarBuscaAjustesFailClosed();
   const session = window.OlymposApp?.getSession?.();
   const role = String(session?.perfil?.id || session?.profile?.role || '').toUpperCase();
   const isAuth = Boolean(session && (session.perfil || session.user || session.token) && role !== 'VISITANTE');
@@ -153,7 +171,7 @@ function podeAcessarSubtabAjustes(subtabId: string): boolean {
     isAuth && (role === 'MODERADOR' || window.OlymposApp?.isModerador?.() || window.OlymposRbac?.isModerador?.()),
   );
   const isGab = Boolean(isAuth && (role === 'ADMIN_GABINETE' || window.OlymposRbac?.isGabinete?.()));
-  if (subtabId === 'oraculo' || subtabId === 'usuarios' || subtabId === 'personas') {
+  if (subtabId === 'usuarios' || subtabId === 'personas') {
     return isMod || isGab;
   }
   if (subtabId === 'auditoria') {
@@ -164,7 +182,8 @@ function podeAcessarSubtabAjustes(subtabId: string): boolean {
 
 const AJUSTES_SUBTABS_DEF: Array<{ id: string; subtab: string; text: string; icon: string }> = [
   { id: 'subtabBtnAjustesConexao', subtab: 'conexao', text: 'Conectividade & Gateway', icon: 'action-settings' },
-  { id: 'subtabBtnAjustesOraculo', subtab: 'oraculo', text: 'Oráculo Semântico', icon: 'lightbulb' },
+  { id: 'subtabBtnAjustesOraculo', subtab: 'oraculo', text: 'Pesquisa', icon: 'lightbulb' },
+  { id: 'subtabBtnAjustesBusca', subtab: 'busca', text: 'Acervo', icon: 'search' },
   { id: 'subtabBtnAjustesAparencia', subtab: 'aparencia', text: 'Aparência & Tema', icon: 'palette' },
   { id: 'subtabBtnAjustesUsuarios', subtab: 'usuarios', text: 'Usuários & Permissões', icon: 'group' },
   { id: 'subtabBtnAjustesPersonas', subtab: 'personas', text: 'Personas & Memórias', icon: 'collaborate' },
@@ -234,16 +253,24 @@ function sincronizarSubtabsUi5(activeId: string): void {
   });
 }
 
-function alternarSubtab(subtabId: string): void {
+function alternarSubtab(subtabId: string, historyMode: 'push' | 'replace' | 'none' = 'replace'): void {
   if (!subtabId) return;
   if (!podeAcessarSubtabAjustes(subtabId)) {
-    subtabId = 'conexao';
+    if (subtabId === 'busca') {
+      window.OlymposViews?.busca?.limparEstado?.('Acesso ao Acervo indisponível para o seu perfil atual.');
+      subtabId = 'oraculo';
+    } else {
+      subtabId = 'conexao';
+    }
   }
   subtabAtiva = subtabId;
-  if (/^#(?:configuracoes|ajustes|auditoria|oraculo)(?:\?|$)/.test(location.hash)) {
+  if (historyMode !== 'none' && /^#(?:configuracoes|ajustes|auditoria|oraculo|busca)(?:\?|$)/.test(location.hash)) {
     const hash = subtabId === 'conexao' ? '#configuracoes' : '#configuracoes?tab=' + encodeURIComponent(subtabId);
-    const alias = (subtabId === 'auditoria' || subtabId === 'oraculo') && location.hash === '#' + subtabId;
-    if (!alias && location.hash !== hash) history.replaceState(history.state, '', hash);
+    const alias = (subtabId === 'auditoria' || subtabId === 'oraculo' || subtabId === 'busca') && location.hash === '#' + subtabId;
+    if (!alias && location.hash !== hash) {
+      if (historyMode === 'push') history.pushState(history.state, '', hash);
+      else history.replaceState(history.state, '', hash);
+    }
   }
   sincronizarSubtabsUi5(subtabId);
 
@@ -258,6 +285,7 @@ function alternarSubtab(subtabId: string): void {
   const mapSubpanes: Record<string, string> = {
     conexao: 'subpaneAjustesConexao',
     oraculo: 'subpaneAjustesOraculo',
+    busca: 'subpaneAjustesBusca',
     aparencia: 'subpaneAjustesAparencia',
     usuarios: 'subpaneAjustesUsuarios',
     personas: 'subpaneAjustesPersonas',
@@ -288,6 +316,8 @@ function alternarSubtab(subtabId: string): void {
     if (typeof window.OlymposConfigAutomacoesMount === 'function') window.OlymposConfigAutomacoesMount();
   } else if (subtabId === 'oraculo') {
     if (typeof window.OlymposConfigOraculoMount === 'function') window.OlymposConfigOraculoMount();
+  } else if (subtabId === 'busca') {
+    if (typeof window.OlymposConfigBuscaMount === 'function') window.OlymposConfigBuscaMount();
   } else if (subtabId === 'auditoria') {
     if (window.OlymposApp && typeof window.OlymposApp.isModerador === 'function' && !window.OlymposApp.isModerador()) {
       alternarSubtab('conexao');
@@ -844,7 +874,13 @@ function testarConexaoApi(): void {
 }
 
 function revalidarSubtabAtiva(): void {
-  alternarSubtab(subtabAtiva || 'conexao');
+  const target = subtabAtiva || 'conexao';
+  if (!podeAcessarSubtabAjustes(target) && target === 'busca') {
+    window.OlymposViews?.busca?.limparEstado?.('Acesso ao Acervo encerrado para esta sessão.');
+    alternarSubtab('oraculo', 'replace');
+    return;
+  }
+  alternarSubtab(target, 'replace');
 }
 
 export const configuracoesView = {

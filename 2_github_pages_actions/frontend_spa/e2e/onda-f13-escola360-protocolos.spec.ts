@@ -175,6 +175,8 @@ test.describe('Onda F13 — Escola 360 (INEP) + Ofícios Recebidos ↔ Chamados 
     await setupOlymposE2EContext(page);
     await page.goto('/#oficios');
     await expect(page.locator('#page-oficios')).toBeVisible();
+    await expect(page.locator('#protEntFormWrap')).toHaveClass(/hidden/);
+    await page.click('#btnToggleFormProtocoloEntrada');
     await expect(page.locator('#formProtocoloEntrada')).toBeVisible();
 
     const schoolCheckboxes = page.locator('#protEntSchoolList input[data-prot-school-cb]');
@@ -275,6 +277,10 @@ test.describe('Onda F13 — Escola 360 (INEP) + Ofícios Recebidos ↔ Chamados 
       await page.click('#btnFecharFicha360Drawer');
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto('/#oficios');
+      await expect(page.locator('#btnToggleFormProtocoloEntrada')).toBeVisible();
+      if (await page.locator('#protEntFormWrap').isHidden()) {
+        await page.click('#btnToggleFormProtocoloEntrada');
+      }
       await expect(page.locator('#formProtocoloEntrada')).toBeVisible();
       await aplicarTemaEEsperarFade(theme, '#page-oficios');
       await assertZeroCriticalOrSeriousViolations(page, `Ofícios + Protocolos 1:N (${theme})`);

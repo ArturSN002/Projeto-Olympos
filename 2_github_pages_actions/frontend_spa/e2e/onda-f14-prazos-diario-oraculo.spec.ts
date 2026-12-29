@@ -135,6 +135,7 @@ test.describe('Onda F14 (Ciclo 2) — Prazos/PDDE, Diário Oficial ↔ Pendênci
       if (
         req.url().includes('/rest/v1/') &&
         !req.url().includes('/rpc/rpc_chat_contar_nao_lidas') &&
+        !req.url().includes('/rpc/rpc_obter_contexto_acesso_atual') &&
         ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method())
       ) {
         writeRequests.push(`${req.method()} ${req.url()}`);

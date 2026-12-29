@@ -10,6 +10,7 @@ interface ModalStackEntry {
 }
 
 const activeStack: ModalStackEntry[] = [];
+const nativeDialogTriggers = new WeakMap<HTMLDialogElement, HTMLElement | null>();
 const closingModals = new WeakSet<HTMLElement>();
 let observer: MutationObserver | null = null;
 let initialized = false;
@@ -122,6 +123,28 @@ export function wireNativeDialogElement(dialog: HTMLDialogElement): void {
   if (!dialog || dialog.dataset.dialogWired === '1') return;
   dialog.dataset.dialogWired = '1';
 
+  dialog.addEventListener('close', () => {
+    const triggerEl = nativeDialogTriggers.get(dialog);
+    nativeDialogTriggers.delete(dialog);
+    if (
+      triggerEl &&
+      triggerEl.isConnected &&
+      typeof triggerEl.focus === 'function' &&
+      (typeof window === 'undefined' ||
+        typeof window.getComputedStyle !== 'function' ||
+        window.getComputedStyle(triggerEl).display !== 'none')
+    ) {
+      requestAnimationFrame(() => {
+        if (
+          triggerEl.isConnected &&
+          (document.activeElement === document.body || document.activeElement === null || !document.activeElement)
+        ) {
+          triggerEl.focus({ preventScroll: true });
+        }
+      });
+    }
+  });
+
   const isNonDismissible =
     dialog.getAttribute('data-non-dismissible') === 'true' || dialog.getAttribute('closedby') === 'none';
 
@@ -205,6 +228,10 @@ export function openModal(el: HTMLElement): void {
   if (!el) return;
   if (isNativeDialog(el)) {
     wireNativeDialogElement(el);
+    const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (activeEl && !el.contains(activeEl) && activeEl !== document.body) {
+      nativeDialogTriggers.set(el, activeEl);
+    }
     el.classList.remove('hidden');
     if (el.style.display === 'none') {
       el.style.display = '';

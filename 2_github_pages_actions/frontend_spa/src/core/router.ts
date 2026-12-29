@@ -40,10 +40,10 @@ export const PAGES: Record<string, PageMeta> = {
     category: 'atos'
   },
   licencas: {
-    eyebrow: 'GESTÃO DE PESSOAS • REGISTRO DIRETO',
-    title: 'Cadastro de Licenças no Hub.',
+    eyebrow: 'Gestão de pessoas · Portarias',
+    title: 'Licenças e afastamentos',
     subtitle:
-      'Inserção direta na planilha oficial com cálculo automático de término para Licença-Prêmio e opção de emissão instantânea do Google Docs.',
+      'Registro direto na planilha oficial com cálculo automático de término para Licença-Prêmio e emissão no Google Docs.',
     category: 'atos'
   },
   certificados: {
@@ -59,7 +59,7 @@ export const PAGES: Record<string, PageMeta> = {
     category: 'atos'
   },
   'diario-oficial': {
-    eyebrow: 'Publicações municipais · Fogo de Prometheus',
+    eyebrow: 'Publicações municipais · FEMURN',
     title: 'Diário Oficial FEMURN',
     subtitle: 'Consulte os atos de Ceará-Mirim, filtre por secretaria e abra a publicação original.',
     category: 'inteligencia'
@@ -89,9 +89,9 @@ export const PAGES: Record<string, PageMeta> = {
     category: 'gestao'
   },
   transporte: {
-    eyebrow: 'Mobilidade estudantil · SMEB',
+    eyebrow: 'Gestão interna · Painel administrativo da equipe SMEB',
     title: 'Transporte escolar e universitário',
-    subtitle: 'Gerencie semestres, rotas, veículos, paradas e solicitações de transporte.',
+    subtitle: 'Painel interno da equipe SMEB para semestres, rotas, veículos, paradas e auditoria. Para inscrição ou carteirinha, acesse o Portal do Estudante.',
     category: 'gestao'
   },
   calendario: {
@@ -119,7 +119,7 @@ export const PAGES: Record<string, PageMeta> = {
     category: 'inteligencia'
   },
   'processos-seletivos': {
-    eyebrow: 'Processos seletivos simplificados · Motor Niké',
+    eyebrow: 'Processos seletivos simplificados · SMEB',
     title: 'Processos seletivos (PSS)',
     subtitle: 'Selecione o edital para consultar vagas, configurar etapas e acompanhar as convocações.',
     category: 'gestao'
@@ -251,28 +251,66 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
   const sessaoAtiva =
     window.OlymposApp && typeof window.OlymposApp.getSession === 'function' ? window.OlymposApp.getSession() : null;
 
-  if (pageId === 'oraculo' && sessaoAtiva) {
+  const podeAcessarAcervoFailClosed = (): boolean => {
+    if (!sessaoAtiva) return false;
     const roleUpper = String(sessaoAtiva?.perfil?.id || sessaoAtiva?.profile?.role || '').toUpperCase();
-    const podeAjusteOraculo =
-      roleUpper === 'MODERADOR' ||
-      roleUpper === 'ADMIN_GABINETE' ||
-      Boolean(window.OlymposRbac?.isModerador?.() || window.OlymposRbac?.isGabinete?.());
-    if (podeAjusteOraculo) {
-      pageId = 'configuracoes';
-      targetSubtab = 'oraculo';
+    if (!roleUpper || roleUpper === 'VISITANTE') return false;
+    try {
+      const ctx = window.OlymposRbac?.getContextoAtual?.() as Record<string, any> | undefined;
+      if (ctx && (ctx.erroPermissao || ctx.autenticado === false || ctx.ativo === false)) {
+        return false;
+      }
+      if (typeof window.OlymposApp?.podeAcessarPagina !== 'function') return false;
+      return window.OlymposApp.podeAcessarPagina('busca') === true;
+    } catch {
+      return false;
     }
+  };
+
+  if (pageId === 'oraculo') {
+    pageId = 'configuracoes';
+    targetSubtab = 'oraculo';
+  }
+  if (pageId === 'busca') {
+    pageId = 'configuracoes';
+    targetSubtab = 'busca';
   }
   if (pageId === 'auditoria' && sessaoAtiva) {
     pageId = 'configuracoes';
     targetSubtab = 'auditoria';
   }
-  if (pageId === 'configuracoes' && !targetSubtab && preservedQuery) {
+  if ((pageId === 'configuracoes' || pageId === 'portarias') && !targetSubtab && preservedQuery) {
     try {
       const tabQuery = new URLSearchParams(preservedQuery.replace(/^\?/, '')).get('tab');
       if (tabQuery) targetSubtab = tabQuery.trim();
     } catch {
       // ignore invalid query
     }
+  }
+  if (pageId === 'configuracoes' && targetSubtab === 'busca' && !podeAcessarAcervoFailClosed()) {
+    window.OlymposViews?.busca?.limparEstado?.(
+      sessaoAtiva
+        ? 'Não foi possível validar sua permissão para o Acervo.'
+        : 'Faça login para consultar o Acervo interno.'
+    );
+    if (!sessaoAtiva) {
+      if (
+        window.OlymposAuthBootstrap &&
+        typeof window.OlymposAuthBootstrap.isHydratingSession === 'function' &&
+        window.OlymposAuthBootstrap.isHydratingSession()
+      ) {
+        return;
+      }
+      if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
+        window.OlymposApp.showToast('Faça login para acessar o Acervo interno.', true);
+      }
+      if (window.OlymposApp && typeof window.OlymposApp.solicitarLogin === 'function') {
+        window.OlymposApp.solicitarLogin();
+      }
+    } else if (window.OlymposApp && typeof window.OlymposApp.showToast === 'function') {
+      window.OlymposApp.showToast('Acesso ao Acervo indisponível para o seu perfil atual.', true);
+    }
+    targetSubtab = 'oraculo';
   }
 
   const isPublicQrLookup =
@@ -320,6 +358,8 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
   let nextHash = '#' + pageId;
   if (pageId === 'certificados' || pageId === 'inventario' || pageId === 'verificar-ato') {
     nextHash += preservedQuery;
+  } else if (pageId === 'portarias' && targetSubtab && targetSubtab !== 'lote') {
+    nextHash += '?tab=' + encodeURIComponent(targetSubtab);
   } else if (pageId === 'configuracoes' && targetSubtab && targetSubtab !== 'conexao') {
     nextHash += '?tab=' + encodeURIComponent(targetSubtab);
   }
@@ -360,11 +400,14 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
 
   document.getElementById('erroCarregamentoModulo')?.remove();
   const currentSeq = ++navSequence;
-  atualizarCabecalho(pageId);
+  atualizarCabecalho(pageId, targetSubtab);
   document.getElementById('view-root')?.setAttribute('aria-busy', 'true');
 
   function applyVisualSwap(): void {
     document.querySelectorAll('.page-view').forEach((view) => {
+      if (pageId === 'configuracoes' && view.id !== 'page-configuracoes' && view.closest('#page-configuracoes')) {
+        return;
+      }
       const isTarget = view.id === 'page-' + pageId;
       view.classList.toggle('active', isTarget);
       view.classList.toggle('hidden', !isTarget);
@@ -387,7 +430,7 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
       telemetryStrip.style.display = showTelemetry ? '' : 'none';
     }
 
-    atualizarCabecalho(pageId);
+    atualizarCabecalho(pageId, targetSubtab);
   }
 
   function ativarPaginaMontada(): void {
@@ -446,8 +489,16 @@ export function navegarPara(pageId: string, replaceState?: boolean, hashQueryOpt
   }
 }
 
-function atualizarCabecalho(pageId: string): void {
-  const meta = PAGES[pageId];
+export function atualizarCabecalho(pageId: string, subtab?: string | null): void {
+  const effectiveKey =
+    pageId === 'portarias' && subtab === 'licencas'
+      ? 'licencas'
+      : pageId === 'configuracoes' && subtab === 'personas'
+        ? 'personas'
+        : pageId === 'configuracoes' && subtab === 'auditoria'
+          ? 'auditoria'
+          : pageId;
+  const meta = PAGES[effectiveKey] || PAGES[pageId];
   const eyebrowElem = document.getElementById('pageHeaderEyebrow');
   const titleElem = document.getElementById('pageHeaderTitle');
   const subtitleElem = document.getElementById('pageHeaderSubtitle');
@@ -523,6 +574,7 @@ export const OlymposRouter = {
   init,
   navegarPara,
   getPaginaAtual,
+  atualizarCabecalho,
   PAGES,
   PUBLIC_PAGES
 };

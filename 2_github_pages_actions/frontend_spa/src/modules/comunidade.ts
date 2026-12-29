@@ -15,9 +15,14 @@
 
 import '../styles/f20Vitrine.css';
 import comunidadeHtml from '../templates/pages/comunidade.html?raw';
+import { OlymposCarto } from '../core/cartoConfig';
 import { loadMapStack } from '../core/lazyLibs';
 import { closeModal, openModal } from '../core/modalManager';
 import { escapeHtml } from '../core/navigationShell';
+import {
+  renderLegendaSimbolosEscolasHtml,
+  renderMarcadorEscolaHtml,
+} from './escolas/simbolosMapa';
 import { isAtendimentoPublicoAtivo } from './f20AtendimentoContratos';
 import {
   consultarVitrineRedeEscolarPublica,
@@ -48,10 +53,91 @@ let consultaSeq = 0;
 let consultaAbort: AbortController | null = null;
 let retryTimer: number | null = null;
 let mapaComunidade: any = null;
+let tileLayerComunidade: any = null;
+let themeObserverComunidade: MutationObserver | null = null;
 let markersLayerComunidade: any = null;
+let markerByInepComunidade = new Map<string, any>();
+let selectedInepComunidade: string | null = null;
+let lastFilterSignatureComunidade = '';
+let ultimasEscolasComunidade: VitrineEscolaPublica[] = [];
 let mapaIndisponivel = false;
 let listenersBound = false;
 let limparWidgetAtendimento: (() => void) | null = null;
+
+function temCoordenadasValidas(esc: Pick<VitrineEscolaPublica, 'latitude' | 'longitude'>): boolean {
+  return (
+    esc.latitude !== null &&
+    esc.longitude !== null &&
+    Number.isFinite(esc.latitude) &&
+    Number.isFinite(esc.longitude)
+  );
+}
+
+function obterUrlTilesComunidade(): string {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  try {
+    if (OlymposCarto && typeof OlymposCarto.getRasterTileUrl === 'function') {
+      return OlymposCarto.getRasterTileUrl(isDark);
+    }
+  } catch {
+    // Fallback neutro sem chave
+  }
+  return isDark
+    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+}
+
+function sincronizarSelecaoCardComunidade(inep: string | null, rolar = false): void {
+  const lista = document.getElementById('comunidadeEscolasLista');
+  if (!lista) return;
+  lista.querySelectorAll<HTMLElement>('article[data-escola-inep]').forEach((card) => {
+    const ativo = Boolean(inep && card.dataset.escolaInep === inep);
+    card.classList.toggle('is-selected', ativo);
+    if (ativo) {
+      card.setAttribute('aria-current', 'true');
+      if (rolar) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      card.removeAttribute('aria-current');
+    }
+  });
+}
+
+function sincronizarEstadoVisualMarcadoresComunidade(inepSelecionado: string | null): void {
+  if (!markersLayerComunidade || typeof markersLayerComunidade.eachLayer !== 'function') return;
+  markersLayerComunidade.eachLayer((layer: any) => {
+    const outer = layer?.getElement?.() as HTMLElement | null;
+    if (!outer) return;
+    const hit = outer.querySelector('.ol-school-pin-hit') as HTMLElement | null;
+    if (hit) {
+      const ativo = Boolean(inepSelecionado && hit.getAttribute('data-inep') === inepSelecionado);
+      hit.classList.toggle('is-selected', ativo);
+      hit.setAttribute('data-pin-pressed', ativo ? 'true' : 'false');
+      outer.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    }
+    const cluster = outer.querySelector('.escolas-agrupadas') as HTMLElement | null;
+    if (cluster) {
+      const clusterIneps = String(cluster.getAttribute('data-cluster-ineps') || '').split(',');
+      cluster.classList.toggle('is-selected', Boolean(inepSelecionado && clusterIneps.includes(inepSelecionado)));
+    }
+  });
+}
+
+function selecionarUnidadeComunidade(inep: string, opcoes?: { focarMapa?: boolean; rolarLista?: boolean }): void {
+  selectedInepComunidade = inep;
+  sincronizarSelecaoCardComunidade(inep, Boolean(opcoes?.rolarLista));
+  sincronizarEstadoVisualMarcadoresComunidade(inep);
+  if (opcoes?.focarMapa && mapaComunidade) {
+    const alvo = ultimasEscolasComunidade.find((e) => e.inep === inep);
+    if (alvo && temCoordenadasValidas(alvo)) {
+      mapaComunidade.setView([alvo.latitude, alvo.longitude], Math.max(15, mapaComunidade.getZoom()), {
+        animate: false,
+      });
+      atualizarMarcadoresMapa(ultimasEscolasComunidade, false);
+      markerByInepComunidade.get(inep)?.openPopup?.();
+      document.getElementById('comunidadeMapaOuter')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+}
 
 function limparRetryTimer(): void {
   if (retryTimer !== null) {
@@ -303,32 +389,33 @@ function abrirDetalheEscola(esc: VitrineEscolaPublica): void {
   openModal(dlg);
 }
 
-function atualizarMarcadoresMapa(escolas: VitrineEscolaPublica[]): void {
+function atualizarMarcadoresMapa(escolas: VitrineEscolaPublica[], ajustarEnquadramento = true): void {
   const mapOuter = document.getElementById('comunidadeMapaOuter');
   const mapFallback = document.getElementById('comunidadeMapaFallback');
-  if (mapaIndisponivel || !window.L || !mapaComunidade || !markersLayerComunidade) {
+  if (mapaIndisponivel) {
     mapOuter?.classList.add('hidden');
     mapFallback?.classList.remove('hidden');
     return;
   }
+  if (!window.L || !mapaComunidade || !markersLayerComunidade) {
+    // Mapa ainda carregando: mantém container visível para evitar inicialização 0x0
+    return;
+  }
   mapOuter?.classList.remove('hidden');
   mapFallback?.classList.add('hidden');
+  mapaComunidade.invalidateSize?.(false);
   markersLayerComunidade.clearLayers();
+  markerByInepComunidade = new Map();
 
   const bounds: Array<[number, number]> = [];
+  const grupos = new Map<string, { marker: any; escolasGrupo: VitrineEscolaPublica[]; popups: string[] }>();
+
   for (const esc of escolas) {
-    const lat = Number(esc.latitude);
-    const lng = Number(esc.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (!temCoordenadasValidas(esc)) continue;
+    const lat = esc.latitude as number;
+    const lng = esc.longitude as number;
     bounds.push([lat, lng]);
 
-    const icon = window.L.divIcon({
-      className: 'f20-leaflet-divicon',
-      html: `<div class="f20-marker-dot" title="${escapeHtml(esc.nome)}">E</div>`,
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-    });
-    const marker = window.L.marker([lat, lng], { icon });
     const hrefTel = montarHrefTelefone(esc.telefone_institucional_publico);
     const hrefEmail = montarHrefEmail(esc.email_institucional_publico);
     const popupHtml =
@@ -341,20 +428,111 @@ function atualizarMarcadoresMapa(escolas: VitrineEscolaPublica[]): void {
         (hrefTel ? `<div class="escola-popup-detail"><a href="${escapeHtml(hrefTel)}" class="f20-contact-link">Ligar: ${escapeHtml(esc.telefone_institucional_publico)}</a></div>` : '') +
         (hrefEmail ? `<div class="escola-popup-detail"><a href="${escapeHtml(hrefEmail)}" class="f20-contact-link">E-mail: ${escapeHtml(esc.email_institucional_publico)}</a></div>` : '') +
       `</div>`;
-    marker.bindPopup(popupHtml);
-    markersLayerComunidade.addLayer(marker);
+
+    const pixel = mapaComunidade.project([lat, lng], mapaComunidade.getZoom());
+    const chave = `${Math.round(pixel.x / 46)}:${Math.round(pixel.y / 46)}`;
+    let grupo = grupos.get(chave);
+    if (!grupo) {
+      const iconHtml = renderMarcadorEscolaHtml({
+        nome: esc.nome,
+        categoria: esc.categoria,
+        zona: esc.zona,
+        etapas: esc.etapas_ofertadas,
+        modo: 'mapa',
+        selecionado: esc.inep === selectedInepComunidade,
+        inep: esc.inep,
+      });
+      const icon = window.L.divIcon({
+        className: 'f20-leaflet-divicon',
+        html: iconHtml,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        popupAnchor: [0, -22],
+      });
+      const marker = window.L.marker([lat, lng], { icon, keyboard: true, title: esc.nome });
+      grupo = { marker, escolasGrupo: [], popups: [] };
+      grupos.set(chave, grupo);
+    }
+    grupo.escolasGrupo.push(esc);
+    grupo.popups.push(popupHtml);
+    markerByInepComunidade.set(esc.inep, grupo.marker);
   }
 
-  if (bounds.length === 1) {
-    mapaComunidade.setView(bounds[0], 14, { animate: false });
-  } else if (bounds.length > 1) {
-    mapaComunidade.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
-  } else {
-    mapaComunidade.setView([-5.634, -35.428], 11, { animate: false });
+  grupos.forEach(({ marker, escolasGrupo, popups }) => {
+    if (escolasGrupo.length > 1) {
+      const contemSelecionada = escolasGrupo.some((e) => e.inep === selectedInepComunidade);
+      const clusterIneps = escolasGrupo.map((e) => e.inep).join(',');
+      const clusterLabel = `Agrupamento com ${escolasGrupo.length} unidades escolares`;
+      marker.setIcon(
+        window.L.divIcon({
+          className: 'f20-leaflet-divicon',
+          html: `<div class="escolas-agrupadas${contemSelecionada ? ' is-selected' : ''}" data-pin-label="${escapeHtml(clusterLabel)}" data-cluster-ineps="${escapeHtml(clusterIneps)}">${escolasGrupo.length}</div>`,
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
+        }),
+      );
+      marker.on('add', () => {
+        const outer = marker.getElement?.() as HTMLElement | null;
+        outer?.setAttribute('aria-label', clusterLabel);
+        if (outer && !outer.dataset.keyBound) {
+          outer.dataset.keyBound = '1';
+          outer.addEventListener('keydown', (ev: KeyboardEvent) => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              marker.openPopup?.();
+            }
+          });
+        }
+      });
+      marker.bindPopup(popups.join('<hr>'), { maxHeight: 300 });
+    } else {
+      const unica = escolasGrupo[0];
+      marker.bindPopup(popups[0], { maxHeight: 300 });
+      marker.on('click', () => {
+        selectedInepComunidade = unica.inep;
+        sincronizarSelecaoCardComunidade(unica.inep, true);
+        sincronizarEstadoVisualMarcadoresComunidade(unica.inep);
+      });
+      marker.on('add', () => {
+        const outer = marker.getElement?.() as HTMLElement | null;
+        const hit = outer?.querySelector?.('.ol-school-pin-hit') as HTMLElement | null;
+        const lbl = hit?.getAttribute('data-pin-label');
+        if (outer && lbl) {
+          outer.setAttribute('aria-label', lbl);
+          outer.setAttribute('aria-pressed', hit?.getAttribute('data-pin-pressed') || 'false');
+        }
+        if (outer && !outer.dataset.keyBound) {
+          outer.dataset.keyBound = '1';
+          outer.addEventListener('keydown', (ev: KeyboardEvent) => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              selecionarUnidadeComunidade(unica.inep, { rolarLista: true });
+              marker.openPopup?.();
+            }
+          });
+        }
+      });
+    }
+    markersLayerComunidade.addLayer(marker);
+  });
+
+  if (ajustarEnquadramento) {
+    if (bounds.length === 1) {
+      mapaComunidade.setView(bounds[0], 14, { animate: false });
+    } else if (bounds.length > 1) {
+      mapaComunidade.fitBounds(bounds, { padding: [24, 24], maxZoom: 14 });
+    } else {
+      mapaComunidade.setView([-5.634, -35.428], 11, { animate: false });
+    }
   }
 }
 
 async function inicializarMapaComunidade(): Promise<void> {
+  const legendaEl = document.getElementById('comunidadeMapaLegenda');
+  if (legendaEl && !legendaEl.dataset.rendered) {
+    legendaEl.innerHTML = renderLegendaSimbolosEscolasHtml({ incluirRedes: false });
+    legendaEl.dataset.rendered = '1';
+  }
   const mapEl = document.getElementById('comunidadeMapaCanvas');
   const mapOuter = document.getElementById('comunidadeMapaOuter');
   const mapFallback = document.getElementById('comunidadeMapaFallback');
@@ -378,22 +556,42 @@ async function inicializarMapaComunidade(): Promise<void> {
 
   mapaIndisponivel = false;
   if (!mapaComunidade) {
+    mapOuter?.classList.remove('hidden');
+    mapFallback?.classList.add('hidden');
     mapaComunidade = window.L.map(mapEl.id, {
       center: [-5.634, -35.428],
       zoom: 11,
       zoomControl: true,
       scrollWheelZoom: true,
     });
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const tileUrl = isDark
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-    window.L.tileLayer(tileUrl, {
+    tileLayerComunidade = window.L.tileLayer(obterUrlTilesComunidade(), {
       subdomains: 'abcd',
       maxZoom: 20,
       attribution: '&copy; OpenStreetMap &copy; CARTO',
-    }).addTo(mapaComunidade);
+    });
+    tileLayerComunidade.on('tileerror', () => {
+      document.getElementById('comunidadeMapaAvisoCamada')?.classList.remove('hidden');
+    });
+    tileLayerComunidade.on('tileload', () => {
+      document.getElementById('comunidadeMapaAvisoCamada')?.classList.add('hidden');
+    });
+    tileLayerComunidade.addTo(mapaComunidade);
     markersLayerComunidade = window.L.layerGroup().addTo(mapaComunidade);
+    mapaComunidade.on('zoomend', () => {
+      if (ultimasEscolasComunidade.length > 0) {
+        atualizarMarcadoresMapa(ultimasEscolasComunidade, false);
+      }
+    });
+    if (!themeObserverComunidade && typeof MutationObserver !== 'undefined') {
+      themeObserverComunidade = new MutationObserver(() => {
+        // Troca de tema preserva zoom, centro e unidade selecionada
+        tileLayerComunidade?.setUrl?.(obterUrlTilesComunidade());
+      });
+      themeObserverComunidade.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+    }
   }
   setTimeout(() => mapaComunidade?.invalidateSize?.(), 120);
 }
@@ -422,6 +620,17 @@ function renderizarConteudo(): void {
 
   const filtros = obterFiltrosAtuais();
   const escolasFiltradas = filtrarEscolasVitrine(payloadAtual.escolas, filtros);
+  ultimasEscolasComunidade = escolasFiltradas;
+  const filterSignature = JSON.stringify({
+    f: filtros,
+    n: escolasFiltradas.length,
+    ids: escolasFiltradas.map((e) => e.inep),
+  });
+  const filtrosMudaram = filterSignature !== lastFilterSignatureComunidade;
+  lastFilterSignatureComunidade = filterSignature;
+  if (selectedInepComunidade && !escolasFiltradas.some((e) => e.inep === selectedInepComunidade)) {
+    selectedInepComunidade = null;
+  }
   const calFiltrado = filtrarAvisosVitrine(payloadAtual.calendario, { polo: filtros.polo, etapa: filtros.etapa });
   const cardFiltrado = filtrarAvisosVitrine(payloadAtual.cardapios, { polo: filtros.polo, etapa: filtros.etapa });
 
@@ -442,10 +651,23 @@ function renderizarConteudo(): void {
   } else {
     for (const esc of escolasFiltradas) {
       const card = document.createElement('article');
-      card.className = 'f20-card';
+      const isSelected = esc.inep === selectedInepComunidade;
+      card.className = `f20-card${isSelected ? ' is-selected' : ''}`;
+      card.dataset.escolaInep = esc.inep;
+      if (isSelected) card.setAttribute('aria-current', 'true');
 
       const meta = document.createElement('div');
       meta.className = 'f20-card-meta';
+      const glyphWrap = document.createElement('span');
+      glyphWrap.innerHTML = renderMarcadorEscolaHtml({
+        nome: esc.nome,
+        categoria: esc.categoria,
+        zona: esc.zona,
+        etapas: esc.etapas_ofertadas,
+        modo: 'lista',
+      });
+      if (glyphWrap.firstElementChild) meta.appendChild(glyphWrap.firstElementChild);
+
       const bInep = document.createElement('span');
       bInep.className = 'f20-badge f20-badge--info f20-mono';
       bInep.textContent = `INEP ${esc.inep}`;
@@ -460,6 +682,12 @@ function renderizarConteudo(): void {
       bPolo.className = 'f20-badge f20-badge--warn';
       bPolo.textContent = formatarPoloProvisorioVitrine(esc.polo_territorial);
       meta.appendChild(bPolo);
+      if (!temCoordenadasValidas(esc)) {
+        const bSemCoord = document.createElement('span');
+        bSemCoord.className = 'f20-badge f20-badge--neutral';
+        bSemCoord.textContent = 'Sem coordenadas no mapa';
+        meta.appendChild(bSemCoord);
+      }
 
       const title = document.createElement('h3');
       title.className = 'f20-card-title';
@@ -495,8 +723,19 @@ function renderizarConteudo(): void {
       btnDetalhe.type = 'button';
       btnDetalhe.className = 'btn btn-primary btn-sm f20-card-action';
       btnDetalhe.textContent = 'Ver ficha e avisos';
-      btnDetalhe.addEventListener('click', () => abrirDetalheEscola(esc));
+      btnDetalhe.addEventListener('click', () => {
+        selecionarUnidadeComunidade(esc.inep);
+        abrirDetalheEscola(esc);
+      });
       actions.appendChild(btnDetalhe);
+      if (temCoordenadasValidas(esc) && !mapaIndisponivel) {
+        const btnMapa = document.createElement('button');
+        btnMapa.type = 'button';
+        btnMapa.className = 'btn btn-secondary btn-sm f20-card-action';
+        btnMapa.textContent = 'Ver no mapa';
+        btnMapa.addEventListener('click', () => selecionarUnidadeComunidade(esc.inep, { focarMapa: true }));
+        actions.appendChild(btnMapa);
+      }
       card.appendChild(actions);
 
       escolasLista.appendChild(card);
@@ -529,7 +768,7 @@ function renderizarConteudo(): void {
     for (const av of cardFiltrado) cardLista.appendChild(criarCardAviso(av));
   }
 
-  atualizarMarcadoresMapa(escolasFiltradas);
+  atualizarMarcadoresMapa(escolasFiltradas, filtrosMudaram);
 }
 
 function alternarAba(tab: ComunidadeTab): void {

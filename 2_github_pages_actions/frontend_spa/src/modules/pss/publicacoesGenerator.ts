@@ -6,6 +6,7 @@
 import {
   callGasGatewayPss,
   escPss,
+  formatarRotuloPss,
   getSupabaseClientPss,
   notifyPss,
   sanitizarRegistroPublicacaoPss,
@@ -38,7 +39,7 @@ export function renderPublicacoesGeneratorPanel(
   }
 
   const snapOpts = snapshots.map(
-    (s) => `<option value="${escPss(s.id)}">v${s.versao} — ${escPss(s.tipo_snapshot)} (${(s.dados_congelados_json || []).length} cand.)</option>`
+    (s) => `<option value="${escPss(s.id)}">v${s.versao} — ${escPss(formatarRotuloPss(s.tipo_snapshot))} (${(s.dados_congelados_json || []).length} cand.)</option>`
   ).join('');
 
   const pubRows = publicacoes.length === 0
@@ -49,7 +50,7 @@ export function renderPublicacoesGeneratorPanel(
           publicacoes.map((p) => (
             '<tr>' +
               `<td><strong>${escPss(p.titulo)}</strong></td>` +
-              `<td>${escPss(p.tipo_publicacao)}</td>` +
+              `<td>${escPss(formatarRotuloPss(p.tipo_publicacao))}</td>` +
               `<td>${p.codigo_femurn ? `<span class="pill-badge pill-gold">${escPss(p.codigo_femurn)}</span>` : '<span class="section-desc">Aguardando Radar</span>'}</td>` +
               `<td>${escPss(new Date(p.publicado_em).toLocaleDateString('pt-BR'))}</td>` +
               `<td>${p.drive_url ? `<a href="${escPss(p.drive_url)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Abrir Docs ↗</a>` : '--'}</td>` +
@@ -75,6 +76,7 @@ export function renderPublicacoesGeneratorPanel(
         '<div style="grid-column:1 / -1;"><label for="pssPubTituloInput">Título Oficial do Ato</label><input type="text" id="pssPubTituloInput" class="input-clean" value="Resultado Oficial PSS ' + escPss(edital.numero_edital) + '" /></div>' +
         '<div style="grid-column:1 / -1;"><label for="pssPubPreambuloInput">Preâmbulo Institucional</label><textarea id="pssPubPreambuloInput" class="input-clean" rows="2">A Secretaria Municipal de Educação Básica de Ceará-Mirim/RN, no uso de suas atribuições legais, torna pública a classificação oficial em conformidade com a LGPD.</textarea></div>' +
       '</div>' +
+      `<div class="pss-review-strip" role="region" aria-label="Conferência prévia da publicação"><span><strong>Minuta:</strong> Resultado Oficial PSS ${escPss(edital.numero_edital)}</span><span><strong>Versão disponível:</strong> ${snapshots[0] ? `v${snapshots[0].versao} (${escPss(formatarRotuloPss(snapshots[0].tipo_snapshot))})` : 'Nenhuma'}</span><span><strong>Lote:</strong> ${snapshots[0] ? `${(snapshots[0].dados_congelados_json || []).length} registro(s)` : '0'}</span><span><strong>Higienização LGPD:</strong> CPF mascarado, sem telefone/e-mail</span></div>` +
       '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">' +
         '<button type="button" id="btnPssGerarDocsPub" class="btn btn-primary btn-sm">Gerar Google Docs Oficial (GAS + Acervo)</button>' +
         '<button type="button" id="btnPssGerarPdfFemurn" class="btn btn-secondary btn-sm">Gerar PDF Único FEMURN (Client-Side)</button>' +

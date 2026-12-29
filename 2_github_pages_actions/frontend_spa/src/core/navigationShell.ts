@@ -90,7 +90,7 @@ export function syncMetaColorScheme(scheme?: 'light' | 'dark' | 'light dark'): v
   }
   const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.content = isHighContrast ? '#000000' : resolved === 'dark' ? '#0B0D12' : '#F8F9FA';
+    metaTheme.content = isHighContrast ? '#000000' : resolved === 'dark' ? '#14171F' : '#F2F4F7';
   }
 }
 

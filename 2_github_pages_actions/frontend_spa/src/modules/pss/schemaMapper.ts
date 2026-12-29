@@ -27,6 +27,25 @@ const mapperState: MapperState = {
   abaNome: ''
 };
 
+export function resetSchemaMapperState(): void {
+  mapperState.headers = [];
+  mapperState.amostra = [];
+  mapperState.planilhaId = '';
+  mapperState.abaNome = '';
+}
+
+function setMapperError(container: HTMLElement, msg: string | null): void {
+  const box = container.querySelector<HTMLElement>('#pssMapperErrorBox');
+  if (!box) return;
+  if (!msg) {
+    box.classList.add('hidden');
+    box.textContent = '';
+    return;
+  }
+  box.textContent = msg;
+  box.classList.remove('hidden');
+}
+
 async function parseLocalFileRows(file: File): Promise<{ headers: string[]; rows: Array<Record<string, unknown>> }> {
   assertSafeSpreadsheetFile(file);
   const lower = file.name.toLowerCase();
@@ -166,16 +185,18 @@ export function renderSchemaMapperPanel(
           '<input type="file" id="pssLocalFileInput" accept=".csv,.xlsx,.xls" class="input-clean" />' +
         '</div>' +
         '<div id="pssImportProgressBox" class="section-desc" style="margin-top:10px;"></div>' +
+        '<div id="pssMapperErrorBox" class="pss-alert-error hidden" role="alert"></div>' +
       '</div>' +
       '<div class="surface-card" style="padding:20px;">' +
         '<h3 style="margin-top:0;">Mapeador 1:1 e Colunas Condicionais (N:1)</h3>' +
+        '<p class="section-desc" style="margin:0 0 10px;">Campos com <strong>*</strong> são obrigatórios para identificar o candidato.</p>' +
         '<div class="pss-grid-2" style="gap:10px;">' +
-          `<div><label for="pssMapNome">Nome Completo</label><select id="pssMapNome" class="input-clean">${buildOptionsHtml(headers, savedMap.nome_completo || '')}</select></div>` +
-          `<div><label for="pssMapCpf">CPF</label><select id="pssMapCpf" class="input-clean">${buildOptionsHtml(headers, savedMap.cpf || '')}</select></div>` +
+          `<div><label for="pssMapNome">Nome Completo *</label><select id="pssMapNome" class="input-clean" required>${buildOptionsHtml(headers, savedMap.nome_completo || '')}</select></div>` +
+          `<div><label for="pssMapCpf">CPF *</label><select id="pssMapCpf" class="input-clean" required>${buildOptionsHtml(headers, savedMap.cpf || '')}</select></div>` +
           `<div><label for="pssMapNasc">Data Nascimento</label><select id="pssMapNasc" class="input-clean">${buildOptionsHtml(headers, savedMap.data_nascimento || '')}</select></div>` +
           `<div><label for="pssMapEmail">E-mail</label><select id="pssMapEmail" class="input-clean">${buildOptionsHtml(headers, savedMap.email || '')}</select></div>` +
           `<div><label for="pssMapTel">Telefone</label><select id="pssMapTel" class="input-clean">${buildOptionsHtml(headers, savedMap.telefone || '')}</select></div>` +
-          `<div><label for="pssMapTs">Carimbo Data/Hora</label><select id="pssMapTs" class="input-clean">${buildOptionsHtml(headers, savedMap.timestamp || '')}</select></div>` +
+          `<div><label for="pssMapTs">Carimbo Data/Hora *</label><select id="pssMapTs" class="input-clean" required>${buildOptionsHtml(headers, savedMap.timestamp || '')}</select></div>` +
         '</div>' +
         '<div class="pss-grid-2" style="gap:12px; margin-top:12px;">' +
           '<div>' +
@@ -212,13 +233,17 @@ export function renderSchemaMapperPanel(
     const planilhaId = (container.querySelector<HTMLInputElement>('#pssSheetIdInput')?.value || '').trim();
     const abaNome = (container.querySelector<HTMLInputElement>('#pssSheetTabInput')?.value || '').trim();
     if (!planilhaId) {
+      setMapperError(container, 'Informe o ID ou URL da planilha Google Sheets antes de inspecionar.');
       notifyPss('Informe o ID ou URL da planilha Google Sheets.', true);
       return;
     }
+    setMapperError(container, null);
     try {
       const resp = await callGasGatewayPss('pss_inspecionar_planilha', { planilhaId, abaNome });
       if (!resp || resp.ok === false) {
-        notifyPss(resp?.mensagem || 'Falha ao inspecionar planilha.', true);
+        const msg = resp?.mensagem || 'Falha ao inspecionar planilha.';
+        setMapperError(container, msg);
+        notifyPss(msg, true);
         return;
       }
       mapperState.headers = Array.isArray(resp.headers) ? resp.headers : [];
@@ -228,7 +253,9 @@ export function renderSchemaMapperPanel(
       notifyPss(`Cabeçalhos carregados (${mapperState.headers.length} colunas, ${resp.totalLinhasDados || 0} linha(s)).`);
       renderSchemaMapperPanel(container, edital, onAfterSync);
     } catch (err: any) {
-      notifyPss(`Erro ao inspecionar planilha: ${err?.message || 'falha'}`, true);
+      const msg = `Erro ao inspecionar planilha: ${err?.message || 'falha'}`;
+      setMapperError(container, msg);
+      notifyPss(msg, true);
     }
   });
 
@@ -249,9 +276,12 @@ export function renderSchemaMapperPanel(
       .eq('id', edital.id);
 
     if (error) {
-      notifyPss(`Erro ao salvar mapeamento: ${error.message}`, true);
+      const msg = `Erro ao salvar mapeamento: ${error.message}`;
+      setMapperError(container, msg);
+      notifyPss(msg, true);
       return;
     }
+    setMapperError(container, null);
     edital.mapping_config_json = mapping;
     notifyPss('Mapeamento condicional salvo com sucesso!');
     await onAfterSync();
@@ -329,7 +359,9 @@ export function renderSchemaMapperPanel(
       notifyPss(`Arquivo "${file.name}" ingerido (${total} inscrição(ões)).`);
       await onAfterSync();
     } catch (err: any) {
-      notifyPss(`Erro ao processar arquivo: ${err?.message || 'falha'}`, true);
+      const msg = `Erro ao processar arquivo: ${err?.message || 'falha'}`;
+      setMapperError(container, msg);
+      notifyPss(msg, true);
     }
   });
 }

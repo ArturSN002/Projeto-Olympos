@@ -111,6 +111,7 @@ interface Window {
   OLYMPOS_CONFIG?: any;
   OlymposConfigRbacMount?: any;
   OlymposConfigOraculoMount?: any;
+  OlymposConfigBuscaMount?: any;
   OlymposConfigAuditoriaMount?: any;
   OlymposConfigPersonasMount?: any;
   OlymposConfigAutomacoesMount?: any;

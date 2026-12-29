@@ -43,6 +43,87 @@ export interface PssEtapaConfig {
   status_etapa: 'CONFIGURADA' | 'EM_AVALIACAO' | 'CONGELADA' | 'HOMOLOGADA';
 }
 
+const PSS_ROTULOS_MAP: Record<string, string> = {
+  EM_ANDAMENTO: 'Em andamento',
+  ENCERRADO: 'Encerrado',
+  HOMOLOGADO: 'Homologado',
+  CONFIGURADA: 'Configurada',
+  EM_AVALIACAO: 'Em avaliação',
+  CONGELADA: 'Congelada',
+  CLASSIFICATORIO: 'Classificatório',
+  ELIMINATORIO: 'Eliminatório',
+  MISTO: 'Classificatório e eliminatório',
+  TITULOS: 'Títulos e qualificações',
+  TRIAGEM_DOCUMENTAL: 'Triagem documental',
+  CHECKLIST_HABILITACAO: 'Checklist de habilitação',
+  ENTREVISTA: 'Entrevista',
+  PROVA_PRATICA: 'Prova prática',
+  POR_EDITAL: 'Última inscrição por edital (1 cargo)',
+  POR_EDITAL_CARGO: 'Última inscrição por edital e cargo',
+  ATIVA: 'Ativa',
+  PENDENTE: 'Pendente',
+  INDEFERIDA: 'Indeferida',
+  SUBSTITUIDA_POR_REINSCRICAO: 'Substituída por reinscrição',
+  QUARENTENA_CONFLITO: 'Quarentena (conflito)',
+  DOCUMENTACAO_ENTREGUE: 'Documentação entregue',
+  DOCUMENTACAO_INCOMPLETA: 'Documentação incompleta',
+  NAO_COMPARECEU_ELIMINADO: 'Ausente — eliminado',
+  INAPTO_HABILITACAO: 'Inapto na habilitação',
+  CONVOCADO: 'Convocado',
+  COMPARECEU_APTO: 'Compareceu — apto',
+  CONTRATADO: 'Contratado',
+  DESISTENTE: 'Desistente',
+  AUSENTE_ELIMINADO: 'Ausente — eliminado',
+  FIM_DE_FILA: 'Fim de fila',
+  INAPTO_MEDICO_DOC: 'Inapto (médico/documental)',
+  DEFERIDO: 'Deferido',
+  DEFERIDO_PARCIAL: 'Deferido parcialmente',
+  INDEFERIDO: 'Indeferido',
+  RESULTADO_PRELIMINAR_F1: 'Resultado preliminar — 1ª fase',
+  RESULTADO_RECURSOS_F1: 'Julgamento de recursos — 1ª fase',
+  CONVOCACAO_F2: 'Convocação para 2ª fase',
+  RESULTADO_PRELIMINAR_F2: 'Resultado preliminar — 2ª fase',
+  RESULTADO_FINAL: 'Resultado final homologado',
+  PRELIMINAR: 'Preliminar',
+  POS_RECURSO: 'Pós-recurso',
+  FINAL_HOMOLOGADO: 'Final homologado',
+  VALIDO: 'Avaliado',
+  APTO: 'Apto',
+  INAPTO: 'Inapto (elim.)',
+  AUSENTE: 'Ausente (elim.)',
+};
+
+const PSS_CRITERIOS_MAP: Record<string, string> = {
+  TITULACAO: 'Titulação',
+  'EXPERIENCIA_GESTÃO': 'Experiência em gestão',
+  EXPERIENCIA_GESTAO: 'Experiência em gestão',
+  EXPERIENCIA_COORDENACAO: 'Experiência em coordenação',
+  CURSO_GESTAO: 'Curso de gestão',
+  CURSO_EDUCACAO: 'Curso na área de educação',
+  CNH_D_VALIDA: 'CNH categoria D válida',
+  CURSO_TRANSPORTE_ESCOLAR: 'Curso de transporte escolar',
+};
+
+export function formatarRotuloPss(valor?: string | null): string {
+  const raw = String(valor || '').trim();
+  if (!raw) return '—';
+  const upper = raw.toUpperCase();
+  if (PSS_ROTULOS_MAP[upper]) return PSS_ROTULOS_MAP[upper];
+  const texto = raw.replace(/_/g, ' ').toLocaleLowerCase('pt-BR');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+export function formatarCriterioPss(codigo?: string | null): string {
+  const raw = String(codigo || '').trim();
+  if (!raw) return '—';
+  const upper = raw.toUpperCase();
+  if (PSS_CRITERIOS_MAP[upper]) return PSS_CRITERIOS_MAP[upper];
+  const matchCrit = upper.match(/^CRITERIO_0?(\d+)$/);
+  if (matchCrit) return `Critério ${matchCrit[1]}`;
+  const texto = raw.replace(/_/g, ' ').toLocaleLowerCase('pt-BR');
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export function escPss(val: unknown): string {
   if (val === null || val === undefined) return '';
   const app = typeof window !== 'undefined' ? window.OlymposApp : null;

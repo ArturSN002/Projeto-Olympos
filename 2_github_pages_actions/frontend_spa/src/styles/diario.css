@@ -40,9 +40,9 @@
     min-width: 0;
     width: 100%;
     min-height: 44px;
-    border: 1px solid var(--hub-line);
+    border: 1px solid var(--ol-border-strong, var(--hub-line));
     border-radius: 10px;
-    background-color: var(--hub-card);
+    background-color: var(--ol-field-bg, var(--hub-card));
     color: var(--text-main);
     font: 400 .89rem/1.4 var(--font-body);
     padding: 10px 12px;
@@ -95,7 +95,20 @@
   }
   #page-diario-oficial .diario-lista .col-diario-data { width: 136px; }
   #page-diario-oficial .diario-lista .col-diario-setor { width: 21%; }
-  #page-diario-oficial .diario-lista .col-diario-doc { width: 158px; }
+  #page-diario-oficial .diario-lista .col-diario-doc { width: 244px; }
+  #page-diario-oficial .diario-doc-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  #page-diario-oficial .diario-doc-actions .btn {
+    white-space: nowrap;
+  }
+  #page-diario-oficial .diario-voltar-filtros-btn {
+    display: none;
+  }
   .diario-lista th[aria-sort] .table-sort-btn { color: var(--hub-link); }
   #prometheusTableBody tr { background: transparent; content-visibility: visible; contain-intrinsic-size: none; }
   #prometheusTableBody tr td {
@@ -143,8 +156,21 @@
   .diario-ato :is([data-label="Ato Oficial"],[data-label="Documento"]) { grid-column: 1/-1; }
   .diario-ato .diario-data { font-size: .84rem; }
   .diario-ato .diario-card-title { font-size: .97rem; }
+  #prometheusTableBody .diario-ato td[data-label="Documento"] .diario-doc-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 8px;
+  }
   #prometheusTableBody .diario-ato td[data-label="Documento"] .btn { width: 100% !important; }
   #prometheusTableBody .diario-ato .diario-resumo-details summary { padding-block: 10px; }
+  #page-diario-oficial .diario-voltar-filtros-btn {
+    display: inline-flex;
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
   .diario-resultados { flex-basis: 100%; margin-inline-start: 0; }
   #diarioEscopoResumo { display: inline; }
   #diarioEscopoResumo::after { content: ' · '; }

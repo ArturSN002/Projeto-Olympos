@@ -6,6 +6,7 @@
 import {
   callGasGatewayPss,
   escPss,
+  formatarRotuloPss,
   getSupabaseClientPss,
   maskCpfSafe,
   notifyPss,
@@ -66,6 +67,7 @@ export function renderTriagemPanel(
     );
   }).join('');
 
+  const byId = new Map(inscricoes.map((i) => [i.id, i]));
   const quarentenaRows = quarentena.map((item) => {
     const candNome = item.pss_candidatos?.nome_completo || '--';
     const candCpf = maskCpfSafe(item.pss_candidatos?.cpf_mascarado);
@@ -82,7 +84,10 @@ export function renderTriagemPanel(
         `<td>${escPss(item.numero_inscricao)}<br><small>Linha ${item.source_row_number}</small></td>` +
         `<td>${escPss(candNome)}<br><small>${escPss(candCpf)}</small></td>` +
         `<td><span class="pill-badge pss-badge-quarentena">${escPss(item.motivo_triagem || 'Conflito de mapeamento')}</span></td>` +
-        `<td><select class="input-clean pss-quar-seg-select" data-insc-id="${escPss(item.id)}">${segOpts}</select></td>` +
+        '<td>' +
+          `<select class="input-clean pss-quar-seg-select" data-insc-id="${escPss(item.id)}">${segOpts}</select>` +
+          `<input type="text" class="input-clean pss-quar-just-input" data-insc-id="${escPss(item.id)}" placeholder="Justificativa da decisão (mín. 5 carac.)" style="margin-top:6px;" />` +
+        '</td>' +
         '<td style="display:flex; gap:6px; flex-wrap:wrap;">' +
           `<button type="button" class="btn btn-primary btn-sm pss-quar-resolver-btn" data-insc-id="${escPss(item.id)}">Aprovar</button>` +
           `<button type="button" class="btn btn-secondary btn-sm pss-quar-indeferir-btn" data-insc-id="${escPss(item.id)}">Indeferir</button>` +
@@ -94,21 +99,28 @@ export function renderTriagemPanel(
     );
   }).join('');
 
-  const dupRows = substituidas.slice(0, 50).map((item) => (
-    '<tr>' +
-      `<td>${escPss(item.numero_inscricao)}</td>` +
-      `<td>${escPss(item.pss_candidatos?.nome_completo || '--')}</td>` +
-      `<td>${escPss(maskCpfSafe(item.pss_candidatos?.cpf_mascarado))}</td>` +
-      `<td>${escPss(new Date(item.submitted_at).toLocaleString('pt-BR'))}</td>` +
-      `<td><span class="pill-badge pss-badge-substituida">${escPss(item.status_triagem)}</span></td>` +
-    '</tr>'
-  )).join('');
+  const dupRows = substituidas.slice(0, 50).map((item) => {
+    const vencedora = item.substituida_por_id ? byId.get(item.substituida_por_id) : undefined;
+    const comparativo = vencedora
+      ? `<strong>${escPss(vencedora.numero_inscricao)}</strong><br><small>${escPss(new Date(vencedora.submitted_at).toLocaleString('pt-BR'))}</small>`
+      : '<span class="section-desc">Mais recente</span>';
+    return (
+      '<tr>' +
+        `<td>${escPss(item.numero_inscricao)}</td>` +
+        `<td>${escPss(item.pss_candidatos?.nome_completo || '--')}</td>` +
+        `<td>${escPss(maskCpfSafe(item.pss_candidatos?.cpf_mascarado))}</td>` +
+        `<td>${escPss(new Date(item.submitted_at).toLocaleString('pt-BR'))}</td>` +
+        `<td>${comparativo}</td>` +
+        `<td><span class="pill-badge pss-badge-substituida">${escPss(formatarRotuloPss(item.status_triagem))}</span></td>` +
+      '</tr>'
+    );
+  }).join('');
 
   container.innerHTML =
     '<div class="surface-card" style="padding:20px;">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">' +
         '<div>' +
-          `<h3 style="margin:0;">Desduplicação Determinística (${escPss(edital.regra_duplicidade)})</h3>` +
+          `<h3 style="margin:0;">Desduplicação determinística (${escPss(formatarRotuloPss(edital.regra_duplicidade))})</h3>` +
           '<p class="section-desc" style="margin:4px 0 0;">Prevalece a última inscrição por carimbo de data/hora; duplicatas são arquivadas em trilha auditável.</p>' +
         '</div>' +
         '<button type="button" id="btnPssExecutarDesdup" class="btn btn-primary">Executar Desduplicação (Última Inscrição)</button>' +
@@ -125,13 +137,13 @@ export function renderTriagemPanel(
       `<h3 style="margin-top:0;">Fila de Quarentena (${quarentena.length})</h3>` +
       (quarentena.length === 0
         ? '<p class="section-desc">Nenhum conflito pendente de resolução.</p>'
-        : `<div class="pss-table-scroll"><table class="clean-table"><thead><tr><th>Inscrição</th><th>Candidato</th><th>Motivo</th><th>Segmento Correto</th><th>Ações</th></tr></thead><tbody>${quarentenaRows}</tbody></table></div>`) +
+        : `<div class="pss-table-scroll"><table class="clean-table"><thead><tr><th>Inscrição</th><th>Candidato</th><th>Motivo</th><th>Segmento e justificativa</th><th>Ações</th></tr></thead><tbody>${quarentenaRows}</tbody></table></div>`) +
     '</div>' +
     '<div class="surface-card" style="padding:20px; margin-top:16px;">' +
-      `<h3 style="margin-top:0;">Relatório Auditável de Inscrições Substituídas por Duplicidade (${substituidas.length})</h3>` +
+      `<h3 style="margin-top:0;">Comparativo de inscrições substituídas por duplicidade (${substituidas.length})</h3>` +
       (substituidas.length === 0
         ? '<p class="section-desc">Nenhuma reinscrição substituída até o momento.</p>'
-        : `<div class="pss-table-scroll"><table class="clean-table"><thead><tr><th>Inscrição Antiga</th><th>Candidato</th><th>CPF (LGPD)</th><th>Data Envio</th><th>Status</th></tr></thead><tbody>${dupRows}</tbody></table></div>`) +
+        : `<div class="pss-table-scroll"><table class="clean-table"><thead><tr><th>Inscrição Antiga</th><th>Candidato</th><th>CPF (LGPD)</th><th>Envio anterior</th><th>Prevaleceu</th><th>Status</th></tr></thead><tbody>${dupRows}</tbody></table></div>`) +
     '</div>';
 
   container.querySelector('#btnPssExecutarDesdup')?.addEventListener('click', async () => {
@@ -159,13 +171,15 @@ export function renderTriagemPanel(
         notifyPss('Selecione o segmento Cargo x Região antes de aprovar.', true);
         return;
       }
+      const just = (container.querySelector<HTMLInputElement>(`.pss-quar-just-input[data-insc-id="${inscId}"]`)?.value || '').trim();
+      const motivoFinal = just.length >= 5 ? just : 'Conflito resolvido manualmente pela comissão';
       const client = getSupabaseClientPss();
       const { error } = await client
         .from('pss_inscricoes')
         .update({
           segmento_id: segId,
           status_triagem: 'ATIVA',
-          motivo_triagem: 'Conflito resolvido manualmente pela comissão'
+          motivo_triagem: motivoFinal
         })
         .eq('id', inscId);
       if (error) {
@@ -180,12 +194,18 @@ export function renderTriagemPanel(
     const indefBtn = target.closest<HTMLElement>('.pss-quar-indeferir-btn');
     if (indefBtn) {
       const inscId = indefBtn.dataset.inscId || '';
+      const just = (container.querySelector<HTMLInputElement>(`.pss-quar-just-input[data-insc-id="${inscId}"]`)?.value || '').trim();
+      if (just.length < 5) {
+        notifyPss('Informe a justificativa (mínimo 5 caracteres) antes de indeferir a inscrição.', true);
+        container.querySelector<HTMLInputElement>(`.pss-quar-just-input[data-insc-id="${inscId}"]`)?.focus();
+        return;
+      }
       const client = getSupabaseClientPss();
       const { error } = await client
         .from('pss_inscricoes')
         .update({
           status_triagem: 'INDEFERIDA',
-          motivo_triagem: 'Indeferida em análise de quarentena'
+          motivo_triagem: just
         })
         .eq('id', inscId);
       if (error) {

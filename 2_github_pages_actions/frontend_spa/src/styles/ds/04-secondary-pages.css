@@ -14,7 +14,7 @@
 
   :is(#page-portarias, #page-certificados, #page-relatorios, #page-inventario, #page-transporte, #page-chat, #page-mural, #page-processos-seletivos, #page-auditoria, #page-busca)
     :is(.input-clean, .form-input, .ts-control) {
-    background-color: var(--ol-surface);
+    background-color: var(--ol-field-bg);
     border-color: var(--ol-border-strong);
     border-radius: var(--ol-r-md);
   }

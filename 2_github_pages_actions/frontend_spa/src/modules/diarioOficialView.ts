@@ -38,13 +38,50 @@ export interface PublicacaoUnificadaItem {
 
 const pendenciasCriadasPorCodigo = new Map<string, string>();
 let ultimosItensPaginados: PublicacaoUnificadaItem[] = [];
+let ultimoCodigoFocado = '';
+let deveRestaurarFocoAto = false;
+
+function usuarioAutenticadoDiario(): boolean {
+  const sess = window.OlymposApp?.getSession?.();
+  return Boolean(sess && sess.perfil);
+}
 
 function usuarioPodeGerarPendenciaDiario(): boolean {
-  const sess = window.OlymposApp?.getSession?.();
-  if (!sess || !sess.perfil) return false;
+  if (!usuarioAutenticadoDiario()) return false;
   const rbac = window.OlymposRbac;
   if (!rbac || typeof rbac.can !== 'function') return true;
   return Boolean(rbac.can('chamados.criar') || rbac.can('diario_oficial.gerir'));
+}
+
+function garantirBotaoVoltarFiltros(): void {
+  const summary = document.getElementById('prometheusFilterSummary');
+  if (!summary || document.getElementById('diarioVoltarFiltrosBtn')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'diarioVoltarFiltrosBtn';
+  btn.className = 'btn btn-ghost btn-sm diario-voltar-filtros-btn';
+  btn.textContent = 'Voltar aos filtros';
+  btn.addEventListener('click', () => {
+    const search = document.getElementById('prometheusSearchInput');
+    if (search) {
+      search.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      search.focus();
+    }
+  });
+  summary.appendChild(btn);
+}
+
+function restaurarFocoUltimoAto(): void {
+  if (!deveRestaurarFocoAto || !ultimoCodigoFocado) return;
+  deveRestaurarFocoAto = false;
+  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('#prometheusTableBody tr.diario-ato'));
+  const targetRow = rows.find((tr) => tr.getAttribute('data-diario-codigo') === ultimoCodigoFocado);
+  if (!targetRow) return;
+  targetRow.scrollIntoView({ block: 'center', behavior: 'auto' });
+  const focusable = targetRow.querySelector<HTMLElement>(
+    '.diario-gerar-pendencia-btn, .diario-pendencia-chip, .diario-doc-actions a, summary'
+  );
+  focusable?.focus({ preventScroll: true });
 }
 
 interface BoundElement extends HTMLElement {
@@ -255,6 +292,18 @@ function bindEvents(): void {
       window.OlymposApp.salvarBoletimEmails(inEl ? inEl.value : '');
     }
   });
+
+  if (typeof window !== 'undefined' && !(window as unknown as { _boundDiarioAuthCleanup?: boolean })._boundDiarioAuthCleanup) {
+    (window as unknown as { _boundDiarioAuthCleanup?: boolean })._boundDiarioAuthCleanup = true;
+    window.addEventListener('olympos:auth-changed', () => {
+      pendenciasCriadasPorCodigo.clear();
+      ultimoCodigoFocado = '';
+      deveRestaurarFocoAto = false;
+      if (document.getElementById('prometheusTableBody')) {
+        renderizarTabela();
+      }
+    });
+  }
 }
 
 function nomeOrgao(nome?: string): string {
@@ -803,7 +852,9 @@ function renderizarTabela(): void {
   }
 
   ultimosItensPaginados = pag.items;
+  const isAutenticado = usuarioAutenticadoDiario();
   const podeGerarPendencia = usuarioPodeGerarPendenciaDiario();
+  garantirBotaoVoltarFiltros();
 
   pag.items.forEach((item: PublicacaoUnificadaItem, idx: number) => {
     const tr = document.createElement('tr');
@@ -813,7 +864,7 @@ function renderizarTabela(): void {
     const detalhes = [
       item.servidores?.length ? `Servidores: ${item.servidores.join(', ')}` : '',
       item.matriculas?.length ? `Matrículas: ${item.matriculas.join(', ')}` : '',
-      item.planilhaNome || '',
+      isAutenticado && item.planilhaNome ? item.planilhaNome : '',
     ].filter(Boolean);
     const tags = (item.tagsIa || []).filter((tag) =>
       String(tag).toUpperCase() !== categoria && String(tag).toUpperCase() !== 'SMEB'
@@ -824,10 +875,10 @@ function renderizarTabela(): void {
     const pdf = /\.pdf(?:$|[?#])/i.test(href) || href.includes('drive.google.com/file/');
     const acao = pasta ? 'Abrir pasta' : pdf ? 'Abrir PDF' : 'Ver matéria';
     const resumo = item.resumoIa
-      ? `<div class="diario-resumo-details"><strong>Resumo por IA</strong><p>${escFn(item.resumoIa)}</p>${item.modeloIa ? `<small>Modelo · ${escFn(item.modeloIa)}</small>` : ''}</div>`
+      ? `<div class="diario-resumo-details"><strong>Resumo</strong><p>${escFn(item.resumoIa)}</p>${isAutenticado && item.modeloIa ? `<small>Modelo · ${escFn(item.modeloIa)}</small>` : ''}</div>`
       : '';
-    const chaveAto = item.codigo || item.id || '';
-    const protocoloVinculado = chaveAto ? pendenciasCriadasPorCodigo.get(chaveAto) : undefined;
+    const chaveAto = item.codigo || item.id || `${item.data}-${idx}`;
+    const protocoloVinculado = isAutenticado && chaveAto ? pendenciasCriadasPorCodigo.get(chaveAto) : undefined;
     const pendenciaActionHtml = protocoloVinculado
       ? `<a href="#chamados?visao=setor" class="diario-pendencia-chip" title="Acompanhada na Central de Pendências">Acompanhado (${escFn(protocoloVinculado)})</a>`
       : podeGerarPendencia
@@ -835,6 +886,7 @@ function renderizarTabela(): void {
         : '';
 
     tr.className = 'diario-ato';
+    tr.setAttribute('data-diario-codigo', chaveAto);
     tr.innerHTML = `
       <td data-label="Data">
         <span class="diario-data">${escFn(data)}</span>
@@ -864,22 +916,33 @@ function renderizarTabela(): void {
   if (!(tbody as BoundElement & { _boundF14Diario?: boolean })._boundF14Diario) {
     (tbody as BoundElement & { _boundF14Diario?: boolean })._boundF14Diario = true;
     tbody.addEventListener('click', (ev: Event) => {
-      const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-diario-idx]');
+      const targetEl = ev.target as HTMLElement | null;
+      const row = targetEl?.closest<HTMLTableRowElement>('tr.diario-ato');
+      if (row) {
+        const cod = row.getAttribute('data-diario-codigo') || '';
+        if (cod) ultimoCodigoFocado = cod;
+      }
+      const btn = targetEl?.closest<HTMLButtonElement>('[data-diario-idx]');
       if (!btn) return;
       const idx = Number(btn.getAttribute('data-diario-idx'));
       const item = Number.isInteger(idx) ? ultimosItensPaginados[idx] : undefined;
       if (!item) return;
+      const chaveAtiva = row?.getAttribute('data-diario-codigo') || item.codigo || item.id || '';
+      ultimoCodigoFocado = chaveAtiva;
       void import('./diarioPrazoBridge').then((m) => {
         m.abrirModalPendenciaDoDiario(item, (res) => {
           const chave = item.codigo || item.id || '';
           if (chave) {
             pendenciasCriadasPorCodigo.set(chave, res.numero_protocolo || String(res.pendencia_id || 'OK'));
           }
+          deveRestaurarFocoAto = true;
           renderizarTabela();
         });
       });
     });
   }
+
+  restaurarFocoUltimoAto();
 
   if (window.OlymposPagination && typeof window.OlymposPagination.renderizarControles === 'function') {
     const pagRes = window.OlymposPagination.renderizarControles({

@@ -60,6 +60,13 @@
 
             <div id="paneComunidadeEscolas" role="tabpanel" aria-labelledby="tabComunidadeEscolas" style="display:grid;gap:0.85rem;">
               <div id="comunidadeMapaOuter" class="f20-map-wrap">
+                <details class="ol-school-legend-box" open>
+                  <summary>Legenda do mapa</summary>
+                  <div id="comunidadeMapaLegenda"></div>
+                </details>
+                <p id="comunidadeMapaAvisoCamada" class="ol-map-tile-warning hidden" role="status">
+                  Camada do mapa indisponível no momento. A busca e a lista abaixo continuam funcionando normalmente.
+                </p>
                 <div id="comunidadeMapaCanvas" class="f20-map-canvas" aria-label="Mapa das unidades escolares homologadas"></div>
               </div>
               <p id="comunidadeMapaFallback" class="f20-empty-box hidden" role="status">Mapa indisponível no momento. Consulte todas as unidades homologadas na lista abaixo.</p>

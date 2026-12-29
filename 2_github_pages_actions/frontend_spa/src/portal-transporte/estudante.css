@@ -106,10 +106,10 @@
   }
   .portal-muted { color: var(--text-secondary); line-height: 1.5; }
   .portal-field :is(input:not([type=checkbox],[type=radio]),select,textarea) {
-    background-color: var(--hub-card);
-    border-color: var(--hub-line);
+    background-color: var(--ol-field-bg);
+    border-color: var(--ol-border-strong);
     border-radius: var(--ol-r-md);
-    color: var(--text-primary);
+    color: var(--ol-ink);
     min-width: 0;
     min-height: 44px;
     font: 500 .95rem/1.4 var(--ol-font-sans);
@@ -137,8 +137,12 @@
   }
   .btn-portal-primary, .portal-pill-tab.active, .portal-login-tab.active {
     color: var(--hub-on-cta);
-    border-color: var(--hub-cta);
+    border-color: transparent;
     background: var(--hub-cta);
+  }
+  :root[data-theme="dark"]:not([data-contrast="high"]) .btn-portal-primary:hover:not(:disabled) {
+    background: var(--ol-primary-hover);
+    border-color: var(--ol-border-strong);
   }
   :is(.btn-portal,.portal-home-link-btn,.portal-login-tab,.portal-pill-tab):hover:not(:disabled) {
     border-color: var(--hub-link);
@@ -366,4 +370,20 @@ html.portal-trocando-tema *::before,
 html.portal-trocando-tema *::after { transition: none !important; }
 html[data-theme] :is(.portal-nav-link, .portal-nav-link *, .btn-portal, .theme-btn) {
   transition-property: transform, box-shadow, border-color !important;
+}
+
+@media (forced-colors: active) {
+  :is(.portal-card, .portal-subbox, .portal-header, .portal-nav, .btn-portal-primary, .btn-portal-secondary, .portal-field :is(input, select, textarea), .carteira-card, .veredito-card, .portal-alert, [role="alert"]) {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
+  }
+  :is(.portal-nav-link.active, .portal-pill-tab.active, .portal-login-tab.active, .stepper-item[aria-current="step"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    border-color: Highlight;
+  }
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }

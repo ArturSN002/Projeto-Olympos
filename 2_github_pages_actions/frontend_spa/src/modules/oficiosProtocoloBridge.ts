@@ -534,6 +534,20 @@ function bindEvents(root: HTMLElement): void {
       return;
     }
 
+    if (target.closest('#btnToggleFormProtocoloEntrada')) {
+      const wrap = document.getElementById('protEntFormWrap');
+      const btnToggle = document.getElementById('btnToggleFormProtocoloEntrada');
+      if (!wrap || !btnToggle) return;
+      const hiddenNow = wrap.classList.toggle('hidden');
+      const expanded = !hiddenNow;
+      btnToggle.setAttribute('aria-expanded', String(expanded));
+      btnToggle.textContent = expanded ? 'Ocultar formulário' : 'Novo protocolo';
+      if (expanded) {
+        (document.getElementById('protEntNumeroInput') as HTMLInputElement | null)?.focus();
+      }
+      return;
+    }
+
     if (target.closest('#btnAtualizarProtocolosEntrada')) {
       void carregarProtocolosEntrada();
       return;
@@ -595,44 +609,52 @@ export async function mountOficiosProtocolosBridge(): Promise<void> {
     <div class="prot-ent-shell">
       <div class="card-header-row">
         <div>
-          <h2 class="card-title">Protocolos Recebidos ↔ Chamados (1:N)</h2>
-          <p class="card-subtitle">
-            Cadastre um ofício recebido envolvendo uma ou mais escolas (por código INEP) para acompanhar cada atendimento e montar a minuta de resposta em rascunho.
+          <h2 class="section-title">Protocolos recebidos</h2>
+          <p class="section-desc">
+            Vincule um ofício recebido a uma ou mais escolas (INEP) para acompanhar cada chamado e montar a minuta de resposta em rascunho.
           </p>
         </div>
-        <button type="button" id="btnAtualizarProtocolosEntrada" class="btn btn-secondary btn-sm">
-          Atualizar Protocolos
-        </button>
+        <div class="prot-ent-head-actions">
+          ${
+            podeCriar
+              ? '<button type="button" id="btnToggleFormProtocoloEntrada" class="btn btn-primary btn-sm" aria-expanded="false" aria-controls="protEntFormWrap">Novo protocolo</button>'
+              : ''
+          }
+          <button type="button" id="btnAtualizarProtocolosEntrada" class="btn btn-secondary btn-sm">
+            Atualizar
+          </button>
+        </div>
       </div>
 
       ${
         podeCriar
           ? `
+      <div id="protEntFormWrap" class="prot-ent-form-wrap hidden">
       <form id="formProtocoloEntrada" class="prot-ent-form" novalidate>
         <div class="prot-ent-grid">
-          <div class="form-group">
-            <label for="protEntNumeroInput" class="form-label">Nº Protocolo de Entrada *</label>
-            <input type="text" id="protEntNumeroInput" class="form-control" placeholder="Ex: PROT-2026-041" required />
+          <div class="field-group">
+            <label for="protEntNumeroInput">Nº Protocolo de Entrada *</label>
+            <input type="text" id="protEntNumeroInput" class="input-clean" placeholder="Ex: PROT-2026-041" required />
           </div>
-          <div class="form-group">
-            <label for="protEntOficioOrigemInput" class="form-label">Ofício de Origem *</label>
-            <input type="text" id="protEntOficioOrigemInput" class="form-control" placeholder="Ex: Ofício nº 142/2026 - MP/RN" required />
+          <div class="field-group">
+            <label for="protEntOficioOrigemInput">Ofício de Origem *</label>
+            <input type="text" id="protEntOficioOrigemInput" class="input-clean" placeholder="Ex: Ofício nº 142/2026 - MP/RN" required />
           </div>
-          <div class="form-group">
-            <label for="protEntOrgaoInput" class="form-label">Órgão Remetente *</label>
-            <input type="text" id="protEntOrgaoInput" class="form-control" placeholder="Ex: Ministério Público / TCE / Câmara" required />
+          <div class="field-group">
+            <label for="protEntOrgaoInput">Órgão Remetente *</label>
+            <input type="text" id="protEntOrgaoInput" class="input-clean" placeholder="Ex: Ministério Público / TCE / Câmara" required />
           </div>
-          <div class="form-group">
-            <label for="protEntDataInput" class="form-label">Data de Recebimento</label>
-            <input type="date" id="protEntDataInput" class="form-control" value="${escapeHtml(getTodayIso())}" />
+          <div class="field-group">
+            <label for="protEntDataInput">Data de Recebimento</label>
+            <input type="date" id="protEntDataInput" class="input-clean" value="${escapeHtml(getTodayIso())}" />
           </div>
-          <div class="form-group">
-            <label for="protEntSetorSelect" class="form-label">Setor de Destino *</label>
-            <select id="protEntSetorSelect" class="form-control">${setoresOpts}</select>
+          <div class="field-group">
+            <label for="protEntSetorSelect">Setor de Destino *</label>
+            <select id="protEntSetorSelect" class="input-clean">${setoresOpts}</select>
           </div>
-          <div class="form-group">
-            <label for="protEntCategoriaSelect" class="form-label">Categoria Operacional *</label>
-            <select id="protEntCategoriaSelect" class="form-control">
+          <div class="field-group">
+            <label for="protEntCategoriaSelect">Categoria Operacional *</label>
+            <select id="protEntCategoriaSelect" class="input-clean">
               <option value="MANUTENCAO_ESCOLAR" selected>Manutenção Escolar</option>
               <option value="GERAL">Geral</option>
               <option value="PRAZO_NORMATIVO">Prazo Normativo</option>
@@ -642,22 +664,22 @@ export async function mountOficiosProtocolosBridge(): Promise<void> {
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="protEntAssuntoInput" class="form-label">Assunto / Demanda *</label>
-          <input type="text" id="protEntAssuntoInput" class="form-control" placeholder="Ex: Vistoria elétrica e cobertura em duas unidades escolares" required />
+        <div class="field-group">
+          <label for="protEntAssuntoInput">Assunto / Demanda *</label>
+          <input type="text" id="protEntAssuntoInput" class="input-clean" placeholder="Ex: Vistoria elétrica e cobertura em duas unidades escolares" required />
         </div>
 
-        <div class="form-group">
-          <label for="protEntResumoInput" class="form-label">Resumo da Demanda</label>
-          <textarea id="protEntResumoInput" class="form-control" rows="2" placeholder="Síntese opcional para instrução inicial dos chamados vinculados..."></textarea>
+        <div class="field-group">
+          <label for="protEntResumoInput">Resumo da Demanda</label>
+          <textarea id="protEntResumoInput" class="input-clean" rows="2" placeholder="Síntese opcional para instrução inicial dos chamados vinculados..."></textarea>
         </div>
 
         <div class="prot-ent-school-picker">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-            <label for="protEntEscolaBusca" class="form-label" style="margin:0;">Unidades Escolares Envolvidas (INEP válido) *</label>
+            <label for="protEntEscolaBusca" style="margin:0; font-size:0.845rem; font-weight:600; color:var(--ol-ink);">Unidades Escolares Envolvidas (INEP válido) *</label>
             <span id="protEntSelectedCount" class="badge badge-neutral">0 escola(s) selecionada(s)</span>
           </div>
-          <input type="search" id="protEntEscolaBusca" class="form-control" placeholder="Buscar escola por nome, INEP de 8 dígitos ou bairro..." autocomplete="off" />
+          <input type="search" id="protEntEscolaBusca" class="input-clean" placeholder="Buscar escola por nome, INEP de 8 dígitos ou bairro..." autocomplete="off" />
           <div id="protEntSelectedTags" class="prot-ent-selected-tags"></div>
           <div id="protEntSchoolList" class="prot-ent-school-list"></div>
           <div class="text-muted" style="font-size: 0.74rem;">
@@ -673,6 +695,7 @@ export async function mountOficiosProtocolosBridge(): Promise<void> {
           </button>
         </div>
       </form>
+      </div>
       `
           : '<div class="ficha360-conciliation-alert">Seu perfil está em modo somente-leitura para abertura de protocolos vinculados.</div>'
       }

@@ -39,19 +39,39 @@ export interface RadarMetaExtraida {
 }
 
 const PERSONA_LABELS: Record<string, string> = {
-  nike: 'Niké (PSS/Editais)',
-  temis: 'Têmis (Jurídico)',
-  hera: 'Hera (RH/Permutas)',
-  apolo: 'Apolo (Atos/Portarias)',
-  demeter: 'Deméter (PNAE/Contratos)',
-  helio: 'Hélio (FEMURN)'
+  nike: 'Editais e PSS',
+  temis: 'Jurídico',
+  hera: 'RH e Permutas',
+  apolo: 'Atos e Portarias',
+  demeter: 'PNAE e Contratos',
+  helio: 'Diário FEMURN'
 };
+
+function usuarioAutenticadoDiario(): boolean {
+  const sess = window.OlymposApp?.getSession?.();
+  return Boolean(sess && sess.perfil);
+}
 
 let nerLookupByCodigo = new Map<string, RadarConteudoNer>();
 let nerLookupByTitulo = new Map<string, RadarConteudoNer>();
 let cacheLoadedAt = 0;
 let tableObserver: MutationObserver | null = null;
 let enrichingInProgress = false;
+let authCleanupBoundRadar = false;
+
+function garantirLimpezaAuthRadar(): void {
+  if (authCleanupBoundRadar || typeof window === 'undefined') return;
+  authCleanupBoundRadar = true;
+  window.addEventListener('olympos:auth-changed', () => {
+    if (!usuarioAutenticadoDiario()) {
+      nerLookupByCodigo.clear();
+      nerLookupByTitulo.clear();
+      cacheLoadedAt = 0;
+      const root = document.getElementById('page-diario-oficial') || document;
+      root.querySelectorAll('[data-radar-enriched="1"]').forEach((el) => el.remove());
+    }
+  });
+}
 
 function esc(v: unknown): string {
   if (v === null || v === undefined) return '';
@@ -120,12 +140,13 @@ export function extrairRadarMeta(conteudoNer: unknown): RadarMetaExtraida {
 }
 
 export function formatarBadgesRadarHtml(conteudoNer: unknown): string {
+  if (!usuarioAutenticadoDiario()) return '';
   const meta = extrairRadarMeta(conteudoNer);
   const badges: string[] = [];
 
   if (meta.personaLabel) {
     badges.push(
-      `<span class="radar-badge radar-badge-persona" title="Persona roteada pelo Radar FEMURN">Persona: ${esc(meta.personaLabel)}</span>`
+      `<span class="radar-badge radar-badge-persona" title="Área temática identificada">Área: ${esc(meta.personaLabel)}</span>`
     );
   }
 
@@ -226,6 +247,10 @@ function findNerForElement(el: HTMLElement): RadarConteudoNer | null {
 }
 
 function applyBadgesToDom(container: ParentNode): void {
+  if (!usuarioAutenticadoDiario()) {
+    container.querySelectorAll('[data-radar-enriched="1"]').forEach((el) => el.remove());
+    return;
+  }
   const rows = container.querySelectorAll<HTMLElement>('#prometheusTableBody tr, [data-radar-ner], .diario-card');
   rows.forEach((row) => {
     // Ignora linhas de loading/empty state
@@ -266,7 +291,12 @@ function ensureTableObserver(): void {
 
 export async function enriquecerCardsDiarioComRadar(container?: ParentNode | null): Promise<void> {
   if (typeof document === 'undefined') return;
+  garantirLimpezaAuthRadar();
   const root = container || document.getElementById('page-diario-oficial') || document;
+  if (!usuarioAutenticadoDiario()) {
+    root.querySelectorAll('[data-radar-enriched="1"]').forEach((el) => el.remove());
+    return;
+  }
   await ensureNerCache();
   enrichingInProgress = true;
   try {
@@ -278,6 +308,7 @@ export async function enriquecerCardsDiarioComRadar(container?: ParentNode | nul
 }
 
 if (typeof window !== 'undefined') {
+  garantirLimpezaAuthRadar();
   (window as any).OlymposDiarioRadar = {
     enriquecerCardsDiarioComRadar,
     formatarBadgesRadarHtml,

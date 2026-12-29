@@ -44,7 +44,7 @@ pre,
 
 body.hub-module :is(.editorial-hero, .app-main),
 body[data-active-page="visao-geral"] :is(.editorial-hero, .app-main) {
-  width: min(var(--ol-content-max, 1280px), 100% - 2 * clamp(14px, 2.5vw, 32px));
+  width: var(--hub-width);
   max-width: none;
   margin-inline: auto;
   padding-inline: 0 !important;
@@ -175,11 +175,15 @@ body[data-active-page="visao-geral"] .app-main {
 .btn-primary {
   background: var(--ol-primary);
   color: var(--ol-on-primary);
-  border-color: transparent;
+  border: 1px solid transparent;
 }
 
 .btn-primary:hover {
   background: var(--ol-primary-hover);
+}
+
+html[data-theme="dark"]:not([data-contrast="high"]) .btn-primary:hover {
+  border-color: var(--ol-border-strong);
 }
 
 .btn-secondary {
@@ -209,9 +213,27 @@ select.input-clean,
 textarea.form-input,
 .ts-control {
   border-radius: var(--ol-r-md);
-  border-color: var(--ol-border);
+  background-color: var(--ol-field-bg);
+  border: 1px solid var(--ol-border-strong);
+  color: var(--ol-ink);
   font-family: var(--ol-font-sans);
   box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  :is(.surface-card, .stat-card, .btn-primary, .btn-secondary, .input-clean, .form-input, select.input-clean, textarea.form-input, .olympos-native-dialog .modal-card, .pill-badge, .badge-status, .f14-status-badge, .f18-badge, .f19-badge, [role="alert"]) {
+    border: 1px solid CanvasText;
+    forced-color-adjust: auto;
+  }
+  :is(.ol-tab-btn[aria-selected="true"], .subnav-tab.active, .transp-tab-btn.active, .nav-link.active, .dropdown-item[aria-current="page"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    border-color: Highlight;
+  }
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 .input-clean:focus,

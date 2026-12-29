@@ -109,6 +109,7 @@ async function atualizarPainelSegurancaMfaSessoes(): Promise<void> {
 }
 
 let oraculoLoadPromise: Promise<void> | null = null;
+let buscaLoadPromise: Promise<void> | null = null;
 let auditoriaLoadPromise: Promise<void> | null = null;
 let rbacLoadPromise: Promise<void> | null = null;
 let iaGovLoadPromise: Promise<void> | null = null;
@@ -224,6 +225,54 @@ async function mountOraculoEmAjustes(): Promise<void> {
   }
 }
 
+async function mountBuscaEmAjustes(): Promise<void> {
+  const host = document.getElementById('configBuscaHost');
+  if (!host) return;
+
+  if (host.dataset.buscaMounted === '1') {
+    const mountedSection = host.querySelector<HTMLElement>('#page-busca');
+    if (mountedSection) {
+      mountedSection.classList.remove('hidden');
+      mountedSection.classList.add('active');
+    }
+    await import('./buscaView').then((mod) => mod.init());
+    return;
+  }
+
+  if (buscaLoadPromise) return buscaLoadPromise;
+
+  buscaLoadPromise = (async () => {
+    const [routeMod, viewMod] = await Promise.all([import('./busca'), import('./buscaView')]);
+    const standalone = document.getElementById('page-busca');
+    if (standalone && !host.contains(standalone)) {
+      standalone.remove();
+    }
+
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(routeMod.htmlTemplate || '').trim();
+    const section = tpl.content.querySelector<HTMLElement>('#page-busca');
+    if (section) {
+      section.classList.remove('hidden');
+      section.classList.add('active');
+      host.replaceChildren(section);
+    } else {
+      host.innerHTML = tpl.innerHTML;
+    }
+    host.dataset.buscaMounted = '1';
+
+    viewMod.init();
+    if (window.OlymposIcons && typeof window.OlymposIcons.hydrateAll === 'function') {
+      window.OlymposIcons.hydrateAll();
+    }
+  })();
+
+  try {
+    await buscaLoadPromise;
+  } finally {
+    buscaLoadPromise = null;
+  }
+}
+
 async function mountAuditoriaEmAjustes(): Promise<void> {
   const host = document.getElementById('configAuditoriaHost');
   if (!host) return;
@@ -265,6 +314,9 @@ async function mountAuditoriaEmAjustes(): Promise<void> {
 if (typeof window !== 'undefined') {
   (window as any).OlymposConfigOraculoMount = () => {
     void mountOraculoEmAjustes();
+  };
+  (window as any).OlymposConfigBuscaMount = () => {
+    void mountBuscaEmAjustes();
   };
   (window as any).OlymposConfigAuditoriaMount = () => {
     void mountAuditoriaEmAjustes();
@@ -402,6 +454,7 @@ export async function mount(): Promise<void> {
   if (!authListenerBound && typeof window !== 'undefined') {
     authListenerBound = true;
     window.addEventListener('olympos:auth-changed', () => {
+      window.OlymposViews?.busca?.limparEstado?.();
       atualizarPainelSegurancaMfaSessoes();
       reavaliarConsoleAtendimentoRef?.();
 
@@ -409,4 +462,5 @@ export async function mount(): Promise<void> {
       window.OlymposViews?.configuracoes?.revalidarSubtabAtiva?.();
     });
   }
+  window.OlymposViews?.configuracoes?.revalidarSubtabAtiva?.();
 }

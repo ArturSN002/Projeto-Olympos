@@ -48,8 +48,8 @@ export interface VitrineEscolaPublica {
   bairro_distrito: string | null;
   polo_territorial: string | null;
   endereco: string | null;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   turnos: string[];
   etapas_ofertadas: string[];
   horario_atendimento_secretaria: string | null;
@@ -123,8 +123,8 @@ function validarEscola(raw: unknown): VitrineEscolaPublica | null {
   const r = raw as Record<string, unknown>;
   if (typeof r.inep !== 'string' || !INEP_REGEX.test(r.inep)) return null;
   if (typeof r.nome !== 'string' || !r.nome.trim()) return null;
-  if (typeof r.latitude !== 'number' || !Number.isFinite(r.latitude)) return null;
-  if (typeof r.longitude !== 'number' || !Number.isFinite(r.longitude)) return null;
+  if (r.latitude !== null && (typeof r.latitude !== 'number' || !Number.isFinite(r.latitude))) return null;
+  if (r.longitude !== null && (typeof r.longitude !== 'number' || !Number.isFinite(r.longitude))) return null;
   if (!isStringArray(r.turnos) || !isStringArray(r.etapas_ofertadas)) return null;
   if (
     !isNullableString(r.categoria) ||

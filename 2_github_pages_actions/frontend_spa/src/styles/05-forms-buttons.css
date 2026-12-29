@@ -476,9 +476,9 @@ html.light-theme .badge-blue {
 }
 
 .pill-rede-estadual {
-  background: rgba(37, 99, 235, 0.12);
-  color: #1D4ED8;
-  border: 1px solid rgba(37, 99, 235, 0.30);
+  background: var(--ol-primary-soft);
+  color: var(--ol-link);
+  border: 1px solid var(--ol-primary-border);
 }
 
 .pill-rede-federal {
@@ -586,9 +586,9 @@ html[data-contrast="high"] :is(.pill-badge, .badge, .pill-rede, .pill-segmento-m
 }
 
 .checkbox-pill:has(input[type="checkbox"]:checked) {
-  background: rgba(37, 99, 235, 0.1);
-  border-color: #2563eb;
-  color: #2563eb;
+  background: var(--ol-primary-soft);
+  border-color: var(--ol-primary-border);
+  color: var(--ol-link);
   font-weight: 600;
 }
 

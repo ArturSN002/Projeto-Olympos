@@ -181,31 +181,13 @@
                 <span id="escolasCoordLiveDisplay" class="ol-map-coords" data-requires-auth="true" data-access-roles="MODERADOR,ADMIN_GABINETE">
                   Clique no mapa para capturar latitude e longitude
                 </span>
-                <details class="hub-map-key"><summary>Legenda do mapa</summary>
-                <div class="ol-map-legend-row">
-                  <span class="ol-map-legend-label">Legenda das Cores:</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--mun-urb"></span> Mun. Urbana</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--mun-rur"></span> Mun. Rural</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--est-urb"></span> Est. Urbana</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--est-rur"></span> Est. Rural</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--fed-urb"></span> Fed. Urbana</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--fed-rur"></span> Fed. Rural</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--priv-urb"></span> Priv. Urbana</span>
-                  <span class="ol-map-legend-item"><span class="ol-map-dot ol-map-dot--priv-rur"></span> Priv. Rural</span>
-                </div>
-                <div class="ol-map-legend-icons">
-                  <span class="ol-map-legend-label">Ícones por Categoria &amp; Combinação:</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolCei"></span> CEI (Creche)</span>
-                  <span><span class="svg-icon-inline" data-icon="school"></span> Escola / Fund. I–II</span>
-                  <span><span class="svg-icon-inline" data-icon="graduationCap"></span> Ensino Médio</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolTecnico"></span> Técnico / IFRN</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolEspecial"></span> Inclusão / CEMAI</span>
-                  <span><span class="svg-icon-inline" data-icon="schoolMulti"></span> Múltiplos Segmentos</span>
-                  <span><span class="svg-icon-inline" data-icon="olymposLogo"></span> SMEB Sede</span>
-                  <span>• Borda sólida = Urbana | Borda tracejada = Rural</span>
-                </div>
+                <details class="hub-map-key" open><summary>Legenda do mapa</summary>
+                  <div id="escolasMapaLegenda"></div>
                 </details>
               </div>
+              <p id="escolasMapaAvisoCamada" class="ol-map-tile-warning hidden" role="status">
+                Camada do mapa indisponível no momento. A busca e o catálogo abaixo continuam funcionando normalmente.
+              </p>
               <div id="mapaEscolasCearaMirim" class="ol-map-canvas"></div>
             </div>
 

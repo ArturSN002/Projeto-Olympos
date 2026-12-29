@@ -71,10 +71,21 @@ export function getAvailableCommands(): CommandItem[] {
   const isAuthenticated = Boolean(session && (session.user || session.usuario || session.token));
 
   const canAccessPage = (page: string): boolean => {
-    if (app && typeof app.podeAcessarPagina === 'function') {
-      return Boolean(app.podeAcessarPagina(page));
+    try {
+      if (page === 'busca') {
+        if (!isAuthenticated) return false;
+        const ctx = rbac?.getContextoAtual?.() as Record<string, any> | undefined;
+        if (ctx && (ctx.erroPermissao || ctx.autenticado === false || ctx.ativo === false)) {
+          return false;
+        }
+      }
+      if (app && typeof app.podeAcessarPagina === 'function') {
+        return app.podeAcessarPagina(page) === true;
+      }
+      return page !== 'busca';
+    } catch {
+      return false;
     }
-    return true;
   };
 
   const hasPerm = (perm?: string): boolean => {
@@ -184,12 +195,12 @@ export function getAvailableCommands(): CommandItem[] {
     },
     {
       id: 'nav-oraculo',
-      title: 'Oráculo Semântico',
-      subtitle: 'Pesquisa vetorial em normas, atos e memórias da SMEB',
-      keywords: 'oraculo busca ia vetorial normas respostas',
+      title: 'Pesquisa (Oráculo Semântico)',
+      subtitle: 'Pesquisa em normas, atos e memórias dentro de Ajustes',
+      keywords: 'pesquisa oraculo busca ia vetorial normas respostas ajustes',
       category: 'modulos',
       page: 'oraculo',
-      run: () => navTo('oraculo'),
+      run: () => navTo('configuracoes?tab=oraculo'),
     },
     {
       id: 'nav-transporte',
@@ -301,13 +312,13 @@ export function getAvailableCommands(): CommandItem[] {
     },
     {
       id: 'nav-busca',
-      title: 'Busca Global no Acervo',
-      subtitle: 'Localizar arquivos, ofícios e portarias no Google Drive',
-      keywords: 'busca global drive arquivos documentos acervo',
+      title: 'Acervo (Busca Global)',
+      subtitle: 'Localizar arquivos, ofícios e portarias no Google Drive (Ajustes)',
+      keywords: 'busca global drive arquivos documentos acervo ajustes',
       category: 'modulos',
       page: 'busca',
       requiresAuth: true,
-      run: () => navTo('busca'),
+      run: () => navTo('configuracoes?tab=busca'),
     },
     {
       id: 'nav-kiosk',

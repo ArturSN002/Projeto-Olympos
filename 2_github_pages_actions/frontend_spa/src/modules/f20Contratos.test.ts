@@ -99,6 +99,16 @@ describe('Onda F20.1 (Ciclo 8) — Contratos da Vitrine Pública da Rede Escolar
     expect('homologado_por' in res!.calendario[0]).toBe(false);
     expect(Object.keys(res!.cardapios[0])).toHaveLength(7);
 
+    // Payload com escola sem coordenadas (latitude/longitude nulos) permanece válido com 14 campos
+    const semCoords = validarPayloadVitrinePublica({
+      ...raw,
+      escolas: [{ ...ESCOLA_A, latitude: null, longitude: null }],
+    });
+    expect(semCoords).not.toBeNull();
+    expect(Object.keys(semCoords!.escolas[0])).toHaveLength(14);
+    expect(semCoords!.escolas[0].latitude).toBeNull();
+    expect(semCoords!.escolas[0].longitude).toBeNull();
+
     // Payload com INEP inválido ou cardápio fora da lista correta é recusado
     expect(validarPayloadVitrinePublica({ ...raw, escolas: [{ ...ESCOLA_A, inep: '1000001' }] })).toBeNull();
     expect(

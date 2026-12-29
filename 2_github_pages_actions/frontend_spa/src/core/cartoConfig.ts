@@ -30,13 +30,17 @@ function getApiKey(): string {
   }
 
   if (typeof window !== 'undefined') {
-    if (typeof window.__OLYMPOS_CARTO_API_KEY__ === 'string' && window.__OLYMPOS_CARTO_API_KEY__.trim()) {
+    if (typeof window.__OLYMPOS_CARTO_API_KEY__ === 'string') {
       return window.__OLYMPOS_CARTO_API_KEY__.trim();
     }
-    if (typeof window.CARTO_API_KEY === 'string' && window.CARTO_API_KEY.trim()) {
+    if (typeof window.CARTO_API_KEY === 'string') {
       return window.CARTO_API_KEY.trim();
     }
-    if (window.OLYMPOS_CARTO_CONFIG && typeof window.OLYMPOS_CARTO_CONFIG.apiKey === 'string' && window.OLYMPOS_CARTO_CONFIG.apiKey.trim()) {
+    if (
+      window.OLYMPOS_CARTO_CONFIG &&
+      'apiKey' in window.OLYMPOS_CARTO_CONFIG &&
+      typeof window.OLYMPOS_CARTO_CONFIG.apiKey === 'string'
+    ) {
       return window.OLYMPOS_CARTO_CONFIG.apiKey.trim();
     }
   }
@@ -57,9 +61,9 @@ function setApiKey(key: string): string {
     // ignore storage errors
   }
   if (typeof window !== 'undefined' && window.OLYMPOS_CARTO_CONFIG) {
-    window.OLYMPOS_CARTO_CONFIG.apiKey = clean || CANONICAL_FALLBACK_KEY;
+    window.OLYMPOS_CARTO_CONFIG.apiKey = clean;
   }
-  return clean || CANONICAL_FALLBACK_KEY;
+  return clean;
 }
 
 function hasApiKey(): boolean {

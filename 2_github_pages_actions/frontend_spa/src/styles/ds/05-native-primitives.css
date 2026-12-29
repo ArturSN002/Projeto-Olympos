@@ -289,7 +289,7 @@ html[data-contrast="high"] .ol-stepper-step[selected] .ol-stepper-num {
   padding: 8px 12px;
   border-radius: var(--ol-r-md);
   border: 1px solid var(--ol-border-strong);
-  background: var(--ol-surface);
+  background: var(--ol-field-bg);
   color: var(--ol-ink);
   font-family: var(--ol-font-sans);
   font-size: 0.875rem;

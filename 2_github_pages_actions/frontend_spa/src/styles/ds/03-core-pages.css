@@ -267,7 +267,7 @@ html[data-contrast="high"] body[data-active-page="visao-geral"] .editorial-hero 
 }
 
 #page-chamados :is(#chamadosBuscaInput, #chamadosSetorSelect) {
-  background-color: var(--ol-surface);
+  background-color: var(--ol-field-bg);
   border: 1px solid var(--ol-border-strong);
   border-radius: var(--ol-r-md);
 }
@@ -335,9 +335,10 @@ html[data-contrast="high"] #page-chamados .filter-pill.active {
   }
 
   #page-oficios .field-group :is(.input-clean, select, textarea) {
-    background-color: var(--ol-surface);
+    background-color: var(--ol-field-bg);
     border: 1px solid var(--ol-border-strong);
     border-radius: var(--ol-r-md);
+    color: var(--ol-ink);
   }
 
   #oficioCorpoInput {
@@ -427,7 +428,7 @@ html[data-contrast="high"] #page-chamados .filter-pill.active {
   }
 
   #page-diario-oficial .diario-controls-toolbar :is(.input-clean, .ts-control) {
-    background-color: var(--ol-surface);
+    background-color: var(--ol-field-bg);
     border: 1px solid var(--ol-border-strong);
     border-radius: var(--ol-r-md);
   }
@@ -534,7 +535,7 @@ html[data-contrast="high"] #page-chamados .filter-pill.active {
 }
 
 #page-escolas .escolas-filter-toolbar :is(.input-clean, .ts-control) {
-  background-color: var(--ol-surface);
+  background-color: var(--ol-field-bg);
   border-color: var(--ol-border-strong);
   border-radius: var(--ol-r-md);
 }
@@ -637,6 +638,27 @@ html[data-contrast="high"] #page-chamados .filter-pill.active {
   width: 100%;
   position: relative;
   z-index: 1;
+}
+
+#tabelaEscolasBody tr.is-selected td {
+  background: var(--ol-primary-soft, #E5EDFF);
+  box-shadow: inset 0 1px 0 var(--ol-link, #1D4ED8), inset 0 -1px 0 var(--ol-link, #1D4ED8);
+}
+
+#tabelaEscolasBody tr.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--ol-link, #1D4ED8), inset 0 1px 0 var(--ol-link, #1D4ED8), inset 0 -1px 0 var(--ol-link, #1D4ED8);
+}
+
+#page-escolas .hub-map-key {
+  width: 100%;
+  padding-top: 4px;
+}
+
+#page-escolas .hub-map-key > summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ol-ink, #181D27);
 }
 
 .col-esc-rede { width: 110px; }

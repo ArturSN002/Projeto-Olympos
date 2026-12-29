@@ -14,6 +14,93 @@ let resultadosCache: BuscaItem[] = [];
 let sortModeBusca = 'data_desc';
 let paginaAtual = 1;
 const ITENS_POR_PAGINA = 15;
+let buscaRequestSeq = 0;
+let authCleanupBound = false;
+
+function getCurrentSessionKey(): string {
+  const sess = window.OlymposApp?.getSession?.();
+  if (!sess) return '';
+  const uid = String(sess.user?.id || sess.profile?.id || sess.id || sess.email || sess.usuario || '');
+  const role = String(sess.perfil?.id || sess.profile?.role || '').toUpperCase();
+  return uid || role ? `${uid}:${role}` : '';
+}
+
+function podeConsultarAcervoFailClosed(): boolean {
+  const sess = window.OlymposApp?.getSession?.();
+  const role = String(sess?.perfil?.id || sess?.profile?.role || '').toUpperCase();
+  if (!sess || !(sess.perfil || sess.user || sess.token) || !role || role === 'VISITANTE') {
+    return false;
+  }
+  try {
+    const ctx = window.OlymposRbac?.getContextoAtual?.() as Record<string, any> | undefined;
+    if (ctx && (ctx.erroPermissao || ctx.autenticado === false || ctx.ativo === false)) {
+      return false;
+    }
+    if (typeof window.OlymposApp?.podeAcessarPagina !== 'function') return false;
+    return window.OlymposApp.podeAcessarPagina('busca') === true;
+  } catch {
+    return false;
+  }
+}
+
+export function limparEstado(motivoBloqueio?: string): void {
+  buscaRequestSeq += 1;
+  resultadosCache = [];
+  paginaAtual = 1;
+  sortModeBusca = 'data_desc';
+
+  const inEl = document.getElementById('pageBuscaInput') as HTMLInputElement | null;
+  if (inEl) inEl.value = '';
+  const anoEl = document.getElementById('pageBuscaAnoSelect') as HTMLSelectElement | null;
+  if (anoEl) anoEl.value = 'TODOS';
+  const sortEl = document.getElementById('pageBuscaSortSelect') as HTMLSelectElement | null;
+  if (sortEl) sortEl.value = 'data_desc';
+  const btn = document.getElementById('pageBuscaExecBtn') as HTMLButtonElement | null;
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Pesquisar';
+  }
+  const statusMsg = document.getElementById('pageBuscaStatusMsg');
+  if (statusMsg) {
+    statusMsg.textContent =
+      motivoBloqueio || 'Digite um termo ou selecione um filtro rápido para pesquisar nas pastas oficiais.';
+  }
+  const tbody = document.getElementById('pageBuscaTableBody');
+  if (tbody) {
+    const msg = motivoBloqueio
+      ? window.OlymposApp.escapeHtml(motivoBloqueio)
+      : 'Nenhuma pesquisa executada nesta sessão.';
+    tbody.innerHTML = `<tr><td colspan="5" class="text-muted text-center ol-table-empty-cell">${msg}</td></tr>`;
+  }
+  ocultarPaginacao();
+
+  try {
+    const rawFilters = localStorage.getItem('olympos_filters_v1');
+    if (rawFilters) {
+      const parsed = JSON.parse(rawFilters);
+      if (parsed && typeof parsed === 'object' && 'busca' in parsed) {
+        delete parsed.busca;
+        localStorage.setItem('olympos_filters_v1', JSON.stringify(parsed));
+      }
+    }
+  } catch {
+    // ignora erro de storage
+  }
+  try {
+    const rawRecents = localStorage.getItem('olympos_cmdk_recent');
+    if (rawRecents) {
+      const parsed = JSON.parse(rawRecents);
+      if (Array.isArray(parsed)) {
+        localStorage.setItem(
+          'olympos_cmdk_recent',
+          JSON.stringify(parsed.filter((id) => id !== 'nav-busca'))
+        );
+      }
+    }
+  } catch {
+    // ignora erro de storage
+  }
+}
 
 function ocultarPaginacao(): void {
   const bar = document.getElementById('buscaPaginacaoBar');
@@ -137,6 +224,12 @@ function renderizarResultados(): void {
 }
 
 export function executarBusca(): void {
+  if (!podeConsultarAcervoFailClosed()) {
+    limparEstado('Acesso ao Acervo indisponível para esta sessão.');
+    window.OlymposApp?.showToast?.('Acesso ao Acervo indisponível para o seu perfil atual.', true);
+    return;
+  }
+
   const inEl = document.getElementById('pageBuscaInput') as HTMLInputElement | null;
   const anoEl = document.getElementById('pageBuscaAnoSelect') as HTMLSelectElement | null;
   const btn = document.getElementById('pageBuscaExecBtn') as HTMLButtonElement | null;
@@ -151,6 +244,8 @@ export function executarBusca(): void {
     return;
   }
 
+  const reqSeq = ++buscaRequestSeq;
+  const sessionKey = getCurrentSessionKey();
   paginaAtual = 1;
   resultadosCache = [];
   ocultarPaginacao();
@@ -170,9 +265,16 @@ export function executarBusca(): void {
     'pesquisarAcervoGlobalMultiAno',
     { termo, filtroAno: ano },
     (res: any) => {
+      if (
+        reqSeq !== buscaRequestSeq ||
+        !podeConsultarAcervoFailClosed() ||
+        getCurrentSessionKey() !== sessionKey
+      ) {
+        return;
+      }
       if (btn) {
         btn.disabled = false;
-        btn.textContent = 'Pesquisar Acervo';
+        btn.textContent = 'Pesquisar';
       }
       const elapsed = Math.round(performance.now() - t0);
 
@@ -192,9 +294,16 @@ export function executarBusca(): void {
       renderizarResultados();
     },
     (err: any) => {
+      if (
+        reqSeq !== buscaRequestSeq ||
+        !podeConsultarAcervoFailClosed() ||
+        getCurrentSessionKey() !== sessionKey
+      ) {
+        return;
+      }
       if (btn) {
         btn.disabled = false;
-        btn.textContent = 'Pesquisar Acervo';
+        btn.textContent = 'Pesquisar';
       }
       ocultarPaginacao();
       if (tbody) {
@@ -269,12 +378,19 @@ function bindEvents(): void {
 }
 
 export function init(): void {
+  if (!authCleanupBound && typeof window !== 'undefined') {
+    authCleanupBound = true;
+    window.addEventListener('olympos:auth-changed', () => {
+      limparEstado();
+    });
+  }
   bindEvents();
 }
 
 export const buscaView = {
   init,
-  dispararComTermo
+  dispararComTermo,
+  limparEstado
 };
 
 if (typeof window !== 'undefined') {

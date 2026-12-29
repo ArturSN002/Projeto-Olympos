@@ -4,6 +4,7 @@
 
 import {
   escPss,
+  formatarCriterioPss,
   getSupabaseClientPss,
   notifyPss,
   type PssEdital,
@@ -121,23 +122,31 @@ export function renderGradeNotasPanel(
       return;
     }
 
-    const nomes: Record<string, string> = { TITULACAO: 'Titulação', EXPERIENCIA_GESTÃO: 'Experiência em gestão',
-      EXPERIENCIA_GESTAO: 'Experiência em gestão', CNH_D_VALIDA: 'CNH categoria D válida' };
-    const rotulo = (valor: string) => nomes[valor] || valor.replace(/^CRITERIO_0?(\d+)$/, 'Critério $1').replace(/_/g, ' ');
+    const rotulo = (valor: string) => formatarCriterioPss(valor);
     const headCols = crits.map((c) => `<th>${escPss(rotulo(c.rotulo || c.codigo))}<br><small>Máx ${c.nota_maxima}</small></th>`).join('');
     const rowsHtml = inscs.map((i) => {
       let total = 0;
+      let avaliados = 0;
       const inputsHtml = crits.map((c) => {
-        const val = notaIndex.get(`${i.id}:${c.id}`) ?? 0;
-        total += val;
-        return `<td><input type="number" step="0.5" min="0" max="${c.nota_maxima}" class="pss-grade-input" data-insc-id="${escPss(i.id)}" data-crit-id="${escPss(c.id)}" data-max="${c.nota_maxima}" value="${val}" /></td>`;
+        const key = `${i.id}:${c.id}`;
+        const hasVal = notaIndex.has(key);
+        const val = hasVal ? notaIndex.get(key)! : null;
+        if (hasVal && val !== null) {
+          total += val;
+          avaliados += 1;
+        }
+        return `<td><input type="number" step="0.5" min="0" max="${c.nota_maxima}" class="pss-grade-input${hasVal ? '' : ' is-unassessed'}" data-insc-id="${escPss(i.id)}" data-crit-id="${escPss(c.id)}" data-max="${c.nota_maxima}" value="${hasVal ? val : ''}" placeholder="—" aria-label="${escPss(rotulo(c.rotulo || c.codigo))} de ${escPss(i.pss_candidatos?.nome_completo || i.numero_inscricao)}" /></td>`;
       }).join('');
+      const totalLabel = avaliados > 0 ? total.toFixed(2) : '—';
+      const sitBadge = avaliados > 0
+        ? `<span class="pill-badge pss-badge-ativa" data-pss-sit="${escPss(i.id)}">Avaliado</span>`
+        : `<span class="pill-badge" data-pss-sit="${escPss(i.id)}">Pendente</span>`;
       return (
         `<tr>` +
           `<td>${escPss(i.numero_inscricao)}</td>` +
-          `<td>${escPss(i.pss_candidatos?.nome_completo || '--')}</td>` +
+          `<td>${escPss(i.pss_candidatos?.nome_completo || '--')}<br>${sitBadge}</td>` +
           inputsHtml +
-          `<td><strong data-pss-total="${escPss(i.id)}">${total.toFixed(2)}</strong></td>` +
+          `<td><strong data-pss-total="${escPss(i.id)}">${totalLabel}</strong></td>` +
         '</tr>'
       );
     }).join('');
@@ -147,37 +156,67 @@ export function renderGradeNotasPanel(
         `<h3 style="margin:0;">Grade Web — ${escPss(seg?.cargo_nome || 'Geral')} (${inscs.length} candidato(s))</h3>` +
         '<button type="button" id="btnPssSalvarTodasNotas" class="btn btn-primary btn-sm">Salvar Notas Lançadas</button>' +
       '</div>' +
+      '<p class="section-desc" style="margin:0 0 8px;">Campos vazios (<code>—</code>) indicam falta de avaliação; digite <code>0</code> para registrar nota zero.</p>' +
+      '<div id="pssGradeErrorBox" class="pss-alert-error hidden" role="alert"></div>' +
       '<div class="pss-table-scroll">' +
         `<table class="clean-table"><thead><tr><th>Inscrição</th><th>Candidato</th>${headCols}<th>Total</th></tr></thead><tbody>${rowsHtml}</tbody></table>` +
       '</div>';
 
+    const gradeErrorBox = tableHost.querySelector<HTMLElement>('#pssGradeErrorBox');
     tableHost.querySelectorAll<HTMLInputElement>('.pss-grade-input').forEach((inp) => {
       inp.addEventListener('input', () => {
         const max = Number(inp.dataset.max || 100);
-        let num = Number(inp.value || 0);
-        if (num > max) {
+        const raw = inp.value.trim();
+        let num = Number(raw);
+        if (raw !== '' && num > max) {
           num = max;
           inp.value = String(max);
+          if (gradeErrorBox) {
+            gradeErrorBox.textContent = `Valor ajustado para o teto máximo do critério (${max}).`;
+            gradeErrorBox.classList.remove('hidden');
+          }
           notifyPss(`Valor ajustado para o teto máximo do critério (${max}).`, true);
+        } else if (gradeErrorBox && !gradeErrorBox.classList.contains('hidden')) {
+          gradeErrorBox.classList.add('hidden');
+          gradeErrorBox.textContent = '';
         }
+        inp.classList.toggle('is-unassessed', raw === '');
         const inscId = inp.dataset.inscId || '';
-        const sum = Array.from(tableHost.querySelectorAll<HTMLInputElement>(`.pss-grade-input[data-insc-id="${inscId}"]`))
-          .reduce((acc, el) => acc + Math.max(0, Number(el.value || 0)), 0);
+        const peerInputs = Array.from(tableHost.querySelectorAll<HTMLInputElement>(`.pss-grade-input[data-insc-id="${inscId}"]`));
+        let sum = 0;
+        let countAval = 0;
+        for (const el of peerInputs) {
+          if (el.value.trim() !== '') {
+            sum += Math.max(0, Number(el.value));
+            countAval += 1;
+          }
+        }
         const totEl = tableHost.querySelector<HTMLElement>(`[data-pss-total="${inscId}"]`);
-        if (totEl) totEl.textContent = sum.toFixed(2);
+        if (totEl) totEl.textContent = countAval > 0 ? sum.toFixed(2) : '—';
+        const sitEl = tableHost.querySelector<HTMLElement>(`[data-pss-sit="${inscId}"]`);
+        if (sitEl) {
+          sitEl.textContent = countAval > 0 ? 'Avaliado' : 'Pendente';
+          sitEl.classList.toggle('pss-badge-ativa', countAval > 0);
+        }
       });
     });
 
     tableHost.querySelector('#btnPssSalvarTodasNotas')?.addEventListener('click', async () => {
       const client = getSupabaseClientPss();
       if (!client) return;
-      const rowsToUpsert = Array.from(tableHost.querySelectorAll<HTMLInputElement>('.pss-grade-input')).map((inp) => ({
-        inscricao_id: inp.dataset.inscId,
-        etapa_id: etapaAtiva.id,
-        criterio_id: inp.dataset.critId,
-        valor_numerico: Math.max(0, Number(inp.value || 0)),
-        status_item: 'VALIDO'
-      }));
+      const rowsToUpsert = Array.from(tableHost.querySelectorAll<HTMLInputElement>('.pss-grade-input'))
+        .filter((inp) => inp.value.trim() !== '')
+        .map((inp) => ({
+          inscricao_id: inp.dataset.inscId,
+          etapa_id: etapaAtiva.id,
+          criterio_id: inp.dataset.critId,
+          valor_numerico: Math.max(0, Number(inp.value)),
+          status_item: 'VALIDO'
+        }));
+      if (rowsToUpsert.length === 0) {
+        notifyPss('Nenhuma nota preenchida para salvar. Use 0 para registrar nota zero.', true);
+        return;
+      }
       const { error } = await client
         .from('pss_notas_lancamentos')
         .upsert(rowsToUpsert, { onConflict: 'inscricao_id,criterio_id' });

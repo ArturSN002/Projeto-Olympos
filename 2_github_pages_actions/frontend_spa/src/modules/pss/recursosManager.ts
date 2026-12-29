@@ -4,6 +4,7 @@
 
 import {
   escPss,
+  formatarRotuloPss,
   getSupabaseClientPss,
   maskCpfSafe,
   notifyPss,
@@ -69,7 +70,7 @@ export function renderRecursosManagerPanel(
             `<tr>` +
               `<td><strong>${escPss(r.protocolo)}</strong><br><small>${escPss(new Date(r.criado_em).toLocaleDateString('pt-BR'))}</small></td>` +
               `<td>${escPss(r.argumentacao_resumo)}</td>` +
-              `<td><span class="pill-badge">${escPss(r.status)}</span></td>` +
+              `<td><span class="pill-badge">${escPss(formatarRotuloPss(r.status))}</span></td>` +
               `<td>${r.nota_anterior ?? '--'} → <strong>${r.nota_revisada ?? '--'}</strong></td>` +
               '<td>' +
                 `<div style="display:flex; flex-direction:column; gap:6px; min-width:240px;">` +
@@ -92,7 +93,7 @@ export function renderRecursosManagerPanel(
   const latestSnap = snapshots[0] || null;
   const rankingPreviewHtml = !latestSnap
     ? '<p class="section-desc">Nenhum snapshot calculado. Gere o Snapshot Preliminar, Pós-Recurso ou Final Homologado.</p>'
-    : `<p class="section-desc">Último Snapshot: <strong>v${latestSnap.versao} (${escPss(latestSnap.tipo_snapshot)})</strong> • SHA-256: <code>${escPss(latestSnap.sha256_integridade.slice(0, 18))}...</code> • ${(latestSnap.dados_congelados_json || []).length} registro(s)</p>` +
+    : `<p class="section-desc">Última versão: <strong>v${latestSnap.versao} (${escPss(formatarRotuloPss(latestSnap.tipo_snapshot))})</strong> • SHA-256: <code>${escPss(latestSnap.sha256_integridade.slice(0, 18))}...</code> • ${(latestSnap.dados_congelados_json || []).length} registro(s)</p>` +
       '<div class="pss-table-scroll">' +
         '<table class="clean-table" style="font-size:0.83rem;">' +
           '<thead><tr><th>Pos.</th><th>Inscrição</th><th>Candidato</th><th>CPF (LGPD)</th><th>Cargo / Região</th><th>Nota</th><th>Situação</th></tr></thead>' +
@@ -105,7 +106,7 @@ export function renderRecursosManagerPanel(
                 `<td>${escPss(maskCpfSafe(row.cpf_mascarado))}</td>` +
                 `<td>${escPss(row.cargo_nome)} • ${escPss(row.regiao_nome || 'Município Único')}</td>` +
                 `<td><strong>${escPss(row.nota_total)}</strong></td>` +
-                `<td><span class="pill-badge">${escPss(row.situacao)}</span></td>` +
+                `<td><span class="pill-badge">${escPss(formatarRotuloPss(row.situacao))}</span></td>` +
               '</tr>'
             )).join('') +
           '</tbody>' +

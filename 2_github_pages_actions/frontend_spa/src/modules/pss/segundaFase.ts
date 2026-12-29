@@ -4,6 +4,7 @@
 
 import {
   escPss,
+  formatarCriterioPss,
   getSupabaseClientPss,
   notifyPss,
   type PssEdital,
@@ -89,10 +90,11 @@ export function renderSegundaFasePanel(
       const ag = notaAtual?.agendamento_json || {};
       const certsOk = Object.entries(i.certificacoes_validadas_json || {})
         .filter(([, ok]) => Boolean(ok))
-        .map(([k]) => k);
+        .map(([k]) => formatarCriterioPss(k));
       const certBadge = seg?.exige_certificacao
-        ? `<span class="pss-badge-cert-ok">Certs OK: ${escPss(certsOk.join(', ') || 'Validada')}</span>`
+        ? `<span class="pss-badge-cert-ok">Habilitado: ${escPss(certsOk.join(', ') || 'Validada')}</span>`
         : '<span class="section-desc">Não aplicável</span>';
+      const hasNota = notaAtual !== undefined;
 
       return (
         `<tr data-f2-row="${escPss(i.id)}">` +
@@ -103,12 +105,12 @@ export function renderSegundaFasePanel(
           '<td>' +
             `<select class="input-clean pss-f2-parecer" data-insc-id="${escPss(i.id)}">` +
               `<option value="VALIDO"${notaAtual?.status_item === 'VALIDO' ? ' selected' : ''}>Avaliado</option>` +
-              `<option value="APTO"${notaAtual?.status_item === 'APTO' ? ' selected' : ''}>APTO</option>` +
-              `<option value="INAPTO"${notaAtual?.status_item === 'INAPTO' ? ' selected' : ''}>INAPTO (Elim.)</option>` +
-              `<option value="AUSENTE"${notaAtual?.status_item === 'AUSENTE' ? ' selected' : ''}>AUSENTE (Elim.)</option>` +
+              `<option value="APTO"${notaAtual?.status_item === 'APTO' ? ' selected' : ''}>Apto</option>` +
+              `<option value="INAPTO"${notaAtual?.status_item === 'INAPTO' ? ' selected' : ''}>Inapto (elim.)</option>` +
+              `<option value="AUSENTE"${notaAtual?.status_item === 'AUSENTE' ? ' selected' : ''}>Ausente (elim.)</option>` +
             '</select>' +
           '</td>' +
-          `<td><input type="number" step="0.5" min="0" max="${critF2?.nota_maxima ?? 100}" class="pss-grade-input pss-f2-nota" data-insc-id="${escPss(i.id)}" value="${Number(notaAtual?.valor_numerico ?? 0)}" /></td>` +
+          `<td><input type="number" step="0.5" min="0" max="${critF2?.nota_maxima ?? 100}" class="pss-grade-input pss-f2-nota${hasNota ? '' : ' is-unassessed'}" data-insc-id="${escPss(i.id)}" value="${hasNota ? Number(notaAtual!.valor_numerico) : ''}" placeholder="—" /></td>` +
           `<td><button type="button" class="btn btn-primary btn-sm pss-f2-save-btn" data-insc-id="${escPss(i.id)}">Salvar</button></td>` +
         '</tr>'
       );
@@ -149,7 +151,13 @@ export function renderSegundaFasePanel(
 
         const agendaTxt = host.querySelector<HTMLInputElement>(`.pss-f2-agenda[data-insc-id="${inscId}"]`)?.value || '';
         const parecer = host.querySelector<HTMLSelectElement>(`.pss-f2-parecer[data-insc-id="${inscId}"]`)?.value || 'VALIDO';
-        const notaVal = Number(host.querySelector<HTMLInputElement>(`.pss-f2-nota[data-insc-id="${inscId}"]`)?.value || 0);
+        const notaRaw = (host.querySelector<HTMLInputElement>(`.pss-f2-nota[data-insc-id="${inscId}"]`)?.value || '').trim();
+        if (parecer !== 'AUSENTE' && notaRaw === '') {
+          notifyPss('Informe a nota (use 0 para nota zero) ou marque o candidato como Ausente.', true);
+          return;
+        }
+        const maxNota = critF2?.nota_maxima ?? 100;
+        const notaVal = Math.min(maxNota, Math.max(0, Number(notaRaw || 0)));
         const dataDef = container.querySelector<HTMLInputElement>('#pssF2DataDefault')?.value || '';
         const localDef = container.querySelector<HTMLInputElement>('#pssF2LocalDefault')?.value || '';
 

@@ -19,7 +19,8 @@
                 aria-label="Navegação interna de Ajustes"
               >
                 <button type="button" role="tab" class="ol-tab-btn is-active" aria-selected="true" tabindex="0" id="subtabBtnAjustesConexao" data-subtab="conexao">Conectividade &amp; Gateway</button>
-                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesOraculo" data-subtab="oraculo">Oráculo Semântico</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesOraculo" data-subtab="oraculo">Pesquisa</button>
+                <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesBusca" data-subtab="busca">Acervo</button>
                 <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesAparencia" data-subtab="aparencia">Aparência &amp; Tema</button>
                 <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesUsuarios" data-subtab="usuarios">Usuários &amp; Permissões</button>
                 <button type="button" role="tab" class="ol-tab-btn" aria-selected="false" tabindex="-1" id="subtabBtnAjustesPersonas" data-subtab="personas">Personas &amp; Memórias</button>
@@ -87,27 +88,28 @@
                   <div class="ol-settings-block">
                     <div class="ol-settings-row">
                       <div>
-                        <strong class="ol-settings-row-title">Controles Rápidos de Tema e Contraste</strong>
-                        <span class="ol-settings-row-desc">Alterne entre Modo Claro/Escuro e Alto Contraste WCAG 2.2 AA/AAA.</span>
+                        <strong class="ol-settings-row-title">Tema Visual</strong>
+                        <span class="ol-settings-row-desc">Alterne entre Modo Claro e Modo Escuro.</span>
                       </div>
                       <div class="ol-action-strip">
                         <button id="themeToggleBtn" type="button" class="icon-capsule-btn" title="Alternar Modo Claro / Modo Escuro" aria-label="Alternar Tema"></button>
-                        <button type="button" id="btnAltoContrasteHeader" class="icon-capsule-btn" title="Alternar Modo Alto Contraste (WCAG 2.2)" aria-label="Alternar modo alto contraste" aria-pressed="false">◐</button>
+                        <button type="button" id="btnAltoContrasteHeader" class="icon-capsule-btn" title="Reforçar limites e contraste" aria-label="Reforçar limites e contraste" aria-pressed="false">◐</button>
                       </div>
                     </div>
 
                     <div class="field-group ol-settings-field-gap">
                       <label for="configTemaSelect">Tema Visual do Sistema</label>
                       <select id="configTemaSelect" class="input-clean">
-                        <option value="light">Modo Claro — Padrão Oficial (Fundo Claro com Detalhes em Ouro)</option>
-                        <option value="dark">Modo Escuro — Conforto Noturno (Fundo Escuro com Alto Contraste)</option>
+                        <option value="light">Claro — Ardósia Editorial</option>
+                        <option value="dark">Escuro — Ardósia Editorial</option>
                       </select>
                     </div>
 
                     <div class="field-group ol-settings-field-gap">
+                      <strong class="ol-settings-row-title">Acessibilidade</strong>
                       <label class="ol-check-row">
                         <input type="checkbox" id="configAltoContrasteToggle" switch role="switch" aria-checked="false" />
-                        <span>Modo Alto Contraste (WCAG 2.2 AA / AAA — 7:1)</span>
+                        <span>Reforçar limites e contraste</span>
                       </label>
                     </div>
 
@@ -357,10 +359,17 @@
               <div id="pipelineTelemetriaPanelRoot" data-requires-auth="true"></div>
             </div>
 
-            <!-- SUB-ABA 6: ORÁCULO SEMÂNTICO -->
+            <!-- SUB-ABA 6: PESQUISA (ORÁCULO SEMÂNTICO — PÚBLICO E INTERNO) -->
             <div id="subpaneAjustesOraculo" class="subtab-pane">
               <div id="configOraculoHost">
-                <div class="output-panel">Carregando Oráculo Semântico...</div>
+                <div class="output-panel">Carregando Pesquisa...</div>
+              </div>
+            </div>
+
+            <!-- SUB-ABA 6B: ACERVO (BUSCA INTERNA — FAIL-CLOSED) -->
+            <div id="subpaneAjustesBusca" class="subtab-pane hidden" style="display: none;">
+              <div id="configBuscaHost">
+                <div class="output-panel">Carregando Acervo...</div>
               </div>
             </div>
 

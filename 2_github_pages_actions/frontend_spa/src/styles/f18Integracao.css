@@ -237,7 +237,7 @@
   box-sizing: border-box;
   border: 1px solid var(--ol-border-strong);
   border-radius: var(--ol-r-md);
-  background: var(--ol-surface);
+  background: var(--ol-field-bg);
   color: var(--ol-ink);
   font-family: var(--ol-font-sans);
   font-size: 0.9rem;

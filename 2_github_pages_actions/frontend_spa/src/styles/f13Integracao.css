@@ -227,19 +227,41 @@
   display: grid;
   gap: 14px;
   padding: 16px;
-  border-radius: 16px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-hairline);
+  border-radius: var(--ol-r-lg);
+  background: var(--ol-surface-subtle);
+  border: 1px solid var(--ol-border);
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
 
-.prot-ent-form .form-control {
+.prot-ent-form :is(.form-control, .input-clean) {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border-strong);
+  background-color: var(--ol-field-bg);
+  color: var(--ol-ink);
+  font: 400 0.9rem/1.3 var(--ol-font-sans);
   box-sizing: border-box;
+}
+
+.prot-ent-form textarea:is(.form-control, .input-clean) {
+  resize: vertical;
+}
+
+.prot-ent-form-wrap {
+  min-width: 0;
+}
+
+.prot-ent-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .prot-ent-grid {
@@ -253,9 +275,9 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
+  border-radius: var(--ol-r-md);
+  background: var(--ol-surface);
+  border: 1px solid var(--ol-border);
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -276,17 +298,17 @@
   align-items: flex-start;
   gap: 8px;
   padding: 7px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-base);
+  border-radius: var(--ol-r-md);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-field-bg);
   cursor: pointer;
   font-size: 0.8rem;
-  color: var(--text-primary);
+  color: var(--ol-ink);
 }
 
 .prot-ent-school-opt:has(input:checked) {
-  border-color: var(--accent-primary);
-  background: var(--bg-tonal);
+  border-color: var(--ol-link);
+  background: var(--ol-primary-soft);
 }
 
 .prot-ent-selected-tags {
@@ -329,9 +351,9 @@
 
 .prot-ent-card {
   padding: 16px;
-  border-radius: 16px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-hairline);
+  border-radius: var(--ol-r-lg);
+  background: var(--ol-surface-subtle);
+  border: 1px solid var(--ol-border);
   display: grid;
   gap: 12px;
 }
@@ -343,7 +365,7 @@
   align-items: flex-start;
   gap: 10px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 1px solid var(--ol-border);
 }
 
 .prot-ent-schools-status {
@@ -358,9 +380,9 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
+  border-radius: var(--ol-r-md);
+  background: var(--ol-surface);
+  border: 1px solid var(--ol-border);
   font-size: 0.82rem;
 }
 
@@ -371,7 +393,7 @@
   align-items: center;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px solid var(--border-hairline);
+  border-top: 1px solid var(--ol-border);
 }
 
 [data-contrast="high"] .ficha360-info-card,

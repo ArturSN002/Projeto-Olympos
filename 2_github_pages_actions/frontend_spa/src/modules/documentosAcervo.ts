@@ -412,6 +412,13 @@ function montarShellAcervo(root: HTMLElement, st: AcervoInstanceState): void {
         } else if (url && navigator.clipboard) {
           navigator.clipboard.writeText(url).catch(() => {});
         }
+        copyBtn.closest('details.acervo-more-actions')?.removeAttribute('open');
+        return;
+      }
+
+      const moreLink = target?.closest?.('.acervo-more-menu a') as HTMLElement | null;
+      if (moreLink) {
+        moreLink.closest('details.acervo-more-actions')?.removeAttribute('open');
         return;
       }
 
@@ -557,21 +564,31 @@ function renderizarTabela(st: AcervoInstanceState): void {
         ? 'Assinatura indisponível: metadados orgao_emissor/setor_codigo ausentes na consulta.'
         : 'Piloto restrito a atos da SMEB emitidos pelo setor GABINETE.';
 
+    const secondaryItems = [
+      pdfUrl && pdfUrl !== docsUrl
+        ? `<a href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">${isGdoc ? 'Baixar PDF' : 'Baixar'}</a>`
+        : '',
+      docsUrl
+        ? `<button type="button" class="btn btn-ghost btn-sm" data-copy-doc-url="${esc(docsUrl)}" data-copy-doc-label="${esc(row.nome_arquivo)}">Copiar link</button>`
+        : '',
+    ].filter(Boolean).join('');
+
     html += '<tr>' +
       `<td data-label="Nº / Ano"><code>${esc(numFmt)}</code></td>` +
       (showSubcat ? `<td data-label="Pasta"><span class="pill-badge pill-blue" style="font-size:11px;">${esc(subcatLbl)}</span></td>` : '') +
       (showSetorCol ? `<td data-label="Setor"><span class="setor-pill" style="font-size:11px;">${esc(siglaSetorLbl)}</span></td>` : '') +
       '<td data-label="Documento">' +
-        `<div style="font-weight: 600; color: var(--text-main); word-break: break-word;">${esc(row.nome_arquivo)}</div>` +
+        `<div style="font-weight: 600; color: var(--text-main); overflow-wrap: break-word;">${esc(row.nome_arquivo)}</div>` +
         (detalheSec ? `<div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">${esc(detalheSec)}</div>` : '') +
       '</td>' +
       `<td data-label="Data">${esc(dataFmt)}</td>` +
       '<td data-label="Ações" class="text-right">' +
-        '<div style="display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end;">' +
+        '<div class="acervo-actions-group">' +
           (docsUrl ? `<a href="${esc(docsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">${esc(openLabel)}</a>` : '') +
-          (pdfUrl && pdfUrl !== docsUrl ? `<a href="${esc(pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">${isGdoc ? 'PDF' : 'Baixar'}</a>` : '') +
-          (docsUrl ? `<button type="button" class="btn btn-ghost btn-sm" data-copy-doc-url="${esc(docsUrl)}" data-copy-doc-label="${esc(row.nome_arquivo)}">Copiar Link</button>` : '') +
           (showSignAction ? `<button type="button" class="btn btn-primary btn-sm acervo-btn-assinar-ato" data-sign-doc-id="${esc(String(row.id))}" title="${esc(signTitle)}"${elegAssinatura ? '' : ' disabled'}>Assinar PDF</button>` : '') +
+          (secondaryItems
+            ? `<details class="acervo-more-actions"><summary class="btn btn-ghost btn-sm" aria-label="Mais ações para ${esc(row.nome_arquivo)}">Mais ▾</summary><div class="acervo-more-menu">${secondaryItems}</div></details>`
+            : '') +
         '</div>' +
       '</td>' +
     '</tr>';
@@ -801,7 +818,28 @@ function executarSyncDrive(st: AcervoInstanceState): void {
   );
 }
 
+let acervoMenuDismissBound = false;
+
+function bindAcervoMenuDismiss(): void {
+  if (acervoMenuDismissBound || typeof document === 'undefined') return;
+  acervoMenuDismissBound = true;
+  document.addEventListener('click', (ev) => {
+    const target = ev.target as HTMLElement | null;
+    document.querySelectorAll<HTMLDetailsElement>('details.acervo-more-actions[open]').forEach((d) => {
+      if (!target || !d.contains(target)) d.removeAttribute('open');
+    });
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    document.querySelectorAll<HTMLDetailsElement>('details.acervo-more-actions[open]').forEach((d) => {
+      d.removeAttribute('open');
+      d.querySelector<HTMLElement>('summary')?.focus();
+    });
+  });
+}
+
 export function mountDocumentosAcervo(config: AcervoMountConfig): void {
+  bindAcervoMenuDismiss();
   const root = document.getElementById(config.containerId);
   if (!root) return;
 

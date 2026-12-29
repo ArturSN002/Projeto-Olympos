@@ -5,6 +5,7 @@
 import {
   callGasGatewayPss,
   escPss,
+  formatarRotuloPss,
   getSupabaseClientPss,
   maskCpfSafe,
   notifyPss,
@@ -103,7 +104,7 @@ export function renderConvocacoesManagerPanel(
                 '<td>' +
                   `<select class="input-clean pss-conv-status-sel" data-item-id="${escPss(ci.id)}">` +
                     ['CONVOCADO', 'COMPARECEU_APTO', 'CONTRATADO', 'DESISTENTE', 'AUSENTE_ELIMINADO', 'FIM_DE_FILA', 'INAPTO_MEDICO_DOC']
-                      .map((st) => `<option value="${st}"${ci.status_pos_chamada === st ? ' selected' : ''}>${st}</option>`)
+                      .map((st) => `<option value="${st}"${ci.status_pos_chamada === st ? ' selected' : ''}>${escPss(formatarRotuloPss(st))}</option>`)
                       .join('') +
                   '</select>' +
                 '</td>' +
@@ -122,6 +123,7 @@ export function renderConvocacoesManagerPanel(
         '<div><label for="pssConvPrazoInput">Prazo de Comparecimento</label><input type="date" id="pssConvPrazoInput" class="input-clean" /></div>' +
         '<div><label for="pssConvLocalInput">Local de Comparecimento</label><input type="text" id="pssConvLocalInput" class="input-clean" value="Sede da SMEB Ceará-Mirim/RN" /></div>' +
       '</div>' +
+      `<div class="pss-review-strip" role="region" aria-label="Conferência prévia da convocação"><span><strong>Próxima chamada:</strong> ${convocacoes.length + 1}ª</span><span><strong>Base utilizada:</strong> ${latestSnap ? `v${latestSnap.versao} (${escPss(formatarRotuloPss(latestSnap.tipo_snapshot))})` : 'Sem snapshot'}</span><span><strong>Destinatários cadastrados:</strong> ${segmentos.length} segmento(s)</span></div>` +
       '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">' +
         `<button type="button" id="btnPssNovaConvocacao" class="btn btn-primary btn-sm">+ Gerar ${convocacoes.length + 1}ª Convocação da Fila</button>` +
         '<button type="button" id="btnPssLoteEncaminhamentos" class="btn btn-secondary btn-sm">Gerar Termos de Encaminhamento &amp; ZIP (Aptos/Contratados)</button>' +

@@ -1529,16 +1529,31 @@ html[data-contrast="high"] :is(.dropdown-menu .btn-gemini-companion, .ws-item-ge
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 2200px) {
+#page-oficios.active:not(.hidden) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--doc-gap, 18px);
+  align-items: start;
+}
+
+#page-oficios.active:not(.hidden) > * {
+  min-width: 0;
+  margin-top: 0;
+}
+
+@media (min-width: 1120px) {
   #page-oficios.active:not(.hidden) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    gap: 20px;
   }
-  #page-oficios.active:not(.hidden) .oficios-acervo-card {
-    margin-top: 0;
-  }
+}
+
+#page-oficios.active:not(.hidden) > #oficiosAcervoCard,
+#page-oficios.active:not(.hidden) .oficios-acervo-card {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0;
 }
 
 /* Acervo Emitido — Ordenação */

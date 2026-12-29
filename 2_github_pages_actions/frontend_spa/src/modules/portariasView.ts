@@ -447,6 +447,15 @@ export function alternarSubtab(tabKey: string): void {
       showSubcategoriaFilter: true
     });
   }
+
+  const nextHash = key === 'lote' ? '#portarias' : `#portarias?tab=${encodeURIComponent(key)}`;
+  if (window.location.hash.startsWith('#portarias') || window.location.hash === '#licencas') {
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+  }
+  const router = window.OlymposRouter as { atualizarCabecalho?: (p: string, s?: string | null) => void } | undefined;
+  router?.atualizarCabecalho?.('portarias', key);
 }
 
 function bindEvents(): void {
